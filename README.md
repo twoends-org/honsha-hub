@@ -3,6 +3,8 @@
 **A plugin for Claude Code with which you follow all your projects from one place.** What there is to do and on which
 project, how each one stands, and what they have in common: configurations, lessons, the settings of your computers.
 
+**[See it on one page](https://twoends-org.github.io/honsha/#hub)**, with the plugin that works inside each project.
+
 It is for whoever keeps several repositories with [Honsha](https://github.com/twoends-org/honsha), the plugin that takes
 care of the work inside each one. With one repository, or two, you do not need it.
 

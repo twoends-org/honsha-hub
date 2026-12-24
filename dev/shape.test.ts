@@ -85,6 +85,16 @@ test("the README names every module, and the reference every command and every s
     assert.ok(reference.includes(`| \`honsha-hub:${name}\``), `the reference lacks the skill ${name}`);
 });
 
+test("the page of the two plugins finds what it reads of this one: its tables, and how it is installed", () => {
+  // The page is built in the repository of the plugin Honsha, every day, from these headings and columns.
+  const [readme, reference] = [read("README.md"), read("docs/reference.md")];
+  assert.match(readme, /^## What you can ask\n[^#]*?^\| You say +\| What happens +\|$/m);
+  assert.match(readme, /^## The modules\n[^#]*?^\| Module +\| What it does +\| Without it +\|$/m);
+  assert.match(readme, /^## Start\n[\s\S]*?^```\n\/plugin [^#]*?^```$/m);
+  assert.match(reference, /^## Commands\n[^#]*?^\| Command +\| Module +\| What it does +\|$/m);
+  assert.match(reference, /^## The skills\n[^#]*?^\| Skill +\| When it acts +\| What it may do +\|$/m);
+});
+
 test("what a session reads names the commands as they are typed, and none that is gone", () => {
   const commands = new Set(modules.flatMap(({ commands: own = [] }) => own.map(({ name }) => name)));
   const texts = [
