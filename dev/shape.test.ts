@@ -85,14 +85,24 @@ test("the README names every module, and the reference every command and every s
     assert.ok(reference.includes(`| \`honsha-hub:${name}\``), `the reference lacks the skill ${name}`);
 });
 
+/** What a pattern finds first in a section of a document, with each run of spaces as one. */
+const inSection = (file: string, heading: string, first: RegExp): string | undefined =>
+  read(file)
+    .split(/^(?=## )/m)
+    .find((section) => section.startsWith(`## ${heading}\n`))
+    ?.match(first)?.[0]
+    .replaceAll(/ +/g, " ");
+
 test("the page of the two plugins finds what it reads of this one: its tables, and how it is installed", () => {
-  // The page is built in the repository of the plugin Honsha, every day, from these headings and columns.
-  const [readme, reference] = [read("README.md"), read("docs/reference.md")];
-  assert.match(readme, /^## What you can ask\n[^#]*?^\| You say +\| What happens +\|$/m);
-  assert.match(readme, /^## The modules\n[^#]*?^\| Module +\| What it does +\| Without it +\|$/m);
-  assert.match(readme, /^## Start\n[\s\S]*?^```\n\/plugin [^#]*?^```$/m);
-  assert.match(reference, /^## Commands\n[^#]*?^\| Command +\| Module +\| What it does +\|$/m);
-  assert.match(reference, /^## The skills\n[^#]*?^\| Skill +\| When it acts +\| What it may do +\|$/m);
+  // The page is built in the repository of the plugin Honsha, every day, by its `dev/site.ts`. It reads the first table
+  // of each of these sections, by the order of its columns, and the first block of code of "Start"; and of each module
+  // that `base/registry.ts` gives its `name`, `title`, `competences`, `commands`, `keeps` and `always`.
+  const row = /^\|.*$/m;
+  assert.equal(inSection("README.md", "What you can ask", row), "| You say | What happens |");
+  assert.equal(inSection("README.md", "The modules", row), "| Module | What it does | Without it |");
+  assert.match(inSection("README.md", "Start", /^```\n.*$/m) ?? "", /^```\n\/plugin /);
+  assert.equal(inSection("docs/reference.md", "Commands", row), "| Command | Module | What it does |");
+  assert.equal(inSection("docs/reference.md", "The skills", row), "| Skill | When it acts | What it may do |");
 });
 
 test("what a session reads names the commands as they are typed, and none that is gone", () => {
