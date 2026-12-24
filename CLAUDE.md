@@ -1,0 +1,42 @@
+# How this repository is changed
+
+This is the plugin `honsha-hub`, with which a person follows all their projects from one place. It keeps no list of works,
+issues or pull requests: a gap that they meet elsewhere is closed here at once, in one session. It is public, and holds
+nothing of any person's hub: no project, no client, no machine.
+
+1. **Ask what is missing.** Say in a few lines what you understood, where it belongs (one module, or the base) and what you
+   would change. A module that would have to know another one is a sign that the cut is wrong.
+2. **Change it with its test**, on `main`. Read `docs/project/architecture.md` and `docs/project/conventions.md` first.
+   Search the lessons with `honsha lesson find`. While you work, run the tests of what you touch
+   (`node --test modules/<name>/*.test.ts`) and `pnpm check`.
+3. **Correct the documents** that the change makes untrue, in the same commit or in the next one. The README names every
+   module, `docs/reference.md` every command and skill, and a test holds both.
+4. **Have it reviewed.** Commit, then `honsha review ask` with what the person asked, whole, and what must hold at the end
+   as a numbered list. Then `honsha review`, and correct until a round passes. There is no limit of rounds. Correct what is
+   real: a wrong behaviour, a hole in the security, an instruction that leads a session astray. Where rounds do not find
+   less, make the approach simpler in place of one more patch.
+5. **Publish it** with `honsha publish`, without asking: it pushes `main` and updates the installed plugin, only where the
+   checks and the review passed on that very commit. Never push by hand, rewrite history or skip a hook. A version that
+   turns out wrong is corrected by publishing another.
+6. **Tell the person** what changed, and that their open sessions take it with `/reload-plugins`.
+
+What you notice outside the change, and is no hole in the security, is one item (`- …`) in `docs/notes.md`, which the periodic
+review reads and empties. A hole in the security is told to the person at once, and goes in no file.
+
+The command `honsha-hub` runs the installed version, which is the last one published, on the person's own hub:
+`node base/start.mjs <command>` runs the one that you are changing, on that same hub. The tests use homes and hubs of their own.
+
+**A change of the form of a hub's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with the `steps` of the modules
+that keep them, so that `honsha-hub upgrade` brings the hubs that are there to it. That form is `docs/project/data-model.md`'s.
+`folders.json` is of no form: it is each machine's, no step changes it, and whoever reads it goes on reading what an earlier
+version wrote.
+
+What `honsha` itself lacks is changed in its own repository, as its `CLAUDE.md` says. What this plugin reads of it is
+in `docs/project/architecture.md`, under "What is read of the plugin Honsha": that changes in both together.
+
+| To                                        | Run                              |
+| ----------------------------------------- | -------------------------------- |
+| Run the tests                             | `node --test`                    |
+| Install what checks the scripts           | `pnpm install --frozen-lockfile` |
+| Check types, lint, unused code and format | `pnpm check`                     |
+| Try a checkout for a session              | `claude --plugin-dir <folder>`   |

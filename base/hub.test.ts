@@ -1,0 +1,67 @@
+// What a hub is by its files, and where the home says that it is.
+
+import assert from "node:assert/strict";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { anySettings, FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace } from "./hub.ts";
+import { allModules, modulesOn } from "./registry.ts";
+import { refusal, slashes, temporaryFolder } from "./testing.ts";
+
+test("the home says where the hub is, and what it says is a whole path of a folder that is there", () => {
+  const [home, hub] = [temporaryFolder(), temporaryFolder()];
+  assert.equal(placeOfHub(home), null);
+  assert.match(
+    refusal(() => hubFolder(home)),
+    /^no hub is set up on this machine: `honsha-hub init <folder>`/,
+  );
+  writePlace(hub, home);
+  assert.equal(slashes(hubFolder(home)), slashes(hub));
+  rmSync(hub, { recursive: true });
+  assert.match(
+    refusal(() => hubFolder(home)),
+    /^the hub's folder, .+, is not there: /,
+  );
+  for (const text of ['{"hub": "a/folder"}', "{}", '{"hub": 7}']) {
+    writeFileSync(placeFile(home), text);
+    assert.match(
+      refusal(() => hubFolder(home)),
+      /holds no whole path under `hub`/,
+      text,
+    );
+  }
+});
+
+test("the settings of a hub are of the form that they say, and what the plugin does not know in them is refused", () => {
+  const hub = temporaryFolder();
+  assert.match(
+    refusal(() => anySettings(hub)),
+    / holds no honsha-hub\.json, and is no hub$/,
+  );
+  const held = (text: string): string => {
+    writeFileSync(join(hub, HUB_FILE), text);
+    return refusal(() => readSettings(hub));
+  };
+  assert.equal(held(JSON.stringify({ format: FORMAT })), "");
+  assert.deepEqual(readSettings(hub), { format: FORMAT, modulesOff: [] });
+  for (const [text, said] of [
+    ["[]", /honsha-hub\.json/],
+    ["{}", /`format` is no whole number from 1 on/],
+    ['{"format": "1"}', /`format` is no whole number from 1 on/],
+    [`{"format": ${FORMAT}, "comment": "x"}`, /`comment`/],
+    [`{"format": ${FORMAT}, "modulesOff": "backlog"}`, /`modulesOff` is no list of names/],
+    [`{"format": ${FORMAT}, "tracker": 7}`, /`tracker` is no name/],
+    [`{"format": ${FORMAT + 1}, "a-key-to-come": 1}`, /of the form \d+, and this honsha-hub knows up to /],
+  ] as const) {
+    assert.match(held(text), said, text);
+  }
+});
+
+test("a module is off by its name in the settings, and those that every hub has cannot be", () => {
+  const all = allModules();
+  const names = (modulesOff: string[]): string[] => modulesOn({ modulesOff }, all).map(({ name }) => name);
+  assert.equal(names([]).length, all.length);
+  assert.ok(!names(["backlog"]).includes("backlog"));
+  // One that every hub has, and one that is no module, as where the plugin no longer holds it, turn nothing off.
+  for (const name of ["start", "projects", "tidy"]) assert.equal(names([name]).length, all.length, name);
+});

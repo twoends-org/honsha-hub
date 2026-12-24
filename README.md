@@ -1,0 +1,119 @@
+# Honsha hub
+
+**A plugin for Claude Code with which you follow all your projects from one place.** What there is to do and on which
+project, how each one stands, and what they have in common: configurations, lessons, the settings of your computers.
+
+It is for whoever keeps several repositories with [Honsha](https://github.com/twoends-org/honsha), the plugin that takes
+care of the work inside each one. With one repository, or two, you do not need it.
+
+## What you will have
+
+Three things with similar names, and only the last one is yours to fill:
+
+| What                                              | What it is                                          | Where it is                                                                  |
+| ------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`honsha`](https://github.com/twoends-org/honsha) | The plugin that works inside each project           | You install it. It is the same for everyone                                  |
+| `honsha-hub`                                      | The plugin that works across the projects: this one | You install it. It is the same for everyone                                  |
+| **Your hub**, for example `my-hub`                | The list of your projects, and what they share      | A folder of yours beside your projects, in **a private repository of yours** |
+
+**Do not copy or fork this repository to make your hub.** `/honsha-hub:start` makes the folder for you, with the few
+files that it needs.
+
+```mermaid
+flowchart LR
+    You([You]) --> S[A session<br/>in your hub]
+    S --> H[(Your hub<br/>private)]
+    S --> A[Project A]
+    S --> B[Project B]
+    S --> C[Project C]
+```
+
+## What you can ask
+
+You open a session in your hub, and ask in your own words:
+
+| You say                                        | What happens                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| "How are the projects?"                        | It says, for each one, only what is not as it should be                                                       |
+| "Write down that the shop needs a search page" | It adds a thing to do, on that project                                                                        |
+| "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off |
+| "Take in this new project"                     | It adds it to the list                                                                                        |
+| "Let's look at everything together"            | It looks for what comes back in several projects, and makes you one proposal                                  |
+
+New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
+paste.
+
+The hub's session changes nothing in a project, with one exception: it puts Honsha's git hooks in order where they are
+missing or old. The work itself is done by a session in that project.
+
+## Start
+
+You need [Claude Code](https://claude.com/claude-code), **Node.js 26 or later** and **git 2.41 or later**. To keep the
+things to do on GitHub you also need `gh`, signed in, and `gitleaks`, which searches each one for secrets before it is
+sent.
+
+**1. Install the two plugins.** In a session of Claude Code; leave out `honsha` if you have it already:
+
+```
+/plugin marketplace add twoends-org/honsha
+/plugin install honsha@honsha
+/plugin install honsha-hub@honsha
+/reload-plugins
+```
+
+**2. Make your hub.** In a session opened in any folder, type `/honsha-hub:start`. The session asks you:
+
+- where to put the folder, and what to call it;
+- where its repository will be, on GitHub or on the host that you use: you create it, empty and private, or let the
+  session do it;
+- which modules you want: you can change your mind later;
+- which projects to take in. They have to be on this computer. One that has not joined Honsha yet can be taken in too,
+  and the session tells you.
+
+Then it makes the folder, takes the projects in and says what is missing in each.
+
+**3. Check that the repository is private**, since it names your projects.
+
+**From then on**, open a session in that folder when you want to talk about all the projects together.
+
+**On another computer**, install the two plugins, type `/honsha-hub:start` again, and say where the repository of your
+hub is and where your projects are on that computer.
+
+## The modules
+
+Your hub keeps the ones that you want. The first two are always on.
+
+| Module          | What it does                                                                                                     | Without it                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `start`         | Makes your hub, and keeps its files up to date with the plugin                                                   | It is always on                                       |
+| `projects`      | Keeps the list of your projects, and says how each one stands                                                    | It is always on                                       |
+| `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it | You keep your own list, and open each session by hand |
+| `github-issues` | Writes the things to do as issues of your hub's repository on GitHub                                             | `backlog` has nowhere to write them on GitHub         |
+| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                        | They drift apart, and nobody notices                  |
+| `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                             | What one project learnt stays there                   |
+| `machine`       | Keeps a copy of Claude Code's settings and instructions, and says where a computer differs. Only you apply it    | You set each computer up from memory                  |
+| `cross-review`  | Looks at all the projects together, for what comes back in several                                               | Nobody sees it                                        |
+
+**Where your hub's repository is not on GitHub**, leave `backlog` off, and all the rest works.
+[docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
+
+## Good to know
+
+- **Put no secret in your hub.** Things to do are searched for secrets before they are sent. With the module `machine`,
+  a copy of Claude Code's `settings.json` and `CLAUDE.md` goes in too: `/honsha-hub:start` makes it if you want it, and
+  first reads them for keys and passwords. Look at them yourself as well.
+- **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
+  projects?" gives you the exact line to paste. What it replaces is kept beside it, in a file `<name>.hub.bak`.
+- **A newer version**: a session in your hub tells you when it starts. You take it with
+  `claude plugin update honsha-hub@honsha`, in a terminal, or have Claude Code do it by itself: `/plugin`, **Marketplaces**,
+  `honsha`, auto-update. Where the files of your hub take a new form, the session tells you: ask it to run
+  `honsha-hub upgrade`, which prepares the change.
+- **To stop using it**: `claude plugin uninstall honsha-hub@honsha`. Your projects go on as before with `honsha` alone,
+  and your hub stays a folder of yours.
+
+[docs/reference.md](docs/reference.md) lists the commands, the skills and the files of a hub.
+
+## Work on the plugin
+
+[CLAUDE.md](CLAUDE.md) says how the plugin itself is changed, and [docs/project/](docs/project/) how it is made. To
+report a vulnerability, follow [SECURITY.md](SECURITY.md). The licence is [MIT](LICENSE).

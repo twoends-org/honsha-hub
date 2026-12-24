@@ -1,0 +1,48 @@
+# Conventions
+
+## Key facts
+
+- **Naming**: files in small letters, a file's tests beside it as `<name>.test.ts`, what tests share in `testing.ts` or
+  `<name>-testing.ts`, functions and types in plain English words. Every file opens with a comment that says what it is
+  for.
+- **Boundaries**: the base imports no module; a module imports the base and its own files alone.
+- **Validation**: what a person types is checked by the module's command; what a hand wrote in a hub by `readSettings` and
+  `readLists`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
+  refused, and nothing guesses.
+
+`CLAUDE.md` says how a change is made.
+
+## Rules
+
+- What is here is in English, and names no person's project, no client, no machine and no technology of the projects.
+- The documents say what is true now, each fact once. How a thing came to be is no part of them.
+- Commits: Conventional Commits, `<type>(<scope>): <subject>`, imperative, lower case, no full stop.
+- Of two forms of a check, the simpler. No check decides by a number where a judgement is asked.
+- A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
+- `docs/` is left out of Prettier.
+
+## Tests
+
+- No test reaches a host, or starts `claude`. `base/testing.ts` gives them a home of their own, lets git take no remote
+  but a folder, and gives gh an empty configuration and no token. The backlog's tests keep the things to do in memory
+  (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh. The whole run passes on a machine that
+  holds neither gh nor gitleaks.
+- `base/cli.test.ts` types the commands on hubs made for each test, with a PATH that holds git and neither of the two.
+- `dev/plugin-output.test.ts` runs Honsha's own commands and holds the readers against what they print. Where Honsha does
+  not run, as in the pipeline, it is skipped and says why.
+- No test starts PowerShell: a change of `bin/honsha-hub.ps1` gives the person one line to run there, with what it should
+  print.
+
+## Not to be proposed again
+
+Each opens again only where the person opens it, or on the condition said.
+
+- Works, issues or pull requests on this plugin or on Honsha.
+- A watch on a project's change, a relay of the person's words to another session, or a way to start sessions without the
+  desktop app. The last opens where a hub runs on a server.
+- Packs of practice for a technology.
+- A way to skip a check, and a threshold in lines for what is small.
+- More hubs than one on a machine.
+- A lock on the list of the projects, until something that runs by itself writes it.
+- A list of numbers kept by hand for the order of the entries, or a priority written as a false dependency.
+- A tracker written for a host that nobody here uses: `docs/trackers.md` says how whoever needs one makes it.

@@ -1,0 +1,40 @@
+# The plugin's checks on a clean machine, at every push to main: the commands of `verify` in honsha.json. It says how
+# what was published stands. It reads, and holds no secret.
+
+name: check
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        # Named, bash runs with pipefail: a profile that Node cannot read fails the step, and does not pass it empty.
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Install pnpm, at the version that package.json names
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '')")"
+      - name: Install the packages, from the lockfile as it is
+        run: pnpm install --frozen-lockfile
+      - name: Run the commands of verify, from honsha.json
+        # Each command gets no input: one that read it would swallow the commands after it, and the run would pass.
+        run: |
+          node -e 'for (const command of require("./honsha.json").verify) console.log(command)' |
+            while IFS= read -r command; do
+              echo "::group::$command"
+              sh -c "$command" < /dev/null
+              echo "::endgroup::"
+            done

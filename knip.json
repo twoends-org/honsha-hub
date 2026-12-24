@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "base/cli.ts",
+    "base/start.mjs",
+    "base/hook-start.ts",
+    "modules/*/{module,testing}.ts",
+    "{base,modules,dev}/**/*.test.ts"
+  ],
+  "project": ["{base,modules,dev}/**/*.{ts,mjs}"]
+}

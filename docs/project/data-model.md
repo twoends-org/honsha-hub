@@ -1,0 +1,114 @@
+# Data model
+
+## Key facts
+
+- **Storage**: a hub is a folder of the person's, a git repository, that no file of this plugin is in. The things to do
+  are on the host of that repository. Honsha owns the shape of a lesson, and Claude Code that of the set-up's files.
+- **Definitions**: `Settings` and `FORMAT` in `base/hub.ts`; `Listed` in `base/projects.ts`; `Kept` in `base/module.ts`;
+  `Entry` in `modules/backlog/entries.ts`; `Found` in `modules/baselines/baselines.ts`; `Standing` in
+  `modules/machine/set-up.ts`; `Issue` in `modules/github-issues/gh.ts`.
+- **The form** described here is 1. `honsha-hub upgrade` brings a hub from one form to the next.
+
+## On a machine
+
+`~/.honsha-hub.json`: `{ "hub": "<the whole path of the hub's folder>" }`. `init` writes it.
+
+`~/.honsha-hub-published.json`: `{ "day": "<day>", "asked": "<commit>", "published": "<commit>" or null }`, what the plugin's
+repository answered that day to the copy at `asked`. Where it is not there or cannot be read, it is asked again.
+
+## In a hub
+
+`honsha-hub.json`, which makes a folder a hub:
+
+| Key          | Type     | Note                                                                                       |
+| ------------ | -------- | ------------------------------------------------------------------------------------------ |
+| `format`     | number   | the form that the hub's files are in                                                       |
+| `modulesOff` | string[] | the modules that the hub goes without                                                      |
+| `tracker`    | string   | the module that keeps the things to do, only where the address of `origin` does not say it |
+
+`honsha.json`, the profile of the plugin Honsha: the hub uses it on itself, with `flow` and `guards` off, for the shared
+lessons, which that plugin writes only in a repository that has joined it, and for the review of a change. `init` writes
+the least of it, and it is the person's from then on.
+
+A project, one of the list under `projects` in `projects.json`, which is alike on every machine:
+
+| Field      | Type   | Note                                                                     |
+| ---------- | ------ | ------------------------------------------------------------------------ |
+| `name`     | string | small letters, digits and hyphens, the first a letter or a digit         |
+| `baseline` | string | the name of a folder of `baselines/`, only where the project follows one |
+
+`folders.json` holds where each is on this machine: an object with the name of a project, or of what stands beside them,
+and its folder, whole and with forward slashes. It is in no commit, by a line of the hub's `.gitignore` that `init`
+writes: on another machine `projects add <folder> [name]` says where a project of the list is there. No step of an upgrade
+changes it, since the number of the form reaches a machine with the hub's commits, and this file does not.
+
+The same file, `projects.json`, holds under `beside`, in the same form, what is looked at with the projects and is none: the tools of the
+projects. No project takes the name or the folder of one, and `backlog add` takes no entry for one.
+
+A baseline, the folder `baselines/<name>/`: its name says the technology and its version, as `typescript-7`, and each of
+its files is one that a project which follows it holds at the same path from its folder, with the same text.
+
+A copy of the machine's set-up, a file of `machine/claude/`: whole, as the file at the same path in Claude Code's user
+folder holds it. `settings.json` is Claude Code's settings, `CLAUDE.md` the instructions of every session of the machine.
+
+A lesson, a `## ` heading of `lessons/<topic>.md` under the file's title `# Lessons: <topic>`, with three lines:
+`- Symptom: `, `- Cause: ` and `- Do: `. `honsha lesson add shared <topic>` writes it.
+
+## An entry
+
+A thing to do, as `backlog` reads it from the tracker:
+
+| Of the entry | Note                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| number       | the host gives it; said in four digits, as `0008`                                                   |
+| title        | one line, as `backlog add` takes it                                                                 |
+| project      | the name of a project, where exactly one is named                                                   |
+| priority     | `high`, `normal` or `low`                                                                           |
+| started      | from `backlog start` until `backlog stop` or the close                                              |
+| status       | `open`, `done` or `dropped`                                                                         |
+| closed       | the day of the close at Greenwich (UTC), as 2026-01-31                                              |
+| depends on   | the first line `Depends on:` of the text: the entries to close before it, as `#12, #15`, or `none`  |
+| words        | the text after that line, as `backlog add` was given them                                           |
+
+- An open one that names no one project, or a project that the hub does not manage, is to sort.
+- A text with no line `Depends on:`, as one that a hand typed, waits for nothing. A line in another form makes the entry
+  wrong, and is not guessed at.
+
+As an issue on GitHub, by `github-issues`:
+
+| Of the entry | Where the issue holds it                                                             |
+| ------------ | ------------------------------------------------------------------------------------ |
+| project      | the label `project:<name>`: exactly one names it                                     |
+| priority     | the label `priority:high` or `priority:low`; `normal` with neither, `high` with both |
+| started      | the label `started`                                                                  |
+| status       | `done` where closed as completed, `dropped` where closed for another reason          |
+| text         | the issue's body                                                                     |
+
+- Every issue of the hub's repository that is no pull request is read as an entry. A label counts by its exact name; any
+  other is shown by `backlog show`, and nothing reads it.
+- A label that a command gives is made where the repository lacks it, each kind in a colour of its own.
+
+## Relationships
+
+- A project follows one baseline at most, by its name.
+- An entry names one project. The open ones of a project that the hub manages no longer are to sort.
+- An entry waits for those of the entries that it depends on that are still open.
+- The work of a project that carries an entry out says `entry <four digits> of the hub` as its reference: the skill
+  `dispatch` looks for it on the default branch before it closes the entry.
+
+## Invariants
+
+- A hub whose files are of another form than this version's is read by no command but `upgrade`, `help` and `modules`.
+- `readLists` refuses a file with a name that is not of its kind or comes twice, a path that is not whole, or a key that
+  it does not know. `baseline follow` refuses a baseline that the hub does not hold.
+- An answer of the host in another form, or of another repository than the one asked, is an error, and never an entry in
+  some state.
+- The title of a new entry is one line of 100 signs at most. Its words are 32,000 signs at most. Neither holds a control
+  sign, but tab and line ends in the words, nor a sign that turns the direction of a line, a tag, or a selector of a
+  variation, as an emoji may. `backlog add` refuses them. What a hand writes on the host is not checked, and is printed
+  escaped.
+- The line `Depends on:` is the first of the text that `backlog add` writes, so that no line of the words is read in its
+  place.
+- Only an open entry is closed, started, stopped or given another priority; one is started once, and only where its
+  project's folder is there.
+- `machine apply` reads every copy before it writes, and writes nothing where one is broken.

@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "defaultBranch": "main",
+  "provider": "github",
+  "public": true,
+  "modulesOff": ["flow", "guards"],
+  "verify": [
+    "pnpm check",
+    "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+  ],
+  "coverageReport": "coverage/lcov.info",
+  "coverageMinimum": 90,
+  "sensitivePaths": [
+    ".github/workflows/check.yml",
+    "base",
+    "bin",
+    "modules/backlog",
+    "modules/github-issues",
+    "modules/machine",
+    "modules/start"
+  ],
+  "outdated": ["pnpm outdated"],
+  "publish": ["claude plugin update honsha-hub@honsha"]
+}

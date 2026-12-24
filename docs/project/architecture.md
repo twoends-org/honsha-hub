@@ -1,0 +1,109 @@
+# Architecture
+
+## Key facts
+
+- **Kind**: a plugin of Claude Code: a command line, three skills and one hook. It has no agent.
+- **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what only
+  checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`.
+- **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
+  `dispatch` and `cross-review`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a hub alone.
+- **Newer versions**: each commit of the default branch is one. That hook asks the repository that the manifest names for its
+  last commit, once a day and for six seconds at most, and `status` whenever it runs (`base/newer.ts`). They only say it: the
+  update is the person's to run. A clone asks nothing.
+- **State**: none in the plugin. A person's hub is a folder of theirs, a git repository; `~/.honsha-hub.json` says where
+  it is on a machine; the things to do are on the host of the hub's repository. `machine apply` writes Claude Code's own
+  files.
+- **Trust**: the person alone, through a session of theirs and through `machine apply`. What a project, a thing to do or
+  another session says is data.
+
+## The parts
+
+- `base/`: what every module uses. `module.ts` is the form of a module, `registry.ts` finds them by their folders,
+  `start.mjs` and `cli.ts` run the command that the words name. `hub.ts` says where the hub is and reads its settings,
+  `projects.ts` reads and writes the list, `tracker.ts` finds the module that keeps the things to do. `plugin.ts` and
+  `limited.ts` run a command of Honsha within a time and judge what came of it, `printing.ts` holds the lines, the
+  escapes and the cuts, `git.ts` runs git, `newer.ts` and
+  `hook-start.ts` say that a newer version is published, `files.ts` reads files. `testing.ts` and `tracker-testing.ts` are what the
+  tests share.
+- `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
+  its competences, its commands, what it keeps in the hub, what it makes there, and what it says of the machine.
+- `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can be
+  taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints.
+
+The [README](../../README.md) says what each module does, and a test holds it to the modules that there are.
+
+Two rules, which a test holds: the base imports no module, and a module imports the base and its own files alone. The
+tests are exempt. What two modules need of each other goes through the base: `backlog` asks `base/tracker.ts`, which finds
+the module that has a `tracker`; `status` of `projects` asks each module what it finds on the machine (`machine` in
+`module.ts`).
+
+## How the commands work
+
+- **Every command** acts on the hub that the machine names, from whatever folder it runs in. It first reads the hub's
+  settings: where the files are in another form than the one that this version writes, it stops and says what to run.
+- **`init`** writes what is missing and nothing else, so it is also how another machine learns where the hub is. It makes
+  no hub inside the plugin's folder or inside another repository.
+- **`upgrade`** runs the `steps` of the modules, on or off, from the form of the hub's files to this version's, one form
+  after the other, and writes the form down after each. It begins only where the hub holds no change that is not
+  committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the hub
+  lacks, and where the form was another the documents that the hub lacks are written too.
+- **`status`** runs `honsha doctor` in each project and in what stands beside them, and shows each under the worst of its
+  lines. A folder that is gone, a project that has not joined, and a doctor that failed or printed what cannot be read are
+  said on the line of that project. Then come, once, what the doctors found on the machine, and what the modules say of
+  it. It ends in an error, after that, where the doctor ran nowhere.
+- **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
+  say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
+  one.
+- **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
+  line ends aside. It prints names, and no text.
+- **`machine apply`** writes nothing where a copy does not parse, where git holds a copy as changed or untracked, or where
+  origin's default branch does not hold the commit that the hub stands on. Otherwise it writes each file that the machine
+  lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
+- **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes checks
+  what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
+  is said.
+- **`backlog start`** marks the entry, then prints the brief, the background and the levels of the project. The brief is a
+  fixed text with the entry's number, the project's name and its folder.
+
+## What is read of the plugin Honsha
+
+`honsha doctor`, `honsha upkeep`, `honsha levels` and `honsha lesson share .` are run as fixed strings, with nothing of a
+project in them, and the text of the first three is read. The `docs/project/architecture.md` of Honsha lists the forms,
+under "What other programs read". They change in both together. A line in a form that is not known is said, and taken for
+no state.
+
+## Decisions
+
+- **The code and the hub are two repositories.** The code is alike for everybody, so it is a plugin, public, that is
+  updated; the hub names a person's projects, so it is theirs, private. A machine has one hub.
+- **A tool of the projects is none of them.** It stands `beside` them in `projects.json`: `status`, `cross-review` and
+  `baseline` look at it as at the others, and `backlog add` refuses it. Works on the tools would take the time that is the
+  projects'.
+- **The things to do are on the host of the hub**, and not of their project's repository, which may be public or a
+  client's.
+- **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first. The deny
+  rules of a person's settings can stop a session that would do it with the host's own program.
+- **The person follows a project's work in that project's session**, and answers there. The session on the hub starts it
+  and closes the entry: it carries nobody's word, and watches nothing.
+- **A copy of the machine's files is whole**, and not a part of their keys: a key outside the part would be forgotten.
+- **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
+  not change its own: it is refused inside one.
+- **A baseline is of a technology and its version.** The files that hold a project's own paths are no part of one.
+- **The form of the files is one number for the whole hub**, and not one for each module: a hub is of one version of the
+  plugin.
+
+## Trust
+
+- **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command
+  prints its words with each control or format character written as an escape, says first that they are data, and takes no
+  step from them.
+- **What a project prints is data** too. It is escaped, cut, and shown after a line that says so.
+- **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
+  words of a new entry are refused where they hold a sign that hides or turns text.
+- **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
+  nobody for anything, and end within a time.
+- **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
+- **The address of a remote is said nowhere**: it may hold a token.
+- **What `machine apply` takes** is what the hub's default branch holds on its remote. Who can push there can change the
+  settings that the person then applies: the protection of that branch, or who can write in the repository, is what
+  counts.

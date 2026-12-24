@@ -1,0 +1,36 @@
+// A program of its own, which `plugin.ts` starts: it runs a command of the plugin through a shell in a folder, and where
+// the command has not ended in time stops it with all that it started. The time limit of `spawnSync` stops the shell
+// alone: on Windows the command goes on, and holds the folder that it runs in.
+//
+//   node limited.ts <command> <folder> <milliseconds>
+
+import { spawn, spawnSync } from "node:child_process";
+import { join } from "node:path";
+
+const [command = "", folder = "", most = ""] = process.argv.slice(2);
+const windows = process.platform === "win32";
+
+// On the other systems the shell leads a group of its own, which is stopped as one.
+const shell = spawn(command, { cwd: folder, shell: true, stdio: "inherit", detached: !windows });
+
+const limit = setTimeout(() => {
+  if (shell.pid === undefined) return;
+  if (windows) {
+    const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    spawnSync(taskkill, ["/T", "/F", "/PID", String(shell.pid)], { stdio: "ignore" });
+  } else {
+    process.kill(-shell.pid, "SIGKILL");
+  }
+  // In the form in which the plugin says a failure of its own.
+  console.error(`honsha: it was stopped, since it had not ended in ${Number(most) / 1000} seconds`);
+}, Number(most));
+
+shell.on("error", (error) => {
+  clearTimeout(limit);
+  console.error(error.message);
+  process.exitCode = 1;
+});
+shell.on("exit", (status) => {
+  clearTimeout(limit);
+  process.exitCode = status ?? 1;
+});

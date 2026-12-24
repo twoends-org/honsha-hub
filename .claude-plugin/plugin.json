@@ -1,0 +1,11 @@
+{
+  "name": "honsha-hub",
+  "description": "One place from which a person follows all their projects that use Honsha, in a folder of their own: how each stands, the things to do, the configurations and the lessons that they share, the set-up of a machine, and one review across them all.",
+  "author": {
+    "name": "twoends"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/twoends-org/honsha-hub",
+  "dependencies": ["honsha"],
+  "skills": ["./modules/backlog/skills/", "./modules/cross-review/skills/", "./modules/start/skills/"]
+}

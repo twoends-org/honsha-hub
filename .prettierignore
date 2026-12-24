@@ -1,0 +1,6 @@
+# The lockfile is the package manager's own.
+pnpm-lock.yaml
+# The documents of discussion keep the form that they were written in.
+docs/
+# The desktop app keeps a session's worktree here, and another branch's files are not this one's to check.
+.claude/worktrees/

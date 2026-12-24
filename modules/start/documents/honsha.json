@@ -1,0 +1,6 @@
+{
+  "modulesOff": ["flow", "guards"],
+  "verify": ["honsha-hub projects"],
+  "securityAssessmentDays": 0,
+  "qualityAssessmentDays": 0
+}

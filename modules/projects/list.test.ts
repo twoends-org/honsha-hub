@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, sep } from "node:path";
+import { test } from "node:test";
+import { NONE, readLooked } from "../../base/projects.ts";
+import { git, quiet, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { projects, projectsAdd, projectsRemove } from "./list.ts";
+import module from "./module.ts";
+
+/** The list as the files of a hub hold it: what is alike on every machine, and the folders of this one. */
+function written(hub: string): unknown {
+  const read = (file: string): object => JSON.parse(readFileSync(join(hub, file), "utf8")) as object;
+  return { ...read("projects.json"), folders: read("folders.json") };
+}
+
+/** A folder that holds the folders of some projects, and gives the path of each. */
+function folders(...names: string[]): { from: string; path: (name: string) => string } {
+  const from = temporaryFolder();
+  for (const name of names) mkdirSync(join(from, name));
+  return { from, path: (name) => slashes(join(from, name)) };
+}
+
+test("a hub with no list manages no project, and saying so writes nothing", () => {
+  const hub = temporaryFolder();
+  assert.equal(
+    said((log) => projects(hub, log)),
+    NONE,
+  );
+  assert.ok(!existsSync(join(hub, "projects.json")), "listing the projects wrote the list");
+});
+
+test("a folder is added by its whole path, under its own name or under the one given", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop", "Old Site");
+
+  // A path that is not whole is read from where the command runs, and however it is given one path is written.
+  const added = said((log) => projectsAdd(hub, from, { folder: join("shop", "..", "shop") + sep }, log));
+  assert.equal(added, `ok       the hub manages shop, ${path("shop")}`);
+
+  // A folder whose name is no name of a project takes the one given.
+  projectsAdd(hub, from, { folder: path("Old Site"), name: "old-site" }, quiet);
+  assert.deepEqual(written(hub), {
+    projects: [{ name: "shop" }, { name: "old-site" }],
+    folders: { shop: path("shop"), "old-site": path("Old Site") },
+  });
+  assert.equal(
+    said((log) => projects(hub, log)),
+    [`shop      ${path("shop")}`, `old-site  ${path("Old Site")}`].join("\n"),
+  );
+});
+
+test("what cannot be a project of the list is refused, and the list stays what it was", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop", "Old Site", "other");
+  writeFileSync(join(from, "a-file"), "");
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  const before = readFileSync(join(hub, "projects.json"), "utf8");
+
+  // An empty path would be the folder that the command runs in.
+  assert.throws(() => projectsAdd(hub, from, { folder: "" }, quiet), /what it was given is empty/);
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "other", name: "-other" }, quiet),
+    /"-other" is no name for a project/,
+  );
+  assert.throws(() => projectsAdd(hub, from, { folder: "nowhere" }, quiet), /nowhere is no folder/);
+  assert.throws(() => projectsAdd(hub, from, { folder: "a-file" }, quiet), /a-file is no folder/);
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "Old Site" }, quiet),
+    /"Old Site" is no name for a project: small letters, digits and hyphens.+projects add <folder> <name>/s,
+  );
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "other", name: "Not-A-Name" }, quiet),
+    /"Not-A-Name" is no name for a project/,
+  );
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "other", name: "shop" }, quiet),
+    /the hub knows a project named shop already/,
+  );
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: path("shop") + sep, name: "shop-again" }, quiet),
+    /the hub knows that folder already, as shop/,
+  );
+
+  assert.equal(readFileSync(join(hub, "projects.json"), "utf8"), before);
+});
+
+test("a project is removed by its name, and its folder is left alone", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop", "blog");
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  projectsAdd(hub, from, { folder: "blog" }, quiet);
+
+  assert.equal(
+    said((log) => projectsRemove(hub, "shop", log)),
+    `ok       the hub no longer looks at shop: its folder is left as it is`,
+  );
+  assert.deepEqual(written(hub), { projects: [{ name: "blog" }], folders: { blog: path("blog") } });
+  assert.ok(existsSync(join(from, "shop")), "removing a project from the list removed its folder");
+
+  assert.throws(() => projectsRemove(hub, "shop", quiet), /the hub knows no project named shop: it knows blog/);
+  projectsRemove(hub, "blog", quiet);
+  assert.deepEqual(written(hub), { projects: [], folders: {} });
+  assert.throws(() => projectsRemove(hub, "blog", quiet), /the hub knows no project named blog: it knows none/);
+});
+
+test("a list that an editor saved with the mark of its encoding is read as it is", () => {
+  const hub = temporaryFolder();
+  const { path } = folders("shop");
+  const saved = (file: string, held: object): void => writeFileSync(join(hub, file), `\uFEFF${JSON.stringify(held)}`);
+  saved("projects.json", { projects: [{ name: "shop" }] });
+  saved("folders.json", { shop: path("shop") });
+  assert.equal(
+    said((log) => projects(hub, log)),
+    `shop  ${path("shop")}`,
+  );
+});
+
+test(
+  "on Windows a folder is one however its letters are written",
+  { skip: process.platform === "win32" ? false : "the other systems tell capital letters apart" },
+  () => {
+    const hub = temporaryFolder();
+    const { from, path } = folders("shop");
+    projectsAdd(hub, from, { folder: "shop" }, quiet);
+    assert.throws(
+      () => projectsAdd(hub, from, { folder: path("shop").toUpperCase(), name: "again" }, quiet),
+      /the hub knows that folder already, as shop/,
+    );
+  },
+);
+
+test("a list that a hand broke is refused with what is wrong in it, by every command", () => {
+  const hub = temporaryFolder();
+  const { from } = folders("shop");
+  const broken: [string, RegExp][] = [
+    ["{", /projects\.json is not JSON/],
+    ["[]", /projects\.json holds no list under `projects`/],
+    ['{"projects": [{"baseline": "x"}]}', /projects\.json: the project 1 lacks its `name`/],
+    ['{"projects": [{"name": "Shop"}]}', /projects\.json: "Shop" is no name for a project/],
+    ['{"projects": [{"name": "shop"}, {"name": "shop"}]}', /projects\.json names shop twice/],
+    // A command that rewrote the file would drop what the hub does not know; a path is this machine's, and not said here.
+    ['{"projects": [], "comment": "x"}', /projects\.json holds `comment`, which the hub does not know/],
+    [
+      '{"projects": [{"name": "shop", "note": "y"}]}',
+      /projects\.json: the project 1 holds `note`, which the hub does not know/,
+    ],
+    [
+      '{"projects": [{"name": "shop", "path": "/x"}]}',
+      /projects\.json: the project 1 holds `path`, which the hub does not know/,
+    ],
+    // A baseline is a folder of the hub's, which a name and nothing else reaches.
+    [
+      '{"projects": [{"name": "shop", "baseline": "../x"}]}',
+      /projects\.json: the baseline of shop is no name: small letters, digits and hyphens make one/,
+    ],
+    [
+      '{"projects": [{"name": "shop", "baseline": 7}]}',
+      /projects\.json: the baseline of shop is no name: small letters, digits and hyphens make one/,
+    ],
+  ];
+  for (const [text, wrong] of broken) {
+    writeFileSync(join(hub, "projects.json"), text);
+    assert.throws(() => projects(hub, quiet), wrong);
+    assert.throws(() => projectsAdd(hub, from, { folder: "shop", name: "another" }, quiet), wrong);
+    assert.throws(() => projectsRemove(hub, "shop", quiet), wrong);
+    assert.equal(readFileSync(join(hub, "projects.json"), "utf8"), text);
+  }
+});
+
+test("a folder beside the projects is looked at, and is no project: it is named apart, and no project takes its name", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop", "a-tool");
+  assert.equal(
+    said((log) => projectsAdd(hub, from, { folder: "a-tool", beside: true }, log)),
+    `ok       the hub looks beside the projects at a-tool, ${path("a-tool")}`,
+  );
+  const beside = [{ name: "a-tool" }];
+  const apart = [
+    "",
+    "Beside the projects, looked at with them and with no entry of the backlog:",
+    `a-tool  ${path("a-tool")}`,
+  ];
+  assert.equal(
+    said((log) => projects(hub, log)),
+    [NONE, ...apart].join("\n"),
+  );
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  assert.deepEqual(written(hub), {
+    projects: [{ name: "shop" }],
+    beside,
+    folders: { "a-tool": path("a-tool"), shop: path("shop") },
+  });
+  assert.equal(
+    said((log) => projects(hub, log)),
+    [`shop    ${path("shop")}`, ...apart].join("\n"),
+  );
+  assert.deepEqual(
+    readLooked(hub).map(({ name }) => name),
+    ["shop", "a-tool"],
+  );
+  assert.throws(() => projectsAdd(hub, from, { folder: "a-tool" }, quiet), /knows a project named a-tool already/);
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "a-tool", name: "other" }, quiet),
+    /knows that folder already, as a-tool/,
+  );
+  projectsRemove(hub, "shop", quiet);
+  assert.deepEqual(written(hub), { projects: [], beside, folders: { "a-tool": path("a-tool") } });
+  projectsRemove(hub, "a-tool", quiet);
+  assert.deepEqual(written(hub), { projects: [], folders: {} });
+});
+
+test("on another machine the projects are the same, and each says once where it is there", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop", "moved", "a-tool", "other");
+  writeFileSync(
+    join(hub, "projects.json"),
+    '{"projects": [{"name": "shop", "baseline": "typescript-7"}], "beside": [{"name": "a-tool"}]}',
+  );
+  assert.match(
+    said((log) => projects(hub, log)),
+    /^shop {4}\(its folder on this machine is not said: `honsha-hub projects add <folder> <name>` says it\)$/m,
+  );
+  assert.equal(
+    said((log) => projectsAdd(hub, from, { folder: "shop" }, log)),
+    `ok       shop is ${path("shop")} on this machine`,
+  );
+  projectsAdd(hub, from, { folder: "a-tool" }, quiet);
+  const same = { projects: [{ name: "shop", baseline: "typescript-7" }], beside: [{ name: "a-tool" }] };
+  assert.deepEqual(written(hub), { ...same, folders: { shop: path("shop"), "a-tool": path("a-tool") } });
+  // A folder that is there is not taken from its project; one that is gone is, as where the person moved it.
+  assert.throws(() => projectsAdd(hub, from, { folder: "moved", name: "shop" }, quiet), /knows a project named shop/);
+  rmSync(join(from, "shop"), { recursive: true });
+  projectsAdd(hub, from, { folder: "moved", name: "shop" }, quiet);
+  assert.deepEqual(written(hub), { ...same, folders: { shop: path("moved"), "a-tool": path("a-tool") } });
+  // What this machine was told of a project that another took out is read by nothing.
+  writeFileSync(join(hub, "projects.json"), '{"projects": []}');
+  assert.deepEqual(readLooked(hub), []);
+  writeFileSync(join(hub, "folders.json"), '{"shop": "x/y"}');
+  assert.throws(
+    () => projects(hub, quiet),
+    /^Error: folders\.json holds what is no whole path\. It is this machine's alone, in the hub's folder: delete it, /,
+  );
+});
+
+test("the folders of a machine are in no commit of the hub: a line of `.gitignore` leaves them out", () => {
+  const hub = temporaryFolder();
+  repository(hub);
+  writeFileSync(join(hub, ".gitignore"), "/mine");
+  assert.deepEqual(module.begins?.(hub), [
+    "changed  .gitignore, which leaves out folders.json",
+    "created  projects.json",
+  ]);
+  assert.equal(readFileSync(join(hub, ".gitignore"), "utf8"), "/mine\n/folders.json\n");
+  assert.equal(git(hub, "ls-files", "--others", "--exclude-standard"), ".gitignore\nprojects.json");
+  assert.deepEqual(module.begins?.(hub), ["kept     .gitignore", "kept     projects.json"]);
+});
