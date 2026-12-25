@@ -1,4 +1,4 @@
-// The module of the projects: which ones the hub manages, and how each stands.
+// The module of the projects: which ones the home manages, and how each stands.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { FOLDERS_FILE, PROJECTS_FILE, writeLists } from "../../base/projects.ts"
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import { status } from "./status.ts";
 
-/** Has git ignore what is this machine's alone, by a line of the hub's `.gitignore`. */
+/** Has git ignore what is this machine's alone, by a line of the home's `.gitignore`. */
 function ignoreFolders(root: string): string {
   const file = join(root, ".gitignore");
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
@@ -20,14 +20,14 @@ function ignoreFolders(root: string): string {
 
 const module: Module = {
   name: "projects",
-  title: "which projects the hub manages, and how each stands",
+  title: "which projects the home manages, and how each stands",
   competences: [
     "The list of the projects, alike on every machine, and the folder of each on this one",
     "The folders beside the projects, which are looked at with them and take nothing to do",
-    "What `honsha doctor` finds in each, and what it and the hub's modules find on the machine",
+    "What `honsha doctor` finds in each, and what it and the home's modules find on the machine",
     "Which of a project's lines is worst, and what is shown of it",
   ],
-  without: "the hub knows no project",
+  without: "the home knows no project",
   always: true,
   keeps: [PROJECTS_FILE, FOLDERS_FILE, ".gitignore"],
   begins(root) {
@@ -40,7 +40,7 @@ const module: Module = {
     {
       name: "projects",
       usage: "projects",
-      summary: "Name the projects that the hub manages and what stands beside them, each with its folder.",
+      summary: "Name the projects that the home manages and what stands beside them, each with its folder.",
       takes: { says: "nothing after it but add or remove", words: [0, 0] },
       run(_, { root, log }) {
         projects(root, log);
@@ -50,9 +50,9 @@ const module: Module = {
       name: "projects add",
       usage: "projects add <folder> [name] [--beside]",
       summary:
-        "Have the hub manage the project of a folder, under the folder's name or the one given; with --beside, look at " +
+        "Have the home manage the project of a folder, under the folder's name or the one given; with --beside, look at " +
         "a folder that is no project, as one that holds a tool of the projects: it takes nothing to do. Of a project " +
-        "that the hub knows, and whose folder this machine was not told or lacks: say where it is here.",
+        "that the home knows, and whose folder this machine was not told or lacks: say where it is here.",
       takes: { says: "one folder, one name at most, and --beside", words: [1, 2], flags: ["--beside"] },
       run({ words: [folder = "", name], options }, { root, log }) {
         projectsAdd(root, process.cwd(), { folder, name, beside: options.has("--beside") }, log);
@@ -61,7 +61,7 @@ const module: Module = {
     {
       name: "projects remove",
       usage: "projects remove <name>",
-      summary: "Have the hub look at a project no longer. The project's folder is left as it is.",
+      summary: "Have the home look at a project no longer. The project's folder is left as it is.",
       takes: { says: "one name", words: [1, 1] },
       run({ words: [name = ""] }, { root, log }) {
         projectsRemove(root, name, log);

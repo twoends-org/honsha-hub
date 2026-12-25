@@ -1,6 +1,6 @@
-// The hub's readers against the plugin that runs: `status`, `cross-review` and the reading of the levels read what the
-// plugin's `doctor`, `upkeep` and `levels` print for a person, and the other tests hold them against samples that the
-// hub wrote. Here the plugin's own commands run, started as the hub starts them, in a project of the test's own: a
+// What `honsha-hub` reads, against the plugin that runs: `status`, `cross-review` and the reading of the levels read what the
+// plugin's `doctor`, `upkeep` and `levels` print for a person, and the other tests hold them against samples written
+// here. Here the plugin's own commands run, started as this plugin starts them, in a project of the test's own: a
 // sentence that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the
 // plugin does not run, as in the pipeline, the tests are skipped and say why.
 
@@ -46,7 +46,7 @@ const made = committed((folder) => {
   writeFileSync(join(folder, "docs", "lessons", "tests.md"), LESSON);
 });
 
-/** A hub that manages the two. */
+/** A home that manages the two. */
 const hub = temporaryFolder();
 writeSettings(hub, { format: FORMAT, modulesOff: ["machine"] });
 projectsAdd(hub, made, { folder: ".", name: "shop" }, quiet);
@@ -96,7 +96,7 @@ test(
     const out = said((log) => status(hub, log)).split("\n");
     const at = slashes(made);
     // The project that has joined is shown under a state, with its lines that are not ok below: an empty `verify` is
-    // one. A doctor that the hub could not read would be said on the project's own line, after its colon.
+    // one. A doctor that could not be read would be said on the project's own line, after its colon.
     const own = out.findIndex((line) => line.endsWith(` shop, ${at}:`));
     assert.ok(own !== -1 && isState(out[own] ?? ""), out.join("\n"));
     const below = out.slice(own + 1, out.indexOf(`off      new, ${slashes(bare)}: it has not joined the plugin`));

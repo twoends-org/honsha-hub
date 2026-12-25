@@ -1,4 +1,4 @@
-// Where the plugin itself is. What a person's hub holds is elsewhere, in a folder of theirs, which `hub.ts` finds.
+// Where the plugin itself is. What a person's home holds is elsewhere, in a folder of theirs, which `hub.ts` finds.
 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

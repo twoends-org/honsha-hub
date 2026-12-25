@@ -11,7 +11,7 @@ const module: Module = {
     "How a thing to do is an issue: its labels, the reason of its close, the day of it",
     "What is asked of GitHub, through gh alone, and what of its answers is refused",
   ],
-  without: "the things to do need another module that keeps them, where the hub's repository is on GitHub",
+  without: "the things to do need another module that keeps them, where the home's repository is on GitHub",
   tracker: {
     label: "GitHub",
     byHand: "the label `project:<name>`",

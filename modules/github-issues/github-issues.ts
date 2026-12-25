@@ -1,6 +1,6 @@
-// The things to do as issues of the hub's repository on GitHub. What GitHub has no field for, a label says: the project,
-// a priority that is not normal, and that a session was started. The labels are read by their exact names, and any other
-// label of an issue is none of the hub's.
+// The things to do as issues of the home's repository on GitHub. What GitHub has no field for, a label says: the
+// project, a priority that is not normal, and that a session was started. The labels are read by their exact names, and
+// any other label of an issue is none of the plugin's.
 
 import { originOf } from "../../base/git.ts";
 import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/module.ts";
@@ -59,13 +59,13 @@ export function keptOf({ number, title, body, labels, open, reason, closed }: Is
   };
 }
 
-/** The issues of the repository on GitHub that the hub's remote `origin` names. */
+/** The issues of the repository on GitHub that the home's remote `origin` names. */
 export function githubIssues(root: string, gh?: Gh): Tracker {
   const origin = originOf(root);
   const repository = origin === null ? null : repositoryOf(origin);
   if (repository === null) {
     throw new Error(
-      `the hub's folder, ${slashes(root)}, has no remote \`origin\` that names a repository on GitHub, and the things ` +
+      `the home's folder, ${slashes(root)}, has no remote \`origin\` that names a repository on GitHub, and the things ` +
         "to do are the issues of that repository",
     );
   }

@@ -1,5 +1,5 @@
 // The shape of the plugin, which no compiler holds: the base names no module, no module names another, what the platform
-// and the README know is what the modules' folders hold, and nothing of a person's own hub is here.
+// and the README know is what the modules' folders hold, and nothing of a person's own home is here.
 
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -59,7 +59,7 @@ test("every folder of the modules is one, says what it is for, and no command is
   assert.deepEqual([...new Set(commands)], commands);
 });
 
-test("each form of a hub's files after the first has a step that brings them to it, and none is of a form to come", () => {
+test("each form of a home's files after the first has a step that brings them to it, and none is of a form to come", () => {
   const forms = modules.flatMap(({ steps = [] }) => steps.map(({ to }) => to));
   assert.deepEqual(
     [...new Set(forms)].toSorted((one, other) => one - other),
@@ -139,7 +139,7 @@ test("what a session reads names the commands as they are typed, and none that i
   }
 });
 
-test("the plugin holds nothing of a person's hub", () => {
+test("the plugin holds nothing of a person's home", () => {
   for (const name of ["projects.json", "machine", "lessons", "baselines", "honsha-hub.json"])
     assert.ok(!existsSync(join(PLUGIN_ROOT, name)), name);
 });

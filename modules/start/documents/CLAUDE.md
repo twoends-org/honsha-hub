@@ -1,7 +1,7 @@
-# The hub
+# The home
 
-This folder holds what the person's projects have in common. The plugin `honsha-hub` keeps it: `honsha-hub help` names
-its commands, which act on this folder from wherever they run.
+This folder is the home: it holds what the person's projects have in common. The plugin `honsha-hub` keeps it:
+`honsha-hub help` names its commands, which act on this folder from wherever they run.
 
 - The person asks to work on the projects, or names an entry of the backlog: the skill `honsha-hub:dispatch`.
 - They ask for a review of everything together: the skill `honsha-hub:cross-review`.

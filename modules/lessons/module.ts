@@ -1,5 +1,5 @@
-// The module of the lessons that hold for more projects than one. The plugin Honsha writes them and finds them: the hub
-// gives them a folder of the person's, under git, and has every project of the machine read it.
+// The module of the lessons that hold for more projects than one. The plugin Honsha writes them and finds them: the
+// home gives them a folder of the person's, under git, and has every project of the machine read it.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

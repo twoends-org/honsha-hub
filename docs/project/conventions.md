@@ -7,8 +7,8 @@
   for, which a test holds of the scripts.
 - **Boundaries**: the base imports no module; a module imports the base and its own files alone.
 - **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
-  `takes`, and what it means is checked by the module's command; what a hand wrote in a hub by `readSettings` and
-  `readLists`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
+  `takes`, and what it means is checked by the module's command; what a hand wrote in a home, the
+  folder that holds what a person's projects have in common, by `readSettings` and `readLists`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
   refused, and nothing guesses.
 
 `CLAUDE.md` says how a change is made.
@@ -26,13 +26,13 @@
 
 ## Tests
 
-- No test reaches a host, or starts `claude`. `base/testing.ts` gives them a home of their own, lets git take no remote
-  but a folder, and gives gh an empty configuration and no token. The backlog's tests keep the things to do in memory
-  (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh. The whole run passes on a machine that
-  holds neither gh nor gitleaks.
+- No test reaches a host, or starts `claude`. `base/testing.ts` gives them a user's home directory of their own, lets
+  git take no remote but a folder, and gives gh an empty configuration and no token. The backlog's tests keep the things
+  to do in memory (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh. The whole run passes on
+  a machine that holds neither gh nor gitleaks.
 - What a file does is tested beside it. What is seen only through a command is tested through the command, in the module
   that has it: `base/projects.ts`, by `modules/projects/list.test.ts`.
-- `base/cli.test.ts` types the commands on hubs made for each test, with a PATH that holds git and neither of the two.
+- `base/cli.test.ts` types the commands on homes made for each test, with a PATH that holds git and neither of the two.
 - `dev/plugin-output.test.ts` runs Honsha's own commands and holds the readers against what they print. Where Honsha does
   not run, as in the pipeline, it is skipped and says why.
 - No test starts PowerShell: a change of `bin/honsha-hub.ps1` gives the person one line to run there, with what it should
@@ -44,10 +44,10 @@ Each opens again only where the person opens it, or on the condition said.
 
 - Works, issues or pull requests on this plugin or on Honsha.
 - A watch on a project's change, a relay of the person's words to another session, or a way to start sessions without the
-  desktop app. The last opens where a hub runs on a server.
+  desktop app. The last opens where a person's home is on a server.
 - Packs of practice for a technology.
 - A way to skip a check, and a threshold in lines for what is small.
-- More hubs than one on a machine.
+- More homes than one for a person on a machine.
 - A lock on the list of the projects, until something that runs by itself writes it.
 - A list of numbers kept by hand for the order of the entries, or a priority written as a false dependency.
 - A tracker written for a host that nobody here uses: `docs/trackers.md` says how whoever needs one makes it.

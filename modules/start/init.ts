@@ -1,6 +1,6 @@
-// `init` and `upgrade`: how a folder becomes a person's hub, and how its files follow the plugin when it changes the form
-// that it writes them in. `init` writes only what is missing, so it is safe to run again: that is also how a machine
-// learns where the hub is that another one made.
+// `init` and `upgrade`: how a folder becomes a person's home, and how its files follow the plugin when it changes the
+// form that it writes them in. `init` writes only what is missing, so it is safe to run again: that is also how a
+// machine learns where the home is that another one made.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -24,15 +24,15 @@ import { line, type Log, shown, slashes } from "../../base/printing.ts";
 import { samePath } from "../../base/projects.ts";
 import { allModules, modulesOn, refuseNames } from "../../base/registry.ts";
 
-/** The documents that a hub opens with, which are the person's from then on. */
+/** The documents that a home opens with, which are the person's from then on. */
 const DOCUMENTS = join(import.meta.dirname, "documents");
 
-/** What each module that is on makes in the hub's folder, where it is missing. */
+/** What each module that is on makes in the home's folder, where it is missing. */
 function begin(root: string, settings: Settings, modules: Module[], log: Log): void {
   for (const { begins } of modulesOn(settings, modules)) begins?.(root).forEach((each) => log(each));
 }
 
-/** Writes the documents that the hub lacks, and leaves the others as they are. */
+/** Writes the documents that the home lacks, and leaves the others as they are. */
 function placeDocuments(root: string, log: Log): void {
   for (const name of readdirSync(DOCUMENTS).toSorted()) {
     const file = join(root, name);
@@ -49,26 +49,26 @@ function holderOfGit(folder: string): string | null {
   return above === folder ? null : holderOfGit(above);
 }
 
-/** Refuses a folder that cannot be a hub, and makes it a repository of its own where it is none. */
+/** Refuses a folder that cannot be a home, and makes it a repository of its own where it is none. */
 function ownRepository(root: string, log: Log): void {
   const inside = relative(PLUGIN_ROOT, root);
   if (inside === "" || !(inside.startsWith("..") || resolve(inside) === inside)) {
-    throw new Error("that folder is the plugin's own: a hub is a folder of the person's, beside it");
+    throw new Error("that folder is the plugin's own: a home is a folder of the person's, beside it");
   }
   mkdirSync(root, { recursive: true });
   const top = runGit(root, ["rev-parse", "--show-toplevel"]);
   if (top.ok) {
     if (samePath(top.out, root)) return;
-    throw new Error(`${slashes(root)} is inside the repository ${top.out}: a hub is a repository of its own`);
+    throw new Error(`${slashes(root)} is inside the repository ${top.out}: a home is a repository of its own`);
   }
   if (top.status === null) throw new Error(`git did not say whether ${slashes(root)} is in a repository: ${top.said}`);
   // git found no repository, or could not use one, as one of another user or one that lacks a part, or could not work at
   // all, as where the person's own configuration is broken. Where a `.git` is there it would complete it, and take its
-  // configuration, with the programs that it names, for the hub's.
+  // configuration, with the programs that it names, for the home's.
   const holder = holderOfGit(realpathSync(root));
   if (holder !== null) {
     throw new Error(
-      `${slashes(holder)} holds a \`.git\`, and git cannot work there as things are: no hub is made there or below until ` +
+      `${slashes(holder)} holds a \`.git\`, and git cannot work there as things are: no home is made there or below until ` +
         `it can. git says: ${top.said}`,
     );
   }
@@ -78,7 +78,7 @@ function ownRepository(root: string, log: Log): void {
 }
 
 /**
- * Makes a folder the person's hub, without the modules of `without`, or names the hub that the folder is already; and
+ * Makes a folder the person's home, without the modules of `without`, or names the home that the folder is already; and
  * has this machine know where it is.
  */
 export function init(from: string, folder: string, without: string[], log: Log, form = FORMAT): void {
@@ -89,23 +89,23 @@ export function init(from: string, folder: string, without: string[], log: Log, 
   const known = placeOfHub();
   if (known !== null && !samePath(known, root) && existsSync(join(known, HUB_FILE))) {
     throw new Error(
-      `the hub of this machine is ${slashes(known)}, and a machine has one. Where the person wants another in its ` +
+      `the home of this machine is ${slashes(known)}, and a machine has one. Where the person wants another in its ` +
         `place, they delete ${slashes(placeFile())}, and run this again: the folder of the first stays as it is`,
     );
   }
   const isHub = existsSync(join(root, HUB_FILE));
   if (isHub && without.length > 0) {
     throw new Error(
-      `--without is of a new hub, and this one is there: its \`modulesOff\` in ${HUB_FILE} is changed there`,
+      `--without is of a new home, and this one is there: its \`modulesOff\` in ${HUB_FILE} is changed there`,
     );
   }
-  // Read before anything is written: a hub in a form that this version does not know is left as it is.
+  // Read before anything is written: a home in a form that this version does not know is left as it is.
   const isOlder = isHub && anySettings(root, form).format < form;
   ownRepository(root, log);
   if (isOlder) {
-    // The machine learns where the hub is all the same: `upgrade` looks for it there.
+    // The machine learns where the home is all the same: `upgrade` looks for it there.
     writePlace(root);
-    log(line("ok", `this machine's hub is ${slashes(root)}`));
+    log(line("ok", `this machine's home is ${slashes(root)}`));
     log(
       line(
         "old",
@@ -121,21 +121,21 @@ export function init(from: string, folder: string, without: string[], log: Log, 
   }
   placeDocuments(root, log);
   writePlace(root);
-  log(line("ok", `this machine's hub is ${slashes(root)}`));
+  log(line("ok", `this machine's home is ${slashes(root)}`));
   begin(root, readSettings(root), modules, log);
   log("");
   log(
-    "What was created in the hub's folder is to be committed there. Its remote is a private repository: it names the",
+    "What was created in the home's folder is to be committed there. Its remote is a private repository: it names the",
   );
   log("person's projects. `honsha-hub projects add <folder>` takes in the first one.");
 }
 
 /**
- * Brings the files of the hub to the form that this version writes, one form after the other, each by the steps of the
+ * Brings the files of the home to the form that this version writes, one form after the other, each by the steps of the
  * modules that keep them, whether they are on or off. The form is written down after each, so that a run that was cut
  * short goes on from there, once what it changed is committed or put back. Then what each module needs is
- * made where the hub lacks it, and the documents too where the form was another: in one of this form a document that is
- * not there was taken away.
+ * made where the home lacks it, and the documents too where the form was another: in one of this form a document that
+ * is not there was taken away.
  */
 export function upgrade(log: Log, modules = allModules(), form = FORMAT, root = hubFolder()): void {
   const settings = anySettings(root, form);
@@ -154,16 +154,16 @@ export function upgrade(log: Log, modules = allModules(), form = FORMAT, root = 
       for (const step of steps) if (step.to === to) step.run(root).forEach((each) => log(line("changed", each)));
     // The settings are read again: a step may have changed them.
     writeSettings(root, { ...anySettings(root, form), format: to });
-    log(line("ok", `the hub's files are of the form ${to}`));
+    log(line("ok", `the home's files are of the form ${to}`));
   }
-  if (settings.format >= form) log(line("ok", `the hub's files are of the form ${form} already`));
+  if (settings.format >= form) log(line("ok", `the home's files are of the form ${form} already`));
   else placeDocuments(root, log);
   begin(root, anySettings(root, form), modules, log);
   if (settings.format < form)
-    log("Read what changed with `git status` and `git diff` in the hub's folder, and commit it there.");
+    log("Read what changed with `git status` and `git diff` in the home's folder, and commit it there.");
 }
 
-/** Names the modules, what each is for, and which are off in the hub, where there is one. */
+/** Names the modules, what each is for, and which are off in the home, where there is one. */
 export function nameModules(log: Log): void {
   const all = allModules();
   const place = placeOfHub();
@@ -172,7 +172,7 @@ export function nameModules(log: Log): void {
   for (const module of all) {
     const { name, title, without, always, tracker } = module;
     log(line(on.includes(module) ? "on" : "off", `${name}: ${title}`));
-    if (always === true) log(line("", "it is on in every hub"));
+    if (always === true) log(line("", "it is on in every home"));
     else log(line("", `without it ${without}`));
     if (tracker !== undefined) log(line("", `it keeps the things to do on ${tracker.label}`));
   }
@@ -181,7 +181,7 @@ export function nameModules(log: Log): void {
     for (const name of anySettings(place).modulesOff.filter((each) => !can.has(each)))
       log(
         shown(
-          line("wrong", `${HUB_FILE}: \`modulesOff\` names "${name}", which is no module that a hub can turn off`),
+          line("wrong", `${HUB_FILE}: \`modulesOff\` names "${name}", which is no module that a home can turn off`),
           300,
         ),
       );
@@ -189,7 +189,7 @@ export function nameModules(log: Log): void {
   log("");
   log(
     isThere
-      ? `\`modulesOff\` in ${HUB_FILE} names those that the hub goes without, on the person's word.`
-      : "No hub is set up on this machine yet: `honsha-hub init <folder> --without <module>,<module>` leaves some out.",
+      ? `\`modulesOff\` in ${HUB_FILE} names those that the home goes without, on the person's word.`
+      : "No home is set up on this machine yet: `honsha-hub init <folder> --without <module>,<module>` leaves some out.",
   );
 }

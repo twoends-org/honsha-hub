@@ -1,7 +1,7 @@
-// The commands of the hub: `honsha-hub <command>`. They are the modules': this file finds the one that the words name,
-// and gives it the person's hub. `start.mjs` starts it.
+// The commands: `honsha-hub <command>`. They are the modules': this file finds the one that the words name,
+// and gives it the person's home. `start.mjs` starts it.
 
-import { anySettings, hubFolder, placeOfHub, readSettings } from "./hub.ts";
+import { anySettings, hubFolder, placeOfHub, readSettings, THE_HOME } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
 import { failed, printed } from "./printing.ts";
 import { allModules, modulesOn, offHere } from "./registry.ts";
@@ -14,16 +14,16 @@ const usageOf = ({ name, title, commands = [], note }: Module): string[] => [
   ...(note === undefined ? [] : [`  ${note}`]),
 ];
 
-/** The commands of the modules that are on, or of all of them where the hub does not say. */
+/** The commands of the modules that are on, or of all of them where the home does not say. */
 function usage(modules: Module[]): string {
   let on = modules;
   try {
     if (placeOfHub() !== null) on = modulesOn(anySettings(hubFolder()), modules);
   } catch {
-    // What is wrong with the hub is said by every command that reads it: the usage is read to learn what to do.
+    // What is wrong with the home is said by every command that reads it: the usage is read to learn what to do.
   }
   const named = on.filter(({ commands }) => commands !== undefined);
-  return ["Usage:", ...named.flatMap(usageOf)].join("\n");
+  return ["Usage:", ...named.flatMap(usageOf), "", THE_HOME].join("\n");
 }
 
 /** A command's name is its first word, or its first two: `projects add`. */

@@ -44,7 +44,7 @@ test("the stand-in for `honsha` runs where the PATH holds no program, in a folde
   const bin = honshaThat('console.log(process.argv.slice(2).join(" "));', join(temporaryFolder(), "it's $HOME"));
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
   env.PATH = temporaryFolder();
-  // On Windows the shell starts the launcher, as it does where the hub runs `honsha`: the line is one string, with
+  // On Windows the shell starts the launcher, as it does where this plugin runs `honsha`: the line is one string, with
   // nothing of a test's input in it.
   const ran =
     process.platform === "win32"

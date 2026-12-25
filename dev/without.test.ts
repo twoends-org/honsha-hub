@@ -1,5 +1,5 @@
-// Each module can be taken away: turned off in a hub, and out of the plugin as a folder. Either way what is left works,
-// by the commands as a session types them.
+// Each module can be taken away: turned off in a home, and out of the plugin as a folder. Either way what is left
+// works, by the commands as a session types them.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -21,7 +21,7 @@ const bin = honshaThat(`
   if (command === "upkeep") console.log([project, "ok       nothing", "", "On this machine:"].join("\\n"));
 `);
 
-/** The commands that a hub is used with, by the module of each. */
+/** The commands that a home is used with, by the module of each. */
 const USED: [string, string[]][] = [
   ["projects", ["projects"]],
   ["projects", ["status"]],
@@ -44,7 +44,7 @@ function machineWith(plugin: string): (args: string[]) => { status: number | nul
   };
 }
 
-/** Makes a hub that goes without some modules, takes a project in, and uses what is left. */
+/** Makes a home that goes without some modules, takes a project in, and uses what is left. */
 function used(plugin: string, without: string[], gone: string[] = []): void {
   const run = machineWith(plugin);
   const hub = join(temporaryFolder(), "hub");
@@ -79,18 +79,18 @@ function pluginWithout(name: string): string {
   return plugin;
 }
 
-test("a hub works with every module, and without all that can be off", () => {
+test("a home works with every module, and without all that can be off", () => {
   assert.ok(CAN.length > 4);
   used(PLUGIN_ROOT, []);
   used(PLUGIN_ROOT, CAN);
 });
 
 for (const name of CAN) {
-  test(`a hub works with \`${name}\` off, and the plugin without its folder`, () => {
+  test(`a home works with \`${name}\` off, and the plugin without its folder`, () => {
     used(PLUGIN_ROOT, [name]);
     const without = pluginWithout(name);
     used(without, [], [name]);
-    // A hub that had it off goes on where a later version of the plugin holds it no longer.
+    // A home that had it off goes on where a later version of the plugin holds it no longer.
     const run = machineWith(without);
     const hub = join(temporaryFolder(), "hub");
     assert.equal(run(["init", hub]).status, 0);

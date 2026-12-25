@@ -16,7 +16,7 @@ import {
 } from "./commands.ts";
 import { numberOf, numbersOf, ONE_NUMBER, wordsOfFile } from "./words.ts";
 
-/** The tracker of the hub, asked for when a command has checked what it was given. */
+/** The tracker of the home, asked for when a command has checked what it was given. */
 const kept =
   ({ root, standIns }: Context) =>
   () =>
@@ -38,7 +38,7 @@ const module: Module = {
   begins(root) {
     try {
       const { label } = trackerModule(root);
-      // Asked for its place too: a tracker that the settings name may not find the hub's own there.
+      // Asked for its place too: a tracker that the settings name may not find the home's own there.
       return [line("ok", `the things to do are kept on ${label}: ${trackerOf(root).place}`)];
     } catch (error) {
       return [line("waiting", (error as Error).message)];
@@ -50,7 +50,7 @@ const module: Module = {
       usage: "backlog [project] [--all]",
       summary:
         "Name the things to do that are open, of one project or of all, by priority, the next one to do, and the " +
-        "open ones that are still to sort, since nothing names a project of the hub for them; with --all, the " +
+        "open ones that are still to sort, since nothing names a project of the home for them; with --all, the " +
         "closed ones too.",
       takes: { says: "one project at most", words: [0, 1], flags: ["--all"] },
       run({ words: [project], options }, { root, log, standIns }) {
@@ -155,7 +155,7 @@ const module: Module = {
     },
   ],
   note:
-    "The things to do are kept on the host of the hub's own repository, the one of its remote `origin`, unless " +
+    "The things to do are kept on the host of the home's own repository, the one of its remote `origin`, unless " +
     "`tracker` in honsha-hub.json names a module that keeps them elsewhere: every command reads " +
     "them there. The number of one is the host's, typed as 30 or as 0030.",
 };

@@ -17,8 +17,9 @@ import {
 } from "../../base/projects.ts";
 
 /**
- * Says each project of the hub, and what stands beside them, in a line: ok where its folder holds every file of its baseline with the baseline's
- * text, and otherwise the files that it lacks or holds with another text. It names files, and prints none of them.
+ * Says each project of the home, and what stands beside them, in a line: ok where its folder holds every file of its
+ * baseline with the baseline's text, and otherwise the files that it lacks or holds with another text. It names files,
+ * and prints none of them.
  */
 export function baseline(root: string, log: Log): void {
   const listed = readLooked(root);
@@ -34,7 +35,7 @@ export function baseline(root: string, log: Log): void {
     }
     const folder = baselineFolder(root, followed);
     if (!isFolder(folder)) {
-      log(line("wrong", `${name}: the hub holds no baseline named ${followed}`));
+      log(line("wrong", `${name}: the home holds no baseline named ${followed}`));
       continue;
     }
     const here = folderHere(project);
@@ -53,8 +54,8 @@ export function baseline(root: string, log: Log): void {
 }
 
 /**
- * Has a project, or a folder beside the projects, follow a baseline that the hub holds, or, where none is given, follow
- * none. Whether its files are the baseline's is for `baseline` to say.
+ * Has a project, or a folder beside the projects, follow a baseline that the home holds, or, where none is given,
+ * follow none. Whether its files are the baseline's is for `baseline` to say.
  */
 export function follow(root: string, name: string, wanted: string | undefined, log: Log): void {
   const lists = readLists(root);
@@ -76,7 +77,7 @@ export function follow(root: string, name: string, wanted: string | undefined, l
   if (!isFolder(baselineFolder(root, wanted))) {
     const held = baselinesHeld(root);
     throw new Error(
-      `the hub holds no baseline named ${wanted}: it holds ${held.length === 0 ? "none" : held.join(", ")}`,
+      `the home holds no baseline named ${wanted}: it holds ${held.length === 0 ? "none" : held.join(", ")}`,
     );
   }
   if (found.baseline === wanted) throw new Error(`${name} follows ${wanted} already`);

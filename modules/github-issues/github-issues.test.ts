@@ -40,7 +40,7 @@ test("a thing to do takes its project, its priority and its start from the label
   };
   assert.deepEqual(read(["project:shop"]), ["shop", "normal", false]);
   assert.deepEqual(read(["priority:low", "project:shop", "priority:high"]), ["shop", "high", false]);
-  // A label in another form is none of the hub's.
+  // A label in another form is none of the home's.
   assert.deepEqual(read(["Project:shop", "priority:urgent", "Started", "priority: high"]), [null, "normal", false]);
   assert.deepEqual(read(["project:shop", "project:blog"]), [null, "normal", false]);
 });
@@ -64,7 +64,7 @@ const issue = { number: 8, title: "A title", body: "", labels: [], open: false, 
 console.log(JSON.stringify(moments.map((closed) => [keptOf({ ...issue, closed }).closed.day, new Date(closed).getDate()])));
 `;
 
-test("the day of a close is the day of GitHub's moment as it is written, whatever the hour is where the hub runs", () => {
+test("the day of a close is the day of GitHub's moment as it is written, whatever the hour is where the plugin runs", () => {
   // The first is the next day already east of Greenwich, and the second the day before still west of it.
   const moments = ["2026-12-11T23:30:00Z", "2026-12-12T00:30:00Z"];
   const source = new URL("./github-issues.ts", import.meta.url).href;
@@ -84,7 +84,7 @@ test("the day of a close is the day of GitHub's moment as it is written, whateve
   }
 });
 
-/** A hub's folder whose remote `origin` has the address given, and that holds nothing else. */
+/** A home's folder whose remote `origin` has the address given, and that holds nothing else. */
 function hubAt(address: string | null): string {
   const hub = temporaryFolder();
   repository(hub);
@@ -94,12 +94,12 @@ function hubAt(address: string | null): string {
 
 const hub = hubAt("git@github.com:an-owner/a-hub.git");
 
-test("the issues are those of the repository that the hub's own remote names, and an address that names none is not said", () => {
+test("the issues are those of the repository that the home's own remote names, and an address that names none is not said", () => {
   assert.equal(githubIssues(hub, []).place, "the issues of an-owner/a-hub");
   // The address may hold a token.
   for (const address of ["https://someone:a-token@example.invalid/an-owner/a-hub.git", null]) {
     const said = refusal(() => githubIssues(hubAt(address), []));
-    assert.match(said, /^the hub's folder, .+, has no remote `origin` that names a repository on GitHub, /);
+    assert.match(said, /^the home's folder, .+, has no remote `origin` that names a repository on GitHub, /);
     assert.ok(!said.includes("a-token"), said);
   }
 });

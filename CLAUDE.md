@@ -2,7 +2,8 @@
 
 This is the plugin `honsha-hub`, with which a person follows all their projects from one place. It keeps no list of works,
 issues or pull requests: a gap that they meet elsewhere is closed here at once, in one session. It is public, and holds
-nothing of any person's hub: no project, no client, no machine.
+nothing of any person's home, the folder that holds what their projects have in common: no project, no client, no
+machine.
 
 1. **Ask what is missing.** Say in a few lines what you understood, where it belongs (one module, or the base) and what you
    would change. A module that would have to know another one is a sign that the cut is wrong.
@@ -24,13 +25,14 @@ nothing of any person's hub: no project, no client, no machine.
 What you notice outside the change, and is no hole in the security, is one item (`- …`) in `docs/notes.md`, which the periodic
 review reads and empties. A hole in the security is told to the person at once, and goes in no file.
 
-The command `honsha-hub` runs the installed version, which is the last one published, on the person's own hub:
-`node base/start.mjs <command>` runs the one that you are changing, on that same hub. The tests use homes and hubs of their own.
+The command `honsha-hub` runs the installed version, which is the last one published, on the person's own home:
+`node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'
+home directories, of their own.
 
-**A change of the form of a hub's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with the `steps` of the modules
-that keep them, so that `honsha-hub upgrade` brings the hubs that are there to it. That form is `docs/project/data-model.md`'s.
-`folders.json` is of no form: it is each machine's, no step changes it, and whoever reads it goes on reading what an earlier
-version wrote.
+**A change of the form of a home's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with the `steps` of
+the modules that keep them, so that `honsha-hub upgrade` brings the homes that are there to it. That form is
+`docs/project/data-model.md`'s. `folders.json` is of no form: it is each machine's, no step changes it, and whoever
+reads it goes on reading what an earlier version wrote.
 
 What `honsha` itself lacks is changed in its own repository, as its `CLAUDE.md` says. What this plugin reads of it is
 in `docs/project/architecture.md`, under "What is read of the plugin Honsha": that changes in both together.

@@ -1,4 +1,4 @@
-// What a hub is by its files, and where the home says that it is.
+// What a home is by its files, and where a file of the user's home directory says that it is.
 
 import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
@@ -8,19 +8,19 @@ import { anySettings, FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSe
 import { allModules, modulesOn } from "./registry.ts";
 import { refusal, slashes, temporaryFolder } from "./testing.ts";
 
-test("the home says where the hub is, and what it says is a whole path of a folder that is there", () => {
+test("the user's home directory says where the home is, and what it says is a whole path of a folder that is there", () => {
   const [home, hub] = [temporaryFolder(), temporaryFolder()];
   assert.equal(placeOfHub(home), null);
   assert.match(
     refusal(() => hubFolder(home)),
-    /^no hub is set up on this machine: `honsha-hub init <folder>`/,
+    /^no home is set up on this machine: `honsha-hub init <folder>`/,
   );
   writePlace(hub, home);
   assert.equal(slashes(hubFolder(home)), slashes(hub));
   rmSync(hub, { recursive: true });
   assert.match(
     refusal(() => hubFolder(home)),
-    /^the hub's folder, .+, is not there: /,
+    /^the home's folder, .+, is not there: /,
   );
   for (const text of ['{"hub": "a/folder"}', "{}", '{"hub": 7}']) {
     writeFileSync(placeFile(home), text);
@@ -32,11 +32,11 @@ test("the home says where the hub is, and what it says is a whole path of a fold
   }
 });
 
-test("the settings of a hub are of the form that they say, and what the plugin does not know in them is refused", () => {
+test("the settings of a home are of the form that they say, and what the plugin does not know in them is refused", () => {
   const hub = temporaryFolder();
   assert.match(
     refusal(() => anySettings(hub)),
-    / holds no honsha-hub\.json, and is no hub$/,
+    / holds no honsha-hub\.json, and is no home$/,
   );
   const held = (text: string): string => {
     writeFileSync(join(hub, HUB_FILE), text);
@@ -57,11 +57,11 @@ test("the settings of a hub are of the form that they say, and what the plugin d
   }
 });
 
-test("a module is off by its name in the settings, and those that every hub has cannot be", () => {
+test("a module is off by its name in the settings, and those that every home has cannot be", () => {
   const all = allModules();
   const names = (modulesOff: string[]): string[] => modulesOn({ modulesOff }, all).map(({ name }) => name);
   assert.equal(names([]).length, all.length);
   assert.ok(!names(["backlog"]).includes("backlog"));
-  // One that every hub has, and one that is no module, as where the plugin no longer holds it, turn nothing off.
+  // One that every home has, and one that is no module, as where the plugin no longer holds it, turn nothing off.
   for (const name of ["start", "projects", "tidy"]) assert.equal(names([name]).length, all.length, name);
 });

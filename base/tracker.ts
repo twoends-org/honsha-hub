@@ -1,4 +1,5 @@
-// Where the things to do of a hub are kept: on the host of the hub's own repository, by the module that knows that host.
+// Where the things to do of a home are kept: on the host of the home's own repository, by the module that knows that
+// host.
 
 import { originOf } from "./git.ts";
 import { HUB_FILE, readSettings } from "./hub.ts";
@@ -11,8 +12,8 @@ export const trackers = (modules: Module[]): (TrackerModule & { name: string })[
   modules.flatMap(({ name, tracker }) => (tracker === undefined ? [] : [{ ...tracker, name }]));
 
 /**
- * The module that keeps the things to do of the hub at `root`: the one that the settings name, or the one that knows the
- * address of the hub's `origin`. Where there is none, an error says why.
+ * The module that keeps the things to do of the home at `root`: the one that the settings name, or the one that knows
+ * the address of the home's `origin`. Where there is none, an error says why.
  */
 export function trackerModule(root: string, modules = allModules()): TrackerModule & { name: string } {
   const settings = readSettings(root);
@@ -27,10 +28,10 @@ export function trackerModule(root: string, modules = allModules()): TrackerModu
   const found = origin === null ? undefined : known.find(({ holds }) => holds(origin));
   if (found !== undefined) return found;
   throw new Error(
-    `the things to do are kept on the host of the hub's own repository, and ${slashes(root)} has no remote \`origin\` ` +
+    `the things to do are kept on the host of the home's own repository, and ${slashes(root)} has no remote \`origin\` ` +
       `on one that this honsha-hub knows (${knows}). docs/trackers.md of honsha-hub says how another is made`,
   );
 }
 
-/** Where the things to do of the hub at `root` are kept. */
+/** Where the things to do of the home at `root` are kept. */
 export const trackerOf = (root: string, { tracker }: StandIns = {}): Tracker => trackerModule(root).at(root, tracker);

@@ -1,4 +1,4 @@
-// How the hub prints: what a command says its lines to, the line of a state, a path, and a text that someone else
+// How the plugin prints: what a command says its lines to, the line of a state, a path, and a text that someone else
 // wrote, which says nothing to a terminal and is cut where it is too long. Every command prints with these, and
 // nothing here knows the projects, the plugin, the machine or GitHub.
 
@@ -14,7 +14,7 @@ export function line(state: string, text: string): string {
   return `${state.padEnd(9)}${text}`;
 }
 
-/** A path as the hub writes it and says it: with forward slashes, where the system's own separator is another. */
+/** A path as the plugin writes it and says it: with forward slashes, where the system's own separator is another. */
 export function slashes(path: string): string {
   return sep === "/" ? path : path.replaceAll(sep, "/");
 }

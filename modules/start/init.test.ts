@@ -1,4 +1,4 @@
-// How a folder becomes a hub, and how its files follow the plugin. The home is the tests' own.
+// How a folder becomes a home, and how its files follow the plugin. The user's home directory is the tests' own.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -24,9 +24,9 @@ beforeEach(() => rmSync(placeFile(), { force: true }));
 const make = (root: string, without: string[] = []): string[] =>
   said((log) => init(temporaryFolder(), root, without, log)).split("\n");
 
-test("a folder becomes the hub of the machine, a repository of its own, with what its modules need", () => {
-  const root = join(temporaryFolder(), "my hub");
-  assert.equal(refusal(() => hubFolder()).startsWith("no hub is set up on this machine: "), true);
+test("a folder becomes the home of the machine, a repository of its own, with what its modules need", () => {
+  const root = join(temporaryFolder(), "my home");
+  assert.equal(refusal(() => hubFolder()).startsWith("no home is set up on this machine: "), true);
   const lines = make(root);
   assert.deepEqual(lines.slice(0, 7), [
     "created  a repository of git, on the branch main",
@@ -35,11 +35,13 @@ test("a folder becomes the hub of the machine, a repository of its own, with wha
     "created  CLAUDE.md",
     "created  README.md",
     "created  honsha.json",
-    `ok       this machine's hub is ${slashes(root)}`,
+    `ok       this machine's home is ${slashes(root)}`,
   ]);
   assert.ok(lines.includes("created  projects.json") && lines.includes("created  lessons/"), lines.join("\n"));
   assert.ok(
-    lines.some((line) => line.startsWith("waiting  the things to do are kept on the host of the hub's own repository")),
+    lines.some((line) =>
+      line.startsWith("waiting  the things to do are kept on the host of the home's own repository"),
+    ),
     lines.join("\n"),
   );
   assert.ok(samePath(hubFolder(), root));
@@ -55,12 +57,12 @@ test("a folder becomes the hub of the machine, a repository of its own, with wha
   assert.equal(readFileSync(join(root, "README.md"), "utf8"), "mine\n");
 });
 
-test("a new hub leaves out the modules that the person names, and what is no such module is refused before anything is written", () => {
+test("a new home leaves out the modules that the person names, and what is no such module is refused before anything is written", () => {
   const root = join(temporaryFolder(), "hub");
   for (const name of ["tidy", "start", "projects"]) {
     assert.match(
       refusal(() => make(root, [name])),
-      new RegExp(`^--without names "${name}", which is no module that a hub can turn off: `),
+      new RegExp(`^--without names "${name}", which is no module that a home can turn off: `),
     );
   }
   assert.ok(!existsSync(root) && !existsSync(placeFile()));
@@ -70,14 +72,14 @@ test("a new hub leaves out the modules that the person names, and what is no suc
   assert.ok(!lines.some((line) => line.includes("the things to do")), lines.join("\n"));
   assert.match(
     refusal(() => make(root, ["machine"])),
-    /^--without is of a new hub/,
+    /^--without is of a new home/,
   );
   const named = said((log) => nameModules(log)).split("\n");
   assert.ok(named.some((line) => line.startsWith("off      lessons: ")));
   assert.ok(named.some((line) => line.startsWith("on       machine: ")));
 });
 
-test("another machine learns where the hub is that is there already, and one has one hub", () => {
+test("another machine learns where the home is that is there already, and one has one home", () => {
   const root = temporaryFolder();
   make(root, ["lessons"]);
   rmSync(placeFile());
@@ -87,7 +89,7 @@ test("another machine learns where the hub is that is there already, and one has
   const other = join(temporaryFolder(), "other");
   assert.match(
     refusal(() => make(other)),
-    /^the hub of this machine is .+, and a machine has one\. /,
+    /^the home of this machine is .+, and a machine has one\. /,
   );
   assert.ok(!existsSync(other));
   // Where the first one is gone, its place is free.
@@ -96,18 +98,18 @@ test("another machine learns where the hub is that is there already, and one has
   assert.ok(samePath(hubFolder(), other));
 });
 
-test("a machine that does not know a hub of an older form learns where it is, and that an upgrade comes first", () => {
+test("a machine that does not know a home of an older form learns where it is, and that an upgrade comes first", () => {
   const root = firstForm();
   const lines = said((log) => init(temporaryFolder(), root, [], log, FORMAT + 1)).split("\n");
   assert.deepEqual(lines, [
-    `ok       this machine's hub is ${slashes(root)}`,
+    `ok       this machine's home is ${slashes(root)}`,
     "old      its files are of an older form: `honsha-hub upgrade` brings them to this version's, and makes the rest",
   ]);
   assert.ok(samePath(hubFolder(), root));
   assert.equal(git(root, "status", "--porcelain"), "");
 });
 
-test("no hub is made inside the plugin, or inside another repository", () => {
+test("no home is made inside the plugin, or inside another repository", () => {
   assert.match(
     refusal(() => make(PLUGIN_ROOT)),
     /^that folder is the plugin's own/,
@@ -130,9 +132,10 @@ test("no hub is made inside the plugin, or inside another repository", () => {
   assert.ok(!existsSync(placeFile()));
 });
 
-test("no hub is made in or below a folder whose `.git` git cannot use, and that `.git` stays as it is", () => {
+test("no home is made in or below a folder whose `.git` git cannot use, and that `.git` stays as it is", () => {
   const folder = temporaryFolder();
-  // It lacks a HEAD, and git would complete it: its configuration, with the programs that it names, would be the hub's.
+  // It lacks a HEAD, and git would complete it: its configuration, with the programs that it names, would be the
+  // home's.
   mkdirSync(join(folder, ".git"));
   writeFileSync(
     join(folder, ".git", "config"),
@@ -156,7 +159,7 @@ test("no hub is made in or below a folder whose `.git` git cannot use, and that 
   assert.ok(!existsSync(placeFile()));
 });
 
-test("where git does not run, no hub is made, and no `.git` is blamed for it", () => {
+test("where git does not run, no home is made, and no `.git` is blamed for it", () => {
   const folder = temporaryFolder();
   repository(folder);
   const { PATH: path } = process.env;
@@ -171,14 +174,14 @@ test("where git does not run, no hub is made, and no `.git` is blamed for it", (
   }
 });
 
-/** A hub in the first form, whose files are in a commit. */
+/** A home in the first form, whose files are in a commit. */
 function firstForm(): string {
   const root = temporaryFolder();
   repository(root);
   writeSettings(root, { format: 1, modulesOff: [] });
   writeFileSync(join(root, "a.txt"), "1\n");
   git(root, "add", "--all");
-  git(root, "commit", "--quiet", "--message", "chore: a hub");
+  git(root, "commit", "--quiet", "--message", "chore: a home");
   return root;
 }
 
@@ -220,13 +223,13 @@ test("an upgrade brings the files from one form to the next, in order, and one t
   git(root, "commit", "--quiet", "--all", "--message", "chore: half an upgrade");
   assert.deepEqual(again().split("\n"), [
     "changed  a.txt, to 3",
-    "ok       the hub's files are of the form 3",
+    "ok       the home's files are of the form 3",
     "created  .gitattributes",
     "created  CLAUDE.md",
     "created  README.md",
     "created  honsha.json",
     "begun",
-    "Read what changed with `git status` and `git diff` in the hub's folder, and commit it there.",
+    "Read what changed with `git status` and `git diff` in the home's folder, and commit it there.",
   ]);
 });
 
@@ -240,10 +243,10 @@ test("an upgrade of files with a change that is not committed changes nothing", 
   assert.equal(readFileSync(join(root, "a.txt"), "utf8"), "mine\n");
 });
 
-test("in the form of this version an upgrade makes what a module needs and the hub lacks, and changes no form", () => {
+test("in the form of this version an upgrade makes what a module needs and the home lacks, and changes no form", () => {
   const root = firstForm();
   assert.deepEqual(said((log) => upgrade(log, [module([])], FORMAT, root)).split("\n"), [
-    `ok       the hub's files are of the form ${FORMAT} already`,
+    `ok       the home's files are of the form ${FORMAT} already`,
     "begun",
   ]);
   assert.deepEqual(anySettings(root), { format: FORMAT, modulesOff: [] });

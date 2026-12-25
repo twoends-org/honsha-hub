@@ -1,5 +1,5 @@
-// Which modules the plugin holds, and which of them are on in a hub. A module is found by its folder, so that taking the
-// folder away takes the module away: nothing in the base names one.
+// Which modules the plugin holds, and which of them are on in a home. A module is found by its folder, so that taking
+// the folder away takes the module away: nothing in the base names one.
 
 import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -29,13 +29,13 @@ export function refuseNames(names: string[], modules: Module[], where: string): 
   const can = modules.filter(({ always }) => always !== true).map(({ name }) => name);
   const wrong = names.find((name) => !can.includes(name));
   if (wrong !== undefined) {
-    throw new Error(`${where} names "${wrong}", which is no module that a hub can turn off: ${can.join(", ")} are`);
+    throw new Error(`${where} names "${wrong}", which is no module that a home can turn off: ${can.join(", ")} are`);
   }
 }
 
 /**
- * The modules that are on in a hub, by its settings: a module that every hub has is on whatever they say. A name of no
- * module turns nothing off and stops nothing, since a module that went from the plugin leaves its name there:
+ * The modules that are on in a home, by its settings: a module that every home has is on whatever they say. A name of
+ * no module turns nothing off and stops nothing, since a module that went from the plugin leaves its name there:
  * `honsha-hub modules` says it, for the one that a hand mistyped.
  */
 export function modulesOn({ modulesOff }: Pick<Settings, "modulesOff">, modules = allModules()): Module[] {
@@ -44,5 +44,5 @@ export function modulesOn({ modulesOff }: Pick<Settings, "modulesOff">, modules 
 
 /** What a command of a module that is off is refused with. */
 export const offHere = ({ name, title }: Module): string =>
-  `the module \`${name}\` (${title}) is off in this hub, by \`modulesOff\` in ${HUB_FILE}: go on without it. The ` +
+  `the module \`${name}\` (${title}) is off in this home, by \`modulesOff\` in ${HUB_FILE}: go on without it. The ` +
   "person alone turns it on";

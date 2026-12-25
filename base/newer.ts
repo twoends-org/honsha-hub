@@ -1,5 +1,5 @@
 // Whether a newer version of the plugin is published than the copy that Claude Code installed: every commit of the
-// default branch is a version. The start of a session in the hub asks once a day at most, and `honsha-hub status`
+// default branch is a version. The start of a session in the home asks once a day at most, and `honsha-hub status`
 // whenever it runs. It only says so: the update is the person's to run.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -27,7 +27,10 @@ function installed(plugin: string): Installed | null {
   return { commit, name: `${basename(named)}@${basename(dirname(named))}` };
 }
 
-/** The answer of the day, in the person's home: it holds for the copy that asked, since a later one may be past it. */
+/**
+ * The answer of the day, in the user's home directory: it holds for the copy that asked, since a later one may be past
+ * it.
+ */
 const keptFile = (home: string): string => join(home, ".honsha-hub-published.json");
 
 function objectAt(file: string): Record<string, unknown> {

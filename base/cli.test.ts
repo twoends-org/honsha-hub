@@ -1,5 +1,5 @@
-// The commands as they are typed: each test has a home of its own, which says where its hub is, and a PATH that holds git
-// and no `honsha`, gh or gitleaks. No test leans on what another left, and none reaches a host.
+// The commands as they are typed: each test has a user's home directory of its own, which says where its home is, and a
+// PATH that holds git and no `honsha`, gh or gitleaks. No test leans on what another left, and none reaches a host.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -18,7 +18,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { gitleaksThat } from "../modules/backlog/gitleaks-testing.ts";
 import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
-import { FORMAT, HUB_FILE, type Settings, writePlace, writeSettings } from "./hub.ts";
+import { FORMAT, HUB_FILE, type Settings, THE_HOME, writePlace, writeSettings } from "./hub.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { NONE } from "./projects.ts";
 import { git, honshaThat, hubOf, published, slashes, temporaryFolder } from "./testing.ts";
@@ -60,7 +60,10 @@ const NO_PATH_WITHOUT_GH =
 const bare = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
 bare.PATH = gitAlone ?? onThePath.find((folder) => holds(folder, "git")) ?? temporaryFolder();
 
-/** A machine: a home that says where its hub is, and the hub, whose `origin` is a repository on GitHub. */
+/**
+ * A machine: a user's home directory that says where the home is, and the home, whose `origin` is a repository on
+ * GitHub.
+ */
 interface Machine {
   hub: string;
   home: string;
@@ -71,7 +74,7 @@ function machine(settings: Partial<Settings> = {}): Machine {
   const [hub, home] = [hubOf([], settings), temporaryFolder()];
   git(hub, "remote", "add", "origin", "https://github.com/an-owner/a-hub.git");
   git(hub, "add", "--all");
-  git(hub, "commit", "--quiet", "--message", "chore: a hub");
+  git(hub, "commit", "--quiet", "--message", "chore: a home");
   writePlace(hub, home);
   return { hub, home, env: { ...bare, HOME: home, USERPROFILE: home } };
 }
@@ -84,7 +87,7 @@ interface Ran {
 
 const START = join(PLUGIN_ROOT, "base", "start.mjs");
 
-/** Starts Node.js with these words, in a folder that is no hub's, and with a folder of programs first on the PATH. */
+/** Starts Node.js with these words, in a folder that is no home's, and with a folder of programs first on the PATH. */
 function node(words: string[], env: NodeJS.ProcessEnv, from: string, bin?: string): Ran {
   const ran = spawnSync(process.execPath, words, {
     cwd: from,
@@ -94,7 +97,7 @@ function node(words: string[], env: NodeJS.ProcessEnv, from: string, bin?: strin
   return { status: ran.status, out: ran.stdout.trim(), err: ran.stderr.trim() };
 }
 
-/** Runs a command on the hub of a machine, from a folder elsewhere or from the one given. */
+/** Runs a command on the home of a machine, from a folder elsewhere or from the one given. */
 const run = (args: string[], { env }: Machine, from = temporaryFolder(), bin?: string): Ran =>
   node([START, ...args], env, from, bin);
 
@@ -127,7 +130,7 @@ const standingIn = (gh: readonly string[], gitleaks: readonly string[], args: st
 const runWith = (gh: readonly string[], args: string[], { env, hub }: Machine, gitleaks = CLEAN): Ran =>
   node(standingIn(gh, gitleaks, args), env, hub);
 
-/** Has the hub of a machine manage a project, which is a folder of its name inside the hub. */
+/** Has the home of a machine manage a project, which is a folder of its name inside the home. */
 function manage(one: Machine, name: string): string {
   mkdirSync(join(one.hub, name));
   assert.equal(run(["projects", "add", name], one, one.hub).status, 0);
@@ -162,23 +165,24 @@ test("with nothing after it, and with help, the commands of the modules that are
     for (const usage of ["init <folder> [--without <module>,<module>]", "projects", "cross-review [project]"])
       assert.ok(out.includes(`\n  honsha-hub ${usage}\n`), `the usage lacks ${usage}`);
     assert.ok(out.includes("typed as 30 or as 0030."), out);
+    assert.ok(out.endsWith(`\n\n${THE_HOME}`), out);
   }
   const fewer = run(["help"], machine({ modulesOff: ["backlog"] })).out;
   assert.ok(!fewer.includes("backlog") && fewer.includes("honsha-hub status"), fewer);
-  // Before there is a hub, and where its settings are broken, the usage is there to read all the same.
+  // Before there is a home, and where its settings are broken, the usage is there to read all the same.
   const none = { ...all, env: { ...all.env, HOME: temporaryFolder(), USERPROFILE: temporaryFolder() } };
   assert.ok(run([], none).out.includes("honsha-hub backlog"));
   writeFileSync(join(all.hub, HUB_FILE), "{");
   assert.equal(run([], all).status, 0);
 });
 
-test("a command where no hub is, of a module that is off, or on files of another form, is refused with what to do", () => {
+test("a command where no home is, of a module that is off, or on files of another form, is refused with what to do", () => {
   const none = { ...machine() };
   none.env = { ...none.env, HOME: temporaryFolder() };
   none.env.USERPROFILE = none.env.HOME;
-  assert.match(run(["status"], none).err, /^honsha-hub: no hub is set up on this machine: `honsha-hub init <folder>`/);
+  assert.match(run(["status"], none).err, /^honsha-hub: no home is set up on this machine: `honsha-hub init <folder>`/);
   const off = machine({ modulesOff: ["backlog"] });
-  assert.match(run(["backlog"], off).err, /^honsha-hub: the module `backlog` \(.+\) is off in this hub, /);
+  assert.match(run(["backlog"], off).err, /^honsha-hub: the module `backlog` \(.+\) is off in this home, /);
   assert.equal(run(["projects"], off).status, 0);
   for (const [format, said] of [
     [FORMAT + 1, /claude plugin update honsha-hub@honsha/],
@@ -265,14 +269,14 @@ test("what is no command, and a command with the wrong words after it, end in an
     ],
     [["backlog", "show"], "honsha-hub: `backlog show` takes the number of one entry"],
     [["backlog", "shop", "other"], 'honsha-hub: `backlog` takes one project at most: "shop other"'],
-    [["backlog", "push"], "honsha-hub: the hub knows no project named push: it knows none"],
+    [["backlog", "push"], "honsha-hub: the home knows no project named push: it knows none"],
   ] as const) {
     const { status, out, err } = run([...args], own);
     assert.equal(status, 1, args.join(" "));
     assert.equal(err, said);
     assert.equal(out, "");
   }
-  assert.equal(git(own.hub, "status", "--porcelain"), "", "an error wrote in the hub's folder");
+  assert.equal(git(own.hub, "status", "--porcelain"), "", "an error wrote in the home's folder");
 });
 
 test("a project follows a baseline, and `baseline` says how its files stand, from the command line", () => {
@@ -399,15 +403,15 @@ test(
   { skip: NO_PATH_WITHOUT_GH },
   () => {
     const own = machine();
-    // An entry is of a project that the hub manages: a name of none is refused before anything is asked.
+    // An entry is of a project that the home manages: a name of none is refused before anything is asked.
     assert.deepEqual(run(["backlog", "add", "shop", "Sell the first book"], own), {
       status: 1,
       out: "",
-      err: "honsha-hub: the hub knows no project named shop: it knows none",
+      err: "honsha-hub: the home knows no project named shop: it knows none",
     });
     manage(own, "shop");
 
-    // The list asks for the issues of the repository that the hub's `origin` names.
+    // The list asks for the issues of the repository that the home's `origin` names.
     assert.deepEqual(run(["backlog"], own), refused(NO_GH));
     assert.deepEqual(run(["backlog", "shop", "--all"], own), refused(NO_GH));
     // A new entry is read by gitleaks before anything is asked of GitHub, and this PATH holds no gitleaks either.
@@ -454,13 +458,13 @@ test(
       refused('"urgent" is no priority: an entry is high, normal or low'),
     );
 
-    // A hub whose remote is on no host that the plugin knows has no backlog, and its commands say so.
+    // A home whose remote is on no host that the plugin knows has no backlog, and its commands say so.
     const alone = machine();
     git(alone.hub, "remote", "remove", "origin");
     const nowhere = run(["backlog"], alone);
     assert.equal(nowhere.status, 1);
-    assert.match(nowhere.err, /^honsha-hub: the things to do are kept on the host of the hub's own repository, and /);
-    // No command of the backlog wrote anything in the hub's folder.
+    assert.match(nowhere.err, /^honsha-hub: the things to do are kept on the host of the home's own repository, and /);
+    // No command of the backlog wrote anything in the home's folder.
     assert.equal(git(own.hub, "status", "--porcelain"), "M projects.json");
   },
 );
@@ -535,13 +539,13 @@ test("an entry's words are read from a file redirected to the standard input, an
   assert.deepEqual(
     fromFile(`${words}The key is a-made-up-secret.\n`, gitleaks.command),
     refused(
-      "gitleaks finds a secret in the title or in the words: no entry is opened, since whoever reads the hub's " +
+      "gitleaks finds a secret in the title or in the words: no entry is opened, since whoever reads the home's " +
         "repository reads it",
     ),
   );
 });
 
-test("the commands run from the command line, on the hub that the home names", () => {
+test("the commands run from the command line, on the home that the user's home directory names", () => {
   const own = machine();
   assert.deepEqual(run(["projects"], own), { status: 0, out: NONE, err: "" });
 
@@ -551,7 +555,7 @@ test("the commands run from the command line, on the hub that the home names", (
   const shop = slashes(join(from, "shop"));
   assert.deepEqual(run(["projects", "add", "shop"], own, from), {
     status: 0,
-    out: `ok       the hub manages shop, ${shop}`,
+    out: `ok       the home manages shop, ${shop}`,
     err: "",
   });
   assert.equal(run(["projects"], own).out, `shop  ${shop}`);
@@ -578,18 +582,18 @@ test("the commands run from the command line, on the hub that the home names", (
   assert.ok(named.out.endsWith(`\nread     shop, ${shop}: 1 left\n  left     0001-cart: more`), named.out);
   assert.equal(
     run(["cross-review", "blog"], own, own.hub, bin).err,
-    "honsha-hub: the hub knows no project named blog: it knows shop",
+    "honsha-hub: the home knows no project named blog: it knows shop",
   );
 
   assert.deepEqual(run(["projects", "remove", "shop"], own), {
     status: 0,
-    out: `ok       the hub no longer looks at shop: its folder is left as it is`,
+    out: `ok       the home no longer looks at shop: its folder is left as it is`,
     err: "",
   });
   assert.equal(run(["projects"], own).out, NONE);
 });
 
-test("a folder becomes a hub from the command line, and the commands act on it from any other", () => {
+test("a folder becomes a home from the command line, and the commands act on it from any other", () => {
   const home = temporaryFolder();
   const one = { hub: join(temporaryFolder(), "hub"), home, env: { ...bare, HOME: home, USERPROFILE: home } };
   const made = run(["init", one.hub, "--without", "lessons", "--without", "machine"], one);
@@ -598,7 +602,7 @@ test("a folder becomes a hub from the command line, and the commands act on it f
   assert.deepEqual(JSON.parse(readFileSync(join(one.hub, HUB_FILE), "utf8")).modulesOff, ["lessons", "machine"]);
   assert.deepEqual(run(["projects"], one), { status: 0, out: NONE, err: "" });
   assert.match(run(["modules"], one).out, /^off {6}lessons: /m);
-  assert.match(run(["upgrade"], one).out, /^ok {7}the hub's files are of the form 1 already\n/);
+  assert.match(run(["upgrade"], one).out, /^ok {7}the home's files are of the form 1 already\n/);
 });
 
 test("an entry's text reaches the session that reads it with its tabs, and with no other sign that speaks to a terminal", () => {

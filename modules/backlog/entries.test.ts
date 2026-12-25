@@ -172,11 +172,11 @@ test("the next entry is the first in that order that is not started, not wrong, 
   assert.equal(nextOf(entries, [entries[5] as Entry]), undefined);
 });
 
-test("an entry's project gives the folder of its session, where the hub manages it", () => {
+test("an entry's project gives the folder of its session, where the home manages it", () => {
   const projects = [{ name: "shop", path: "C:/projects/a-shop" }];
   assert.deepEqual(folderOf(entry(8), projects), { project: "shop", folder: "C:/projects/a-shop" });
   assert.throws(() => folderOf(entry(8, { project: "books" }), projects), {
-    message: "0008 is of books, which the hub does not manage: `honsha-hub projects add` takes it in",
+    message: "0008 is of books, which the home does not manage: `honsha-hub projects add` takes it in",
   });
   assert.throws(() => folderOf(entry(8, { project: null }), projects), {
     message: "0008 is to sort: nothing names one project for it. `honsha-hub backlog` says how one is given",

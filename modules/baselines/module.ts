@@ -25,7 +25,7 @@ const module: Module = {
     {
       name: "baseline follow",
       usage: "baseline follow <name> [baseline]",
-      summary: "Have a project follow a baseline of the hub, a folder of baselines/, or none where none is given.",
+      summary: "Have a project follow a baseline of the home, a folder of baselines/, or none where none is given.",
       takes: { says: "one name, and one baseline at most", words: [1, 2] },
       run({ words: [name = "", followed] }, { root, log }) {
         follow(root, name, followed, log);

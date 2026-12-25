@@ -1,4 +1,4 @@
-// The SessionStart hook: what it prints is read by the session that starts. In a person's hub it says where a newer
+// The SessionStart hook: what it prints is read by the session that starts. In a person's home it says where a newer
 // version of the plugin is published, and everywhere else nothing.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { objectIn } from "./files.ts";
 import { HUB_FILE } from "./hub.ts";
 import { newerAtStart } from "./newer.ts";
 
-/** Whether a folder is a hub, or is inside the repository of one. */
+/** Whether a folder is a home, or is inside the repository of one. */
 function inHub(start: string): boolean {
   let folder = resolve(start);
   for (;;) {

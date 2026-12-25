@@ -1,12 +1,13 @@
 # A module that keeps the things to do on another host
 
-The things to do are kept on the **host** of the hub's own repository, so that the person sees them there and no copy falls
+The home is the folder of the person's that holds what their projects have in common. The things to do are kept on the
+**host** of its own repository, so that the person sees them there and no copy falls
 behind. What is particular to one host is a module, as `modules/github-issues/`: a **tracker**. This page says how to make
 another: for Bitbucket, Azure DevOps, GitLab, a tool that keeps tasks alone.
 
 ## What works without it
 
-Everything but the module `backlog`. A hub whose repository is on a host with no tracker is made with
+Everything but the module `backlog`. A home whose repository is on a host with no tracker is made with
 `honsha-hub init <folder> --without backlog`.
 
 ## What it gives
@@ -23,11 +24,11 @@ A folder `modules/<name>/`. Nothing else in the plugin names it.
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | `label`      | The host's name, as a person writes it                                                          |
 | `byHand`     | How a person says on the host which project a thing is of: a label, a component, a tag, a field |
-| `holds`      | Whether the address of the hub's `origin` is of this host                                       |
-| `at`         | The `Tracker` of one hub: its place in words, `read`, `one`, `open`, `change`, `close`          |
+| `holds`      | Whether the address of the home's `origin` is of this host                                      |
+| `at`         | The `Tracker` of one home: its place in words, `read`, `one`, `open`, `change`, `close`         |
 
-A tracker that is not where the hub's repository is, as a tool that keeps tasks alone, answers false to `holds`, and the
-person names it in `honsha-hub.json`: `"tracker": "<name>"`. Its `EXAMPLES` give no address then.
+A tracker that is not where the home's repository is, as a tool that keeps tasks alone, answers false to `holds`, and
+the person names it in `honsha-hub.json`: `"tracker": "<name>"`. Its `EXAMPLES` give no address then.
 
 A thing to do is a `Kept`: number, title, text, project, priority, whether it is started, how it was closed. The host needs
 a place for each. The text is the plugin's: its first line is `Depends on: …`, and it goes and comes back as it was given.
@@ -41,7 +42,7 @@ a place for each. The text is the plugin's: its first line is `Depends on: …`,
    each word an argument of its own, a time limit, and the text on its input. Never with `shell`, nor through
    `base/limited.ts`, which runs fixed lines through one: the title and the text of a thing to do are typed by others. A
    host with no program is asked by a script of your own that is started the same way.
-4. Read the answers strictly: what is in another form, or of another repository than the hub's, is an error, and never a
+4. Read the answers strictly: what is in another form, or of another repository than the home's, is an error, and never a
    thing to do in some state. A question that fails throws why.
 5. Give back what a hand typed as it is: whoever prints it escapes it. Say in no error the address of the remote, which may
    hold a token. Name no secret and ask for none: the program has its own sign-in, which the person makes.
@@ -54,4 +55,4 @@ a place for each. The text is the plugin's: its first line is `Depends on: …`,
    `pnpm check`.
 
 The tests reach no host: they prove that the module keeps the contract, and not that the host answers as you expect. Try it
-in a hub of a trial, on a repository of the host, before you rely on it.
+in a home of a trial, on a repository of the host, before you rely on it.

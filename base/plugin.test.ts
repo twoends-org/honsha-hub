@@ -1,4 +1,4 @@
-// Tests of what the hub runs of the plugin Honsha, and of how it reads what that prints.
+// Tests of what is run of the plugin Honsha, and of how it reads what that prints.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -127,7 +127,7 @@ test("a command that ends but leaves a process holding its output does not keep 
   }
 });
 
-/** What the hub reads of a project's levels where `honsha levels` ended so. */
+/** What is read of a project's levels where `honsha levels` ended so. */
 const levelsOf = (ran: Ran): unknown => levelsIn("a/folder", () => ran);
 
 test("a line of the plugin is a word of small letters and its text, which begins at the tenth sign, and nothing else is one", () => {

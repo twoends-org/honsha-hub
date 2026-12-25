@@ -15,7 +15,7 @@ export type StandIns = Partial<Record<"tracker" | "gitleaks", StandIn>>;
 
 /** What a command runs with. */
 export interface Context {
-  /** The folder of the person's hub. It is looked for when it is read, and is an error where there is none. */
+  /** The folder of the person's home. It is looked for when it is read, and is an error where there is none. */
   readonly root: string;
   log: Log;
   standIns: StandIns;
@@ -53,7 +53,7 @@ export interface Kept {
   marks: string[];
 }
 
-/** Where the things to do of one hub are kept. Each question goes to the host, and one that fails throws why. */
+/** Where the things to do of one home are kept. Each question goes to the host, and one that fails throws why. */
 export interface Tracker {
   /** Where it is, as "the issues of an-owner/a-hub". */
   place: string;
@@ -74,11 +74,11 @@ export interface TrackerModule {
   byHand: string;
   /** Whether the address of a remote is of the host. The address is said nowhere: it may hold a token. */
   holds(address: string): boolean;
-  /** The tracker of the hub at `root`. `program` stands in for the host's own in a test. */
+  /** The tracker of the home at `root`. `program` stands in for the host's own in a test. */
   at(root: string, program?: StandIn): Tracker;
 }
 
-/** Brings the files of a hub that a module keeps from one form to the next. */
+/** Brings the files of a home that a module keeps from one form to the next. */
 interface Step {
   /** The form that the files are in once it ran. */
   to: number;
@@ -96,16 +96,19 @@ export interface Module {
   title: string;
   /** What it alone decides and does, one item each. */
   competences: string[];
-  /** What a hub goes without while it is off, after "without it". */
+  /** What a home goes without while it is off, after "without it". */
   without: string;
-  /** True of a module that no hub turns off. */
+  /** True of a module that no home turns off. */
   always?: boolean;
-  /** What it keeps in the hub's folder, by the paths from there. */
+  /** What it keeps in the home's folder, by the paths from there. */
   keeps?: string[];
   commands?: Command[];
   /** What the usage says once of all its commands. */
   note?: string;
-  /** Makes what it needs in the hub's folder and is not there yet, and says it in lines. It changes nothing that is. */
+  /**
+   * Makes what it needs in the home's folder and is not there yet, and says it in lines. It changes nothing that
+   * is.
+   */
   begins?(root: string): string[];
   /** What it finds not in order on this machine, as lines of a word and its text: none where all is. */
   machine?(root: string): string[];

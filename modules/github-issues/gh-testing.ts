@@ -32,7 +32,7 @@ export interface GhAnswers {
 
 /**
  * An open issue as GitHub's API answers one, with the labels named, and what `more` holds in the place of its own. It
- * is of the repository `an-owner/a-hub`, which is the hub's in every test.
+ * is of the repository `an-owner/a-hub`, which is the home's in every test.
  */
 export function anIssue(number: number, title: string, labels: string[] = [], more: HeldIssue = {}): HeldIssue {
   return {

@@ -1,4 +1,4 @@
-// Tests of how the files of a machine stand against the hub's copies.
+// Tests of how the files of a machine stand against the home's copies.
 
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import ofMachine from "./module.ts";
 import { claudeFolder, copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
-/** A hub whose set-up holds these files, and a folder of Claude Code that holds these. */
+/** A home whose set-up holds these files, and a folder of Claude Code that holds these. */
 function setUp(hub: Record<string, string>, claude: Record<string, string> = {}): { root: string; folder: string } {
   const root = temporaryFolder();
   for (const [file, text] of Object.entries(hub)) {
@@ -27,7 +27,7 @@ const SETTINGS = JSON.stringify({
   language: "Italian",
 });
 
-test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude in the home folder", () => {
+test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude in the user's home directory", () => {
   const home = temporaryFolder();
   const other = temporaryFolder();
   assert.equal(claudeFolder({}, home), join(home, ".claude"));
@@ -35,7 +35,7 @@ test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude
   assert.equal(claudeFolder({ CLAUDE_CONFIG_DIR: other }, home), other);
 });
 
-test("a hub that holds no set-up finds nothing to say", () => {
+test("a home that holds no set-up finds nothing to say", () => {
   const root = temporaryFolder();
   assert.deepEqual(setUpStanding(copiesIn(root), temporaryFolder()), []);
 });
@@ -62,6 +62,10 @@ test("a file that the machine lacks, or holds with another text, is said", () =>
     { file: "CLAUDE.md", path: slashes(join(folder, "CLAUDE.md")), state: "differs", what: [], ofHub: false },
     { file: "settings.json", path: slashes(join(folder, "settings.json")), state: "missing", what: [], ofHub: false },
   ]);
+  assert.deepEqual(setUpStanding(copiesIn(root), folder).flatMap(setUpLines), [
+    `differs  ${slashes(join(folder, "CLAUDE.md"))}, from the home's machine/claude/CLAUDE.md`,
+    `missing  ${slashes(join(folder, "settings.json"))}, which the home keeps as machine/claude/settings.json`,
+  ]);
 });
 
 test("of a settings file, each key that differs is said, each rule of a list that one side alone holds, and how many items of another list the machine does", () => {
@@ -78,12 +82,12 @@ test("of a settings file, each key that differs is said, each rule of a list tha
   const [found] = setUpStanding(copiesIn(root), folder);
   assert.equal(found?.state, "differs");
   assert.deepEqual(found?.what, [
-    "permissions.allow also holds 2 items that the hub does not",
+    "permissions.allow also holds 2 items that the home does not",
     'permissions.deny lacks "Bash(git push *)"',
     'permissions.deny also holds "Read(./private/**)"',
     'permissions.ask also holds "Bash(git tag *)"',
-    "extraKnownMarketplaces.honsha.autoUpdate differs: the hub holds true",
-    'language is missing: the hub holds "Italian"',
+    "extraKnownMarketplaces.honsha.autoUpdate differs: the home holds true",
+    'language is missing: the home holds "Italian"',
     "voiceEnabled is the machine's alone",
   ]);
 });
@@ -102,8 +106,8 @@ test("a key that one side alone holds is said with what it holds, a hook's comma
   );
   assert.deepEqual(setUpStanding(copiesIn(root), folder)[0]?.what, [
     'permissions.ask lacks "Bash(rm *)"',
-    "permissions.allow also holds 1 item that the hub does not",
-    `hooks.PreToolUse is missing: the hub holds ${JSON.stringify([hook])}`,
+    "permissions.allow also holds 1 item that the home does not",
+    `hooks.PreToolUse is missing: the home holds ${JSON.stringify([hook])}`,
     "env.DEBUG is the machine's alone",
     "feedback is the machine's alone",
   ]);
@@ -122,14 +126,14 @@ test("no value of the machine's own is said, where it may be a secret, and a key
   );
   const what = setUpStanding(copiesIn(root), folder)[0]?.what ?? [];
   assert.deepEqual(what, [
-    'env.MODE differs: the hub holds "quiet"',
+    'env.MODE differs: the home holds "quiet"',
     "env.TOKEN is the machine's alone",
     String.raw`env."\u009b2K" is the machine's alone`,
-    String.raw`"\u001b[1A\u001b[2Kplain" is missing: the hub holds 1`,
-    String.raw`statusLine.command is missing: the hub holds "ls \u202e\u009b"`,
+    String.raw`"\u001b[1A\u001b[2Kplain" is missing: the home holds 1`,
+    String.raw`statusLine.command is missing: the home holds "ls \u202e\u009b"`,
     "apiKeyHelper is the machine's alone",
     'permissions.deny also holds "Read(./.env)"',
-    "permissions.allow also holds 1 item that the hub does not",
+    "permissions.allow also holds 1 item that the home does not",
   ]);
   assert.ok(!what.join("\n").includes("s3cret"), "a value of the machine's was said");
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(what.join("")), "a control or format character reached the terminal as it is");
@@ -143,15 +147,15 @@ test("a settings file that does not parse is said, and whose it is", () => {
   // What the machine's file holds is not said, not even the part that a parser quotes.
   assert.deepEqual(machine?.what, ["the machine's file does not parse as JSON"]);
 
-  // The parser quotes the hub's text, which says nothing to a terminal all the same.
+  // The parser quotes the home's text, which says nothing to a terminal all the same.
   const ours = setUp({ "settings.json": '{ "a": \u001b[2K }' }, { "settings.json": SETTINGS });
   const [hub] = setUpStanding(copiesIn(ours.root), ours.folder);
   assert.equal(hub?.state, "wrong");
   assert.equal(hub?.ofHub, true);
-  assert.match(hub?.what[0] ?? "", /^the hub's copy does not parse as JSON: .*\\u001b/);
+  assert.match(hub?.what[0] ?? "", /^the home's copy does not parse as JSON: .*\\u001b/);
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(hub?.what[0] ?? ""), "a control character reached the terminal as it is");
 
-  // Where the machine lacks the file too, the hub's copy is still the trouble.
+  // Where the machine lacks the file too, the home's copy is still the trouble.
   const lacking = setUp({ "settings.json": "{ not json" });
   assert.deepEqual(
     setUpStanding(copiesIn(lacking.root), lacking.folder).map((each) => [each.state, each.ofHub]),

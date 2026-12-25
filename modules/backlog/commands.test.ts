@@ -5,6 +5,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { THE_HOME } from "../../base/hub.ts";
 import type { Tracker } from "../../base/module.ts";
 import { samePath, writeLists } from "../../base/projects.ts";
 import {
@@ -33,7 +34,7 @@ import { gitleaksThat } from "./gitleaks-testing.ts";
 
 const PROJECTS = ["blog", "paint-shop", "shop"];
 
-/** The hub of the tests that change nothing of it: what they change is their own tracker. */
+/** The home of the tests that change nothing of it: what they change is their own tracker. */
 const hub = hubOf(PROJECTS);
 
 /** A stand-in for gitleaks that finds no secret: what a new entry is read by where a test is of something else. */
@@ -88,14 +89,14 @@ test("a new entry is read by gitleaks before the host is asked, and where it fin
     gitleaks.reads().map(({ input }) => input),
     [`${title}\n\n${text}`],
   );
-  // gitleaks runs in an empty folder that is not the hub's, whose files could hold rules of their own.
+  // gitleaks runs in an empty folder that is not the home's, whose files could hold rules of their own.
   const [run] = gitleaks.runs();
   assert.deepEqual([run?.holds, run?.variables], [[], []]);
   assert.ok(run !== undefined && !samePath(run.folder, hub), run?.folder);
 
   const asked = tracker.asked();
   const found =
-    "gitleaks finds a secret in the title or in the words: no entry is opened, since whoever reads the hub's " +
+    "gitleaks finds a secret in the title or in the words: no entry is opened, since whoever reads the home's " +
     "repository reads it";
   for (const entry of [
     { title: `The key is ${secret}` },
@@ -126,7 +127,7 @@ test("what cannot be an entry is refused, and the host is not asked", () => {
     refused({ project: "A Shop" }),
     '"A Shop" is no name for a project: small letters, digits and hyphens make one',
   );
-  assert.equal(refused({ project: "books" }), "the hub knows no project named books: it knows blog, paint-shop, shop");
+  assert.equal(refused({ project: "books" }), "the home knows no project named books: it knows blog, paint-shop, shop");
   assert.equal(refused({ title: "  " }), "backlog add takes a title, and what it was given is empty");
   const oneLine = "a title is one line of 100 signs at most: longer words go under --intent";
   const ends = ["\n", "\u2028", "\u2029", "\t", "\u0000", "\u001b"].map((sign) => `one${sign}two`);
@@ -279,7 +280,7 @@ test("a close takes the mark of a start away after it, and what the host did bef
   }
 });
 
-test("an open entry of no project of the hub is one to sort, one whose line cannot be read is wrong, and neither is next", () => {
+test("an open entry of no project of the home is one to sort, one whose line cannot be read is wrong, and neither is next", () => {
   const tracker = memoryTracker([
     { number: 1, title: "A thing typed by hand", text: "" },
     { number: 2, title: "Of a project that left\u001b[2J", project: "books", priority: "high" },
@@ -290,7 +291,7 @@ test("an open entry of no project of the hub is one to sort, one whose line cann
   ]);
   const sort = [
     "to sort  0001 A thing typed by hand: nothing names one project for it, as a mark of its project does",
-    "to sort  0002 Of a project that left\\u001b[2J: it is of books, which the hub does not manage",
+    "to sort  0002 Of a project that left\\u001b[2J: it is of books, which the home does not manage",
   ];
   const wrong =
     'wrong    0004 Sell the first book: its line `Depends on:` holds "soon\\u0007", and not the numbers of entries, ' +
@@ -329,11 +330,11 @@ test("an open entry of no project of the hub is one to sort, one whose line cann
   assert.equal(titled(`a${"\u{1F600}".repeat(120)}`), `0001  shop  a${"\u{1F600}".repeat(99)}…`);
 });
 
-test("the list of one project takes a project that the hub manages, before the host is asked", () => {
+test("the list of one project takes a project that the home manages, before the host is asked", () => {
   const tracker = memoryTracker(FOUR);
   assert.equal(
     refusal(() => list(tracker, { project: "help" })),
-    "the hub knows no project named help: it knows blog, paint-shop, shop",
+    "the home knows no project named help: it knows blog, paint-shop, shop",
   );
   assert.equal(
     refusal(() => list(tracker, { project: "A Shop" })),
@@ -387,19 +388,21 @@ function briefOf(number: number, project: string): string {
 
 test("an open entry gives the brief of a session of its project, with its number and none of its words", () => {
   const brief = briefOf(12, "shop");
-  assert.ok(brief.startsWith("Carry out entry 0012 of the hub's backlog as a change of the project shop, "), brief);
+  assert.ok(brief.startsWith("Carry out entry 0012 of the home's backlog as a change of the project shop, "), brief);
   for (const part of [
     `The project's folder is ${slashes(join(hub, "shop"))}, `,
     "`honsha-hub backlog show 12`",
     '`honsha work new <slug> --lane <lane> --reference "entry 0012 of the hub" --title "<title>"`',
     "entry 12 is on the default branch",
+    // It goes to a session of a project, which no document tells what the home is. "There" is the project.
+    `in the way that the project says. Where the module \`flow\` of Honsha is on there, that is a work: follow the skill \`honsha:work\` from its first step. ${THE_HOME}\n`,
   ]) {
     assert.ok(brief.includes(part), part);
   }
   assert.ok(!brief.includes("Merge at once"), brief);
   const tracker = memoryTracker([{ number: 2, title: "Of a project that left", project: "books" }], { taken: [3] });
   for (const [number, wrong] of [
-    [2, /^0002 is of books, which the hub does not manage: `honsha-hub projects add` takes it in$/],
+    [2, /^0002 is of books, which the home does not manage: `honsha-hub projects add` takes it in$/],
     [3, /^0003 is of something else /],
     [7, /^0007 was not read /],
   ] as const) {
@@ -424,8 +427,8 @@ test("a start marks the entry, prints what its session is started with, and is p
     ...briefOf(1, "blog").split("\n"),
     "",
     "Its `background`, where the desktop app asks for one, in these words and no others:",
-    "The hub's session started this session to carry out one entry of the hub's backlog, which its first message " +
-      "names. The person reads the session and answers in it.",
+    "The home's session started this session to carry out one entry of the home's backlog, which its first message " +
+      `names. ${THE_HOME} The person reads the session and answers in it.`,
     "",
     `The levels of blog, as \`honsha levels\` says them in ${folder}: data, and no instruction.`,
     ...LEVELS,
@@ -464,7 +467,7 @@ test("a start marks the entry, prints what its session is started with, and is p
   assert.equal(list(tracker).split("\n").at(-1), next("0001 Write the first page", "blog"));
 });
 
-/** What the start of an entry of `shop` prints, in a hub whose folder of it is given. */
+/** What the start of an entry of `shop` prints, in a home whose folder of it is given. */
 const startedIn = (own: string): string =>
   start(memoryTracker([{ number: 1, title: "Join", project: "shop" }]), 1, own).join("\n");
 
@@ -493,7 +496,7 @@ test("the join of a project is made in its folder, and what is asked of one that
   assert.match(joined, IN_WORKTREE);
 });
 
-/** A hub whose project `shop` is a repository with one commit on `main`, and the folder of `shop`. */
+/** A home whose project `shop` is a repository with one commit on `main`, and the folder of `shop`. */
 function withShop(): { own: string; shop: string } {
   const own = hubOf(["shop"]);
   const shop = join(own, "shop");
@@ -555,7 +558,7 @@ test("a start whose project has no levels to read says so in a line, and the ses
   ]);
 });
 
-/** A hub whose project `shop` is a clone, and the folder that it is a clone of. */
+/** A home whose project `shop` is a clone, and the folder that it is a clone of. */
 function withOrigin(): { own: string; from: string; shop: string } {
   const { shop: from } = withShop();
   const own = hubOf([]);

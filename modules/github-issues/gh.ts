@@ -1,4 +1,4 @@
-// What the module asks of GitHub, through its command line: the issues of the hub's repository, which it reads, opens,
+// What the module asks of GitHub, through its command line: the issues of the home's repository, which it reads, opens,
 // labels and closes. gh runs with no shell, asks nobody for anything and ends within a time limit; it is told the repository in
 // words, so that it reads none from the folder that it runs in, and github.com as its host. An issue's title, text and
 // labels are data, which a command prints escaped and takes no step from.
@@ -16,9 +16,10 @@ const GH: Gh = ["gh"];
 const NETWORK_MS = 60_000;
 
 /**
- * What every gh that the hub starts is told, over the environment that it is started in. It asks nobody for anything:
- * a command that waits for an answer that nobody gives would wait its time out. And its host is github.com, whatever
- * the environment names: a repository that is told to gh as `owner/name` is asked of the host that gh is given.
+ * What every gh that the plugin starts is told, over the environment that it is started in. It asks nobody for
+ * anything: a command that waits for an answer that nobody gives would wait its time out. And its host is github.com,
+ * whatever the environment names: a repository that is told to gh as `owner/name` is asked of the host that gh is
+ * given.
  */
 const TOLD = { GH_PROMPT_DISABLED: "1", GH_HOST: "github.com" };
 
@@ -76,7 +77,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** What gh answered as JSON, or the error that says that the hub cannot read it. */
+/** What gh answered as JSON, or the error that says that it cannot be read. */
 function parsed(text: string, unreadable: (what: string) => Error): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -88,14 +89,17 @@ function parsed(text: string, unreadable: (what: string) => Error): unknown {
 /** Whether a repository is private, or of a company alone, so that not everyone reads its issues. */
 export function isPrivate(folder: string, repository: string, command: Gh = GH): boolean {
   const unreadable = (what: string): Error =>
-    new Error(`gh answered what the hub cannot read as the repository ${repository}: ${what}`);
+    new Error(`gh answered what honsha-hub cannot read as the repository ${repository}: ${what}`);
   const answer = parsed(run(folder, ["api", `repos/${repository}`], command), unreadable);
   if (!isRecord(answer) || typeof answer.private !== "boolean")
     throw unreadable("it does not say whether it is private");
   return answer.private;
 }
 
-/** An issue of a repository, as far as the hub reads one. Its title, its text and its labels are what a hand typed. */
+/**
+ * An issue of a repository, as far as the plugin reads one. Its title, its text and its labels are what a hand
+ * typed.
+ */
 export interface Issue {
   number: number;
   title: string;
@@ -113,7 +117,10 @@ export interface Issue {
 /** A moment as GitHub writes one. */
 const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
-/** A label that the hub writes: one word of small letters, digits, colons and hyphens, which gh reads as one name. */
+/**
+ * A label that the plugin writes: one word of small letters, digits, colons and hyphens, which gh reads as one
+ * name.
+ */
 const LABEL = /^[a-z][a-z0-9:-]*$/;
 
 /** A number as gh is given it, or the error that says that no issue has it. */
@@ -122,9 +129,9 @@ function digits(number: number): string {
   return String(number);
 }
 
-/** A label as gh is given it, or the error that says that the hub writes none of that name. */
+/** A label as gh is given it, or the error that says that the plugin writes none of that name. */
 function label(name: string): string {
-  if (!LABEL.test(name)) throw new Error(`"${shown(name, 60)}" is no label that the hub writes`);
+  if (!LABEL.test(name)) throw new Error(`"${shown(name, 60)}" is no label that honsha-hub writes`);
   return name;
 }
 
@@ -133,7 +140,7 @@ const labelled = (option: string, labels: string[]): string[] => labels.flatMap(
 
 /**
  * One issue of a repository from what GitHub's API answers of it, and whether it is a pull request, which GitHub
- * numbers in one row with the issues and lists among them. What is in another form than the one that the hub knows is
+ * numbers in one row with the issues and lists among them. What is in another form than the one that is known here is
  * an error. So is an issue that names another repository as its own, or none: GitHub answers the number of one that
  * was moved with the issue where it is now.
  */
@@ -155,7 +162,7 @@ function issueOf(
   if (!Array.isArray(labels)) throw unreadable("an issue with no list of labels");
   const names = (labels as unknown[]).map((each) => (isRecord(each) ? each.name : undefined));
   if (!names.every((name) => typeof name === "string")) throw unreadable("an issue with a label that has no name");
-  if (state !== "open" && state !== "closed") throw unreadable("an issue whose `state` is none that the hub knows");
+  if (state !== "open" && state !== "closed") throw unreadable("an issue whose `state` is none that honsha-hub knows");
   if (reason !== null && typeof reason !== "string") {
     throw unreadable("an issue whose `state_reason` is neither a word nor null");
   }
@@ -183,7 +190,7 @@ function issueOf(
  */
 export function issues(folder: string, repository: string, which: "open" | "all", command: Gh = GH): Issue[] {
   const unreadable = (what: string): Error =>
-    new Error(`gh answered what the hub cannot read as the issues of ${repository}: ${what}`);
+    new Error(`gh answered what honsha-hub cannot read as the issues of ${repository}: ${what}`);
   const path = `repos/${repository}/issues?state=${which}&per_page=100`;
   const pages = parsed(run(folder, ["api", "--paginate", "--slurp", path], command), unreadable);
   if (!Array.isArray(pages) || !pages.every((page) => Array.isArray(page))) throw unreadable("it is no list of pages");
@@ -196,7 +203,7 @@ export function issues(folder: string, repository: string, which: "open" | "all"
 /** One issue of a repository, by its number, or null where GitHub gave that number to a pull request. */
 export function issue(folder: string, repository: string, number: number, command: Gh = GH): Issue | null {
   const unreadable = (what: string): Error =>
-    new Error(`gh answered what the hub cannot read as issue ${number} of ${repository}: ${what}`);
+    new Error(`gh answered what honsha-hub cannot read as issue ${number} of ${repository}: ${what}`);
   const path = `repos/${repository}/issues/${digits(number)}`;
   const { read, pull } = issueOf(parsed(run(folder, ["api", path], command), unreadable), repository, unreadable);
   if (read.number !== number) throw unreadable("it is another issue's");
@@ -223,7 +230,7 @@ export function openIssue(
   const [, of = "", number] = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)$/.exec(said.trim()) ?? [];
   if (number === undefined || of.toLowerCase() !== repository.toLowerCase()) {
     throw new Error(
-      `gh answered what the hub cannot read as the address of a new issue of ${repository}. ${MAYBE_OPENED}`,
+      `gh answered what honsha-hub cannot read as the address of a new issue of ${repository}. ${MAYBE_OPENED}`,
     );
   }
   return Number(number);

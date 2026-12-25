@@ -1,5 +1,5 @@
-// What the hub asks of files: those that it holds against a folder outside it, as the baselines against a project's, and
-// its own in JSON, which a hand may have written.
+// What the plugin asks of files: those that it holds against a folder outside it, as the baselines against a project's,
+// and its own in JSON, which a hand may have written.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
 import { join, relative } from "node:path";
@@ -76,8 +76,8 @@ export function objectIn(text: string, name: string): Record<string, unknown> {
   }
 }
 
-/** Refuses a key that the hub does not know: a command that rewrote the file would drop it without a word. */
+/** Refuses a key that the plugin does not know: a command that rewrote the file would drop it without a word. */
 export function onlyKeys(held: Record<string, unknown>, known: string[], where: string): void {
   const unknown = Object.keys(held).find((key) => !known.includes(key));
-  if (unknown !== undefined) throw new Error(`${where} holds \`${unknown}\`, which the hub does not know`);
+  if (unknown !== undefined) throw new Error(`${where} holds \`${unknown}\`, which honsha-hub does not know`);
 }

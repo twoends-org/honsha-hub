@@ -1,4 +1,5 @@
-// `projects`, `projects add` and `projects remove`: the list of the projects that the hub manages. They write the hub's list and nothing of a project.
+// `projects`, `projects add` and `projects remove`: the list of the projects that the home manages. They write the
+// home's list and nothing of a project.
 
 import { basename, resolve } from "node:path";
 import { isFolder } from "../../base/files.ts";
@@ -30,8 +31,8 @@ export function projects(root: string, log: Log): void {
 }
 
 /**
- * Has the hub manage the project of a folder, read from `from` where its path is not whole, under the name given or
- * under the folder's own; or, with `beside`, look at a folder that is no project. A project that the hub knows, and
+ * Has the home manage the project of a folder, read from `from` where its path is not whole, under the name given or
+ * under the folder's own; or, with `beside`, look at a folder that is no project. A project that the home knows, and
  * whose folder this machine lacks or was not told, is said where it is, and stays what it was. Whether it has joined the plugin
  * Honsha is for `status` to say.
  */
@@ -58,10 +59,10 @@ export function projectsAdd(
   const known = [...lists.projects, ...lists.beside];
   const named = known.find((each) => each.name === given);
   if (named !== undefined && "folder" in folderHere(named)) {
-    throw new Error(`the hub knows a project named ${given} already, ${named.path}`);
+    throw new Error(`the home knows a project named ${given} already, ${named.path}`);
   }
   const same = known.find((each) => each.path !== null && samePath(each.path, whole));
-  if (same !== undefined) throw new Error(`the hub knows that folder already, as ${same.name}`);
+  if (same !== undefined) throw new Error(`the home knows that folder already, as ${same.name}`);
   if (named !== undefined) {
     const placed = (list: Listed[]): Listed[] => list.map((each) => (each === named ? { ...each, path } : each));
     writeLists(root, { projects: placed(lists.projects), beside: placed(lists.beside) });
@@ -72,10 +73,10 @@ export function projectsAdd(
   const added = { name: given, path };
   if (beside) writeLists(root, { ...lists, beside: [...lists.beside, added] });
   else writeLists(root, { ...lists, projects: [...lists.projects, added] });
-  log(line("ok", `the hub ${beside ? "looks beside the projects at" : "manages"} ${given}, ${path}`));
+  log(line("ok", `the home ${beside ? "looks beside the projects at" : "manages"} ${given}, ${path}`));
 }
 
-/** Has the hub look at a project, or at a folder beside them, no longer. The folder is not the hub's to touch. */
+/** Has the home look at a project, or at a folder beside them, no longer. The folder is not the home's to touch. */
 export function projectsRemove(root: string, name: string, log: Log): void {
   const { projects: managed, beside } = readLists(root);
   const looked = [...managed, ...beside];
@@ -83,5 +84,5 @@ export function projectsRemove(root: string, name: string, log: Log): void {
   if (found === undefined) throw new Error(noProject(looked, name));
   const others = (list: Listed[]): Listed[] => list.filter((each) => each !== found);
   writeLists(root, { projects: others(managed), beside: others(beside) });
-  log(line("ok", `the hub no longer looks at ${name}: its folder is left as it is`));
+  log(line("ok", `the home no longer looks at ${name}: its folder is left as it is`));
 }

@@ -1,5 +1,5 @@
-// `status`: what `honsha doctor` finds in each project that the hub manages, and what the hub's modules find not in order
-// on the machine. The hub reads no file of a project here: it runs the plugin's command in the project's folder, and
+// `status`: what `honsha doctor` finds in each project that the home manages, and what the home's modules find not in
+// order on the machine. No file of a project is read here: it runs the plugin's command in the project's folder, and
 // shows what is not ok there.
 
 import { readSettings } from "../../base/hub.ts";
@@ -33,7 +33,7 @@ const MACHINE_PLACE = "`honsha doctor` in a project's folder";
 const NO_PROJECT =
   /^No project to look at: no \S+ at or above (.+), up to the top of the repository or worktree that holds it\.$/;
 
-/** The states that the hub knows: a line that opens with another word, or with none, is taken for `wrong`. */
+/** The states that are known here: a line that opens with another word, or with none, is taken for `wrong`. */
 const STATES = new Set(["ok", "wrong", "missing", "old", "off", "unknown"]);
 
 /** The states that a project is shown under, the worst first, where one of its lines says it. */
@@ -71,7 +71,7 @@ interface Seen {
   project: string[];
 }
 
-/** What a doctor said, or null where its lines are not of the form that the hub knows. */
+/** What a doctor said, or null where its lines are not of the form that is known here. */
 function read(lines: string[]): Seen | null {
   const machineAt = lines.indexOf(MACHINE);
   const endAt = lines.findIndex(endsMachine);
@@ -81,7 +81,7 @@ function read(lines: string[]): Seen | null {
   const heading = lines[endAt] ?? "";
   const looked = NO_PROJECT.exec(heading)?.[1];
   if (looked !== undefined) {
-    // The doctor says nothing after it: a line there is of a form that the hub does not know, and is not dropped.
+    // The doctor says nothing after it: a line there is of a form that is not known here, and is not dropped.
     if (lines.slice(endAt + 1).some((each) => each !== "")) return null;
     return { machine, root: null, looked, project: [] };
   }
@@ -99,7 +99,7 @@ function worst(lines: string[]): string {
 }
 
 /**
- * Says each project of the hub in a line where all is ok, and with what is not ok where something is not; then, once,
+ * Says each project of the home in a line where all is ok, and with what is not ok where something is not; then, once,
  * what is not ok on the machine, its set-up among it. A project's own trouble stops nothing: the others are still
  * looked at. What the doctor printed is shown after a line that says it is data, each line cut and every control or
  * format character in it written as an escape, and the lines of a project, and of the machine, bounded in number.
@@ -124,7 +124,7 @@ export function status(
   if (machine.length > 0 || own.length > 0) {
     log("");
     log(MACHINE);
-    // The lines of the hub's modules are its own, and escaped already.
+    // The lines of the modules are those of `honsha-hub` itself, and escaped already.
     for (const each of [...bounded(machine, MACHINE_PLACE, LINE_LIMIT), ...own]) log(each);
   }
   // Where it ran nowhere the trouble is not a project's: the command itself was not found. The set-up is said first,

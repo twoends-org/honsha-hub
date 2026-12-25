@@ -1,5 +1,5 @@
 // The baselines: the files that the projects of one technology share, each set in a folder of `baselines/` named for
-// the technology and its version, since another version's files differ. The hub reads a project's files to hold them
+// the technology and its version, since another version's files differ. The plugin reads a project's files to hold them
 // against its baseline, and writes none of them.
 
 import { readdirSync, statSync } from "node:fs";
@@ -13,7 +13,7 @@ export function baselineFolder(root: string, name: string): string {
   return join(root, BASELINES, name);
 }
 
-/** The names of the baselines that the hub holds, in order. */
+/** The names of the baselines that the home holds, in order. */
 export function baselinesHeld(root: string): string[] {
   const folder = join(root, BASELINES);
   if (!isFolder(folder)) return [];

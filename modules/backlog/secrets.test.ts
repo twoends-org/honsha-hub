@@ -1,4 +1,4 @@
-// What the hub asks of gitleaks, asked of a stand-in that keeps what it was given: no test runs gitleaks itself.
+// What the plugin asks of gitleaks, asked of a stand-in that keeps what it was given: no test runs gitleaks itself.
 
 import assert from "node:assert/strict";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -31,7 +31,7 @@ test("gitleaks reads a text on its input, with no shell, and says by its status 
 
 test("gitleaks runs by its own rules alone: in an empty folder of the call's own, with no variable of its own", () => {
   // A `.gitleaks.toml` or a `.gitleaksignore` of the folder that gitleaks runs in, and a configuration that the
-  // environment names, each decide how it reads: the folder that the hub's command runs from holds the first two here,
+  // environment names, each decide how it reads: the folder that the home's command runs from holds the first two here,
   // and the environment both of the third.
   const from = temporaryFolder();
   writeFileSync(join(from, ".gitleaks.toml"), "[allowlist]\nregexes = ['''.''']\n");
@@ -60,7 +60,7 @@ test("gitleaks runs by its own rules alone: in an empty folder of the call's own
     const [run] = gitleaks.runs();
     assert.ok(run !== undefined, "gitleaks did not run");
     assert.deepEqual([run.holds, run.variables], [[], []]);
-    // The folder is neither the one that the command ran from nor the hub's: it was made for the call, and is gone
+    // The folder is neither the one that the command ran from nor the home's: it was made for the call, and is gone
     // after it, also where gitleaks failed or was stopped.
     assert.ok(!samePath(run.folder, from) && !samePath(run.folder, PLUGIN_ROOT), run.folder);
     assert.ok(samePath(dirname(run.folder), temporary), run.folder);

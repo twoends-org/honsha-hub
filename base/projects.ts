@@ -1,5 +1,5 @@
-// The projects that the hub manages, which the hub's own commands write and no command of a project does: their names in
-// `projects.json`, alike on every machine, and where each is on this one in `folders.json`, which git ignores.
+// The projects that the home manages, which the home's own commands write and no command of a project does: their names
+// in `projects.json`, alike on every machine, and where each is on this one in `folders.json`, which git ignores.
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -10,18 +10,18 @@ export const PROJECTS_FILE = "projects.json";
 /** The folder of each project on this machine, by its name: it is this machine's alone, and in no commit. */
 export const FOLDERS_FILE = "folders.json";
 
-export const NONE = "The hub manages no project: `honsha-hub projects add <folder>` names one.";
+export const NONE = "The home manages no project: `honsha-hub projects add <folder>` names one.";
 
 /** What a command says of an entry for a folder beside the projects. */
 export const noEntry = (name: string): string =>
   `${name} takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says`;
 
 export interface Listed {
-  /** What the hub calls the project: small letters, digits and hyphens. */
+  /** What the home calls the project: small letters, digits and hyphens. */
   name: string;
   /** The project's folder on this machine, whole, with forward slashes; null where this machine was not told it. */
   path: string | null;
-  /** The baseline that the project follows, a folder of the hub's `baselines/`, where it follows one. */
+  /** The baseline that the project follows, a folder of the home's `baselines/`, where it follows one. */
   baseline?: string;
 }
 
@@ -41,7 +41,7 @@ const NAME_IS = "small letters, digits and hyphens make one";
 
 /**
  * What is wrong with a name of a project or of a baseline, or null: a name is what a person types after a command,
- * and a baseline's is a folder of the hub's, which no path that a name could be reaches out of.
+ * and a baseline's is a folder of the home's, which no path that a name could be reaches out of.
  */
 export function nameProblem(name: string, of: "project" | "baseline" = "project"): string | null {
   return NAME.test(name) ? null : `"${name}" is no name for a ${of}: ${NAME_IS}`;
@@ -50,7 +50,7 @@ export function nameProblem(name: string, of: "project" | "baseline" = "project"
 /** What a command says of a name that is none of those that it looks at. */
 export function noProject(projects: Listed[], name: string): string {
   const names = projects.length === 0 ? "none" : projects.map((each) => each.name).join(", ");
-  return `the hub knows no project named ${name}: it knows ${names}`;
+  return `the home knows no project named ${name}: it knows ${names}`;
 }
 
 /** The folder of a project where it can be looked at, or why it cannot. */
@@ -78,7 +78,7 @@ function readFolders(root: string): Map<string, string> {
     );
   } catch (error) {
     throw new Error(
-      `${(error as Error).message}. It is this machine's alone, in the hub's folder: delete it, and say where each ` +
+      `${(error as Error).message}. It is this machine's alone, in the home's folder: delete it, and say where each ` +
         "project is with `honsha-hub projects add <folder> <name>`",
       { cause: error },
     );
@@ -106,7 +106,7 @@ function listed(each: unknown, position: number, folders: Map<string, string>): 
 
 /** What `projects.json` holds. */
 export interface Lists {
-  /** The projects that the hub manages. */
+  /** The projects that the home manages. */
   projects: Listed[];
   /**
    * The folders that are looked at as the projects are, and are none: they take no entry, and each is changed in its
@@ -116,7 +116,7 @@ export interface Lists {
 }
 
 /**
- * The lists of the hub at `root`, empty where the file is not there yet. A file that a hand broke is refused with
+ * The lists of the home at `root`, empty where the file is not there yet. A file that a hand broke is refused with
  * what is wrong in it: no command guesses at a list.
  */
 export function readLists(root: string): Lists {
@@ -139,7 +139,7 @@ export function readLists(root: string): Lists {
   return { projects: read(managed), beside: read(beside) };
 }
 
-/** The projects that the hub manages. */
+/** The projects that the home manages. */
 export const readProjects = (root: string): Listed[] => readLists(root).projects;
 
 /** Every folder that is looked at: the projects, then what stands beside them. */

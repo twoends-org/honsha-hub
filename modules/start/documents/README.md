@@ -1,9 +1,9 @@
-# The hub
+# The home
 
-What my projects have in common, kept by the plugin [honsha-hub](https://github.com/twoends-org/honsha-hub): the list of
-the projects, and by the modules that are on, the configurations and the lessons that they share and the set-up of my
-machines. With the module `backlog` on, `honsha-hub backlog` names the
-things to do on the projects.
+This folder is the home: what my projects have in common, kept by the plugin
+[honsha-hub](https://github.com/twoends-org/honsha-hub): the list of the projects, and by the modules that are on, the
+configurations and the lessons that they share and the set-up of my machines. With the module `backlog` on,
+`honsha-hub backlog` names the things to do on the projects.
 
 This repository is private, since it names projects. It holds no secret.
 

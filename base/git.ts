@@ -1,5 +1,5 @@
-// What the hub asks of git: in its own folder, in a project's, and which version of the plugin is published. git runs with no
-// shell, so no word given to it is read by one.
+// What the plugin asks of git: in the home, in a project's, and which version of the plugin is published. git runs with
+// no shell, so no word given to it is read by one.
 
 import { spawnSync } from "node:child_process";
 import { PLUGIN_ROOT } from "./paths.ts";
@@ -54,9 +54,10 @@ const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
 const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, "-c", "core.fsmonitor=false"];
 
 /**
- * Has the programs that the hub starts with no shell looked for on the PATH alone. On Windows one is looked for first
- * in the folder that it is to run in, where a project could hold a `git` or a `gh` of its own, unless the variable is
- * set in the environment of the process that starts it: one given to the program alone comes too late for that.
+ * Has the programs that the plugin starts with no shell looked for on the PATH alone. On Windows one is looked for
+ * first in the folder that it is to run in, where a project could hold a `git` or a `gh` of its own, unless the
+ * variable is set in the environment of the process that starts it: one given to the program alone comes too late for
+ * that.
  */
 export function onThePathAlone(): void {
   process.env[PATH_ALONE] = "1";
@@ -166,7 +167,10 @@ export function originOf(folder: string): string | null {
   return asked.out;
 }
 
-/** How long the hub waits for the host of the plugin's repository, in milliseconds: a session waits for it to start. */
+/**
+ * How long the plugin waits for the host of the plugin's repository, in milliseconds: a session waits for it to
+ * start.
+ */
 const PUBLISHED_MS = 6000;
 
 /**

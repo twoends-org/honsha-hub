@@ -33,13 +33,13 @@ function held(folder: string): string[] {
     .toSorted();
 }
 
-/** Has a hub manage projects, each a folder of its name in `from`. */
+/** Has a home manage projects, each a folder of its name in `from`. */
 function manage(hub: string, from: string, ...names: string[]): void {
   const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(from, name)) }));
   writeLists(hub, { projects, beside: [] });
 }
 
-/** A hub that holds these baselines, each a folder of `baselines/`. */
+/** A home that holds these baselines, each a folder of `baselines/`. */
 function hubWith(...baselines: string[]): string {
   const hub = temporaryFolder();
   for (const name of baselines) mkdirSync(join(hub, "baselines", name), { recursive: true });
@@ -65,7 +65,7 @@ test("a file that a project holds through a symbolic link is missing there, what
   ]);
 });
 
-test("a project follows a baseline of the hub, another in its place, or none", () => {
+test("a project follows a baseline of the home, another in its place, or none", () => {
   const hub = hubWith("typescript-7", "java-21");
   const from = temporaryFolder();
   manage(hub, from, "shop", "blog");
@@ -94,7 +94,7 @@ test("a project follows a baseline of the hub, another in its place, or none", (
   );
 });
 
-test("a baseline that the hub does not hold, or that the project follows already, is refused, and the list stays", () => {
+test("a baseline that the home does not hold, or that the project follows already, is refused, and the list stays", () => {
   const hub = hubWith("typescript-7");
   // A file of the folder is no baseline.
   writeFileSync(join(hub, "baselines", "notes"), "");
@@ -103,7 +103,10 @@ test("a baseline that the hub does not hold, or that the project follows already
   follow(hub, "shop", "typescript-7", quiet);
   const before = readFileSync(join(hub, "projects.json"), "utf8");
 
-  assert.throws(() => follow(hub, "blog", "typescript-7", quiet), /the hub knows no project named blog: it knows shop/);
+  assert.throws(
+    () => follow(hub, "blog", "typescript-7", quiet),
+    /the home knows no project named blog: it knows shop/,
+  );
   // A name is all that a baseline is given: no path reaches out of the folder of the baselines.
   assert.throws(
     () => follow(hub, "shop", "../shop", quiet),
@@ -111,11 +114,11 @@ test("a baseline that the hub does not hold, or that the project follows already
   );
   assert.throws(
     () => follow(hub, "shop", "java-21", quiet),
-    /the hub holds no baseline named java-21: it holds typescript-7/,
+    /the home holds no baseline named java-21: it holds typescript-7/,
   );
   assert.throws(
     () => follow(hub, "shop", "notes", quiet),
-    /the hub holds no baseline named notes: it holds typescript-7/,
+    /the home holds no baseline named notes: it holds typescript-7/,
   );
   assert.throws(() => follow(hub, "shop", "typescript-7", quiet), /shop follows typescript-7 already/);
   assert.equal(readFileSync(join(hub, "projects.json"), "utf8"), before);
@@ -127,11 +130,11 @@ test("a baseline that the hub does not hold, or that the project follows already
   manage(bare, from, "shop");
   assert.throws(
     () => follow(bare, "shop", "typescript-7", quiet),
-    /the hub holds no baseline named typescript-7: it holds none/,
+    /the home holds no baseline named typescript-7: it holds none/,
   );
 });
 
-test("a hub with no project says so", () => {
+test("a home with no project says so", () => {
   assert.equal(
     said((log) => baseline(temporaryFolder(), log)),
     NONE,
@@ -162,7 +165,7 @@ test("each project is held against its baseline, file by file, and nothing is wr
 
   manage(hub, from, "same", "apart", "flat", "loose", "gone", "lost");
   for (const name of ["same", "apart", "flat", "gone"]) follow(hub, name, "ts-7", quiet);
-  // A baseline that the hub held once, and holds no longer.
+  // A baseline that the home held once, and holds no longer.
   follow(hub, "lost", "java-21", quiet);
   rmSync(join(hub, "baselines", "java-21"), { recursive: true });
   rmSync(join(from, "gone"), { recursive: true });
@@ -176,7 +179,7 @@ test("each project is held against its baseline, file by file, and nothing is wr
       "wrong    flat, ts-7: config/lint.json is missing",
       "off      loose follows no baseline",
       `missing  gone: the folder ${slashes(join(from, "gone"))} is not there`,
-      "wrong    lost: the hub holds no baseline named java-21",
+      "wrong    lost: the home holds no baseline named java-21",
     ].join("\n"),
   );
   assert.deepEqual([held(hub), held(from)], before);

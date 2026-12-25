@@ -98,7 +98,7 @@ test("what is published is the head of the repository's default branch, and null
   }
 });
 
-test("an installed copy says it when a session starts in a hub, and there alone", () => {
+test("an installed copy says it when a session starts in a home, and there alone", () => {
   const plugin = copyAt(RUNS, committed());
   cpSync(join(PLUGIN_ROOT, "base"), join(plugin, "base"), { recursive: true });
   const startIn = (folder: string): string => {

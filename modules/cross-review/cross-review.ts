@@ -1,6 +1,6 @@
-// `cross-review`: what `honsha upkeep` finds in each project that the hub manages, gathered so that what comes back from
-// project to project is seen: what is wrong in its lessons, what its changes left, what they taught. The hub
-// reads what the plugin prints, and none of a project's files. It judges nothing and writes nothing.
+// `cross-review`: what `honsha upkeep` finds in each project that the home manages, gathered so that what comes back
+// from project to project is seen: what is wrong in its lessons, what its changes left, what they taught. It
+// reads what the plugin Honsha prints, and none of a project's files. It judges nothing and writes nothing.
 
 import {
   judged,
@@ -74,7 +74,7 @@ function lessonsOf(items: Item[]): Lesson[] | null {
   return lessons;
 }
 
-/** What the plugin printed of a project, or null where it is not what the hub knows. */
+/** What the plugin printed of a project, or null where it is in no form that is known here. */
 function read(printed: string[]): (Pick<Found, "items" | "lessons" | "machine"> & { root: string }) | null {
   const [first = "", ...lines] = printed;
   const machineAt = lines.indexOf(MACHINE);
@@ -185,7 +185,7 @@ function sharedTopics(found: Found[]): string[] {
 }
 
 /**
- * Says each project of the hub in a line that counts what `honsha upkeep` finds there, with what is to be corrected
+ * Says each project of the home in a line that counts what `honsha upkeep` finds there, with what is to be corrected
  * below; then the topics on which more projects than one learnt something; then, once, what is not ok on the machine.
  * With the name of a project, every line of that project and nothing else. A project's own trouble stops nothing.
  */

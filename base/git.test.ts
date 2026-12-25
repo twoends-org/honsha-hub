@@ -150,7 +150,7 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   const hook = [Buffer.from('[hook "caf'), Buffer.from([0xe9]), Buffer.from('"]\n\tcommand = echo >> ran\n')];
   appendFileSync(join(other, ".git", "config"), Buffer.concat(hook));
   assert.throws(() => runGit(other, ["status"]), /a hook whose name is no UTF-8 text/);
-  // What the environment of the hub configures already stays.
+  // What the environment of the home configures already stays.
   process.env.GIT_CONFIG_COUNT = "1";
   process.env.GIT_CONFIG_KEY_0 = "a.word";
   process.env.GIT_CONFIG_VALUE_0 = "kept";

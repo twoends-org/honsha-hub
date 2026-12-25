@@ -9,8 +9,8 @@ export type Given = Pick<Kept, "number" | "title"> & Partial<Kept>;
 /** What the module of a tracker gives the tests that every one passes: its `testing.ts` exports one as `EXAMPLES`. */
 export interface TrackerExamples {
   /**
-   * Addresses of remotes that are of the host. A hub of the tests has the first as its `origin`. None where the host
-   * keeps no repository, and a hub names the tracker in its settings.
+   * Addresses of remotes that are of the host. A home of the tests has the first as its `origin`. None where the host
+   * keeps no repository, and a home names the tracker in its settings.
    */
   addresses: string[];
   /** Addresses that look like the host's and are not. */

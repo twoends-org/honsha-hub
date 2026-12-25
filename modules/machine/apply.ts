@@ -1,5 +1,5 @@
-// `machine apply`: writes the machine's files of Claude Code as the hub keeps them in `machine/claude/`, so that a
-// machine is set up by cloning the hub's folder and running it. It is the person's to run, in a terminal of their own:
+// `machine apply`: writes the machine's files of Claude Code as the home keeps them in `machine/claude/`, so that a
+// machine is set up by cloning the home's folder and running it. It is the person's to run, in a terminal of their own:
 // the files may hold the rules that keep the merge the person's, and a session of Claude Code does not change its own.
 
 import { createHash } from "node:crypto";
@@ -15,7 +15,7 @@ import { typedAs } from "../../base/paths.ts";
 /** What the person types to bring the copies to the machine. */
 export const BY_HAND = typedAs("machine apply");
 
-/** The folder of the copies, from the hub's root, as git and the commands' lines name it. */
+/** The folder of the copies, from the home's root, as git and the commands' lines name it. */
 const COPIES = "machine/claude";
 
 /**
@@ -29,7 +29,10 @@ function keptAs(path: string): string {
   return at(number);
 }
 
-/** Writes one file of the machine with the text of the hub's copy, whole at every moment, and keeps the one that it replaces. */
+/**
+ * Writes one file of the machine with the text of the home's copy, whole at every moment, and keeps the one that it
+ * replaces.
+ */
 function write(found: Standing, text: Buffer): string {
   const copy = `${COPIES}/${found.file}`;
   mkdirSync(dirname(found.path), { recursive: true });
@@ -43,7 +46,7 @@ function write(found: Standing, text: Buffer): string {
   const written = `${found.path}.hub.tmp`;
   writeFileSync(written, text);
   renameSync(written, found.path);
-  return printable(line("written", `${found.path}, from the hub's ${copy}, ${kept}`));
+  return printable(line("written", `${found.path}, from the home's ${copy}, ${kept}`));
 }
 
 /** How many names of files an error holds, and how much of each. */
@@ -98,7 +101,7 @@ function copiesOn(root: string, { name, commit }: Tip): OnBranch {
 }
 
 /**
- * The texts of the files under `machine/claude/` that the default branch of `origin` holds now, taken from the hub's
+ * The texts of the files under `machine/claude/` that the default branch of `origin` holds now, taken from the home's
  * folder, where it holds the same, line ends aside; an error where it does not. An apply writes every one of them, the
  * rules that keep the merge the person's among them: a text that nobody approved would reach the machine, and so would an
  * older one, which lacks a rule added since. `origin` is asked, and the texts themselves are compared: what the clone
@@ -146,14 +149,14 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
   }
   throw new Error(
     `nothing was written: ${COPIES}/ in this folder is not what ${ofOrigin} holds now ` +
-      `(${said.join("; ")}). An apply writes what is published: publish the change of the hub, or bring the folder level ` +
+      `(${said.join("; ")}). An apply writes what is published: publish the change of the home, or bring the folder level ` +
       "with `git pull --ff-only`",
   );
 }
 
 /**
- * Writes each file of the hub's set-up that Claude Code's folder lacks or holds otherwise, after it has read them all:
- * where a copy of the hub cannot be read, nothing is written. Refused inside a session of Claude Code, and from a
+ * Writes each file of the home's set-up that Claude Code's folder lacks or holds otherwise, after it has read them all:
+ * where a copy of the home cannot be read, nothing is written. Refused inside a session of Claude Code, and from a
  * folder whose set-up is not the one that the default branch of `origin` holds now.
  */
 export function machineApply(root: string, claude: string, env: Record<string, string | undefined>, log: Log): void {
@@ -164,7 +167,7 @@ export function machineApply(root: string, claude: string, env: Record<string, s
     );
   }
   if (!isFolder(setUpFolder(root))) {
-    throw new Error("the hub holds no set-up of the machine: machine/claude/ is not there");
+    throw new Error("the home holds no set-up of the machine: machine/claude/ is not there");
   }
   const copies = publishedCopies(root, log);
   const standing = setUpStanding(copies, claude);
@@ -175,7 +178,10 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   }
   if (standing.length === 0) {
     log(
-      line("ok", `Claude Code's files in ${printable(slashes(claude))} are as the hub holds them: nothing was written`),
+      line(
+        "ok",
+        `Claude Code's files in ${printable(slashes(claude))} are as the home holds them: nothing was written`,
+      ),
     );
     return;
   }

@@ -37,7 +37,10 @@ for (const name of Object.keys(process.env)) {
 }
 const noConfiguration = join(temporaryFolder(), "gitconfig");
 writeFileSync(noConfiguration, "");
-/** The home of the tests: the person's own says where their hub is, and a test that wrote there would move it. */
+/**
+ * The user's home directory of the tests: the person's own says where their home is, and a test that wrote there would
+ * move it.
+ */
 const home = temporaryFolder();
 Object.assign(process.env, {
   GIT_CONFIG_GLOBAL: noConfiguration,
@@ -69,7 +72,7 @@ export function repository(folder: string): void {
 }
 
 /**
- * A repository on `main` as a hub's, whose first commit holds a `.gitignore` and what `prepare` writes in its folder.
+ * A repository on `main` as a home's, whose first commit holds a `.gitignore` and what `prepare` writes in its folder.
  */
 export function committed(prepare: (folder: string) => void = () => {}): string {
   const folder = temporaryFolder();
@@ -77,7 +80,7 @@ export function committed(prepare: (folder: string) => void = () => {}): string 
   writeFileSync(join(folder, ".gitignore"), "/folders.json\n");
   prepare(folder);
   git(folder, "add", "--all");
-  git(folder, "commit", "--quiet", "--message", "chore: a hub");
+  git(folder, "commit", "--quiet", "--message", "chore: a home");
   return folder;
 }
 
@@ -104,7 +107,7 @@ export function published(folder: string): string {
   return git(folder, "remote", "get-url", "origin");
 }
 
-/** Makes a folder a hub that manages the projects named, each in a folder of its name inside it. */
+/** Makes a folder a home that manages the projects named, each in a folder of its name inside it. */
 export function hubOf(names: string[], settings: Partial<Settings> = {}, hub = temporaryFolder()): string {
   repository(hub);
   writeSettings(hub, { format: FORMAT, modulesOff: [], ...settings });

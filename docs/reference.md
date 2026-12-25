@@ -1,26 +1,27 @@
 # Reference
 
-The commands, the skills and the files of a hub. The [README](../README.md) says what the plugin is for and how to begin.
+The commands, the skills and the files of a home: the folder of yours that holds what your projects have in common. The
+[README](../README.md) says what the plugin is for and how to begin.
 
 ## Commands
 
-`honsha-hub` is a command of the session's shell, and acts on your hub from whatever folder it runs in. `honsha-hub help`
-prints them all. Outside a session, where the command is not on the PATH, it is started as
+`honsha-hub` is a command of the session's shell, and acts on your home from whatever folder it runs in.
+`honsha-hub help` prints them all. Outside a session, where the command is not on the PATH, it is started as
 `node "<the plugin's folder>/base/start.mjs" <command>`: `honsha-hub status` prints that line where you need it. With several
 projects, `status` and `cross-review` take some minutes: each project has up to 75 seconds.
 
 | Command                                                    | Module         | What it does                                                                     |
 | ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `honsha-hub init <folder>`                                 | `start`        | Makes a folder your hub, or has the machine know the one there. Also `--without` |
+| `honsha-hub init <folder>`                                 | `start`        | Makes a folder your home, or has the machine know the one there. Also `--without` |
 | `honsha-hub modules`                                       | `start`        | Names the modules, and which are off                                             |
-| `honsha-hub upgrade`                                       | `start`        | Brings your hub's files to the form that this version writes                     |
+| `honsha-hub upgrade`                                       | `start`        | Brings your home's files to the form that this version writes                    |
 | `honsha-hub projects`                                      | `projects`     | Names the projects, each with its folder                                         |
 | `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine. Also `--beside`        |
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project and on the machine, and whether a newer version is published              |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole                                                            |
-| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the hub is private; `--intent`, `--priority` and `--after` say more |
+| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the home is private; `--intent`, `--priority` and `--after` say more |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
@@ -28,11 +29,11 @@ projects, `status` and `cross-review` take some minutes: each project has up to 
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
 | `honsha-hub baseline`                                      | `baselines`    | Says which shared files each project lacks or holds otherwise                    |
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
-| `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your hub keeps them: yours to run   |
+| `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
 
-A hub goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made, and
-`modulesOff` in its `honsha-hub.json` later. What is off offers no command.
+A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
+and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
 
 ## The skills
 
@@ -40,33 +41,34 @@ A session follows a skill, and stops where the skill waits for you.
 
 | Skill                     | When it acts                                         | What it may do                                                                                      |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `honsha-hub:start`        | When you ask to begin, or to have a machine know it. | Make your hub and take projects in, once you said how.                                              |
+| `honsha-hub:start`        | When you ask to begin, or to have a machine know it. | Make your home and take projects in, once you said how.                                             |
 | `honsha-hub:dispatch`     | When you ask to work on the backlog.                 | Start one session in a project for the entry that you chose, and close the entry once it is merged. |
 | `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes.                                               |
 
 The plugin has no agents: the ones that review a change are `honsha`'s.
 
-## The files of a hub
+## The files of a home
 
 | In it             | Module      | What it is                                                                       |
 | ----------------- | ----------- | -------------------------------------------------------------------------------- |
-| `honsha-hub.json` | `start`     | That the folder is a hub, the form of its files, the modules that are off        |
-| `honsha.json`     | `start`     | That your hub uses `honsha` too, for its lessons and the review of its changes   |
+| `honsha-hub.json` | `start`     | That the folder is a home, the form of its files, the modules that are off       |
+| `honsha.json`     | `start`     | That your home uses `honsha` too, for its lessons and the review of its changes  |
 | `projects.json`   | `projects`  | The projects, by name; and what stands beside them                               |
 | `folders.json`    | `projects`  | Where each is on this machine: it is in no commit                                |
 | `baselines/`      | `baselines` | A folder for each technology and version, with the files that its projects share |
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
-| `CLAUDE.md`, `README.md` | `start` | What a session in your hub reads first, and what the folder is: yours to change |
+| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
   way `honsha doctor` says. Without gitleaks no entry is opened.
-- **It follows the plugin.** `claude plugin update honsha-hub@honsha` takes a newer version. Where that writes your hub's files in
-  another form, each command says so, and `honsha-hub upgrade` brings them to it, as a change that you read and commit.
+- **It follows the plugin.** `claude plugin update honsha-hub@honsha` takes a newer version. Where that writes your
+  home's files in another form, each command says so, and `honsha-hub upgrade` brings them to it, as a change that you
+  read and commit.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
-- **The machine's files** are changed in your hub, and reach a machine by `machine apply`, which only you run, in a terminal
-  of your own. It asks the remote, and writes only what your hub's default branch holds there now: where your folder is behind, or
-  holds something else, it writes nothing and says which files. What it replaces is kept beside it, as
-  `<name>.hub.bak`.
+- **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
+  terminal of your own. It asks the remote, and writes only what your home's default branch holds there now: where your
+  folder is behind, or holds something else, it writes nothing and says which files. What it replaces is kept beside it,
+  as `<name>.hub.bak`.

@@ -1,4 +1,4 @@
-// How the hub runs a command of the plugin Honsha in a folder, and what it reads and shows of any of them: `status` runs
+// How a command of the plugin Honsha is run in a folder, and what is read and shown of any of them: `status` runs
 // `honsha doctor`, `cross-review` runs `honsha upkeep`, `backlog start` runs `honsha levels`, and the lessons are shared
 // with `honsha lesson share`.
 
@@ -17,7 +17,7 @@ export interface Ran {
 /** Runs a command of the plugin in a folder, for these milliseconds at most. */
 export type Run = (folder: string, most: number) => Ran;
 
-/** The commands that the hub runs: each is a fixed word, since a shell reads it. */
+/** The commands that are run: each is a fixed word, since a shell reads it. */
 type PluginCommand = "doctor" | "upkeep" | "levels" | "lesson share .";
 
 /** How long the plugin's command may take in a project, in milliseconds. */
@@ -41,7 +41,7 @@ const LIMITED = fileURLToPath(new URL("./limited.ts", import.meta.url));
 
 /**
  * Runs the plugin's command in a folder. It is found on the PATH, which holds it in a Claude Code session with the
- * plugin: the hub does not know where it is. The command is one fixed string, so a shell can find the
+ * plugin: this one does not know where it is. The command is one fixed string, so a shell can find the
  * launcher of every system, and nothing of a project is part of it. Nothing of a project is run in its place
  * either: the shell of Windows looks in the folder it runs in before the PATH, where a project could hold a
  * `honsha` of its own, unless this variable tells it not to. A run that has not ended in `most` milliseconds is
@@ -69,7 +69,7 @@ export function runPlugin(command: PluginCommand, folder: string, most: number, 
 /** Whether what ran was the plugin: it prints something, or says why not in words of its own. */
 const answered = (ran: Ran): boolean => ran.status === 0 || ran.stdout !== "" || /^honsha: /m.test(ran.stderr);
 
-/** A run of a command of the plugin that gave the hub nothing to read. */
+/** A run of a command of the plugin that gave nothing to read. */
 export interface Unread {
   /** Whether what ran was the plugin: where it was not, in any project, the trouble is no project's. */
   ran: boolean;
@@ -82,7 +82,7 @@ export interface Unread {
 }
 
 /**
- * What a run of a command of the plugin came to, judged in this one place for every command of the hub that reads
+ * What a run of a command of the plugin came to, judged in this one place for every command of this plugin that reads
  * one: the lines that it printed, where it ended well, or that it did not run or failed, and why.
  */
 export function judged(command: PluginCommand, ran: Ran): { lines: string[] } | Unread {
@@ -98,9 +98,9 @@ export function judged(command: PluginCommand, ran: Ran): { lines: string[] } | 
   return { lines };
 }
 
-/** What a command of the hub says of lines that the plugin printed in another form than the one that the hub knows. */
+/** What a command says of lines that the plugin printed in another form than the one that is known here. */
 export function unknownForm(command: PluginCommand): string {
-  return `\`honsha ${command}\` printed what the hub does not know how to read: the two are not of one time`;
+  return `\`honsha ${command}\` printed what honsha-hub does not know how to read: the two are not of one time`;
 }
 
 /** Where the text of a line of the plugin begins: its word is written in the signs before, and spaces fill them. */
@@ -108,8 +108,8 @@ const TEXT_AT = 9;
 
 /**
  * A line of the plugin as its word and its text, or null for what is no such line: the word is small letters, eight at
- * most, the text begins at the tenth sign, and spaces alone stand between the two. It is the form that the hub's own
- * `line` writes. Every command of the hub reads a line of the plugin here, so that no two read one otherwise.
+ * most, the text begins at the tenth sign, and spaces alone stand between the two. It is the form that `line`
+ * writes here. Every command reads a line of the plugin here, so that no two read one otherwise.
  */
 export function wordAndText(printed: string): { word: string; text: string } | null {
   const [, word, gap, text] = /^([a-z]{1,8})( +)(\S.*)$/su.exec(printed) ?? [];
@@ -155,10 +155,10 @@ export function levelsIn(
   return { lines: lines.map((each) => shown(each, LEVEL_LIMIT)) };
 }
 
-/** What a command of the hub says where the plugin's ran in none of the projects: the trouble is then no project's. */
+/** What a command says where the plugin's ran in none of the projects: the trouble is then no project's. */
 export function ranNowhere(command: PluginCommand): string {
   return (
-    `\`honsha ${command}\` ran in no project. The hub's commands are run from a session of Claude Code that has the ` +
+    `\`honsha ${command}\` ran in no project. The commands of honsha-hub are run from a session of Claude Code that has the ` +
     "plugin Honsha: there `honsha` is on the PATH."
   );
 }

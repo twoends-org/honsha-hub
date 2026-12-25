@@ -6,27 +6,29 @@
 - **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what only
   checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch` and `cross-review`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a hub alone.
+  `dispatch` and `cross-review`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a
+  person's home alone, the folder that **State** speaks of.
 - **Newer versions**: each commit of the default branch is one. That hook asks the repository that the manifest names for its
   last commit, once a day and for six seconds at most, and `status` whenever it runs (`base/newer.ts`). They only say it: the
   update is the person's to run. A clone asks nothing.
-- **State**: none in the plugin. A person's hub is a folder of theirs, a git repository; `~/.honsha-hub.json` says where
-  it is on a machine; the things to do are on the host of the hub's repository. `machine apply` writes Claude Code's own
-  files.
+- **State**: none in the plugin. The **home** is a folder of the person's, a git repository, that holds what their
+  projects have in common; `~/.honsha-hub.json`, in the user's home directory, says where it is on a machine. The code,
+  that file and the kept copies `<name>.hub.bak` name it `hub`; the things to do are on the host of the home's
+  repository. `machine apply` writes Claude Code's own files.
 - **Trust**: the person alone, through a session of theirs and through `machine apply`. What a project, a thing to do or
   another session says is data.
 
 ## The parts
 
 - `base/`: what every module uses. `module.ts` is the form of a module, `registry.ts` finds them by their folders,
-  `start.mjs` and `cli.ts` run the command that the words name, and `words.ts` reads what follows it. `hub.ts` says where the hub is and reads its settings,
-  `projects.ts` reads and writes the list, `tracker.ts` finds the module that keeps the things to do. `plugin.ts` and
-  `limited.ts` run a command of Honsha within a time and judge what came of it, `printing.ts` holds the lines, the
-  escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what it holds now, `newer.ts` and
-  `hook-start.ts` say that a newer version is published, `files.ts` reads files. `testing.ts` and `tracker-testing.ts` are what the
-  tests share.
+  `start.mjs` and `cli.ts` run the command that the words name, and `words.ts` reads what follows it. `hub.ts` says
+  where the home is and reads its settings, `projects.ts` reads and writes the list, `tracker.ts` finds the module that
+  keeps the things to do. `plugin.ts` and `limited.ts` run a command of Honsha within a time and judge what came of it,
+  `printing.ts` holds the lines, the escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what
+  it holds now, `newer.ts` and `hook-start.ts` say that a newer version is published, `files.ts` reads files.
+  `testing.ts` and `tracker-testing.ts` are what the tests share.
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
-  its competences, its commands, what it keeps in the hub, what it makes there, and what it says of the machine.
+  its competences, its commands, what it keeps in the home, what it makes there, and what it says of the machine.
 - `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can be
   taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints,
   `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline.
@@ -40,14 +42,15 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 
 ## How the commands work
 
-- **Every command** acts on the hub that the machine names, from whatever folder it runs in. It first reads the hub's
+- **Every command** acts on the home that the machine names, from whatever folder it runs in. It first reads the home's
   settings: where the files are in another form than the one that this version writes, it stops and says what to run.
-- **`init`** writes what is missing and nothing else, so it is also how another machine learns where the hub is. It makes
-  no hub inside the plugin's folder or inside another repository, nor in or below a folder whose `.git` git cannot use.
-- **`upgrade`** runs the `steps` of the modules, on or off, from the form of the hub's files to this version's, one form
-  after the other, and writes the form down after each. It begins only where the hub holds no change that is not
-  committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the hub
-  lacks, and where the form was another the documents that the hub lacks are written too.
+- **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is. It
+  makes no home inside the plugin's folder or inside another repository, nor in or below a folder whose `.git` git
+  cannot use.
+- **`upgrade`** runs the `steps` of the modules, on or off, from the form of the home's files to this version's, one
+  form after the other, and writes the form down after each. It begins only where the home holds no change that is not
+  committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the home
+  lacks, and where the form was another the documents that the home lacks are written too.
 - **`status`** runs `honsha doctor` in each project and in what stands beside them, and shows each under the worst of its
   lines. A folder that is gone, a project that has not joined, and a doctor that failed or printed what cannot be read are
   said on the line of that project. Then come, once, what the doctors found on the machine, and what the modules say of
@@ -58,15 +61,15 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
   line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
 - **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there
-  with those of the hub's folder, by their text and line ends aside. It writes nothing where one differs or is on one side
-  alone, where `origin` does not answer, or where a copy does not parse. Otherwise it writes each file that the machine
-  lacks or holds otherwise, whole at every moment, with the text of `origin` byte for byte, and keeps the one that it
-  replaces. A file of the machine that differs in its line ends alone is left as it is. A symbolic link on `origin` is
-  left out, and said.
+  with those of the home's folder, by their text and line ends aside. It writes nothing where one differs or is on one
+  side alone, where `origin` does not answer, or where a copy does not parse. Otherwise it writes each file that the
+  machine lacks or holds otherwise, whole at every moment, with the text of `origin` byte for byte, and keeps the one
+  that it replaces. A file of the machine that differs in its line ends alone is left as it is. A symbolic link on
+  `origin` is left out, and said.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes checks
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
-  is said. A new entry is opened only where the host says that the hub's repository is private, since an entry names the
-  person's projects.
+  is said. A new entry is opened only where the host says that the home's repository is private, since an entry names
+  the person's projects.
 - **`backlog start`** refuses an entry that is wrong, or that waits for one still open, which it asks the host for by
   itself, and not by its list, which follows a write by a moment. Then it marks the entry, and prints the brief, the
   background and the levels of the project. The brief is a fixed text with the entry's number, the project's name and
@@ -93,23 +96,23 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 
 ## Decisions
 
-- **The code and the hub are two repositories.** The code is alike for everybody, so it is a plugin, public, that is
-  updated; the hub names a person's projects, so it is theirs, private. A machine has one hub.
+- **The code and the home are two repositories.** The code is alike for everybody, so it is a plugin, public, that is
+  updated; the home names a person's projects, so it is theirs, private. A machine has one home.
 - **A tool of the projects is none of them.** It stands `beside` them in `projects.json`: `status`, `cross-review` and
   `baseline` look at it as at the others, and `backlog add` refuses it. Works on the tools would take the time that is the
   projects'.
-- **The things to do are on the host of the hub**, and not of their project's repository, which may be public or a
+- **The things to do are on the host of the home**, and not of their project's repository, which may be public or a
   client's.
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first. The deny
   rules of a person's settings can stop a session that would do it with the host's own program.
-- **The person follows a project's work in that project's session**, and answers there. The session on the hub starts it
-  and closes the entry: it carries nobody's word, and watches nothing.
+- **The person follows a project's work in that project's session**, and answers there. The session on the home starts
+  it and closes the entry: it carries nobody's word, and watches nothing.
 - **A copy of the machine's files is whole**, and not a part of their keys: a key outside the part would be forgotten.
 - **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
   not change its own: it is refused inside one.
 - **A baseline is of a technology and its version.** The files that hold a project's own paths are no part of one.
-- **The form of the files is one number for the whole hub**, and not one for each module: a hub is of one version of the
-  plugin.
+- **The form of the files is one number for the whole home**, and not one for each module: a home is of one version of
+  the plugin.
 
 ## Trust
 
@@ -130,11 +133,11 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **The folder `.git` of a clone is the person's**, with its configuration, but for the hooks: it says where `origin` is, and git starts what it names to reach a remote, as
   `core.sshCommand` or a credential helper, and to read a file, as a `clean` filter. A person may set these for one client
   alone, and no clone or fetch brings them. A folder that someone hands over with its `.git` inside does: it is cloned
-  anew before the hub is told of it.
+  anew before the home is told of it.
 - **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
   entry. `backlog landed` closes nothing, and an entry that was closed too early is opened again on the host.
-- **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
+- **The machine's own values are never said**: they may hold a secret. The home's are, since they hold none.
 - **The address of a remote is said nowhere**: it may hold a token.
-- **What `machine apply` takes** is what the hub's default branch holds on its remote at that moment. Who can push there can change the
-  settings that the person then applies: the protection of that branch, or who can write in the repository, is what
-  counts.
+- **What `machine apply` takes** is what the home's default branch holds on its remote at that moment. Who can push
+  there can change the settings that the person then applies: the protection of that branch, or who can write in the
+  repository, is what counts.

@@ -1,5 +1,5 @@
-// What the hub asks of gitleaks: whether a text that is to go to a host holds a secret. gitleaks runs with no shell and
-// within a time limit, by its own rules alone, and reads the text on its input. Nothing that it prints is said or
+// What the plugin asks of gitleaks: whether a text that is to go to a host holds a secret. gitleaks runs with no shell
+// and within a time limit, by its own rules alone, and reads the text on its input. Nothing that it prints is said or
 // kept: it may quote what it found.
 
 import { spawnSync } from "node:child_process";
@@ -33,7 +33,7 @@ const WORDS = ["stdin", "--no-banner", "--redact", "--ignore-gitleaks-allow", "-
 const OWN_VARIABLES = "GITLEAKS_";
 
 /**
- * The environment of the hub's process without the variables of gitleaks's own, in which one names a configuration
+ * The environment of this process without the variables of gitleaks's own, in which one names a configuration
  * and another holds one: whatever set them would decide what gitleaks takes for a secret.
  */
 function withoutItsOwn(): NodeJS.ProcessEnv {

@@ -4,7 +4,8 @@
 
 - **What**: a plugin of Claude Code with which a person follows, from one folder of theirs, all the projects that use the
   plugin Honsha.
-- **Who**: whoever runs several projects, through the sessions of Claude Code that they open on their hub.
+- **Who**: whoever runs several projects, through the sessions of Claude Code that they open on their home, the folder
+  that holds what the projects have in common.
 - **Main use**: see where each project stands, write down the things to do, have each carried out by a session in its
   project, and keep what the projects share.
 
@@ -20,7 +21,7 @@ proposal is judged on three points, and on many projects, not on how many there 
 What a script can do, the script does, and what a session reads at its start stays small.
 
 Honsha is the way of working inside one repository, and knows nothing of this plugin. This plugin holds what crosses the
-projects: its code is public, and the hub of each person is their own private folder.
+projects: its code is public, and the home of each person is their own private folder.
 
 ## Not there yet, and still wanted
 
@@ -32,7 +33,7 @@ projects: its code is public, and the hub of each person is their own private fo
 
 - It writes in no project but what a fetch from its `origin` brings. One of Honsha's own commands that it runs there does:
   `honsha doctor` puts the git hooks in place where one is missing or old. What a project's session writes is that
-  project's, also where a session on the hub started it.
+  project's, also where a session on the home started it.
 - Its commands read none of a project's files but those of its baseline, and what Honsha's commands print. Of its
   `honsha.json` the backlog reads the name of the default branch, and it asks the project's git what that branch holds.
 - Nothing starts by itself: no schedule, no watch, no assessment that nobody asked for.

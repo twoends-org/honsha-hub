@@ -1,5 +1,5 @@
 {
-  "description": "The hook of Honsha hub: at the start of a session in a person's hub, it says where a newer version of the plugin is published.",
+  "description": "The hook of honsha-hub: at the start of a session in a person's home, the folder from which they follow all their projects, it says where a newer version of the plugin is published.",
   "hooks": {
     "SessionStart": [
       {

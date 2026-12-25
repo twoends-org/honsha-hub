@@ -1,5 +1,5 @@
 // The entries of the backlog: the things to do on the projects, as a tracker holds them, with what an entry's text says
-// that it waits for. The hub's own commands open and change them, and no command of a project does.
+// that it waits for. The home's own commands open and change them, and no command of a project does.
 
 import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/module.ts";
 import { shown } from "../../base/printing.ts";
@@ -19,7 +19,7 @@ const LINE_LIMIT = 60;
 export interface Entry extends Kept {
   /** The numbers of the entries that are to close before this one. */
   dependsOn: number[];
-  /** What is wrong with it, where its text names what it waits for in a form that the hub cannot read. */
+  /** What is wrong with it, where its text names what it waits for in a form that cannot be read. */
   wrong: string | null;
 }
 
@@ -171,7 +171,7 @@ export const unsorted = (byHand: string): string => `nothing names one project f
 
 /**
  * The project of an entry and that project's folder, where the entry's session starts, or the error that says why
- * the hub knows none: nothing names one project, or the one that it names is none of the hub's.
+ * the home knows none: nothing names one project, or the one that it names is none of the home's.
  */
 export function folderOf(entry: Entry, projects: Listed[]): { project: string; folder: string } {
   const four = numbered(entry.number);
@@ -183,7 +183,7 @@ export function folderOf(entry: Entry, projects: Listed[]): { project: string; f
   const folder = projects.find(({ name }) => name === entry.project)?.path;
   if (folder === undefined) {
     throw new Error(
-      `${four} is of ${entry.project}, which the hub does not manage: \`honsha-hub projects add\` takes it in`,
+      `${four} is of ${entry.project}, which the home does not manage: \`honsha-hub projects add\` takes it in`,
     );
   }
   if (folder === null) {

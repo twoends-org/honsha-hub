@@ -1,6 +1,6 @@
-// The machine's set-up: the files of Claude Code's user folder that the hub keeps a copy of, in `machine/claude/`, so
-// that what a machine of the hub needs does not hang on someone's memory when the hub moves to another. The hub holds
-// the machine's files against its copies; only `machine apply`, which the person runs, writes them.
+// The machine's set-up: the files of Claude Code's user folder that the home keeps a copy of, in `machine/claude/`, so
+// that what a machine of the home needs does not hang on someone's memory when the home moves to another. The
+// machine's files are held against these copies; only `machine apply`, which the person runs, writes them.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -9,7 +9,7 @@ import { isFolder, statOf, textIn, textOf } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
 import { line, printable, slashes } from "../../base/printing.ts";
 
-/** Where the hub keeps its copies, by their paths in Claude Code's user folder. */
+/** Where the home keeps its copies, by their paths in Claude Code's user folder. */
 export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
 }
@@ -23,22 +23,22 @@ function below(folder: string, from = ""): { path: string; link: boolean }[] {
   });
 }
 
-/** What the hub's set-up holds of one kind, by the paths there, in order: nothing where there is no set-up. */
+/** What the home's set-up holds of one kind, by the paths there, in order: nothing where there is no set-up. */
 const kindIn = (root: string, links: boolean): string[] =>
   (isFolder(setUpFolder(root)) ? below(setUpFolder(root)) : [])
     .filter(({ link }) => link === links)
     .map(({ path }) => path)
     .toSorted();
 
-/** The hub's copies, by their paths there. A symbolic link is none, and neither is what lies past one. */
+/** The home's copies, by their paths there. A symbolic link is none, and neither is what lies past one. */
 export const copiesIn = (root: string): Map<string, Buffer> =>
   new Map(kindIn(root, false).map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
 
-/** The symbolic links in the hub's set-up, by their paths there. */
+/** The symbolic links in the home's set-up, by their paths there. */
 export const linksIn = (root: string): string[] => kindIn(root, true);
 
 /**
- * The hub's copies without the files that a git which makes no links wrote in the place of a symbolic link: an apply
+ * The home's copies without the files that a git which makes no links wrote in the place of a symbolic link: an apply
  * leaves a link out, so none is to be said missing on the machine. Where git does not answer, all of them: what is said
  * from these is advice, and an apply asks `origin` for itself.
  */
@@ -52,29 +52,33 @@ export function copiesToBring(root: string): Map<string, Buffer> {
   return copies;
 }
 
-/** Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` at home. */
+/**
+ * Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` in the
+ * user's home directory.
+ */
 export function claudeFolder(env: Record<string, string | undefined>, home: string): string {
   const named = env.CLAUDE_CONFIG_DIR;
   return named === undefined || named === "" ? join(home, ".claude") : resolve(named);
 }
 
-/** How a file of the machine stands against the hub's copy. */
+/** How a file of the machine stands against the home's copy. */
 export interface Standing {
-  /** The file's path in the hub's set-up, and in Claude Code's folder, with forward slashes. */
+  /** The file's path in the home's set-up, and in Claude Code's folder, with forward slashes. */
   file: string;
   /** The machine's file. */
   path: string;
   state: "missing" | "differs" | "wrong";
   /** Of a settings file that differs, what differs; where a file does not parse, why: as `printable` writes them. */
   what: string[];
-  /** Whether it is the hub's copy that cannot be read, which nothing is then to be written from. */
+  /** Whether it is the home's copy that cannot be read, which nothing is then to be written from. */
   ofHub: boolean;
 }
 
 /**
- * A file's settings, or why they cannot be read. Of the hub's copy, which holds no secret, the parser's words are said;
- * of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a secret. A
- * mark of its encoding is wrong here, and not in the hub's own files: what an apply writes, Claude Code reads.
+ * A file's settings, or why they cannot be read. Of the home's copy, which holds no secret, the parser's words are
+ * said; of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a
+ * secret. A mark of its encoding is wrong here, and not in the home's own files: what an apply writes, Claude Code
+ * reads.
  */
 function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
   try {
@@ -82,7 +86,7 @@ function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { 
   } catch (error) {
     if (whose === "machine") return { problem: "the machine's file does not parse as JSON" };
     return {
-      problem: `the hub's copy does not parse as JSON: ${error instanceof Error ? error.message : String(error)}`,
+      problem: `the home's copy does not parse as JSON: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
 }
@@ -102,8 +106,8 @@ function pathOf(at: string, key: string): string {
 }
 
 /**
- * A key that one side alone holds, said down to each value in it. Of the hub's, every value, so that whoever reads it
- * sees what an apply would write, a hook's command or a rule's text, and not a name alone: the hub's copy holds no
+ * A key that one side alone holds, said down to each value in it. Of the home's, every value, so that whoever reads it
+ * sees what an apply would write, a hook's command or a rule's text, and not a name alone: the home's copy holds no
  * secret. Of the machine's, the paths of its keys and the items of its lists as `beyond` says them, and no other
  * value, which may be a secret, as a token in `env`.
  */
@@ -116,7 +120,7 @@ function alone(value: unknown, path: string, side: "hub" | "machine"): string[] 
     return value.map((each) => `${path} lacks ${JSON.stringify(each)}`);
   }
   return [
-    side === "hub" ? `${path} is missing: the hub holds ${JSON.stringify(value)}` : `${path} is the machine's alone`,
+    side === "hub" ? `${path} is missing: the home holds ${JSON.stringify(value)}` : `${path} is the machine's alone`,
   ];
 }
 
@@ -127,19 +131,19 @@ function alone(value: unknown, path: string, side: "hub" | "machine"): string[] 
 const GUARDS = new Set(["permissions.deny", "permissions.ask"]);
 
 /**
- * The items of a list that the machine holds and the hub does not: a guard's by their text, any other list's by their
+ * The items of a list that the machine holds and the home does not: a guard's by their text, any other list's by their
  * count alone, since an allow rule quotes a command as it was typed, and a token with it.
  */
 function beyond(path: string, items: string[]): string[] {
   if (GUARDS.has(path)) return items.map((each) => `${path} also holds ${JSON.stringify(each)}`);
   const count = items.length;
-  return [`${path} also holds ${count} ${count === 1 ? "item" : "items"} that the hub does not`];
+  return [`${path} also holds ${count} ${count === 1 ? "item" : "items"} that the home does not`];
 }
 
 /**
- * What differs between the hub's settings and the machine's, by the path of each key: a key that one side alone holds,
- * a value that is another, with the hub's, and of a list of strings, as the rules of the permissions are, each item
- * that the hub alone holds and those that the machine alone does, since Claude Code reads such a list in no order.
+ * What differs between the home's settings and the machine's, by the path of each key: a key that one side alone holds,
+ * a value that is another, with the home's, and of a list of strings, as the rules of the permissions are, each item
+ * that the home alone holds and those that the machine alone does, since Claude Code reads such a list in no order.
  */
 function differences(hub: unknown, machine: unknown, at = ""): string[] {
   const named = at === "" ? "the file" : at;
@@ -160,13 +164,13 @@ function differences(hub: unknown, machine: unknown, at = ""): string[] {
     ];
   }
   if (isDeepStrictEqual(hub, machine)) return [];
-  return [`${named} differs: the hub holds ${JSON.stringify(hub)}`];
+  return [`${named} differs: the home holds ${JSON.stringify(hub)}`];
 }
 
-/** How one file of the machine stands against the hub's copy, or nothing where it is the same. */
+/** How one file of the machine stands against the home's copy, or nothing where it is the same. */
 function standingOf(copy: string, file: string, path: string): Standing | undefined {
   const at = { file, path: slashes(path) };
-  // The hub's copy is read first: a copy that does not parse is never to be written, where the machine lacks it too.
+  // The home's copy is read first: a copy that does not parse is never to be written, where the machine lacks it too.
   const hub = file.endsWith(".json") ? parsed(copy, "hub") : undefined;
   if (hub !== undefined && "problem" in hub) {
     return { ...at, state: "wrong", what: [printable(hub.problem)], ofHub: true };
@@ -190,14 +194,14 @@ export function setUpLines(found: Standing): string[] {
   const copy = printable(`machine/claude/${found.file}`);
   const path = printable(found.path);
   if (found.ofHub) return [line(found.state, `${copy}: ${found.what.join(" ")}`)];
-  if (found.state === "missing") return [line("missing", `${path}, which the hub keeps as ${copy}`)];
+  if (found.state === "missing") return [line("missing", `${path}, which the home keeps as ${copy}`)];
   if (found.state === "wrong") return [line("wrong", `${path}: ${found.what.join(" ")}`)];
-  const said = line("differs", `${path}, from the hub's ${copy}`);
+  const said = line("differs", `${path}, from the home's ${copy}`);
   return found.what.length === 0 ? [said] : [`${said}:`, ...found.what.map((each) => `  ${each}`)];
 }
 
 /**
- * Each file of the hub's set-up that Claude Code's folder lacks, holds otherwise or holds in a form that does not
+ * Each file of the home's set-up that Claude Code's folder lacks, holds otherwise or holds in a form that does not
  * parse, in the order of the files. What the folder holds besides is the machine's.
  */
 export function setUpStanding(copies: Map<string, Buffer>, claude: string): Standing[] {

@@ -1,9 +1,12 @@
 ---
 name: dispatch
-description: How the backlog's entries are carried out, each by a session in its project's folder, where the person follows it and answers, and how each entry is closed once its change is merged. When the person asks to work on the backlog of their hub, or names an entry to carry out.
+description: How the backlog's entries are carried out, each by a session in its project's folder, where the person follows it and answers, and how each entry is closed once its change is merged. When the person asks to work on the backlog of their home - the folder from which they follow all their projects - or names an entry to carry out.
 ---
 
 # The dispatch
+
+The home is the folder of the person's that holds what their projects have in common. Its backlog is on the host of its
+repository.
 
 An entry is carried out in its own project, by a session of its own, in the way of that project. The person reads that
 session and answers in it. This one chooses with them, starts it, and closes the entry at the end.

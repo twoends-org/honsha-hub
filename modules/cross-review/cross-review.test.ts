@@ -1,4 +1,4 @@
-// Tests of what `cross-review` gathers from the projects of a hub.
+// Tests of what `cross-review` gathers from the projects of a home.
 
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync } from "node:fs";
@@ -24,7 +24,7 @@ function printed(root: string, lines: string[], machine = OK_MACHINE): Ran {
 
 const failed = (stderr: string): Ran => ({ status: 1, stdout: "", stderr });
 
-/** A hub that manages a folder for each of these names, and a plugin that answers in each as it is told to. */
+/** A home that manages a folder for each of these names, and a plugin that answers in each as it is told to. */
 function hubOf(answers: Record<string, (folder: string) => Ran>): {
   hub: string;
   path: (name: string) => string;
@@ -45,9 +45,9 @@ function hubOf(answers: Record<string, (folder: string) => Ran>): {
   return { hub, path, run };
 }
 
-test("a hub with no project says so, and runs nothing", () => {
+test("a home with no project says so, and runs nothing", () => {
   const out = said((log) => crossReview(temporaryFolder(), undefined, log, () => assert.fail("the plugin ran")));
-  assert.equal(out, "The hub manages no project: `honsha-hub projects add <folder>` names one.");
+  assert.equal(out, "The home manages no project: `honsha-hub projects add <folder>` names one.");
 });
 
 test("each project takes a line that counts its lines by word, with what is wrong, double, old or a hole below", () => {
@@ -155,11 +155,11 @@ test("with a project's name, every line of that project that is not ok is shown,
   );
 });
 
-test("a project that the hub does not manage is refused", () => {
+test("a project that the home does not manage is refused", () => {
   const { hub, run } = hubOf({ shop: () => assert.fail("the plugin ran") });
   assert.throws(
     () => crossReview(hub, "blog", quiet, run),
-    /^Error: the hub knows no project named blog: it knows shop$/,
+    /^Error: the home knows no project named blog: it knows shop$/,
   );
 });
 
@@ -204,7 +204,7 @@ test("no text of a project opens a line of its own, or says anything to a termin
 
 test("what keeps a project from being read is said on its line, and the others are still read", () => {
   const above = slashes(temporaryFolder());
-  const unknown = "`honsha upkeep` printed what the hub does not know how to read: the two are not of one time";
+  const unknown = "`honsha upkeep` printed what honsha-hub does not know how to read: the two are not of one time";
   const { hub, path, run } = hubOf({
     gone: () => assert.fail("the plugin ran in a folder that is gone"),
     bare: (folder) => failed(`honsha: no honsha.json at or above ${folder}: run \`honsha init\` first\n`),
@@ -247,7 +247,7 @@ test("where `honsha` is not found the command says so once, and from where it is
   const lines: string[] = [];
   assert.throws(
     () => crossReview(hub, undefined, (line) => lines.push(line), run),
-    /^Error: `honsha upkeep` ran in no project\. The hub's commands are run from a session of Claude Code that has the plugin Honsha: there `honsha` is on the PATH\. It was said: sh: honsha: not found$/,
+    /^Error: `honsha upkeep` ran in no project\. The commands of honsha-hub are run from a session of Claude Code that has the plugin Honsha: there `honsha` is on the PATH\. It was said: sh: honsha: not found$/,
   );
   assert.deepEqual(lines, []);
 });

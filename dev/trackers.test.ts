@@ -15,7 +15,7 @@ import type { TrackerExamples } from "../base/tracker-testing.ts";
 
 const known = trackers(allModules());
 
-test("the plugin holds a tracker, and a hub whose repository is on no host that it knows is told so", () => {
+test("the plugin holds a tracker, and a home whose repository is on no host that it knows is told so", () => {
   assert.ok(known.length > 0);
   const hub = hubOf([]);
   assert.match(
@@ -38,8 +38,11 @@ for (const tracker of known) {
     assert.ok(existsSync(file), `modules/${tracker.name}/testing.ts holds the tracker's examples`);
     const { EXAMPLES } = (await import(pathToFileURL(file).href)) as { EXAMPLES: TrackerExamples };
 
-    /** A hub whose repository is on the host, and what stands in for the host's program. */
-    /** What is done to a hub so that it keeps its things to do there: its `origin`, or, where no address is, its settings. */
+    /** A home whose repository is on the host, and what stands in for the host's program. */
+    /**
+     * What is done to a home so that it keeps its things to do there: its `origin`, or, where no address is, its
+     * settings.
+     */
     const [first] = EXAMPLES.addresses;
     const hubThere = (modulesOff: string[] = []): string => {
       const hub = hubOf([], { modulesOff, ...(first === undefined ? { tracker: tracker.name } : {}) });
@@ -62,7 +65,7 @@ for (const tracker of known) {
       assert.ok(tracker.label !== "" && tracker.byHand !== "");
     });
 
-    test("a hub on the host keeps its things to do there, also where its settings name it, and not where it is off", () => {
+    test("a home on the host keeps its things to do there, also where its settings name it, and not where it is off", () => {
       assert.equal(trackerModule(hubThere()).name, tracker.name);
       assert.equal(trackerModule(hubOf([], { tracker: tracker.name })).name, tracker.name);
       assert.notEqual(

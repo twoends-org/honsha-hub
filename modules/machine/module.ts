@@ -21,7 +21,7 @@ const module: Module = {
       name: "machine apply",
       usage: "machine apply",
       summary:
-        "Write this machine's files of Claude Code as the hub keeps them in machine/claude/. The person runs it, in a " +
+        "Write this machine's files of Claude Code as the home keeps them in machine/claude/. The person runs it, in a " +
         "terminal of their own: it is refused inside a Claude Code session.",
       run(_, { root, log }) {
         machineApply(root, claudeFolder(process.env, homedir()), process.env, log);

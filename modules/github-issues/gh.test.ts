@@ -1,4 +1,4 @@
-// What the hub asks of GitHub, asked of a stand-in for GitHub's command line that keeps what it was given.
+// What the plugin asks of GitHub, asked of a stand-in for GitHub's command line that keeps what it was given.
 
 import assert from "node:assert/strict";
 import { copyFileSync } from "node:fs";
@@ -146,10 +146,10 @@ test("one issue is read by its number, and a number that GitHub gave to a pull r
   assert.equal(gh.calls().length, asked);
 });
 
-test("an issue that gh answers in a form that the hub does not know is an error, and never a state", () => {
+test("an issue that gh answers in a form that is not known here is an error, and never a state", () => {
   const where = temporaryFolder();
-  const one = "gh answered what the hub cannot read as issue 3 of an-owner/a-hub: ";
-  const all = "gh answered what the hub cannot read as the issues of an-owner/a-hub: ";
+  const one = "gh answered what honsha-hub cannot read as issue 3 of an-owner/a-hub: ";
+  const all = "gh answered what honsha-hub cannot read as the issues of an-owner/a-hub: ";
   const closed = { ...DONE };
   for (const [answer, what] of [
     ["closed", "it is no JSON"],
@@ -162,8 +162,8 @@ test("an issue that gh answers in a form that the hub does not know is an error,
     [{ ...closed, labels: "started" }, "an issue with no list of labels"],
     [{ ...closed, labels: [{ id: 1 }] }, "an issue with a label that has no name"],
     [{ ...closed, labels: ["started"] }, "an issue with a label that has no name"],
-    [{ ...closed, state: "CLOSED" }, "an issue whose `state` is none that the hub knows"],
-    [{ ...closed, state: undefined }, "an issue whose `state` is none that the hub knows"],
+    [{ ...closed, state: "CLOSED" }, "an issue whose `state` is none that honsha-hub knows"],
+    [{ ...closed, state: undefined }, "an issue whose `state` is none that honsha-hub knows"],
     [{ ...closed, state_reason: 1 }, "an issue whose `state_reason` is neither a word nor null"],
     [{ ...closed, state_reason: undefined }, "an issue whose `state_reason` is neither a word nor null"],
     [{ ...closed, closed_at: null }, "an issue that is closed, with no moment of its close"],
@@ -179,7 +179,7 @@ test("an issue that gh answers in a form that the hub does not know is an error,
     [[closed], "it is no list of pages"],
     [[[closed, "another"]], "no object where an issue is to be"],
     // A pull request is read as strictly as an issue, before it is left out.
-    [[[{ ...PULL, state: "merged" }]], "an issue whose `state` is none that the hub knows"],
+    [[[{ ...PULL, state: "merged" }]], "an issue whose `state` is none that honsha-hub knows"],
   ] as const) {
     assert.throws(() => issues(where, HUB, "all", ghThat({ says: { issues: answer } }).command), {
       message: `${all}${what}`,
@@ -208,21 +208,23 @@ test("an issue that GitHub answers from another repository, as one that was move
   for (const other of ["an-owner/another", "another/an-owner/a-hub", "an-owner/a-hub/issues", 7]) {
     const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", [], from(other))] });
     assert.throws(() => issue(where, HUB, 1, gh.command), {
-      message: "gh answered what the hub cannot read as issue 1 of an-owner/a-hub: an issue of another repository",
+      message: "gh answered what honsha-hub cannot read as issue 1 of an-owner/a-hub: an issue of another repository",
     });
     assert.throws(() => issues(where, HUB, "all", gh.command), {
-      message: "gh answered what the hub cannot read as the issues of an-owner/a-hub: an issue of another repository",
+      message:
+        "gh answered what honsha-hub cannot read as the issues of an-owner/a-hub: an issue of another repository",
     });
   }
-  // An issue that names no repository is none that GitHub's API answers: it is not taken for the hub's own.
+  // An issue that names no repository is none that GitHub's API answers: it is not taken for the home's own.
   for (const none of [undefined, null]) {
     const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", [], { repository_url: none })] });
     assert.throws(() => issue(where, HUB, 1, gh.command), {
-      message: "gh answered what the hub cannot read as issue 1 of an-owner/a-hub: an issue that names no repository",
+      message:
+        "gh answered what honsha-hub cannot read as issue 1 of an-owner/a-hub: an issue that names no repository",
     });
     assert.throws(() => issues(where, HUB, "open", gh.command), {
       message:
-        "gh answered what the hub cannot read as the issues of an-owner/a-hub: an issue that names no repository",
+        "gh answered what honsha-hub cannot read as the issues of an-owner/a-hub: an issue that names no repository",
     });
   }
 });
@@ -239,7 +241,7 @@ test("a repository is private or public as GitHub says it, and an answer that sa
     [{ private: "true" }, "it does not say whether it is private"],
   ] as const) {
     assert.throws(() => isPrivate(where, HUB, ghThat({ says: { repository: answer } }).command), {
-      message: `gh answered what the hub cannot read as the repository an-owner/a-hub: ${what}`,
+      message: `gh answered what honsha-hub cannot read as the repository an-owner/a-hub: ${what}`,
     });
   }
 });
@@ -250,7 +252,7 @@ test("every call of gh names github.com as its host, whatever the environment na
     issues: [anIssue(1, "Publish the plugin")],
     labels: [],
   });
-  // A host that the environment names, as for a GitHub of a company, would have gh ask it for the hub's repository.
+  // A host that the environment names, as for a GitHub of a company, would have gh ask it for the home's repository.
   process.env.GH_HOST = "github.example.invalid";
   try {
     issues(where, HUB, "open", gh.command);
@@ -312,7 +314,7 @@ test("an issue is opened with its title and its labels in gh's words and its tex
       () => openIssue(where, HUB, { title, body, labels }, ghThat({ says: { "issue create": answer } }).command),
       {
         message:
-          "gh answered what the hub cannot read as the address of a new issue of an-owner/a-hub. It may be opened all " +
+          "gh answered what honsha-hub cannot read as the address of a new issue of an-owner/a-hub. It may be opened all " +
           "the same: `honsha-hub backlog` names it then",
       },
     );
@@ -340,7 +342,7 @@ test("an issue is opened with its title and its labels in gh's words and its tex
 test("an issue is given labels and loses them, and is closed as done or as not planned", () => {
   const where = temporaryFolder();
   const gh = ghThat({
-    issues: [anIssue(1, "Publish the plugin", ["project:honsha", "priority:low"]), anIssue(2, "Join the hub")],
+    issues: [anIssue(1, "Publish the plugin", ["project:honsha", "priority:low"]), anIssue(2, "Join the home")],
     labels: ["project:honsha", "priority:low", "priority:high", "started"],
   });
   const names = (): unknown => gh.issues()[0]?.labels;
@@ -383,7 +385,7 @@ test("an issue is given labels and loses them, and is closed as done or as not p
   });
 });
 
-test("a label is made where the repository lacks it, in a colour that stays, and a name that is no label of the hub's reaches no program", () => {
+test("a label is made where the repository lacks it, in a colour that stays, and a name that is no label of the home's reaches no program", () => {
   const where = temporaryFolder();
   const gh = ghThat({ issues: [anIssue(1, "Publish the plugin")], labels: ["started"] });
   ensureLabel(where, HUB, "project:honsha-hub", "1d76db", gh.command);
@@ -396,7 +398,7 @@ test("a label is made where the repository lacks it, in a colour that stays, and
   const asked = gh.calls().length;
   // A comma would make two labels of one for gh, and a name that begins with a hyphen an option.
   for (const name of ["started,priority:high", "--web", "Project:Shop", "a label", "", "started\u0007"]) {
-    const wrong = `"${name.replace("\u0007", "\\u0007")}" is no label that the hub writes`;
+    const wrong = `"${name.replace("\u0007", "\\u0007")}" is no label that honsha-hub writes`;
     assert.throws(() => ensureLabel(where, HUB, name, "fbca04", gh.command), { message: wrong });
     assert.throws(() => labelIssue(where, HUB, 1, { add: [name] }, gh.command), { message: wrong });
     assert.throws(() => labelIssue(where, HUB, 1, { remove: [name] }, gh.command), { message: wrong });
