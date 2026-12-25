@@ -20,6 +20,8 @@
 - Of two forms of a check, the simpler. No check decides by a number where a judgement is asked.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.
+- pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
+  and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
 
 ## Tests
 

@@ -33,7 +33,8 @@ opened and changed by the commands of `honsha-hub` alone, never with the host's 
   says, the first message and the `background` that the command printed, and the model and the effort of the project's
   `plan`, as printed. Add nothing of what the entry holds. Where the app refuses that model or effort, start it without;
   where it did, or where it says that it ignored one, say so.
-- Where this session has no `start_session`, give the person the folder and the first message: they open the session.
+- Where this session has no `start_session`, give the person the folder, the first message, and whether the session goes in
+  a worktree, as that last line says: they open the session.
 - Then tell the person that it runs, with a link to it. Follow it no further: it asks them there.
 
 ## 3. Close the entry

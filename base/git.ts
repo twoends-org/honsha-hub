@@ -1,9 +1,10 @@
-// What the hub asks of git: in its own folder, and which version of the plugin is published. git runs with no shell, so no word given to it is read by one.
+// What the hub asks of git: in its own folder, in a project's, and which version of the plugin is published. git runs with no
+// shell, so no word given to it is read by one.
 
 import { spawnSync } from "node:child_process";
 import { PLUGIN_ROOT } from "./paths.ts";
 
-/** How long a call of git on the hub may take, none of which reaches the network: a hung one must not hold a command for ever. */
+/** How long a call of git in a folder may take: a hung one must not hold a command for ever. */
 const LOCAL_MS = 60_000;
 
 /**
@@ -17,6 +18,12 @@ export const PATH_ALONE = "NoDefaultCurrentDirectoryInExePath";
  * nobody gives would wait its time out. On Windows what git starts is not looked for in the folder.
  */
 const QUIET = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", [PATH_ALONE]: "1" };
+
+/**
+ * A folder of a project may hold the files of a repository among its own, with a configuration that names programs to
+ * run: a clone brings it. Told so, git takes no such folder for a repository.
+ */
+const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
 
 /**
  * Has the programs that the hub starts with no shell looked for on the PATH alone. On Windows one is looked for first
@@ -40,7 +47,7 @@ interface Ran {
 /** Runs git in a folder with the words given, within a time limit. */
 export function runGit(folder: string, args: string[]): Ran {
   onThePathAlone();
-  const ran = spawnSync("git", args, {
+  const ran = spawnSync("git", [...NO_PLANTED, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,

@@ -14,6 +14,7 @@
     ".github/workflows/check.yml",
     "base",
     "bin",
+    "dev/pnpm.ts",
     "modules/backlog",
     "modules/github-issues",
     "modules/machine",

@@ -1,12 +1,24 @@
 // The backlog's commands, on a tracker that a test keeps in memory: no test reaches a host.
 
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import type { Tracker } from "../../base/module.ts";
 import { samePath, writeLists } from "../../base/projects.ts";
-import { hubOf, quiet, refusal, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import {
+  asMerged,
+  committed,
+  git,
+  hubOf,
+  quiet,
+  refusal,
+  repository,
+  said,
+  slashes,
+  temporaryFolder,
+} from "../../base/testing.ts";
 import { type Given, memoryTracker } from "../../base/tracker-testing.ts";
 import {
   backlog,
@@ -452,22 +464,154 @@ test("a start marks the entry, prints what its session is started with, and is p
   assert.equal(list(tracker).split("\n").at(-1), next("0001 Write the first page", "blog"));
 });
 
-test("a project that has not joined Honsha is worked on in its folder, and one that has in a worktree", () => {
+/** What the start of an entry of `shop` prints, in a hub whose folder of it is given. */
+const startedIn = (own: string): string =>
+  start(memoryTracker([{ number: 1, title: "Join", project: "shop" }]), 1, own).join("\n");
+
+const IN_FOLDER = "in the folder itself and in no worktree: ";
+
+const IN_WORKTREE = /Start the session of 0001 now, in \S+, in a worktree of its own\. /;
+
+test("the join of a project is made in its folder, and what is asked of one that has joined in a worktree", () => {
   const own = hubOf(["shop"]);
-  const lines = (): string => {
-    const tracker = memoryTracker([{ number: 1, title: "Join", project: "shop" }]);
-    return said((log) => backlogStart(own, tracker, 1, log, () => ({ lines: LEVELS })));
-  };
-  const joining = lines();
-  assert.ok(joining.includes("stay in the folder itself, on its default branch, "), joining);
-  assert.ok(joining.includes("follow the skill `honsha:join`"), joining);
-  assert.ok(joining.includes("- Once the project has joined with the module `flow`, open the work of the join with "));
-  assert.match(joining, /Start the session of 0001 now, in \S+, in the folder itself and in no worktree: /);
+  const joining = startedIn(own);
+  for (const part of [
+    "stay in the folder itself, on its default branch, which you bring level with its remote by a fast-forward alone: ",
+    "follow the skill `honsha:join`",
+    "Where a branch holds a join that was begun already, tell the person which branch that is and who made its " +
+      "commits, and go on from it only at their yes. ",
+    "Where it asks for anything else, move into a worktree of your own ",
+    "- Where the entry asks for the join, open its work, ",
+    `${IN_FOLDER}it has not joined Honsha. `,
+  ]) {
+    assert.ok(joining.includes(part), part);
+  }
   writeFileSync(join(own, "shop", "honsha.json"), "{}");
-  const joined = lines();
+  const joined = startedIn(own);
   assert.ok(joined.includes("work in a worktree of it, ") && !joined.includes("honsha:join"), joined);
   assert.ok(joined.includes("- Open a work with "), joined);
-  assert.match(joined, /Start the session of 0001 now, in \S+, in a worktree of its own\. /);
+  assert.match(joined, IN_WORKTREE);
+});
+
+/** A hub whose project `shop` is a repository with one commit on `main`, and the folder of `shop`. */
+function withShop(): { own: string; shop: string } {
+  const own = hubOf(["shop"]);
+  const shop = join(own, "shop");
+  repository(shop);
+  git(shop, "commit", "--quiet", "--allow-empty", "--message", "chore: a project");
+  return { own, shop };
+}
+
+/** Commits all that a folder holds, on the branch that it is on. */
+function commitAll(folder: string): void {
+  git(folder, "add", "--all");
+  git(folder, "commit", "--quiet", "--message", "chore: join");
+}
+
+test("a join that did not end is gone on with in the folder, until the default branch holds it", () => {
+  // With no remote, with one whose default branch git was never told, and with one that it was.
+  for (const remote of [
+    () => {},
+    (shop: string) => git(shop, "update-ref", "refs/remotes/origin/main", "HEAD"),
+    (shop: string) => asMerged(shop),
+  ]) {
+    const { own, shop } = withShop();
+    remote(shop);
+    writeFileSync(join(shop, "honsha.json"), "{}");
+    const written = startedIn(own);
+    for (const part of [
+      "stay in the folder itself, on the branch that it is on. Tell the person which branch that is " +
+        "and who made its commits, and at their yes go on with the skill `honsha:join` from where the join stands",
+      "Where it asks for anything else, move into a worktree of your own ",
+      "- Where the entry asks for the join, and the profile has the module `flow` on, its work is open already or ",
+      `${IN_FOLDER}its join to Honsha did not end. `,
+    ]) {
+      assert.ok(written.includes(part), part);
+    }
+    // Committed on the branch of its work, it is still not on the default one.
+    git(shop, "switch", "--quiet", "--create", "work/0001-join");
+    commitAll(shop);
+    assert.ok(startedIn(own).includes(`${IN_FOLDER}its join to Honsha did not end`));
+    git(shop, "branch", "--force", "main", "HEAD");
+    assert.match(startedIn(own), IN_WORKTREE);
+  }
+});
+
+test("the default branch is the one that the profile names, whatever the remote's is and whatever a tag is called", () => {
+  const { own, shop } = withShop();
+  asMerged(shop);
+  // A tag of the name that git writes for short is another commit, and says nothing.
+  git(shop, "tag", "origin/develop");
+  git(shop, "switch", "--quiet", "--create", "develop");
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
+  commitAll(shop);
+  git(shop, "update-ref", "refs/remotes/origin/develop", "HEAD");
+  git(shop, "switch", "--quiet", "--create", "work/0002-a-change");
+  git(shop, "branch", "--quiet", "--delete", "--force", "develop");
+  assert.match(startedIn(own), IN_WORKTREE);
+});
+
+test("a profile that says no branch that git knows is of a project that has joined, whose session Honsha tells what is wrong", () => {
+  const { own, shop } = withShop();
+  for (const profile of ["{", '{ "defaultBranch": 1 }', '{ "defaultBranch": "--a" }', '{ "defaultBranch": "gone" }']) {
+    writeFileSync(join(shop, "honsha.json"), profile);
+    assert.match(startedIn(own), IN_WORKTREE, profile);
+  }
+  // One that no profile is as long as is not read.
+  writeFileSync(join(shop, "honsha.json"), `{}${" ".repeat(1_000_000)}`);
+  assert.match(startedIn(own), IN_WORKTREE);
+});
+
+test("a branch that git knows and cannot read says nothing, and the other one does not decide alone", () => {
+  const { shop: from } = withShop();
+  git(from, "config", "uploadpack.allowFilter", "true");
+  writeFileSync(join(from, "honsha.json"), "{}");
+  const own = hubOf([]);
+  const shop = join(temporaryFolder(), "shop");
+  git(own, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
+  // The join is on `origin`'s default branch alone, whose tree this clone lacks and its remote gives no longer.
+  commitAll(from);
+  git(shop, "fetch", "--quiet", "origin");
+  writeFileSync(join(shop, "honsha.json"), "{}");
+  git(shop, "ls-tree", "refs/heads/main");
+  git(shop, "remote", "set-url", "origin", join(shop, "gone"));
+  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
+  assert.match(startedIn(own), IN_WORKTREE);
+});
+
+test("a profile that is no file is none, as Honsha takes it", () => {
+  const { own, shop } = withShop();
+  mkdirSync(join(shop, "honsha.json"));
+  assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
+});
+
+test(
+  "a profile that is a symbolic link is none, and is not read through",
+  // Windows lets only some users make one.
+  { skip: process.platform === "win32" },
+  () => {
+    const { own, shop } = withShop();
+    const elsewhere = join(temporaryFolder(), "a.json");
+    writeFileSync(elsewhere, "{}");
+    symlinkSync(elsewhere, join(shop, "honsha.json"));
+    assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
+  },
+);
+
+test("a project in a folder inside its repository has joined where the default branch holds its profile there", () => {
+  const whole = committed((folder) => {
+    mkdirSync(join(folder, "shop"));
+    writeFileSync(join(folder, "shop", "honsha.json"), "{}");
+    mkdirSync(join(folder, "blog"));
+  });
+  writeFileSync(join(whole, "blog", "honsha.json"), "{}");
+  const own = hubOf([]);
+  const inFolder = (name: string): string => {
+    writeLists(own, { projects: [{ name: "shop", path: slashes(join(whole, name)) }], beside: [] });
+    return startedIn(own);
+  };
+  assert.match(inFolder("shop"), IN_WORKTREE);
+  assert.ok(inFolder("blog").includes(`${IN_FOLDER}its join to Honsha did not end`));
 });
 
 test("a start whose project has no levels to read says so in a line, and the session still starts", () => {
@@ -486,6 +630,17 @@ test("a start whose project has no levels to read says so in a line, and the ses
     "",
     `Start the session of 0001 now, in ${folder}, in the folder itself and in no worktree: it has not joined Honsha. Where none starts, run \`honsha-hub backlog stop 1\`.`,
   ]);
+});
+
+test("an entry of a project whose folder is a file now is given no session, and the error names the folder", () => {
+  const own = hubOf(["shop"]);
+  const shop = join(own, "shop");
+  rmSync(shop, { recursive: true });
+  writeFileSync(shop, "");
+  assert.equal(
+    refusal(() => startedIn(own)),
+    `0001 is of shop, whose folder ${slashes(shop)} is not there`,
+  );
 });
 
 test("an entry whose session could start nowhere, or that the host does not mark, is given no session", () => {

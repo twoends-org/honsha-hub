@@ -28,7 +28,8 @@
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
   its competences, its commands, what it keeps in the hub, what it makes there, and what it says of the machine.
 - `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can be
-  taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints.
+  taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints,
+  `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline.
 
 The [README](../../README.md) says what each module does, and a test holds it to the modules that there are.
 
@@ -63,8 +64,10 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
   is said.
 - **`backlog start`** marks the entry, then prints the brief, the background and the levels of the project. The brief is a
-  fixed text with the entry's number, the project's name and its folder. A project that has not joined Honsha has another:
-  its session starts in the folder itself, since `honsha init` makes a project join from there and from no worktree.
+  fixed text with the entry's number, the project's name and its folder, one of three: a project that has joined Honsha
+  is worked on in a worktree; the join of one that has not is made in the folder itself, and so is the rest of a join that
+  was begun. The command sees which by the project's `honsha.json`: whether the folder holds it, and whether the default
+  branch that it names does.
 
 ## What is read of the plugin Honsha
 
@@ -72,6 +75,11 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 project in them, and the text of the first three is read. The `docs/project/architecture.md` of Honsha lists the forms,
 under "What other programs read". They change in both together. A line in a form that is not known is said, and taken for
 no state.
+
+Four facts of Honsha are written in `modules/backlog/commands.ts`, and change in both together too: a project has joined
+where it holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that the
+person merges into, `main` where it names none; and `honsha init` makes a project join from its own folder, on that
+branch, and from no worktree.
 
 ## Decisions
 
@@ -102,7 +110,7 @@ no state.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
 - **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
-  nobody for anything, and end within a time.
+  nobody for anything, and end within a time. git takes no repository that lies among a folder's own files.
 - **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
 - **The address of a remote is said nowhere**: it may hold a token.
 - **What `machine apply` takes** is what the hub's default branch holds on its remote. Who can push there can change the
