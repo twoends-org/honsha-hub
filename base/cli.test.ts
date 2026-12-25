@@ -203,6 +203,13 @@ test("what is no command, and a command with the wrong words after it, end in an
   const unknown = run(["tidy"], own);
   assert.equal(unknown.status, 1);
   assert.match(unknown.err, /^honsha-hub: "tidy" is not a command\.\nUsage:\n/);
+  assert.match(run(["ti\u202edy"], own).err, /^honsha-hub: "ti\\u202edy" is not a command\.\nUsage:\n/);
+  // The words of any error are escaped where it is printed, whichever command failed.
+  assert.deepEqual(run(["status", "ti\u202edy"], own), {
+    status: 1,
+    out: "",
+    err: 'honsha-hub: `status` takes nothing after it: "ti\\u202edy"',
+  });
   for (const [args, said] of [
     [["projects", "add"], "honsha-hub: projects add takes one folder, one name at most, and --beside"],
     [["projects", "remove"], "honsha-hub: projects remove takes one name"],

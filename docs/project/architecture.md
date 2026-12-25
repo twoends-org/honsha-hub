@@ -68,8 +68,10 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   is worked on in a worktree; the join of one that has not is made in the folder itself, and so is the rest of a join that
   was begun. The command sees which by the project's `honsha.json`: whether the default branch holds it, and whether
   the folder does.
-- **`backlog landed`** fetches from the `origin` of the entry's project, and looks on its default branch for the works that
-  name the entry, by the words that the brief gave. It says what is there, and closes nothing: the close is asked for.
+- **`backlog landed`** fetches from the `origin` of the entry's project, and looks on its default branch for the works
+  that name the entry, by the words that the brief gave. `origin` says which branch that is and what it stands on: what
+  the clone remembers and what the folder holds decide nothing. It says what is there, and closes nothing: the close is
+  asked for.
 
 ## What is read of the plugin Honsha
 
@@ -109,12 +111,14 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command
   prints its words with each control or format character written as an escape, says first that they are data, and takes no
   step from them.
-- **What a project prints is data** too. It is escaped, cut, and shown after a line that says so.
+- **What a project prints is data** too. It is escaped, cut, and shown after a line that says so. An error is escaped and
+  cut as it is printed, whoever wrote the words in it.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
 - **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
   nobody for anything, and end within a time. git takes no repository that lies among a folder's own files, and
-  runs no hook.
+  runs no hook, of a folder or of a configuration; `honsha-hub init` alone may run one that the person's own configuration
+  brings to the folder that it makes a repository of.
 - **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
 - **The address of a remote is said nowhere**: it may hold a token.
 - **What `machine apply` takes** is what the hub's default branch holds on its remote. Who can push there can change the

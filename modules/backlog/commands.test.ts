@@ -1,7 +1,7 @@
 // The backlog's commands, on a tracker that a test keeps in memory: no test reaches a host.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -677,6 +677,15 @@ function landed(own: string, number: number): string {
   return out;
 }
 
+/** Has the `origin` of a clone answer as many times as it is then told, and no more. */
+function answering(shop: string): (times: number) => void {
+  const some = join(temporaryFolder(), "some.sh");
+  const take = 'sed 1d "$0.left" > "$0.next"\nmv "$0.next" "$0.left"';
+  writeFileSync(some, `[ -s "$0.left" ] || exit 1\n${take}\nexec git-upload-pack "$@"\n`);
+  git(shop, "config", "remote.origin.uploadpack", `sh '${slashes(some)}'`);
+  return (times) => writeFileSync(`${some}.left`, "once more\n".repeat(times));
+}
+
 /** Writes a work in a repository, with these words in it, and commits it. */
 function work(folder: string, name: string, words: string): void {
   mkdirSync(join(folder, "docs", "work"), { recursive: true });
@@ -716,26 +725,96 @@ test("where `origin` names no default branch, the usual names are looked for, `m
   work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
   git(from, "switch", "--quiet", "--create", "other");
   git(from, "symbolic-ref", "HEAD", "refs/heads/never-made");
-  git(shop, "fetch", "--quiet", "--prune", "origin");
   assert.equal(landed(own, 12), `${ON("master")}\ndocs/work/0001-sell.md`);
   git(from, "branch", "--quiet", "main", "master~1");
   assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
+  // The clone still remembers the two, and is not asked.
   git(from, "branch", "--quiet", "--delete", "--force", "main", "master");
-  git(shop, "fetch", "--quiet", "--prune", "origin");
   assert.equal(
     refusal(() => landed(own, 12)),
-    `git knows no default branch of \`origin\` in ${slashes(shop)}: it looked for main, master`,
+    `\`origin\` names no default branch to the clone in ${slashes(shop)}, and has no main and no master`,
   );
 });
 
-test("a default branch that the clone does not fetch is an error, and no other is looked at in its place", () => {
+test("a default branch that the clone's own fetch does not bring, or cannot, is found all the same", () => {
   const { own, from, shop } = withOrigin();
-  git(shop, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
   git(from, "switch", "--quiet", "--create", "trunk");
+  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  git(shop, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
+  assert.equal(landed(own, 12), `${ON("trunk")}\ndocs/work/0001-sell.md`);
+  // The clone remembers `trunk`, beside which git cannot keep one below its name: its fetch fails for good.
+  git(shop, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+  git(shop, "fetch", "--quiet", "origin");
+  git(from, "branch", "--quiet", "--move", "older");
+  git(from, "switch", "--quiet", "--create", "trunk/2");
+  work(from, "0002-more.md", "- Reference: entry 0012 of the hub");
+  assert.equal(
+    landed(own, 12),
+    `old      git fetch fails in ${slashes(shop)}: the answer below was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("trunk/2")}\ndocs/work/0001-sell.md\ndocs/work/0002-more.md`,
+  );
+});
+
+test("a join that landed has a project that joined, though its folder still stands on the join's branch", () => {
+  const { own, from, shop } = withOrigin();
+  git(shop, "switch", "--quiet", "--create", "the-join");
   writeFileSync(join(shop, "honsha.json"), "{}");
+  commitAll(shop);
+  assert.ok(startedIn(own).includes(`${IN_FOLDER}its join to Honsha did not end`));
+  writeFileSync(join(from, "honsha.json"), "{}");
+  commitAll(from);
+  landed(own, 12);
+  assert.match(startedIn(own), IN_WORKTREE);
+});
+
+test("the name that `origin` gives its default branch is no order to git, whatever it holds", () => {
+  const { own, from, shop } = withOrigin();
+  git(from, "branch", "--quiet", "--move", "main-refs-heads-planted");
+  git(from, "commit", "--quiet", "--allow-empty", "--message", "feat: sell the first book");
+  git(from, "branch", "--quiet", "main");
+  // An `origin` of someone else's making, which answers with a name that no branch can have, as long as the true one.
+  const answer = join(temporaryFolder(), "answer.mjs");
+  writeFileSync(
+    answer,
+    [
+      'import { spawn } from "node:child_process";',
+      'const pack = spawn("git", ["upload-pack", process.argv[2]], { stdio: ["inherit", "pipe", "inherit"] });',
+      'const planted = (sent) => sent.toString("latin1").replaceAll("main-refs-heads-planted", "main:refs/heads/planted");',
+      'pack.stdout.on("data", (sent) => process.stdout.write(Buffer.from(planted(sent), "latin1")));',
+    ].join("\n"),
+  );
+  git(shop, "config", "remote.origin.uploadpack", `'${slashes(process.execPath)}' '${slashes(answer)}'`);
+  git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
+  const before = git(shop, "for-each-ref");
+  // An older git gives such a name back, and a recent one passes over it: `main` is a usual name.
+  assert.match(landed(own, 12), /^No work on origin\/main(?::refs\/heads\/planted)? of shop /m);
+  assert.equal(git(shop, "for-each-ref"), before);
+});
+
+test("a project with no remote `origin` is an error, and a repository of that name in its folder is not asked", () => {
+  const { own, from, shop } = withOrigin();
+  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  git(shop, "remote", "rename", "origin", "elsewhere");
+  git(shop, "clone", "--quiet", pathToFileURL(from).href, "origin");
   assert.equal(
     refusal(() => landed(own, 12)),
-    `git knows no default branch of \`origin\` in ${slashes(shop)}: it looked for trunk`,
+    `the project in ${slashes(shop)} has no remote \`origin\``,
+  );
+  // So where the clone keeps some setting of it, and no address.
+  git(shop, "config", "remote.origin.prune", "false");
+  assert.ok(refusal(() => landed(own, 12)).endsWith(" has no remote `origin`"));
+  // A folder in which git cannot work is not said to have none.
+  rmSync(join(shop, ".git"), { recursive: true, force: true });
+  assert.ok(refusal(() => landed(own, 12)).startsWith(`git cannot work in ${slashes(shop)}: `));
+});
+
+test("a profile that `origin` holds and git cannot read is an error, and no branch is guessed", () => {
+  const { own, from, shop } = withOrigin();
+  // git is asked for no more than a million signs or so.
+  writeFileSync(join(from, "honsha.json"), `{ "defaultBranch": "develop" }${" ".repeat(2_000_000)}`);
+  commitAll(from);
+  assert.equal(
+    refusal(() => landed(own, 12)),
+    `git could not read whether \`origin\` of ${slashes(shop)} holds a honsha.json, or what it says`,
   );
 });
 
@@ -746,7 +825,7 @@ test("the name that `origin` gives its default branch is written with each sign 
 });
 
 test("where no work names an entry the last commits of the default branch are said, as data", () => {
-  const { own, from, shop } = withOrigin();
+  const { own, from } = withOrigin();
   git(from, "commit", "--quiet", "--allow-empty", "--message", "feat: sell\u202e the first book");
   // A work on another branch is not on the default one.
   git(from, "switch", "--quiet", "--create", "work/0001-sell");
@@ -761,49 +840,73 @@ test("where no work names an entry the last commits of the default branch are sa
     commits.map((each) => each.replace(/^[0-9a-f]+ /, "")),
     ["feat: sell\\u202e the first book", "chore: a project"],
   );
-  // Ten at most, the last ones, also where the project holds a file of the branch's name.
+  // Ten at most, the last ones.
   for (let each = 1; each <= 10; each += 1) {
     git(from, "commit", "--quiet", "--allow-empty", "--message", `feat: ${each}`);
   }
-  mkdirSync(join(shop, "refs", "remotes", "origin"), { recursive: true });
-  writeFileSync(join(shop, "refs", "remotes", "origin", "main"), "");
   const last = landed(own, 12).split("\n").slice(1);
   assert.deepEqual([last.length, last[0]?.endsWith(" feat: 10"), last[9]?.endsWith(" feat: 1")], [10, true, true]);
 });
 
-test("the default branch that is asked for an entry is the one that the profile names", () => {
+test("the default branch that is asked for an entry is the one that the profile on `origin` names, and never the folder's", () => {
   const { own, from, shop } = withOrigin();
   git(from, "switch", "--quiet", "--create", "develop");
   work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
   git(from, "switch", "--quiet", "main");
-  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
-  assert.equal(landed(own, 12), `${ON("develop")}\ndocs/work/0001-sell.md`);
-  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "gone" }');
-  assert.equal(
-    refusal(() => landed(own, 12)),
-    `git knows no default branch of \`origin\` in ${slashes(shop)}: it looked for gone`,
-  );
-  // What `origin` holds says it before the folder does, whose branch may be one that nobody merged.
-  writeFileSync(join(from, "honsha.json"), "{}");
-  commitAll(from);
+  // The folder may stand on a branch that nobody merged, whether `origin` holds a profile or none.
   writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
   assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
-  // It may name another branch than the one that the host shows first.
+  writeFileSync(join(from, "honsha.json"), "{}");
+  commitAll(from);
+  assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
+  // The one there may name another branch than the one that the host shows first.
   writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
   commitAll(from);
   writeFileSync(join(shop, "honsha.json"), "{}");
   assert.equal(landed(own, 12), `${ON("develop")}\ndocs/work/0001-sell.md`);
+  // So where the clone fetches `main` alone.
+  const alone = join(temporaryFolder(), "shop");
+  git(own, "clone", "--quiet", "--single-branch", pathToFileURL(from).href, alone);
+  writeLists(own, { projects: [{ name: "shop", path: slashes(alone) }], beside: [] });
+  assert.equal(landed(own, 12), `${ON("develop")}\ndocs/work/0001-sell.md`);
+  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
+  // One that `origin` deleted is an error, though the clone still remembers it.
+  git(from, "branch", "--quiet", "--delete", "--force", "develop");
+  assert.equal(
+    refusal(() => landed(own, 12)),
+    `\`origin\` of ${slashes(shop)} has no branch develop, the default one by the profile there, which means main where it names none`,
+  );
 });
 
-test("an `origin` that is gone after the fetch is an error, and its default branch is not guessed", () => {
-  const { own, shop } = withOrigin();
-  // It answers once, and then no more.
-  const once = join(temporaryFolder(), "once.sh");
-  writeFileSync(once, '[ -e "$0.ran" ] && exit 1\n: > "$0.ran"\nexec git-upload-pack "$@"\n');
-  git(shop, "config", "remote.origin.uploadpack", `sh '${slashes(once)}'`);
-  const refused = refusal(() => landed(own, 12));
-  assert.ok(existsSync(`${once}.ran`));
-  assert.ok(refused.startsWith("git got no answer from `origin` in "), refused);
+test("an `origin` that stops to answer is an error, at each thing that it is asked", () => {
+  const { own, from, shop } = withOrigin();
+  git(from, "branch", "--quiet", "develop");
+  writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
+  commitAll(from);
+  const answers = answering(shop);
+  for (const times of [0, 1, 2]) {
+    answers(times);
+    const refused = refusal(() => landed(own, 12));
+    assert.ok(refused.startsWith("git got no answer from `origin` in "), refused);
+  }
+  answers(3);
+  assert.ok(landed(own, 12).startsWith("No work on origin/develop of shop was begun for 0012. "));
+});
+
+test("a default branch whose files git cannot list is an error, and is not one without a profile", () => {
+  const { own, from } = withOrigin();
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const shop = join(temporaryFolder(), "shop");
+  git(own, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
+  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
+  writeFileSync(join(from, "honsha.json"), "{}");
+  commitAll(from);
+  // It names its branches and gives the commit, and then no list of the files.
+  answering(shop)(2);
+  assert.equal(
+    refusal(() => landed(own, 12)),
+    `git could not read whether \`origin\` of ${slashes(shop)} holds a honsha.json, or what it says`,
+  );
 });
 
 test("a fetch that fails is said without the address of the remote, which may hold a token", () => {

@@ -3,6 +3,7 @@
 
 import { anySettings, hubFolder, placeOfHub, readSettings } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
+import { failed } from "./printing.ts";
 import { allModules, modulesOn, offHere } from "./registry.ts";
 
 const usageOf = ({ name, title, commands = [], note }: Module): string[] => [
@@ -44,7 +45,7 @@ export function main(args: string[], standIns: StandIns = {}): number {
     }
     const found = find(modules, args);
     if (found === null) {
-      console.error(`honsha-hub: "${args.join(" ")}" is not a command.\n${usage(modules)}`);
+      console.error(`${failed(`"${args.join(" ")}" is not a command.`)}\n${usage(modules)}`);
       return 1;
     }
     const { module, command, rest } = found;
@@ -63,7 +64,7 @@ export function main(args: string[], standIns: StandIns = {}): number {
     });
     return 0;
   } catch (error) {
-    console.error(`honsha-hub: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(failed(error));
     return 1;
   }
 }

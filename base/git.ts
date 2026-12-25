@@ -27,10 +27,11 @@ const QUIET = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", [PATH_ALONE]
 const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
 
 /**
- * No hook runs, since the folder where git looks for them may be one that a project holds. This one is below a file of the
- * plugin, where no folder can be: `/dev/null` would be a folder like any other on Windows, for anyone there to make.
+ * No hook of a folder runs, since the one where git looks for them may be one that a project holds. This one is below a
+ * file of the plugin, where no folder can be: `/dev/null` would be a folder like any other on Windows, for anyone there to make.
+ * What `core.fsmonitor` names is a hook too, by git's own manual.
  */
-const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`];
+const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, "-c", "core.fsmonitor=false"];
 
 /**
  * Has the programs that the hub starts with no shell looked for on the PATH alone. On Windows one is looked for first
@@ -51,14 +52,65 @@ interface Ran {
   said: string;
 }
 
-/** Runs git in a folder with the words given, within a time limit. */
+/** A key of git's configuration that defines a hook, with the name that the hook was given: 2.54.0 takes one with none too. */
+const HOOK_KEY = /^hook\.(?:(.*)\.)?(?:command|event)$/s;
+
+function hookIn(key: string): string[] {
+  const found = HOOK_KEY.exec(key);
+  return found === null ? [] : [found[1] ?? ""];
+}
+
+/** The names of those hooks, by the folder that git was asked in: a command lives a few seconds, and asks for each once. */
+const hooksIn = new Map<string, string[]>();
+
+/**
+ * The environment in which the hooks of these names are off. git takes hooks from its configuration, the project's or the
+ * machine's, from its version 2.54 on, beside the ones of a folder, and each is turned off by its own name: the switch
+ * for all those of an event is not in that version. They go by the environment, since a name may hold a `=`, where a word
+ * of the command line would be cut.
+ */
+function without(hooks: string[]): NodeJS.ProcessEnv {
+  const first = Number(process.env.GIT_CONFIG_COUNT ?? 0);
+  const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + hooks.length) };
+  for (const [at, name] of hooks.entries()) {
+    env[`GIT_CONFIG_KEY_${first + at}`] = `hook.${name}.enabled`;
+    env[`GIT_CONFIG_VALUE_${first + at}`] = "false";
+  }
+  return env;
+}
+
+/**
+ * Runs git in a folder with the words given, within a time limit, and none of the hooks that it would run. `git init`
+ * alone can run one: a hook that the person's own configuration brings to that folder once it is a repository.
+ */
 export function runGit(folder: string, args: string[]): Ran {
+  let hooks = hooksIn.get(folder);
+  if (hooks === undefined) {
+    // Where git cannot say which hooks there are, nothing is run.
+    const asked = started(folder, ["config", "--null", "--name-only", "--list"]);
+    if (!asked.ok) return asked;
+    hooks = [...new Set(asked.out.split("\0").flatMap(hookIn))];
+    if (hooks.some((name) => name.includes("\uFFFD"))) {
+      throw new Error(
+        `git's configuration defines a hook whose name is no UTF-8 text, for ${folder}: git is not run, since the hook cannot be turned off`,
+      );
+    }
+    hooksIn.set(folder, hooks);
+  }
+  const ran = started(folder, args, without(hooks));
+  // A folder that is a repository from now on may have a configuration of its own.
+  if (args[0] === "init") hooksIn.delete(folder);
+  return ran;
+}
+
+function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): Ran {
   onThePathAlone();
   const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,
-    env: { ...process.env, ...QUIET },
+    // `GIT_CONFIG` would have `git config` alone read another file, and miss the hooks that the rest of git runs.
+    env: { ...process.env, ...QUIET, ...more, GIT_CONFIG: undefined },
   });
   const out = (ran.stdout ?? "").trim();
   if (ran.error !== undefined) {

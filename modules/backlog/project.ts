@@ -58,7 +58,7 @@ function knownOf(folder: string, names: string[]): string[] {
   return names.filter((name) => held.includes(name));
 }
 
-/** Whether a branch holds the profile, as a file, where the folder has it; null where git cannot read the branch. */
+/** Whether a branch or a commit holds the profile, as a file, where the folder has it; null where git cannot read it. */
 function holdsProfile(folder: string, name: string): boolean | null {
   // Asked from the folder, which may be one inside its repository.
   const { ok, out } = runGit(folder, ["ls-tree", name, "--", PROFILE]);
@@ -90,7 +90,12 @@ export interface Landed {
   works: string[];
   /** Each as its number and its title: none is asked for where a work names the entry. */
   commits: string[];
+  /** Whether the clone's own fetch went well, by which `joinOf` knows what was merged. */
+  refreshed: boolean;
 }
+
+/** How many signs of what git says of a folder are shown. */
+const SAID_LIMIT = 300;
 
 /** How many of the last commits are named, where no work names the entry. */
 const LAST = 10;
@@ -104,36 +109,81 @@ function askOrigin(folder: string, args: string[]): string {
   );
 }
 
-/** What is said where git knows none of the branches of `origin` that it was to look at. */
-function unknown(folder: string, names: string[]): Error {
-  const looked = names.map((name) => shown(name, TITLE_LIMIT)).join(", ");
-  return new Error(`git knows no default branch of \`origin\` in ${folder}: it looked for ${looked}`);
+/** A branch as `origin` has it now: its name and the commit that it stands on. */
+interface Tip {
+  name: string;
+  commit: string;
+}
+
+const tip = (name: string, commit: string | undefined): Tip[] => (commit === undefined ? [] : [{ name, commit }]);
+
+const HEADS = "refs/heads/";
+
+/** What a fetch leaves alone: the repositories inside the project's, and the upkeep of its files. */
+const FETCH = ["--no-recurse-submodules", "--no-auto-maintenance"];
+
+/** Asks `origin` for these branches: the ones that it has now, in their order, and before them its default one, where it names one. */
+function tipsOn(folder: string, names: string[]): { head: Tip | undefined; tips: Tip[] } {
+  const asked = askOrigin(folder, ["ls-remote", "--symref", "origin", "HEAD", ...names.map((name) => HEADS + name)]);
+  const lines = asked.split("\n").map((line) => line.split("\t"));
+  const standing = (ref: string): string | undefined =>
+    lines.find(([what, name]) => name === ref && /^[0-9a-f]{40,64}$/.test(what ?? ""))?.[0];
+  const named = lines.find(([what, name]) => name === "HEAD" && what?.startsWith(`ref: ${HEADS}`))?.[0];
+  const [head] = named === undefined ? [] : tip(named.slice(`ref: ${HEADS}`.length), standing("HEAD"));
+  return { head, tips: names.flatMap((name) => tip(name, standing(HEADS + name))) };
 }
 
 /**
- * The default branch of `origin`, by its whole name. `origin` is asked which one it is, since a clone keeps the name that
- * it had then, and one that names none has it under a usual name. The profile there says it before the one in the folder,
- * which may stand on a branch that nobody merged.
+ * Has the clone hold a commit of `origin`. It is asked for by its number, which is all that git is given of what `origin`
+ * said: the name of a branch comes from there too, and git would read some as an order to write.
  */
-function defaultOnOrigin(folder: string): string {
-  const now = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(
-    askOrigin(folder, ["ls-remote", "--symref", "origin", "HEAD"]),
-  )?.[1];
-  const names = now === undefined ? ["main", "master"] : [now];
-  const [first] = knownOf(
-    folder,
-    names.map((name) => ORIGIN + name),
-  );
-  // Where the clone does not fetch the branch that `origin` named, no other one is looked at in its place.
-  if (first === undefined && now !== undefined) throw unknown(folder, names);
-  const published = first !== undefined && holdsProfile(folder, first) === true;
-  const named = published
-    ? namedIn(runGit(folder, ["cat-file", "blob", `${first}:./${PROFILE}`]).out)
-    : branchIn(folder);
-  const said = named !== null && named !== "wrong";
-  const [name] = said ? knownOf(folder, [ORIGIN + named.name]) : [first];
-  if (name !== undefined) return name;
-  throw unknown(folder, said ? [named.name] : names);
+function bring(folder: string, commit: string): void {
+  if (runGit(folder, ["cat-file", "-e", `${commit}^{commit}`]).ok) return;
+  askOrigin(folder, ["fetch", "--quiet", "--no-tags", ...FETCH, "origin", commit]);
+}
+
+/** A project has an `origin` where its configuration says at which address: with none, git would take the word for a path in the folder. */
+function hasOrigin(folder: string): boolean {
+  // Where git refuses the repository, as one of another user of the machine, it answers for the person's configuration alone.
+  const there = runGit(folder, ["rev-parse", "--git-dir"]);
+  if (!there.ok) throw new Error(`git cannot work in ${folder}: ${shown(there.said, SAID_LIMIT)}`);
+  return runGit(folder, ["config", "--get", "remote.origin.url"]).out !== "";
+}
+
+/**
+ * The default branch of `origin` as it has it now, with its commits. What the clone remembers of its branches is not
+ * asked, since `origin` may have moved or deleted them, and neither is the folder, which may stand on a branch that nobody
+ * merged: the branch that `origin` calls its default one, or a usual name where it calls none so, holds the profile that
+ * may name another.
+ */
+function defaultOnOrigin(folder: string): Tip & Pick<Landed, "refreshed"> {
+  if (!hasOrigin(folder)) throw new Error(`the project in ${folder} has no remote \`origin\``);
+  const { head, tips } = tipsOn(folder, ["main", "master"]);
+  const first = head ?? tips[0];
+  if (first === undefined) {
+    throw new Error(`\`origin\` names no default branch to the clone in ${folder}, and has no main and no master`);
+  }
+  // The clone's own fetch, by which `joinOf` knows later what was merged. Nothing here depends on how it ends: a branch
+  // that it does not take, or cannot, is brought by itself.
+  const refreshed = runGit(folder, ["fetch", "--quiet", ...FETCH, "origin"]).ok;
+  bring(folder, first.commit);
+  const held = holdsProfile(folder, first.commit);
+  if (held === false) return { ...first, refreshed };
+  const profile = runGit(folder, ["cat-file", "blob", `${first.commit}:./${PROFILE}`]);
+  if (held === null || !profile.ok) {
+    throw new Error(`git could not read whether \`origin\` of ${folder} holds a ${PROFILE}, or what it says`);
+  }
+  const named = namedIn(profile.out);
+  if (named === "wrong" || named.name === first.name) return { ...first, refreshed };
+  const [other] = tipsOn(folder, [named.name]).tips;
+  if (other === undefined) {
+    const wanted = shown(named.name, TITLE_LIMIT);
+    throw new Error(
+      `\`origin\` of ${folder} has no branch ${wanted}, the default one by the profile there, which means main where it names none`,
+    );
+  }
+  bring(folder, other.commit);
+  return { ...other, refreshed };
 }
 
 /**
@@ -142,15 +192,29 @@ function defaultOnOrigin(folder: string): string {
  * none of them.
  */
 export function landedIn(folder: string, reference: string): Landed {
-  askOrigin(folder, ["fetch", "--quiet", "--no-recurse-submodules", "--no-auto-maintenance", "origin"]);
-  const name = defaultOnOrigin(folder);
-  const branch = name.slice("refs/remotes/".length);
+  const { name, commit, refreshed } = defaultOnOrigin(folder);
+  const branch = `origin/${name}`;
   const line = `^- Reference: ${reference}[[:space:]]*$`;
-  const found = runGit(folder, ["grep", "--files-with-matches", "--basic-regexp", "-e", line, name, "--", "docs/work"]);
+  const found = runGit(folder, [
+    "grep",
+    "--files-with-matches",
+    "--basic-regexp",
+    "-e",
+    line,
+    commit,
+    "--",
+    "docs/work",
+  ]);
   // git answers this question by what it ends with: 1 says that nothing was found, and any other that it could not look.
   if (!found.ok && found.status !== 1) throw new Error(`git could not look for the works of \`origin\` in ${folder}`);
-  if (found.ok) return { branch, works: found.out.split("\n").map((file) => file.slice(name.length + 1)), commits: [] };
-  const last = runGit(folder, ["log", `--max-count=${LAST}`, "--no-show-signature", "--format=%h %s", name, "--"]);
+  if (found.ok)
+    return {
+      branch,
+      works: found.out.split("\n").map((file) => file.slice(commit.length + 1)),
+      commits: [],
+      refreshed,
+    };
+  const last = runGit(folder, ["log", `--max-count=${LAST}`, "--no-show-signature", "--format=%h %s", commit, "--"]);
   if (!last.ok) throw new Error(`git could not read the commits of \`origin\` in ${folder}`);
-  return { branch, works: [], commits: last.out.split("\n") };
+  return { branch, works: [], commits: last.out.split("\n"), refreshed };
 }

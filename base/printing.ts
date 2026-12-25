@@ -43,6 +43,16 @@ export function shown(text: string, signs: number): string {
   return all.length > signs ? `${all.slice(0, signs).join("")}…` : safe;
 }
 
+/** How many signs of an error are shown: the longest list of paths that a command names fits, and no flood does. */
+const ERROR_LIMIT = 20_000;
+
+/** What a command that failed says, on one line, whoever wrote the words in it. */
+export function failed(why: unknown): string {
+  const words = why instanceof Error ? why.message : String(why);
+  const lines = words.split("\n").map((each) => each.trim());
+  return `honsha-hub: ${shown(lines.filter((each) => each !== "").join(" "), ERROR_LIMIT)}`;
+}
+
 /**
  * The last of these lines, each as it is shown, after how many are left out and where every one is printed: `place`
  * names the command and the folder, as "`honsha upkeep` in the project's folder".
