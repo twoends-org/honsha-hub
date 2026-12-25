@@ -56,7 +56,7 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
-  line ends aside. It prints names, and no text.
+  line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
 - **`machine apply`** writes nothing where a copy does not parse, where git holds a copy as changed or untracked, or where
   origin's default branch does not hold the commit that the hub stands on. Otherwise it writes each file that the machine
   lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
@@ -66,8 +66,10 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **`backlog start`** marks the entry, then prints the brief, the background and the levels of the project. The brief is a
   fixed text with the entry's number, the project's name and its folder, one of three: a project that has joined Honsha
   is worked on in a worktree; the join of one that has not is made in the folder itself, and so is the rest of a join that
-  was begun. The command sees which by the project's `honsha.json`: whether the folder holds it, and whether the default
-  branch that it names does.
+  was begun. The command sees which by the project's `honsha.json`: whether the default branch holds it, and whether
+  the folder does.
+- **`backlog landed`** fetches from the `origin` of the entry's project, and looks on its default branch for the works that
+  name the entry, by the words that the brief gave. It says what is there, and closes nothing: the close is asked for.
 
 ## What is read of the plugin Honsha
 
@@ -76,10 +78,11 @@ project in them, and the text of the first three is read. The `docs/project/arch
 under "What other programs read". They change in both together. A line in a form that is not known is said, and taken for
 no state.
 
-Four facts of Honsha are written in `modules/backlog/commands.ts`, and change in both together too: a project has joined
-where it holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that the
-person merges into, `main` where it names none; and `honsha init` makes a project join from its own folder, on that
-branch, and from no worktree.
+Six facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
+default branch holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that
+the person merges into, `main` where it names none; where no profile says it, that branch is `origin`'s default one,
+`main` or `master`, in this order; a work is a file of `docs/work/` with a line `- Reference:`, which holds what `honsha
+work new` was given; and `honsha init` makes a project join from its own folder, on that branch, and from no worktree.
 
 ## Decisions
 
@@ -110,7 +113,8 @@ branch, and from no worktree.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
 - **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
-  nobody for anything, and end within a time. git takes no repository that lies among a folder's own files.
+  nobody for anything, and end within a time. git takes no repository that lies among a folder's own files, and
+  runs no hook.
 - **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
 - **The address of a remote is said nowhere**: it may hold a token.
 - **What `machine apply` takes** is what the hub's default branch holds on its remote. Who can push there can change the

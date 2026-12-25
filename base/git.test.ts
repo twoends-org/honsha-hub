@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { originOf, runGit } from "./git.ts";
 import { git, repository, temporaryFolder } from "./testing.ts";
@@ -25,6 +25,23 @@ test("the files of a repository that a folder holds among its own are not taken 
   const asked = runGit(planted, ["rev-parse", "--git-dir"]);
   assert.equal(asked.ok, false);
   assert.match(asked.said, /safe\.bareRepository/);
+});
+
+test("no hook of a folder that a project holds is run", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  mkdirSync(join(folder, "hooks"));
+  writeFileSync(join(folder, "hooks", "reference-transaction"), "#!/bin/sh\n: > ran\n", { mode: 0o755 });
+  git(folder, "commit", "--quiet", "--allow-empty", "--message", "chore: a commit");
+  git(folder, "config", "core.hooksPath", "hooks");
+  assert.ok(runGit(folder, ["update-ref", "refs/heads/one", "HEAD"]).ok);
+  assert.equal(existsSync(join(folder, "ran")), false);
+  // The folder that git is told of can be made by nobody, on any system: it is below a file.
+  const { out } = runGit(folder, ["config", "--get", "core.hooksPath"]);
+  assert.ok(isAbsolute(out) && statSync(dirname(out)).isFile(), out);
+  // A git that is told nothing runs it.
+  git(folder, "update-ref", "refs/heads/two", "HEAD");
+  assert.ok(existsSync(join(folder, "ran")));
 });
 
 test(

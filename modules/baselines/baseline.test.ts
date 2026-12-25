@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { baseline, follow } from "./baseline.ts";
+import { standing } from "./baselines.ts";
 import { type Listed, NONE, readLists, writeLists } from "../../base/projects.ts";
 
 /** Writes files in a folder, each by its path from there. */
@@ -42,6 +43,25 @@ function hubWith(...baselines: string[]): string {
   for (const name of baselines) mkdirSync(join(hub, "baselines", name), { recursive: true });
   return hub;
 }
+
+test("a file that a project holds through a symbolic link is missing there, whatever the link leads to", () => {
+  const [baselineOf, elsewhere, project] = [temporaryFolder(), temporaryFolder(), temporaryFolder()];
+  write(baselineOf, BASELINE);
+  write(elsewhere, BASELINE);
+  write(project, BASELINE);
+  assert.deepEqual(standing(baselineOf, project), []);
+  rmSync(join(project, "config"), { recursive: true });
+  // Windows lets every user make a link to a folder of this kind, and only some make one to a file.
+  symlinkSync(join(elsewhere, "config"), join(project, "config"), "junction");
+  assert.deepEqual(standing(baselineOf, project), [["config/lint.json", "missing"]]);
+  if (process.platform === "win32") return;
+  rmSync(join(project, "tsconfig.json"));
+  symlinkSync(join(elsewhere, "tsconfig.json"), join(project, "tsconfig.json"));
+  assert.deepEqual(standing(baselineOf, project), [
+    ["config/lint.json", "missing"],
+    ["tsconfig.json", "missing"],
+  ]);
+});
 
 test("a project follows a baseline of the hub, another in its place, or none", () => {
   const hub = hubWith("typescript-7", "java-21");

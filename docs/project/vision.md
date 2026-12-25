@@ -30,10 +30,10 @@ projects: its code is public, and the hub of each person is their own private fo
 
 ## Non-goals
 
-- It writes in no project. One of Honsha's own commands that it runs there does: `honsha doctor` puts the git hooks in
-  place where one is missing or old. What a project's session writes is that project's, also where a session on the hub
-  started it.
+- It writes in no project but what a fetch from its `origin` brings. One of Honsha's own commands that it runs there does:
+  `honsha doctor` puts the git hooks in place where one is missing or old. What a project's session writes is that
+  project's, also where a session on the hub started it.
 - Its commands read none of a project's files but those of its baseline, and what Honsha's commands print. Of its
-  `honsha.json`, `backlog start` reads the name of the default branch.
+  `honsha.json` the backlog reads the name of the default branch, and it asks the project's git what that branch holds.
 - Nothing starts by itself: no schedule, no watch, no assessment that nobody asked for.
 - It takes no part in how a project is built, tested or put in service.

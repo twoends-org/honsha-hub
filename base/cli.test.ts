@@ -422,6 +422,7 @@ test(
       for (const args of [
         ["backlog", "show", number],
         ["backlog", "stop", number],
+        ["backlog", "landed", number],
         ["backlog", "close", number],
         ["backlog", "close", number, "--dropped"],
         ["backlog", "priority", number, "low"],

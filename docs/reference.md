@@ -23,6 +23,7 @@ projects, `status` and `cross-review` take some minutes: each project has up to 
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry; `--intent`, `--priority` and `--after` say more                  |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry as started, and prints what its session starts with               |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
+| `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
 | `honsha-hub baseline`                                      | `baselines`    | Says which shared files each project lacks or holds otherwise                    |

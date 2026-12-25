@@ -45,8 +45,9 @@ You open a session in your hub, and ask in your own words:
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.
 
-The hub's session changes nothing in a project, with one exception: it puts Honsha's git hooks in order where they are
-missing or old. The work itself is done by a session in that project.
+The hub's session changes nothing in a project, with two exceptions: it puts Honsha's git hooks in order where they are
+missing or old, and it fetches from the project's remote to see whether a change is merged. The work itself is done by a
+session in that project.
 
 ## Start
 

@@ -7,6 +7,7 @@ import {
   backlog,
   backlogAdd,
   backlogClose,
+  backlogLanded,
   backlogPriority,
   backlogShow,
   backlogStart,
@@ -28,7 +29,7 @@ const module: Module = {
     "Which entry comes next, and which are still to sort",
     "What is refused in an entry: a secret, a sign that hides or turns a line",
     "The brief of the session that carries an entry out, and the mark that one is started",
-    "The close of an entry, once its change is on the default branch",
+    "Whether the change of an entry is on the default branch, and the close of the entry once it is",
   ],
   without: "nothing keeps what is to be done, and the person opens each session by hand",
   begins(root) {
@@ -115,6 +116,16 @@ const module: Module = {
       summary: "Say that the session started for a thing to do is gone, so that it may be named as the next one again.",
       run(args, context) {
         backlogStop(kept(context)(), oneNumber("backlog stop", args), context.log);
+      },
+    },
+    {
+      name: "backlog landed",
+      usage: "backlog landed <number>",
+      summary:
+        "Fetch from the `origin` of a thing to do's project, and name the works on its default branch that name the " +
+        "thing to do, or the last commits there where none does. It closes nothing.",
+      run(args, context) {
+        backlogLanded(context.root, kept(context)(), oneNumber("backlog landed", args), context.log);
       },
     },
     {

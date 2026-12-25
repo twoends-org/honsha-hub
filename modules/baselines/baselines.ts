@@ -4,7 +4,7 @@
 
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { filesOf, isFolder, statOf, textOf } from "../../base/files.ts";
+import { filesOf, isFolder, plainFileIn, textOf } from "../../base/files.ts";
 
 const BASELINES = "baselines";
 
@@ -35,9 +35,9 @@ export function standing(baseline: string, project: string): [string, Found][] {
   for (const file of filesOf(baseline)) {
     const ours = join(baseline, file);
     const theirs = join(project, file);
-    // A folder in the file's place is no file of the baseline.
-    const stat = statOf(theirs);
-    if (stat === undefined || !stat.isFile()) found.push([file, "missing"]);
+    // A folder in the file's place is no file of the baseline, and a link is none either.
+    const stat = plainFileIn(project, file);
+    if (stat === undefined) found.push([file, "missing"]);
     // Line ends of two characters at most double a text: a file longer than that is another, and is not read whole.
     else if (stat.size > 2 * statSync(ours).size || textOf(theirs) !== textOf(ours)) found.push([file, "differs"]);
   }

@@ -3,6 +3,7 @@
 
 import { spawnSync } from "node:child_process";
 import { PLUGIN_ROOT } from "./paths.ts";
+import { slashes } from "./printing.ts";
 
 /** How long a call of git in a folder may take: a hung one must not hold a command for ever. */
 const LOCAL_MS = 60_000;
@@ -26,6 +27,12 @@ const QUIET = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", [PATH_ALONE]
 const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
 
 /**
+ * No hook runs, since the folder where git looks for them may be one that a project holds. This one is below a file of the
+ * plugin, where no folder can be: `/dev/null` would be a folder like any other on Windows, for anyone there to make.
+ */
+const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`];
+
+/**
  * Has the programs that the hub starts with no shell looked for on the PATH alone. On Windows one is looked for first
  * in the folder that it is to run in, where a project could hold a `git` or a `gh` of its own, unless the variable is
  * set in the environment of the process that starts it: one given to the program alone comes too late for that.
@@ -47,7 +54,7 @@ interface Ran {
 /** Runs git in a folder with the words given, within a time limit. */
 export function runGit(folder: string, args: string[]): Ran {
   onThePathAlone();
-  const ran = spawnSync("git", [...NO_PLANTED, ...args], {
+  const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,

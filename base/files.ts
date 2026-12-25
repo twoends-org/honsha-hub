@@ -1,7 +1,7 @@
 // What the hub asks of files: those that it holds against a folder outside it, as the baselines against a project's, and
 // its own in JSON, which a hand may have written.
 
-import { existsSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
 import { join, relative } from "node:path";
 import { slashes } from "./printing.ts";
 
@@ -23,14 +23,34 @@ export function textOf(path: string): string {
  * Linux says with ENOTDIR and Windows with ENOENT. What cannot be read for another reason stops the command with it.
  */
 export function statOf(path: string): Stats | undefined {
+  return thereOf(() => statSync(path));
+}
+
+function thereOf(asked: () => Stats): Stats | undefined {
   try {
-    return statSync(path);
+    return asked();
   } catch (error) {
     if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
       return undefined;
     }
     throw error;
   }
+}
+
+/**
+ * What the file of a project is, at a path from its folder with forward slashes, or nothing where no plain file is there.
+ * A path that runs through a symbolic link holds none: whoever writes in the project may have it lead out of the folder.
+ */
+export function plainFileIn(folder: string, path: string): Stats | undefined {
+  let at = folder;
+  let found: Stats | undefined;
+  for (const part of path.split("/")) {
+    at = join(at, part);
+    const here = at;
+    found = thereOf(() => lstatSync(here));
+    if (found === undefined || found.isSymbolicLink()) return undefined;
+  }
+  return found?.isFile() === true ? found : undefined;
 }
 
 export function isFolder(path: string): boolean {

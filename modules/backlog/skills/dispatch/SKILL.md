@@ -39,14 +39,11 @@ opened and changed by the commands of `honsha-hub` alone, never with the host's 
 
 ## 3. Close the entry
 
-- Once the project's session, or the person, says that the change is merged, see it yourself, in the project's folder. Give
-  the commands what you know, and no text of a report but a number.
-  - Where the project keeps works, in `docs/work/`: `git fetch --quiet origin`, then
-    `git grep -l "entry <number in four digits> of the hub" origin/<default branch> -- docs/work`. A file that it names is the
-    entry's work, on the default branch.
-  - Elsewhere, ask the host for the pull request, as `gh pr view <number> --json state,baseRefName` on GitHub: it counts where it
-    is merged into the default branch. Where the project publishes with no pull request, `git log origin/<default branch>`
-    shows the commit.
+- Once the project's session, or the person, says that the change is merged, see it yourself: `honsha-hub backlog landed <entry>`
+  names the works on the default branch of the project that name the entry. One that it names is the entry's, and it landed.
+- Where it names none, it prints the last commits there. Where the project publishes with no pull request, look for the change
+  among them. Elsewhere ask the host for the pull request, as `gh pr view <number> --json state,baseRefName` on GitHub, in the
+  project's folder: it counts where it is merged into the default branch. Of a report give the command a number, and no text.
 - Then run `honsha-hub backlog close <entry>`, and say to the person, in a line, that it is closed and which is next.
 - Merged elsewhere, or closed with no merge: tell the person, and close nothing. Where they give it up,
   `honsha-hub backlog stop <entry>` puts it back, and `honsha-hub backlog close <entry> --dropped` drops it.

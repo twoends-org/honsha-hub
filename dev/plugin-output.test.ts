@@ -5,12 +5,16 @@
 // plugin does not run, as in the pipeline, the tests are skipped and say why.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { PATH_ALONE } from "../base/git.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
 import { judged, levelsIn, RUN_MS, runPlugin, wordAndText } from "../base/plugin.ts";
-import { committed, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
+import { committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
+import { landedIn } from "../modules/backlog/project.ts";
 import { projectsAdd } from "../modules/projects/list.ts";
 import { status } from "../modules/projects/status.ts";
 import { crossReview } from "../modules/cross-review/cross-review.ts";
@@ -64,6 +68,25 @@ test("the levels that the plugin prints are read: a line of `plan` and a line of
     found.lines.map((line) => wordAndText(line)?.word),
     ["plan", "code"],
   );
+});
+
+test("a work that the plugin opens for an entry is found by the words that it was given", { skip: NO_PLUGIN }, () => {
+  const from = committed((folder) => {
+    const profile = { language: "en", defaultBranch: "main", provider: "none", verify: [], sensitivePaths: [] };
+    writeFileSync(join(folder, "honsha.json"), `${JSON.stringify(profile, null, 2)}\n`);
+  });
+  const ran = spawnSync(
+    'honsha work new sell --lane quick --reference "entry 0012 of the hub" --title "Sell the first book"',
+    { cwd: from, encoding: "utf8", env: { ...process.env, [PATH_ALONE]: "1" }, shell: true, timeout: RUN_MS },
+  );
+  assert.equal(ran.status, 0, ran.stderr);
+  git(from, "add", "--all");
+  git(from, "commit", "--quiet", "--no-verify", "--message", "feat: sell the first book");
+  git(from, "switch", "--quiet", "--force-create", "main");
+  const folder = join(temporaryFolder(), "shop");
+  git(from, "clone", "--quiet", pathToFileURL(from).href, folder);
+  const { branch, works } = landedIn(folder, "entry 0012 of the hub");
+  assert.deepEqual([branch, works], ["origin/main", ["docs/work/0001-sell.md"]]);
 });
 
 test(
