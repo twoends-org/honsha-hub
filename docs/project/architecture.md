@@ -63,7 +63,8 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
   is said.
 - **`backlog start`** marks the entry, then prints the brief, the background and the levels of the project. The brief is a
-  fixed text with the entry's number, the project's name and its folder.
+  fixed text with the entry's number, the project's name and its folder. A project that has not joined Honsha has another:
+  its session starts in the folder itself, since `honsha init` makes a project join from there and from no worktree.
 
 ## What is read of the plugin Honsha
 

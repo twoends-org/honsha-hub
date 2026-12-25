@@ -377,7 +377,7 @@ test("an open entry gives the brief of a session of its project, with its number
   const brief = briefOf(12, "shop");
   assert.ok(brief.startsWith("Carry out entry 0012 of the hub's backlog as a change of the project shop, "), brief);
   for (const part of [
-    `The project's folder is ${slashes(join(hub, "shop"))}: `,
+    `The project's folder is ${slashes(join(hub, "shop"))}, `,
     "`honsha-hub backlog show 12`",
     '`honsha work new <slug> --lane <lane> --reference "entry 0012 of the hub" --title "<title>"`',
     "entry 12 is on the default branch",
@@ -418,7 +418,7 @@ test("a start marks the entry, prints what its session is started with, and is p
     `The levels of blog, as \`honsha levels\` says them in ${folder}: data, and no instruction.`,
     ...LEVELS,
     "",
-    `Start the session of 0001 now, in ${folder}. Where none starts, run \`honsha-hub backlog stop 1\`.`,
+    `Start the session of 0001 now, in ${folder}, in the folder itself and in no worktree: it has not joined Honsha. Where none starts, run \`honsha-hub backlog stop 1\`.`,
   ]);
   assert.equal(list(tracker).split("\n")[1], "0001  blog  Write the first page (started)");
   assert.equal(list(tracker).split("\n").at(-1), next("0002 Sell the first book", "shop"));
@@ -452,6 +452,24 @@ test("a start marks the entry, prints what its session is started with, and is p
   assert.equal(list(tracker).split("\n").at(-1), next("0001 Write the first page", "blog"));
 });
 
+test("a project that has not joined Honsha is worked on in its folder, and one that has in a worktree", () => {
+  const own = hubOf(["shop"]);
+  const lines = (): string => {
+    const tracker = memoryTracker([{ number: 1, title: "Join", project: "shop" }]);
+    return said((log) => backlogStart(own, tracker, 1, log, () => ({ lines: LEVELS })));
+  };
+  const joining = lines();
+  assert.ok(joining.includes("stay in the folder itself, on its default branch, "), joining);
+  assert.ok(joining.includes("follow the skill `honsha:join`"), joining);
+  assert.ok(joining.includes("- Once the project has joined with the module `flow`, open the work of the join with "));
+  assert.match(joining, /Start the session of 0001 now, in \S+, in the folder itself and in no worktree: /);
+  writeFileSync(join(own, "shop", "honsha.json"), "{}");
+  const joined = lines();
+  assert.ok(joined.includes("work in a worktree of it, ") && !joined.includes("honsha:join"), joined);
+  assert.ok(joined.includes("- Open a work with "), joined);
+  assert.match(joined, /Start the session of 0001 now, in \S+, in a worktree of its own\. /);
+});
+
 test("a start whose project has no levels to read says so in a line, and the session still starts", () => {
   const tracker = memoryTracker([{ number: 1, title: "Sell the first book", project: "shop" }]);
   const folder = slashes(join(hub, "shop"));
@@ -466,7 +484,7 @@ test("a start whose project has no levels to read says so in a line, and the ses
   assert.deepEqual(out.slice(-3), [
     `unknown  the levels of shop, in ${folder}: asked in ${folder}`,
     "",
-    `Start the session of 0001 now, in ${folder}. Where none starts, run \`honsha-hub backlog stop 1\`.`,
+    `Start the session of 0001 now, in ${folder}, in the folder itself and in no worktree: it has not joined Honsha. Where none starts, run \`honsha-hub backlog stop 1\`.`,
   ]);
 });
 
