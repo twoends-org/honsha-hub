@@ -158,13 +158,12 @@ test("a join that landed has a project that joined, though its folder still stan
 
 test("a project in whose folder git cannot work is not said to have joined nothing, and git's words are said whole", () => {
   const shop = aProject();
-  rmSync(join(shop, ".git"), { recursive: true, force: true });
-  // What a `.git` leads to is said back by git, at any length.
-  const gone = "a".repeat(400);
-  writeFileSync(join(shop, ".git"), `gitdir: ../${gone}/the-end\n`);
+  // git says back a value that it cannot read, at any length.
+  const wrong = `${"a".repeat(400)}-the-end`;
+  git(shop, "config", "core.bare", wrong);
   const refused = refusal(() => joinOf(slashes(shop)));
   assert.ok(refused.startsWith(`git cannot work in ${slashes(shop)}: `), refused);
-  assert.ok(refused.includes("the-end"), refused);
+  assert.ok(refused.includes(wrong), refused);
 });
 
 /** Has the `origin` of a clone answer as many times as it is then told, and no more. */
