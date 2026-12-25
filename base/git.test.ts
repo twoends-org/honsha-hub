@@ -1,3 +1,5 @@
+// Tests of how git is started, and of what is asked of it.
+
 import assert from "node:assert/strict";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";

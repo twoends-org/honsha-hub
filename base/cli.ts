@@ -5,6 +5,7 @@ import { anySettings, hubFolder, placeOfHub, readSettings } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
 import { failed } from "./printing.ts";
 import { allModules, modulesOn, offHere } from "./registry.ts";
+import { given } from "./words.ts";
 
 const usageOf = ({ name, title, commands = [], note }: Module): string[] => [
   "",
@@ -52,7 +53,7 @@ export function main(args: string[], standIns: StandIns = {}): number {
     if (module.always !== true && !modulesOn(readSettings(hubFolder()), modules).includes(module)) {
       throw new Error(offHere(module));
     }
-    command.run(rest, {
+    command.run(given(command.name, rest, command.takes), {
       get root() {
         const root = hubFolder();
         // Files in the form of another version are not read as if they were in this one's.

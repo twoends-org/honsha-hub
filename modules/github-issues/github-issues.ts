@@ -10,6 +10,7 @@ import {
   ensureLabel,
   type Gh,
   type Issue,
+  isPrivate,
   issue,
   issues,
   labelIssue,
@@ -81,6 +82,13 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
       return found === null ? null : keptOf(found);
     },
     open({ title, text, project, priority }) {
+      // Asked each time: a repository may be made public at any moment, by a hand on GitHub.
+      if (!isPrivate(root, repository, gh)) {
+        throw new Error(
+          `${repository} is public on GitHub, and no entry is opened there: anyone would read the names of the person's ` +
+            "projects, and the entry's words. The person makes it private, in its settings on GitHub",
+        );
+      }
       const labels = ensured([projectLabel(project), ...priorityLabels(priority)]);
       return openIssue(root, repository, { title, body: text, labels }, gh);
     },

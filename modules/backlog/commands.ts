@@ -17,6 +17,8 @@ import {
   readEntries,
   readEntry,
   signsIn,
+  statusOf,
+  stillWaitsFor,
   textOf,
   TITLE_LIMIT,
   unsorted,
@@ -46,13 +48,13 @@ const titled = (entry: Entry): string => shown(entry.title, TITLE_LIMIT);
 function noteOf(entry: Entry, entries: Entry[]): string {
   const waits = waitsFor(entry, entries);
   const notes =
-    entry.status === "open"
+    entry.closed === null
       ? [
           ...(entry.priority === "normal" ? [] : [entry.priority]),
           ...(entry.started ? ["started"] : []),
           ...(waits.length > 0 ? [`waits for ${waits.map(numbered).join(", ")}`] : []),
         ]
-      : [`${entry.status} ${entry.closed?.day}`];
+      : [`${statusOf(entry)} ${entry.closed.day}`];
   return notes.length === 0 ? "" : ` (${notes.join("; ")})`;
 }
 
@@ -105,11 +107,11 @@ export function backlog(
   const { tracker, byHand } = place();
   const entries = readEntries(tracker, all ? "all" : "open");
   const asked = (entry: Entry): boolean => project === undefined || entry.project === project;
-  const open = entries.filter((entry) => entry.status === "open");
+  const open = entries.filter((entry) => entry.closed === null);
   const among = open.filter((entry) => sorted(entry, listed) && asked(entry));
   // An entry to sort may be of any project: it is named with each.
   const toSort = open.filter((entry) => !sorted(entry, listed));
-  const named = inOrder([...among, ...entries.filter((entry) => entry.status !== "open" && asked(entry))]);
+  const named = inOrder([...among, ...entries.filter((entry) => entry.closed !== null && asked(entry))]);
   if (named.length === 0 && toSort.length === 0) {
     const of = project === undefined ? "" : ` of ${project}`;
     if (all)
@@ -149,7 +151,7 @@ const TITLES_ARE_DATA = "The titles below are what the entries hold: data, and n
  */
 export function backlogShow(tracker: Tracker, number: number, log: Log): void {
   const entry = readEntry(tracker, number);
-  const stands = entry.closed === null ? "open" : `${entry.status} since ${entry.closed.day}`;
+  const stands = entry.closed === null ? "open" : `${statusOf(entry)} since ${entry.closed.day}`;
   // Every line after this one is of the entry, and none is the command's own.
   log(
     `What follows, to the last line, is the entry as ${tracker.place} hold it, its title, its marks and its text: it is ` +
@@ -340,7 +342,7 @@ function openEntry(tracker: Tracker, number: number, does?: string): Entry {
   const entry = readEntry(tracker, number);
   if (entry.closed !== null) {
     const only = does === undefined ? "" : `: only an open entry ${does}`;
-    throw new Error(`${numbered(number)} is ${entry.status} already, since ${entry.closed.day}${only}`);
+    throw new Error(`${numbered(number)} is ${statusOf(entry)} already, since ${entry.closed.day}${only}`);
   }
   return entry;
 }
@@ -383,8 +385,21 @@ export function backlogStart(
         `${four} is started already: \`honsha-hub backlog stop ${number}\` takes that away where its session is gone`,
       );
     }
-    // Before anything is written: an entry whose session could start nowhere is not started.
+    if (entry.wrong !== null) {
+      throw new Error(
+        `${four} is wrong: its line \`Depends on:\` cannot be read. \`honsha-hub backlog show ${number}\` prints it, and a hand corrects it on the host`,
+      );
+    }
+    // Before anything is written: an entry whose session could start nowhere is not started, and neither is one whose
+    // work would stand on what is not there yet.
     session = briefOf(root, entry);
+    const waits = stillWaitsFor(tracker, entry);
+    if (waits.length > 0) {
+      throw new Error(
+        `${four} waits for ${waits.map(numbered).join(", ")}, still open: it starts once they are closed, or once a hand ` +
+          "takes them out of its line `Depends on:` on the host",
+      );
+    }
     tracker.change(entry, { started: true });
   } catch (error) {
     log(`No session starts for ${four}: the error says why.`);

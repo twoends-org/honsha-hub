@@ -1,52 +1,17 @@
-// How the backlog's commands read what follows them on the command line: plain words, options with a value or with none,
-// the numbers of entries, and the words of an entry from a file.
+// How the backlog's commands read what they alone take on the command line: the numbers of entries, and the words of an
+// entry from a file.
 
 import { fstatSync, readFileSync } from "node:fs";
+import type { Takes } from "../../base/words.ts";
 import { WORDS_LIMIT } from "./entries.ts";
 
-/**
- * The number of one entry, as the only word after a command, or an error that names the command. It is typed as `30`
- * or as `0030`, and the commands say it in four digits.
- */
-export function oneNumber(command: string, args: string[]): number {
-  const [number, ...more] = args;
-  if (number === undefined || more.length > 0 || !/^\d+$/.test(number)) {
-    throw new Error(`${command} takes the number of one entry`);
-  }
-  return Number(number);
-}
+/** What a command takes that acts on one entry. */
+export const ONE_NUMBER: Takes = { says: "the number of one entry", words: [1, 1] };
 
-/**
- * What follows a command: its plain words, and its options, each with the value that it takes or with none. An option
- * of `repeated` may be given more than once, and its values are then joined by commas; any other is given once.
- */
-export function given(
-  command: string,
-  args: string[],
-  valued: string[],
-  flags: string[],
-  repeated: string[] = [],
-): { words: string[]; options: Map<string, string> } {
-  const words: string[] = [];
-  const options = new Map<string, string>();
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index] as string;
-    if (!arg.startsWith("--")) {
-      words.push(arg);
-    } else if (flags.includes(arg)) {
-      options.set(arg, "");
-    } else if (valued.includes(arg)) {
-      const value = args[index + 1];
-      if (value === undefined) throw new Error(`${arg} takes a value after it`);
-      const before = options.get(arg);
-      if (before !== undefined && !repeated.includes(arg)) throw new Error(`${arg} is given twice`);
-      options.set(arg, before === undefined ? value : `${before},${value}`);
-      index += 1;
-    } else {
-      throw new Error(`\`${command}\` does not know ${arg}`);
-    }
-  }
-  return { words, options };
+/** The number of an entry, typed as `30` or as `0030`, or an error that says what the command takes. The commands say it in four digits. */
+export function numberOf(command: string, word = "", { says }: Takes = ONE_NUMBER): number {
+  if (!/^\d+$/.test(word)) throw new Error(`\`${command}\` takes ${says}: "${word}"`);
+  return Number(word);
 }
 
 /**

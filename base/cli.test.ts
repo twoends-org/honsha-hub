@@ -211,26 +211,26 @@ test("what is no command, and a command with the wrong words after it, end in an
     err: 'honsha-hub: `status` takes nothing after it: "ti\\u202edy"',
   });
   for (const [args, said] of [
-    [["projects", "add"], "honsha-hub: projects add takes one folder, one name at most, and --beside"],
-    [["projects", "remove"], "honsha-hub: projects remove takes one name"],
+    [["projects", "add"], "honsha-hub: `projects add` takes one folder, one name at most, and --beside"],
+    [["projects", "remove"], "honsha-hub: `projects remove` takes one name"],
     [["projects", "all"], 'honsha-hub: `projects` takes nothing after it but add or remove: "all"'],
-    [["baseline", "follow"], "honsha-hub: baseline follow takes one name, and one baseline at most"],
+    [["baseline", "follow"], "honsha-hub: `baseline follow` takes one name, and one baseline at most"],
     [
       ["baseline", "follow", "shop", "ts-7", "now"],
-      "honsha-hub: baseline follow takes one name, and one baseline at most",
+      'honsha-hub: `baseline follow` takes one name, and one baseline at most: "shop ts-7 now"',
     ],
-    [
-      ["projects", "add", "shop", "--besides"],
-      "honsha-hub: projects add takes one folder, one name at most, and --beside",
-    ],
-    [["init"], "honsha-hub: init takes one folder"],
+    [["projects", "add", "shop", "--besides"], "honsha-hub: `projects add` does not know --besides"],
+    [["init"], "honsha-hub: `init` takes one folder"],
+    [["init", "one", "two"], 'honsha-hub: `init` takes one folder: "one two"'],
+    [["init", "--with", "lessons"], "honsha-hub: `init` does not know --with"],
     [["modules", "now"], 'honsha-hub: `modules` takes nothing after it: "now"'],
     [["upgrade", "now"], 'honsha-hub: `upgrade` takes nothing after it: "now"'],
     [["status", "now"], 'honsha-hub: `status` takes nothing after it: "now"'],
     [["cross-review", "shop", "blog"], 'honsha-hub: `cross-review` takes one project at most: "shop blog"'],
+    [["cross-review", "--all"], "honsha-hub: `cross-review` does not know --all"],
     [["baseline", "now"], 'honsha-hub: `baseline` takes nothing after it but follow: "now"'],
     [["machine", "apply", "now"], 'honsha-hub: `machine apply` takes nothing after it: "now"'],
-    [["backlog", "add", "shop"], "honsha-hub: backlog add takes one project and one title, in quotes"],
+    [["backlog", "add", "shop"], 'honsha-hub: `backlog add` takes one project and one title, in quotes: "shop"'],
     [
       ["backlog", "add", "shop", "A title", "--after", "soon"],
       'honsha-hub: --after takes the number of an entry, and is given once for each: "soon"',
@@ -248,22 +248,22 @@ test("what is no command, and a command with the wrong words after it, end in an
       ["backlog", "add", "shop", "A title", "--intent", "-"],
       "honsha-hub: --intent - reads the entry's words from a file redirected to the standard input: --intent - < <file>",
     ],
-    [["backlog", "start"], "honsha-hub: backlog start takes the number of one entry"],
-    [["backlog", "stop", "1", "2"], "honsha-hub: backlog stop takes the number of one entry"],
-    [["backlog", "close", "first"], "honsha-hub: backlog close takes the number of one entry"],
+    [["backlog", "start"], "honsha-hub: `backlog start` takes the number of one entry"],
+    [["backlog", "stop", "1", "2"], 'honsha-hub: `backlog stop` takes the number of one entry: "1 2"'],
+    [["backlog", "close", "first"], 'honsha-hub: `backlog close` takes the number of one entry: "first"'],
     [
       ["backlog", "priority", "1"],
-      "honsha-hub: backlog priority takes the number of one entry and a priority: high, normal or low",
+      'honsha-hub: `backlog priority` takes the number of one entry and a priority, which is high, normal or low: "1"',
     ],
     [
       ["backlog", "priority", "first", "high"],
-      "honsha-hub: backlog priority takes the number of one entry and a priority: high, normal or low",
+      'honsha-hub: `backlog priority` takes the number of one entry and a priority, which is high, normal or low: "first"',
     ],
     [
       ["backlog", "priority", "1", "high", "now"],
-      "honsha-hub: backlog priority takes the number of one entry and a priority: high, normal or low",
+      'honsha-hub: `backlog priority` takes the number of one entry and a priority, which is high, normal or low: "1 high now"',
     ],
-    [["backlog", "show"], "honsha-hub: backlog show takes the number of one entry"],
+    [["backlog", "show"], "honsha-hub: `backlog show` takes the number of one entry"],
     [["backlog", "shop", "other"], 'honsha-hub: `backlog` takes one project at most: "shop other"'],
     [["backlog", "push"], "honsha-hub: the hub knows no project named push: it knows none"],
   ] as const) {
@@ -589,7 +589,7 @@ test("the commands run from the command line, on the hub that the home names", (
 test("a folder becomes a hub from the command line, and the commands act on it from any other", () => {
   const home = temporaryFolder();
   const one = { hub: join(temporaryFolder(), "hub"), home, env: { ...bare, HOME: home, USERPROFILE: home } };
-  const made = run(["init", one.hub, "--without", "lessons, machine"], one);
+  const made = run(["init", one.hub, "--without", "lessons", "--without", "machine"], one);
   assert.equal(made.status, 0, made.err);
   assert.match(made.out, /^created {2}a repository of git, on the branch main\n/);
   assert.deepEqual(JSON.parse(readFileSync(join(one.hub, HUB_FILE), "utf8")).modulesOff, ["lessons", "machine"]);

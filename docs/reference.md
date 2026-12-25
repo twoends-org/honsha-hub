@@ -20,8 +20,8 @@ projects, `status` and `cross-review` take some minutes: each project has up to 
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project and on the machine, and whether a newer version is published              |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole                                                            |
-| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry; `--intent`, `--priority` and `--after` say more                  |
-| `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry as started, and prints what its session starts with               |
+| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the hub is private; `--intent`, `--priority` and `--after` say more |
+| `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |

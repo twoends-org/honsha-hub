@@ -19,7 +19,7 @@
 ## The parts
 
 - `base/`: what every module uses. `module.ts` is the form of a module, `registry.ts` finds them by their folders,
-  `start.mjs` and `cli.ts` run the command that the words name. `hub.ts` says where the hub is and reads its settings,
+  `start.mjs` and `cli.ts` run the command that the words name, and `words.ts` reads what follows it. `hub.ts` says where the hub is and reads its settings,
   `projects.ts` reads and writes the list, `tracker.ts` finds the module that keeps the things to do. `plugin.ts` and
   `limited.ts` run a command of Honsha within a time and judge what came of it, `printing.ts` holds the lines, the
   escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what it holds now, `newer.ts` and
@@ -63,12 +63,14 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes checks
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
-  is said.
-- **`backlog start`** marks the entry, then prints the brief, the background and the levels of the project. The brief is a
-  fixed text with the entry's number, the project's name and its folder, one of three: a project that has joined Honsha
-  is worked on in a worktree; the join of one that has not is made in the folder itself, and so is the rest of a join that
-  was begun. The command sees which by the project's `honsha.json`: whether the default branch holds it, and whether
-  the folder does.
+  is said. A new entry is opened only where the host says that the hub's repository is private, since an entry names the
+  person's projects.
+- **`backlog start`** refuses an entry that is wrong, or that waits for one still open, which it asks the host for by
+  itself, and not by its list, which follows a write by a moment. Then it marks the entry, and prints the brief, the
+  background and the levels of the project. The brief is a fixed text with the entry's number, the project's name and
+  its folder, one of three: a project that has joined Honsha is worked on in a worktree; the join of one that has not
+  is made in the folder itself, and so is the rest of a join that was begun. The command sees which by the project's
+  `honsha.json`: whether the default branch holds it, and whether the folder does.
 - **`backlog landed`** fetches from the `origin` of the entry's project, and looks on its default branch for the works
   that name the entry, by the words that the brief gave. `origin` says which branch that is and what it stands on: what
   the clone remembers and what the folder holds decide nothing. It says what is there, and closes nothing: the close is

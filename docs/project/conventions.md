@@ -4,9 +4,10 @@
 
 - **Naming**: files in small letters, a file's tests beside it as `<name>.test.ts`, what tests share in `testing.ts` or
   `<name>-testing.ts`, functions and types in plain English words. Every file opens with a comment that says what it is
-  for.
+  for, which a test holds of the scripts.
 - **Boundaries**: the base imports no module; a module imports the base and its own files alone.
-- **Validation**: what a person types is checked by the module's command; what a hand wrote in a hub by `readSettings` and
+- **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
+  `takes`, and what it means is checked by the module's command; what a hand wrote in a hub by `readSettings` and
   `readLists`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
   refused, and nothing guesses.
 
@@ -29,6 +30,8 @@
   but a folder, and gives gh an empty configuration and no token. The backlog's tests keep the things to do in memory
   (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh. The whole run passes on a machine that
   holds neither gh nor gitleaks.
+- What a file does is tested beside it. What is seen only through a command is tested through the command, in the module
+  that has it: `base/projects.ts`, by `modules/projects/list.test.ts`.
 - `base/cli.test.ts` types the commands on hubs made for each test, with a PATH that holds git and neither of the two.
 - `dev/plugin-output.test.ts` runs Honsha's own commands and holds the readers against what they print. Where Honsha does
   not run, as in the pipeline, it is skipped and says why.

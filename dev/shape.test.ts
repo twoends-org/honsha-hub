@@ -37,6 +37,19 @@ test("the base imports no module, and a module imports the base and its own file
   }
 });
 
+test("every script opens with a comment that says what it is for", () => {
+  const all = ["base", "bin", "dev", "hooks", "modules"].flatMap((folder) =>
+    readdirSync(join(PLUGIN_ROOT, folder), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.m?ts$|\.mjs$/.test(file))
+      .map((file) => slashes(join(folder, file))),
+  );
+  assert.ok(all.length > scripts.length);
+  assert.deepEqual(
+    all.filter((file) => !/^(?:#!.+\n)?\/\/ \S/.test(read(file))),
+    [],
+  );
+});
+
 test("every folder of the modules is one, says what it is for, and no command is of two", () => {
   assert.equal(modules.length, readdirSync(join(PLUGIN_ROOT, "modules")).length);
   for (const { name, title, competences, without } of modules) {

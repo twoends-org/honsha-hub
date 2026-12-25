@@ -11,24 +11,31 @@ import {
   nextOf,
   readEntries,
   readEntry,
+  statusOf,
   textOf,
   waitsFor,
 } from "./entries.ts";
 import type { Kept } from "../../base/module.ts";
 import { kept, memoryTracker } from "../../base/tracker-testing.ts";
 
+const DONE = { day: "2026-12-11", done: true };
+
 /** An open entry of the shop, as a tracker holds it. */
 const shopping = (more: Partial<Kept> = {}): Kept =>
   kept({ number: 8, title: "Sell the first book", project: "shop", ...more });
 
-test("an entry is what its tracker holds, with how it stands; a name that is no project's names none", () => {
+test("an entry is what its tracker holds, with what it waits for; a name that is no project's names none", () => {
   const held = shopping({ priority: "high", started: true, marks: ["bug"] });
-  assert.deepEqual(entryOf(held), { ...held, status: "open", dependsOn: [], wrong: null });
+  assert.deepEqual(entryOf(held), { ...held, dependsOn: [], wrong: null });
   assert.equal(entryOf(shopping({ project: "A Shop\u001b[2J" })).project, null);
   assert.equal(entryOf(shopping({ project: "" })).project, null);
   assert.equal(entryOf(shopping({ project: null })).project, null);
-  assert.equal(entryOf(shopping({ closed: { day: "2026-12-11", done: true } })).status, "done");
-  assert.equal(entryOf(shopping({ closed: { day: "2026-12-11", done: false } })).status, "dropped");
+});
+
+test("an entry is open until it is closed, and then done or dropped", () => {
+  assert.equal(statusOf(shopping()), "open");
+  assert.equal(statusOf(shopping({ closed: DONE })), "done");
+  assert.equal(statusOf(shopping({ closed: { ...DONE, done: false } })), "dropped");
 });
 
 /** What an entry waits for, and what is wrong in it, whose text is the one given. */
@@ -41,6 +48,7 @@ test("what an entry waits for is the first line `Depends on:` of its text, and o
   assert.deepEqual(waits("Depends on: #12, #15\n\nBefore the fair.\n"), [[12, 15], null]);
   assert.deepEqual(waits("Depends on: none"), [[], null]);
   assert.deepEqual(waits("Depends on:  #0012 ,#3  \r\n\r\nBefore the fair.\r\n"), [[12, 3], null]);
+  assert.deepEqual(waits("Depends on: #12, #3, #12, #0012\n"), [[12, 3], null]);
   // The first such line is read, wherever it stands, and no other after it.
   assert.deepEqual(waits("Before the fair.\n\nDepends on: #7\nDepends on: soon\n"), [[7], null]);
   // An entry that a hand opened with no such line waits for nothing.
@@ -133,10 +141,10 @@ const entry = (number: number, more: Partial<Entry> = {}): Entry => ({
 test("the entries are in order by priority and then by number, the closed ones last", () => {
   const entries = [
     entry(1, { priority: "low" }),
-    entry(2, { status: "done", priority: "high" }),
+    entry(2, { closed: DONE, priority: "high" }),
     entry(3),
     entry(4, { priority: "high" }),
-    entry(5, { status: "dropped" }),
+    entry(5, { closed: { ...DONE, done: false } }),
     entry(6, { priority: "high" }),
   ];
   assert.deepEqual(
@@ -152,7 +160,7 @@ test("the next entry is the first in that order that is not started, not wrong, 
     entry(3, { wrong: "its line cannot be read" }),
     entry(4, { dependsOn: [6, 9] }),
     entry(5, { priority: "low" }),
-    entry(6, { status: "done" }),
+    entry(6, { closed: DONE }),
   ];
   // An entry waits for those that are open alone: one that is closed, or that is none of the list, holds nothing.
   assert.deepEqual(waitsFor(entries[1] as Entry, entries), [1]);

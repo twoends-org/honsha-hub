@@ -1,5 +1,5 @@
-// `baseline` and `baseline follow`: how the files of each project stand against the baseline that it follows. The hub
-// reads a project's files here, and only here, and writes none: bringing a project to its baseline is a change of that
+// `baseline` and `baseline follow`: how the files of each project stand against the baseline that it follows. It
+// reads the project's files and writes none: bringing a project to its baseline is a change of that
 // project.
 
 import { baselineFolder, baselinesHeld, standing } from "./baselines.ts";

@@ -112,13 +112,27 @@ test("a new thing to do is an issue with the labels of its project and of a prio
   assert.equal(tracker.open({ title: "Another", text: "", project: "shop", priority: "normal" }), 8);
   const create = ["issue", "create", "--repo", HUB, "--title"];
   assert.deepEqual(gh.calls(), [
+    ["api", "repos/an-owner/a-hub"],
     ["label", "create", "project:shop", "--repo", HUB, "--force", "--color", "1d76db"],
     ["label", "create", "priority:high", "--repo", HUB, "--force", "--color", "b60205"],
     [...create, "Sell $HOME", "--body-file", "-", "--label", "project:shop", "--label", "priority:high"],
+    ["api", "repos/an-owner/a-hub"],
     ["label", "create", "project:shop", "--repo", HUB, "--force", "--color", "1d76db"],
     [...create, "Another", "--body-file", "-", "--label", "project:shop"],
   ]);
   assert.equal(gh.inputs()[0], text);
+});
+
+test("nothing is opened in a repository that anyone can read, and what is there already is still read", () => {
+  const gh = ghThat({ issues: [anIssue(6, "An older one")], says: { repository: { private: false } } });
+  const tracker = githubIssues(hub, gh.command);
+  assert.equal(
+    refusal(() => tracker.open({ title: "Sell", text: "", project: "shop", priority: "normal" })),
+    "an-owner/a-hub is public on GitHub, and no entry is opened there: anyone would read the names of the person's " +
+      "projects, and the entry's words. The person makes it private, in its settings on GitHub",
+  );
+  assert.deepEqual(gh.calls(), [["api", "repos/an-owner/a-hub"]]);
+  assert.equal(tracker.read("open").length, 1);
 });
 
 test("a change of the priority or of the start is one edit of the labels, and what stands already asks nothing", () => {

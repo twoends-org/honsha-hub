@@ -17,8 +17,8 @@ const module: Module = {
       name: "baseline",
       usage: "baseline",
       summary: "Say of each project which files of its baseline its folder lacks, or holds with another text.",
-      run(args, { root, log }) {
-        if (args.length > 0) throw new Error(`\`baseline\` takes nothing after it but follow: "${args.join(" ")}"`);
+      takes: { says: "nothing after it but follow", words: [0, 0] },
+      run(_, { root, log }) {
         baseline(root, log);
       },
     },
@@ -26,11 +26,8 @@ const module: Module = {
       name: "baseline follow",
       usage: "baseline follow <name> [baseline]",
       summary: "Have a project follow a baseline of the hub, a folder of baselines/, or none where none is given.",
-      run(args, { root, log }) {
-        const [name, followed, ...more] = args;
-        if (name === undefined || more.length > 0) {
-          throw new Error("baseline follow takes one name, and one baseline at most");
-        }
+      takes: { says: "one name, and one baseline at most", words: [1, 2] },
+      run({ words: [name = "", followed] }, { root, log }) {
         follow(root, name, followed, log);
       },
     },

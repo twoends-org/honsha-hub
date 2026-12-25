@@ -44,9 +44,10 @@ export function repositoryOf(address: string): string | null {
 
 /**
  * What gh prints, run in a folder with the words given, or an error that says why it printed nothing to read. A text
- * that goes to GitHub is given on gh's input, and is no word of its command line.
+ * that goes to GitHub is given on gh's input, and is no word of its command line. `left` ends what is said of a gh that was
+ * started and failed: what GitHub may hold all the same.
  */
-function run(folder: string, args: string[], command: Gh, input?: string): string {
+function run(folder: string, args: string[], command: Gh, input?: string, left = ""): string {
   const [program = "gh", ...before] = command;
   onThePathAlone();
   const ran = spawnSync(program, [...before, ...args], {
@@ -60,11 +61,13 @@ function run(folder: string, args: string[], command: Gh, input?: string): strin
   if ((ran.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
     throw new Error("gh, GitHub's command line, is not on the PATH");
   }
-  if (ran.error !== undefined) throw new Error(`gh did not run to its end: ${ran.error.message}`);
+  if (ran.error !== undefined) throw new Error(`gh did not run to its end: ${ran.error.message}${left}`);
   if (ran.status !== 0) {
     // Where it is not signed in, gh says so itself, and how to sign in.
     const said = (ran.stderr ?? "").replaceAll(/\s+/g, " ").trim();
-    throw new Error(`gh ended with ${ran.status}: ${said === "" ? "it said nothing of why" : shown(said, SAID_LIMIT)}`);
+    throw new Error(
+      `gh ended with ${ran.status}: ${said === "" ? "it said nothing of why" : shown(said, SAID_LIMIT)}${left}`,
+    );
   }
   return ran.stdout ?? "";
 }
@@ -80,6 +83,16 @@ function parsed(text: string, unreadable: (what: string) => Error): unknown {
   } catch {
     throw unreadable("it is no JSON");
   }
+}
+
+/** Whether a repository is private, or of a company alone, so that not everyone reads its issues. */
+export function isPrivate(folder: string, repository: string, command: Gh = GH): boolean {
+  const unreadable = (what: string): Error =>
+    new Error(`gh answered what the hub cannot read as the repository ${repository}: ${what}`);
+  const answer = parsed(run(folder, ["api", `repos/${repository}`], command), unreadable);
+  if (!isRecord(answer) || typeof answer.private !== "boolean")
+    throw unreadable("it does not say whether it is private");
+  return answer.private;
 }
 
 /** An issue of a repository, as far as the hub reads one. Its title, its text and its labels are what a hand typed. */
@@ -190,6 +203,9 @@ export function issue(folder: string, repository: string, number: number, comman
   return pull ? null : read;
 }
 
+/** Said where it is not known whether GitHub opened an issue: whoever runs the command again would open it twice. */
+const MAYBE_OPENED = "It may be opened all the same: `honsha-hub backlog` names it then";
+
 /**
  * Opens an issue of a repository, and gives back its number. The title is a word of gh's command line, which its
  * caller checked to be one line; the text goes on gh's input. gh names the new issue by its address, and an address
@@ -202,12 +218,12 @@ export function openIssue(
   command: Gh = GH,
 ): number {
   const args = ["issue", "create", "--repo", repository, "--title", title, "--body-file", "-"];
-  const said = run(folder, [...args, ...labelled("--label", labels)], command, body);
+  // A gh that was stopped, or that lost the network, may have been heard first.
+  const said = run(folder, [...args, ...labelled("--label", labels)], command, body, `. ${MAYBE_OPENED}`);
   const [, of = "", number] = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)$/.exec(said.trim()) ?? [];
   if (number === undefined || of.toLowerCase() !== repository.toLowerCase()) {
     throw new Error(
-      `gh answered what the hub cannot read as the address of a new issue of ${repository}: it may be opened there ` +
-        "all the same",
+      `gh answered what the hub cannot read as the address of a new issue of ${repository}. ${MAYBE_OPENED}`,
     );
   }
   return Number(number);

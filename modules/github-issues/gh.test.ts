@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { closeIssue, ensureLabel, issue, issues, labelIssue, openIssue, repositoryOf } from "./gh.ts";
+import { closeIssue, ensureLabel, isPrivate, issue, issues, labelIssue, openIssue, repositoryOf } from "./gh.ts";
 import { temporaryFolder } from "../../base/testing.ts";
 import { anIssue, ghThat, type HeldIssue } from "./gh-testing.ts";
 
@@ -227,6 +227,23 @@ test("an issue that GitHub answers from another repository, as one that was move
   }
 });
 
+test("a repository is private or public as GitHub says it, and an answer that says neither is an error", () => {
+  const where = temporaryFolder();
+  const asked = ghThat({ issues: [] });
+  assert.equal(isPrivate(where, HUB, asked.command), true);
+  assert.deepEqual(asked.calls(), [["api", "repos/an-owner/a-hub"]]);
+  assert.equal(isPrivate(where, HUB, ghThat({ says: { repository: { private: false } } }).command), false);
+  for (const [answer, what] of [
+    ["private", "it is no JSON"],
+    [[], "it does not say whether it is private"],
+    [{ private: "true" }, "it does not say whether it is private"],
+  ] as const) {
+    assert.throws(() => isPrivate(where, HUB, ghThat({ says: { repository: answer } }).command), {
+      message: `gh answered what the hub cannot read as the repository an-owner/a-hub: ${what}`,
+    });
+  }
+});
+
 test("every call of gh names github.com as its host, whatever the environment names, and keeps the rest of it", () => {
   const where = temporaryFolder();
   const gh = ghThat({
@@ -295,8 +312,8 @@ test("an issue is opened with its title and its labels in gh's words and its tex
       () => openIssue(where, HUB, { title, body, labels }, ghThat({ says: { "issue create": answer } }).command),
       {
         message:
-          "gh answered what the hub cannot read as the address of a new issue of an-owner/a-hub: it may be opened " +
-          "there all the same",
+          "gh answered what the hub cannot read as the address of a new issue of an-owner/a-hub. It may be opened all " +
+          "the same: `honsha-hub backlog` names it then",
       },
     );
   }
@@ -304,7 +321,19 @@ test("an issue is opened with its title and its labels in gh's words and its tex
   const other = ghThat({ says: { "issue create": "https://github.com/An-Owner/A-Hub/issues/12\n" } });
   assert.equal(openIssue(where, HUB, { title, body, labels: [] }, other.command), 12);
   assert.throws(() => openIssue(where, HUB, { title, body, labels: ["project:books"] }, gh.command), {
-    message: "gh ended with 1: could not add label: 'project:books' not found",
+    message:
+      "gh ended with 1: could not add label: 'project:books' not found. It may be opened all the same: " +
+      "`honsha-hub backlog` names it then",
+  });
+  // Nor is it known of one that was stopped, here at what it may print and else at its time: Node.js says both alike.
+  const endless = [process.execPath, "-e", "process.stdout.write('x'.repeat(65 * 1024 * 1024))"];
+  assert.throws(
+    () => openIssue(where, HUB, { title, body, labels }, endless),
+    /^Error: gh did not run to its end: .+\. It may be opened all the same: `honsha-hub backlog` names it then$/,
+  );
+  // A gh that did not run asked GitHub for nothing.
+  assert.throws(() => openIssue(where, HUB, { title, body, labels }, [join(where, "no-such-program")]), {
+    message: "gh, GitHub's command line, is not on the PATH",
   });
 });
 

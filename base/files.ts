@@ -66,13 +66,13 @@ export function objectOf(held: unknown): Record<string, unknown> {
   return typeof held === "object" && held !== null && !Array.isArray(held) ? (held as Record<string, unknown>) : {};
 }
 
-/** The object that a file's text holds as JSON, or the error that names the file. */
+/** The object that a file's text holds as JSON, or the error that names the file and says what is wrong in it: it may quote a part. */
 export function objectIn(text: string, name: string): Record<string, unknown> {
   try {
     // Some editors open a file with a mark of its encoding, which is no part of what the file says.
     return objectOf(JSON.parse(text.replace(/^\uFEFF/, "")));
-  } catch {
-    throw new Error(`${name} is not JSON`);
+  } catch (error) {
+    throw new Error(`${name} is not JSON: ${(error as Error).message}`, { cause: error });
   }
 }
 

@@ -25,7 +25,7 @@ export interface GhAnswers {
   labels?: string[];
   /**
    * What the stand-in answers to a call of one kind, in the place of what it would: `issues` for the list, `issue`
-   * for one, and gh's own two words for a call that writes, as `issue close`.
+   * for one, `repository` for the repository itself, which is private where nothing else is said, and gh's own two words for a call that writes, as `issue close`.
    */
   says?: Record<string, GhAnswer>;
 }

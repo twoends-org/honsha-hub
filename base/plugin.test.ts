@@ -1,3 +1,5 @@
+// Tests of what the hub runs of the plugin Honsha, and of how it reads what that prints.
+
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";

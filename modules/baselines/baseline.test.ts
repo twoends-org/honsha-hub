@@ -1,3 +1,5 @@
+// Tests of the baselines: which project follows one, and how its files stand against it.
+
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

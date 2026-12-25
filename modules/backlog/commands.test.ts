@@ -1,7 +1,7 @@
 // The backlog's commands, on a tracker that a test keeps in memory: no test reaches a host.
 
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -9,7 +9,6 @@ import type { Tracker } from "../../base/module.ts";
 import { samePath, writeLists } from "../../base/projects.ts";
 import {
   asMerged,
-  committed,
   git,
   hubOf,
   quiet,
@@ -538,110 +537,6 @@ test("a join that did not end is gone on with in the folder, until the default b
   }
 });
 
-test("the default branch is the one that the profile names, whatever the remote's is and whatever a tag is called", () => {
-  const { own, shop } = withShop();
-  asMerged(shop);
-  // A tag of the name that git writes for short is another commit, and says nothing.
-  git(shop, "tag", "origin/develop");
-  git(shop, "switch", "--quiet", "--create", "develop");
-  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
-  commitAll(shop);
-  git(shop, "update-ref", "refs/remotes/origin/develop", "HEAD");
-  git(shop, "switch", "--quiet", "--create", "work/0002-a-change");
-  git(shop, "branch", "--quiet", "--delete", "--force", "develop");
-  assert.match(startedIn(own), IN_WORKTREE);
-});
-
-test("a profile that says no branch that git knows is of a project that has joined, whose session Honsha tells what is wrong", () => {
-  const { own, shop } = withShop();
-  for (const profile of ["{", '{ "defaultBranch": 1 }', '{ "defaultBranch": "--a" }', '{ "defaultBranch": "gone" }']) {
-    writeFileSync(join(shop, "honsha.json"), profile);
-    assert.match(startedIn(own), IN_WORKTREE, profile);
-  }
-  // One that no profile is as long as is not read.
-  writeFileSync(join(shop, "honsha.json"), `{}${" ".repeat(1_000_000)}`);
-  assert.match(startedIn(own), IN_WORKTREE);
-});
-
-test("a branch that git knows and cannot read says nothing, and the other one does not decide alone", () => {
-  const { shop: from } = withShop();
-  git(from, "config", "uploadpack.allowFilter", "true");
-  writeFileSync(join(from, "honsha.json"), "{}");
-  const own = hubOf([]);
-  const shop = join(temporaryFolder(), "shop");
-  git(own, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
-  // The join is on `origin`'s default branch alone, whose tree this clone lacks and its remote gives no longer.
-  commitAll(from);
-  git(shop, "fetch", "--quiet", "origin");
-  writeFileSync(join(shop, "honsha.json"), "{}");
-  git(shop, "ls-tree", "refs/heads/main");
-  git(shop, "remote", "set-url", "origin", join(shop, "gone"));
-  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
-  assert.match(startedIn(own), IN_WORKTREE);
-  // Nor is it the branch of a project that did not join, where the folder has no profile.
-  rmSync(join(shop, "honsha.json"));
-  git(shop, "update-ref", "refs/heads/main", "refs/remotes/origin/main");
-  assert.match(startedIn(own), IN_WORKTREE);
-});
-
-test("a project whose folder stands on a branch without the profile has joined where the default branch holds it", () => {
-  const { own, shop } = withShop();
-  const before = git(shop, "rev-parse", "HEAD");
-  writeFileSync(join(shop, "honsha.json"), "{}");
-  commitAll(shop);
-  const after = git(shop, "rev-parse", "HEAD");
-  git(shop, "switch", "--quiet", "--create", "an-old-one", before);
-  assert.match(startedIn(own), IN_WORKTREE);
-  // `main` counts before `master`, wherever each is, and the branch that `origin` calls its default one before both.
-  git(shop, "update-ref", "refs/remotes/origin/master", before);
-  assert.match(startedIn(own), IN_WORKTREE);
-  git(shop, "update-ref", "refs/remotes/origin/main", before);
-  assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
-  git(shop, "update-ref", "refs/remotes/origin/trunk", after);
-  git(shop, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
-  assert.match(startedIn(own), IN_WORKTREE);
-  // Held there as a link, which git keeps as a file that says where it leads, the profile is none.
-  const link = git(shop, "rev-parse", `${after}:honsha.json`);
-  git(shop, "update-index", "--add", "--cacheinfo", `120000,${link},honsha.json`);
-  git(shop, "update-ref", "refs/remotes/origin/trunk", git(shop, "commit-tree", "-m", "x", git(shop, "write-tree")));
-  assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
-});
-
-test("a profile that is no file is none, as Honsha takes it", () => {
-  const { own, shop } = withShop();
-  mkdirSync(join(shop, "honsha.json"));
-  assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
-});
-
-test(
-  "a profile that is a symbolic link is none, and is not read through",
-  // Windows lets only some users make one.
-  { skip: process.platform === "win32" },
-  () => {
-    const { own, shop } = withShop();
-    const elsewhere = join(temporaryFolder(), "a.json");
-    writeFileSync(elsewhere, "{}");
-    symlinkSync(elsewhere, join(shop, "honsha.json"));
-    assert.ok(startedIn(own).includes(`${IN_FOLDER}it has not joined Honsha`));
-  },
-);
-
-test("a project in a folder inside its repository has joined where the default branch holds its profile there", () => {
-  const whole = committed((folder) => {
-    mkdirSync(join(folder, "shop"));
-    writeFileSync(join(folder, "shop", "honsha.json"), "{}");
-    mkdirSync(join(folder, "blog"));
-  });
-  writeFileSync(join(whole, "blog", "honsha.json"), "{}");
-  const own = hubOf([]);
-  const inFolder = (name: string): string => {
-    writeLists(own, { projects: [{ name: "shop", path: slashes(join(whole, name)) }], beside: [] });
-    return startedIn(own);
-  };
-  assert.match(inFolder("shop"), IN_WORKTREE);
-  assert.ok(inFolder("blog").includes(`${IN_FOLDER}its join to Honsha did not end`));
-});
-
 test("a start whose project has no levels to read says so in a line, and the session still starts", () => {
   const tracker = memoryTracker([{ number: 1, title: "Sell the first book", project: "shop" }]);
   const folder = slashes(join(hub, "shop"));
@@ -681,15 +576,6 @@ function landed(own: string, number: number): string {
   return out;
 }
 
-/** Has the `origin` of a clone answer as many times as it is then told, and no more. */
-function answering(shop: string): (times: number) => void {
-  const some = join(temporaryFolder(), "some.sh");
-  const take = 'sed 1d "$0.left" > "$0.next"\nmv "$0.next" "$0.left"';
-  writeFileSync(some, `[ -s "$0.left" ] || exit 1\n${take}\nexec git-upload-pack "$@"\n`);
-  git(shop, "config", "remote.origin.uploadpack", `sh '${slashes(some)}'`);
-  return (times) => writeFileSync(`${some}.left`, "once more\n".repeat(times));
-}
-
 /** Writes a work in a repository, with these words in it, and commits it. */
 function work(folder: string, name: string, words: string): void {
   mkdirSync(join(folder, "docs", "work"), { recursive: true });
@@ -714,47 +600,13 @@ test("an entry landed where a work on the default branch of `origin` was begun f
   assert.deepEqual([first, others.length, others.at(-1)], ["docs/work/0002-sell.md", 10, "and 1 more"]);
 });
 
-test("the default branch is the one that `origin` has now, and no other that takes the name it had", () => {
-  const { own, from } = withOrigin();
-  git(from, "branch", "--quiet", "--move", "trunk");
-  git(from, "switch", "--quiet", "--create", "main");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
-  git(from, "switch", "--quiet", "trunk");
-  assert.ok(landed(own, 12).startsWith("No work on origin/trunk of shop was begun for 0012. "));
-});
-
-test("where `origin` names no default branch, the usual names are looked for, `main` first", () => {
+test("where the clone's own fetch fails, what landed is said after a line that tells of it", () => {
   const { own, from, shop } = withOrigin();
-  git(from, "branch", "--quiet", "--move", "master");
   work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
-  git(from, "switch", "--quiet", "--create", "other");
-  git(from, "symbolic-ref", "HEAD", "refs/heads/never-made");
-  assert.equal(landed(own, 12), `${ON("master")}\ndocs/work/0001-sell.md`);
-  git(from, "branch", "--quiet", "main", "master~1");
-  assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
-  // The clone still remembers the two, and is not asked.
-  git(from, "branch", "--quiet", "--delete", "--force", "main", "master");
-  assert.equal(
-    refusal(() => landed(own, 12)),
-    `\`origin\` names no default branch to the clone in ${slashes(shop)}, and has no main and no master`,
-  );
-});
-
-test("a default branch that the clone's own fetch does not bring, or cannot, is found all the same", () => {
-  const { own, from, shop } = withOrigin();
-  git(from, "switch", "--quiet", "--create", "trunk");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
-  git(shop, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
-  assert.equal(landed(own, 12), `${ON("trunk")}\ndocs/work/0001-sell.md`);
-  // The clone remembers `trunk`, beside which git cannot keep one below its name: its fetch fails for good.
-  git(shop, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
-  git(shop, "fetch", "--quiet", "origin");
-  git(from, "branch", "--quiet", "--move", "older");
-  git(from, "switch", "--quiet", "--create", "trunk/2");
-  work(from, "0002-more.md", "- Reference: entry 0012 of the hub");
+  git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
   assert.equal(
     landed(own, 12),
-    `old      git fetch fails in ${slashes(shop)}: what follows was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("trunk/2")}\ndocs/work/0001-sell.md\ndocs/work/0002-more.md`,
+    `old      git fetch fails in ${slashes(shop)}: what follows was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("main")}\ndocs/work/0001-sell.md`,
   );
 });
 
@@ -772,81 +624,6 @@ test("a fetch that fails is said also where the command then ends in another err
   assert.ok(refused.includes(" has no branch develop, "), refused);
   assert.equal(lines.length, 1);
   assert.ok(lines[0]?.startsWith(`old      git fetch fails in ${slashes(shop)}: `), lines[0]);
-});
-
-test("a join that landed has a project that joined, though its folder still stands on the join's branch", () => {
-  const { own, from, shop } = withOrigin();
-  git(shop, "switch", "--quiet", "--create", "the-join");
-  writeFileSync(join(shop, "honsha.json"), "{}");
-  commitAll(shop);
-  assert.ok(startedIn(own).includes(`${IN_FOLDER}its join to Honsha did not end`));
-  writeFileSync(join(from, "honsha.json"), "{}");
-  commitAll(from);
-  landed(own, 12);
-  assert.match(startedIn(own), IN_WORKTREE);
-});
-
-test("the name that `origin` gives its default branch is no order to git, whatever it holds", () => {
-  const { own, from, shop } = withOrigin();
-  git(from, "branch", "--quiet", "--move", "main-refs-heads-planted");
-  git(from, "commit", "--quiet", "--allow-empty", "--message", "feat: sell the first book");
-  git(from, "branch", "--quiet", "main");
-  // An `origin` of someone else's making, which answers with a name that no branch can have, as long as the true one.
-  const answer = join(temporaryFolder(), "answer.mjs");
-  writeFileSync(
-    answer,
-    [
-      'import { spawn } from "node:child_process";',
-      'const pack = spawn("git", ["upload-pack", process.argv[2]], { stdio: ["inherit", "pipe", "inherit"] });',
-      'const planted = (sent) => sent.toString("latin1").replaceAll("main-refs-heads-planted", "main:refs/heads/planted");',
-      'pack.stdout.on("data", (sent) => process.stdout.write(Buffer.from(planted(sent), "latin1")));',
-    ].join("\n"),
-  );
-  git(shop, "config", "remote.origin.uploadpack", `'${slashes(process.execPath)}' '${slashes(answer)}'`);
-  git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
-  const before = git(shop, "for-each-ref");
-  // An older git gives such a name back, and a recent one passes over it: `main` is a usual name.
-  assert.match(landed(own, 12), /^No work on origin\/main(?::refs\/heads\/planted)? of shop /m);
-  assert.equal(git(shop, "for-each-ref"), before);
-});
-
-test("a project with no remote `origin` is an error, and a repository of that name in its folder is not asked", () => {
-  const { own, from, shop } = withOrigin();
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
-  git(shop, "remote", "rename", "origin", "elsewhere");
-  git(shop, "clone", "--quiet", pathToFileURL(from).href, "origin");
-  assert.equal(
-    refusal(() => landed(own, 12)),
-    `${slashes(shop)} has no remote \`origin\``,
-  );
-  // So where the clone keeps some setting of it, and no address.
-  git(shop, "config", "remote.origin.prune", "false");
-  assert.ok(refusal(() => landed(own, 12)).endsWith(" has no remote `origin`"));
-  // A folder in which git cannot work is not said to have none.
-  rmSync(join(shop, ".git"), { recursive: true, force: true });
-  assert.ok(refusal(() => landed(own, 12)).startsWith(`git cannot work in ${slashes(shop)}: `));
-});
-
-test("a project in whose folder git cannot work is not said to have joined nothing: no session starts, and git's words are said whole", () => {
-  const { own, shop } = withShop();
-  rmSync(join(shop, ".git"), { recursive: true, force: true });
-  // What a `.git` leads to is said back by git, at any length.
-  const gone = "a".repeat(400);
-  writeFileSync(join(shop, ".git"), `gitdir: ../${gone}/the-end\n`);
-  const refused = refusal(() => startedIn(own));
-  assert.ok(refused.startsWith(`git cannot work in ${slashes(shop)}: `), refused);
-  assert.ok(refused.includes("the-end"), refused);
-});
-
-test("a profile that `origin` holds and git cannot read is an error, and no branch is guessed", () => {
-  const { own, from, shop } = withOrigin();
-  // git is asked for no more than a million signs or so.
-  writeFileSync(join(from, "honsha.json"), `{ "defaultBranch": "develop" }${" ".repeat(2_000_000)}`);
-  commitAll(from);
-  assert.equal(
-    refusal(() => landed(own, 12)),
-    `git could not read whether \`origin\` of ${slashes(shop)} holds a honsha.json, or what it says`,
-  );
 });
 
 test("the name that `origin` gives its default branch is written with each sign that would turn a line as an escape", () => {
@@ -879,74 +656,47 @@ test("where no work names an entry the last commits of the default branch are sa
   assert.deepEqual([last.length, last[0]?.endsWith(" feat: 10"), last[9]?.endsWith(" feat: 1")], [10, true, true]);
 });
 
-test("the default branch that is asked for an entry is the one that the profile on `origin` names, and never the folder's", () => {
-  const { own, from, shop } = withOrigin();
-  git(from, "switch", "--quiet", "--create", "develop");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
-  git(from, "switch", "--quiet", "main");
-  // The folder may stand on a branch that nobody merged, whether `origin` holds a profile or none.
-  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
-  assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
-  writeFileSync(join(from, "honsha.json"), "{}");
-  commitAll(from);
-  assert.ok(landed(own, 12).startsWith("No work on origin/main of shop was begun for 0012. "));
-  // The one there may name another branch than the one that the host shows first.
-  writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
-  commitAll(from);
-  writeFileSync(join(shop, "honsha.json"), "{}");
-  assert.equal(landed(own, 12), `${ON("develop")}\ndocs/work/0001-sell.md`);
-  // So where the clone fetches `main` alone.
-  const alone = join(temporaryFolder(), "shop");
-  git(own, "clone", "--quiet", "--single-branch", pathToFileURL(from).href, alone);
-  writeLists(own, { projects: [{ name: "shop", path: slashes(alone) }], beside: [] });
-  assert.equal(landed(own, 12), `${ON("develop")}\ndocs/work/0001-sell.md`);
-  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
-  // One that `origin` deleted is an error, though the clone still remembers it.
-  git(from, "branch", "--quiet", "--delete", "--force", "develop");
+test("an entry that waits for an open one, or whose line cannot be read, is given no session until that is settled", () => {
+  const given: Given[] = [
+    { number: 1, title: "Paint the door", project: "blog" },
+    { number: 2, title: "Paint the wall", project: "blog" },
+    { number: 3, title: "Sell the first book", project: "shop", text: "Depends on: #1, #2, #4\n" },
+    { number: 4, title: "An old one", closed: DONE },
+    { number: 5, title: "One typed by hand", text: "Depends on: soon\n" },
+  ];
+  const tracker = memoryTracker(given);
   assert.equal(
-    refusal(() => landed(own, 12)),
-    `\`origin\` of ${slashes(shop)} has no branch develop, the default one by the profile there, which means main where it names none`,
+    refusal(() => start(tracker, 3)),
+    "0003 waits for 0001, 0002, still open: it starts once they are closed, or once a hand takes them out of its line " +
+      "`Depends on:` on the host",
   );
-});
-
-test("an `origin` that stops to answer is an error, at each thing that it is asked", () => {
-  const { own, from, shop } = withOrigin();
-  git(from, "branch", "--quiet", "develop");
-  writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
-  commitAll(from);
-  const answers = answering(shop);
-  for (const times of [0, 1, 2]) {
-    answers(times);
-    const refused = refusal(() => landed(own, 12));
-    assert.ok(refused.startsWith("git got no answer from `origin` in "), refused);
-  }
-  answers(3);
-  assert.ok(landed(own, 12).startsWith("No work on origin/develop of shop was begun for 0012. "));
-});
-
-test("a default branch whose files git cannot list is an error, and is not one without a profile", () => {
-  const { own, from } = withOrigin();
-  git(from, "config", "uploadpack.allowFilter", "true");
-  const shop = join(temporaryFolder(), "shop");
-  git(own, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
-  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
-  writeFileSync(join(from, "honsha.json"), "{}");
-  commitAll(from);
-  // It names its branches and gives the commit, and then no list of the files.
-  answering(shop)(2);
+  // What a hand typed there is no part of the error: it is shown below the line that calls it data.
   assert.equal(
-    refusal(() => landed(own, 12)),
-    `git could not read whether \`origin\` of ${slashes(shop)} holds a honsha.json, or what it says`,
+    refusal(() => start(tracker, 5)),
+    "0005 is wrong: its line `Depends on:` cannot be read. `honsha-hub backlog show 5` prints it, and a hand " +
+      "corrects it on the host",
   );
-});
-
-test("a fetch that fails is said without the address of the remote, which may hold a token", () => {
-  const { own, shop } = withOrigin();
-  git(shop, "remote", "set-url", "origin", join(shop, "a-made-up-token"));
+  assert.deepEqual(tracker.written, []);
+  // The host's list may still hold as open what was just closed: the entry itself says how it stands.
+  const late = memoryTracker(
+    given.map((each) => (each.number < 3 ? { ...each, closed: DONE } : each)),
+    { late: given },
+  );
+  assert.equal(start(late, 3)[0], "ok       0003 is started");
+  // Or lack what was just opened.
+  const lacking = memoryTracker(given, { late: given.filter(({ number }) => number > 2) });
+  assert.match(
+    refusal(() => start(lacking, 3)),
+    /^0003 waits for 0001, 0002, still open: /,
+  );
+  // A number that the host gave to nothing is not taken for one that is closed.
+  const astray = memoryTracker([{ number: 1, title: "Sell", project: "shop", text: "Depends on: #70\n" }]);
   assert.equal(
-    refusal(() => landed(own, 12)),
-    `git got no answer from \`origin\` in ${slashes(shop)}, or not in the time that it has: the remote and the sign-in there are the person's to see to`,
+    refusal(() => start(astray, 1)),
+    "0001 names in its line `Depends on:` what cannot be asked for: 0070 was not read from the things to do of a test: " +
+      "not found. Where that is no entry, a hand takes it out of the line on the host",
   );
+  assert.deepEqual([lacking.written, astray.written], [[], []]);
 });
 
 test("an entry of a project whose folder is a file now is given no session, and the error names the folder", () => {
@@ -1022,7 +772,7 @@ test("a list of the projects that a hand broke stops a close before anything is 
   writeFileSync(join(own, "projects.json"), "{");
   assert.equal(
     refusal(() => backlogClose(own, 1, false, quiet, () => tracker)),
-    "projects.json is not JSON",
+    "projects.json is not JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
   );
   assert.equal(tracker.asked(), 0);
 });

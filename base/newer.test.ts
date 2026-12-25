@@ -1,3 +1,5 @@
+// Tests of what says that a newer version of the plugin is published.
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";

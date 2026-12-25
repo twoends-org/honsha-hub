@@ -1,3 +1,5 @@
+// Tests of the list of the projects: how it is read, and how a project comes and goes.
+
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";

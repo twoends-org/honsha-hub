@@ -18,6 +18,8 @@ opened and changed by the commands of `honsha-hub` alone, never with the host's 
 - The list also names each entry that is `to sort`, since nothing gives it to a project, and each that is `wrong`, since
   its line `Depends on:` cannot be read. Start none of them, and tell the person: the list says what is missing, and they
   write it on the host.
+- An entry that waits for others is started once they are closed: `honsha-hub backlog start` refuses it before. Where the
+  person wants it now, they take the numbers out of its line `Depends on:` on the host.
 - An entry that is started has a session already: start none for it.
 - Entries whose changes touch the same files are not run at the same time.
 - A task of a project that the person names here, and that is worth a session of its own, becomes an entry with

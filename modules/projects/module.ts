@@ -41,9 +41,8 @@ const module: Module = {
       name: "projects",
       usage: "projects",
       summary: "Name the projects that the hub manages and what stands beside them, each with its folder.",
-      run(args, { root, log }) {
-        if (args.length > 0)
-          throw new Error(`\`projects\` takes nothing after it but add or remove: "${args.join(" ")}"`);
+      takes: { says: "nothing after it but add or remove", words: [0, 0] },
+      run(_, { root, log }) {
         projects(root, log);
       },
     },
@@ -54,22 +53,17 @@ const module: Module = {
         "Have the hub manage the project of a folder, under the folder's name or the one given; with --beside, look at " +
         "a folder that is no project, as one that holds a tool of the projects: it takes nothing to do. Of a project " +
         "that the hub knows, and whose folder this machine was not told or lacks: say where it is here.",
-      run(args, { root, log }) {
-        const beside = args.includes("--beside");
-        const [folder, name, ...more] = args.filter((each) => each !== "--beside");
-        if (folder === undefined || more.length > 0 || [folder, name].some((each) => each?.startsWith("--") === true)) {
-          throw new Error("projects add takes one folder, one name at most, and --beside");
-        }
-        projectsAdd(root, process.cwd(), { folder, name, beside }, log);
+      takes: { says: "one folder, one name at most, and --beside", words: [1, 2], flags: ["--beside"] },
+      run({ words: [folder = "", name], options }, { root, log }) {
+        projectsAdd(root, process.cwd(), { folder, name, beside: options.has("--beside") }, log);
       },
     },
     {
       name: "projects remove",
       usage: "projects remove <name>",
       summary: "Have the hub look at a project no longer. The project's folder is left as it is.",
-      run(args, { root, log }) {
-        const [name, ...more] = args;
-        if (name === undefined || more.length > 0) throw new Error("projects remove takes one name");
+      takes: { says: "one name", words: [1, 1] },
+      run({ words: [name = ""] }, { root, log }) {
         projectsRemove(root, name, log);
       },
     },
@@ -77,8 +71,7 @@ const module: Module = {
       name: "status",
       usage: "status",
       summary: "Say what the plugin's `honsha doctor` finds in each project, and show what is not ok.",
-      run(args, { root, log }) {
-        if (args.length > 0) throw new Error(`\`status\` takes nothing after it: "${args.join(" ")}"`);
+      run(_, { root, log }) {
         status(root, log);
       },
     },

@@ -20,9 +20,8 @@ const module: Module = {
       summary:
         "Count what `honsha upkeep` finds in each project, and show the topics on which more projects than one hold " +
         "lessons; with a project's name, show every line of it that is not ok. It changes nothing.",
-      run(args, { root, log }) {
-        const [project, ...more] = args;
-        if (more.length > 0) throw new Error(`\`cross-review\` takes one project at most: "${args.join(" ")}"`);
+      takes: { says: "one project at most", words: [0, 1] },
+      run({ words: [project] }, { root, log }) {
         crossReview(root, project, log);
       },
     },

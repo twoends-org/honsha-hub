@@ -1,3 +1,5 @@
+// Tests of what `status` says of each project.
+
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

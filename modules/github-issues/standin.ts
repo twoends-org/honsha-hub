@@ -21,6 +21,7 @@ const path = args.find((arg) => arg.startsWith("repos/")) ?? "";
 /** What the call asks for, by the word that a test names its answer with. */
 function kindOf(): string {
   if (args[0] !== "api") return args.slice(0, 2).join(" ");
+  if (!path.includes("/issues")) return "repository";
   return path.includes("/issues?") ? "issues" : "issue";
 }
 
@@ -28,6 +29,7 @@ const refused = (said: string): GhAnswer => ({ fail: `${said}\n` });
 
 /** What gh answers of the issues that the test gave, which a call that writes changes as GitHub would. */
 function ofIssues(kind: string, input: string): GhAnswer | undefined {
+  if (kind === "repository") return { private: true };
   if (kind === "issues") {
     const state = /state=(\w+)/.exec(path)?.[1];
     return [issues.filter((each) => state === "all" || each.state === state)];

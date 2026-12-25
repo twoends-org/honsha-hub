@@ -1,3 +1,5 @@
+// Tests of how a text that others wrote is printed.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { failed } from "./printing.ts";

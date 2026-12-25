@@ -40,7 +40,8 @@ export interface Standing {
 
 /**
  * A file's settings, or why they cannot be read. Of the hub's copy, which holds no secret, the parser's words are said;
- * of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a secret.
+ * of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a secret. A
+ * mark of its encoding is wrong here, and not in the hub's own files: what an apply writes, Claude Code reads.
  */
 function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
   try {

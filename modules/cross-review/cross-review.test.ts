@@ -1,3 +1,5 @@
+// Tests of what `cross-review` gathers from the projects of a hub.
+
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";

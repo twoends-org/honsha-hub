@@ -17,12 +17,15 @@ const DEPENDS = "Depends on:";
 const LINE_LIMIT = 60;
 
 export interface Entry extends Kept {
-  status: "open" | "done" | "dropped";
   /** The numbers of the entries that are to close before this one. */
   dependsOn: number[];
   /** What is wrong with it, where its text names what it waits for in a form that the hub cannot read. */
   wrong: string | null;
 }
+
+/** How a thing to do stands, in a word. */
+export const statusOf = ({ closed }: Pick<Kept, "closed">): "open" | "done" | "dropped" =>
+  closed === null ? "open" : closed.done ? "done" : "dropped";
 
 /** A number as the backlog says it. */
 export function numbered(number: number): string {
@@ -108,7 +111,7 @@ export function textOf(dependsOn: number[], words: string): string {
 
 /**
  * What a text says that the entry waits for: the numbers of the first line that begins `Depends on:`, written as
- * `#12, #15`, or none where it says `none` or the text has no such line, as that of an entry that a hand opened.
+ * `#12, #15`, each once, or none where it says `none` or the text has no such line, as that of an entry that a hand opened.
  * A line in another form is not guessed at: the entry is wrong, and says how.
  */
 function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
@@ -117,7 +120,7 @@ function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
   if (value === undefined || value === "none") return { dependsOn: [], wrong: null };
   const numbers = value.split(",").map((each) => each.trim());
   if (numbers.every((each) => /^#\d+$/.test(each))) {
-    return { dependsOn: numbers.map((each) => Number(each.slice(1))), wrong: null };
+    return { dependsOn: [...new Set(numbers.map((each) => Number(each.slice(1))))], wrong: null };
   }
   const wrong =
     `its line \`${DEPENDS}\` holds "${shown(value, LINE_LIMIT)}", and not the numbers of entries, as \`#12, #15\`, ` +
@@ -127,11 +130,10 @@ function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
 
 /** An entry from what the tracker holds. A name that is no project's names none. */
 export function entryOf(kept: Kept): Entry {
-  const { project, closed, text } = kept;
+  const { project, text } = kept;
   return {
     ...kept,
     project: project !== null && nameProblem(project) === null ? project : null,
-    status: closed === null ? "open" : closed.done ? "done" : "dropped",
     ...dependsOf(text),
   };
 }
@@ -144,16 +146,20 @@ export function readEntries(tracker: Tracker, which: "open" | "all"): Entry[] {
     .toSorted((one, other) => one.number - other.number);
 }
 
-/** One entry of a tracker, by its number. A number that the host gave to something else, or to nothing, is none. */
-export function readEntry(tracker: Tracker, number: number): Entry {
-  let found: Kept | null;
+/** What a tracker holds under a number, or null where the host gave the number to something else. */
+function oneOf(tracker: Tracker, number: number): Kept | null {
   try {
-    found = tracker.one(number);
+    return tracker.one(number);
   } catch (error) {
     throw new Error(`${numbered(number)} was not read from ${tracker.place}: ${(error as Error).message}`, {
       cause: error,
     });
   }
+}
+
+/** One entry of a tracker, by its number. A number that the host gave to something else, or to nothing, is none. */
+export function readEntry(tracker: Tracker, number: number): Entry {
+  const found = oneOf(tracker, number);
   if (found === null) {
     throw new Error(`${numbered(number)} is of something else in ${tracker.place}, as a pull request, and no entry`);
   }
@@ -191,7 +197,24 @@ export function folderOf(entry: Entry, projects: Listed[]): { project: string; f
 
 /** The numbers of the entries that an entry still waits for: those that it depends on and that are open. */
 export function waitsFor(entry: Entry, entries: Entry[]): number[] {
-  return entry.dependsOn.filter((number) => entries.some((each) => each.number === number && each.status === "open"));
+  return entry.dependsOn.filter((number) => entries.some((each) => each.number === number && each.closed === null));
+}
+
+/**
+ * The entries that an entry still waits for, each asked of its tracker now, by itself: a host's list follows a write by a
+ * moment, and may lack one that was just opened or hold one that was just closed. A number that the host gave to nothing
+ * is an error: whoever wrote it meant some entry.
+ */
+export function stillWaitsFor(tracker: Tracker, { number, dependsOn }: Entry): number[] {
+  try {
+    return dependsOn.filter((each) => oneOf(tracker, each)?.closed === null);
+  } catch (error) {
+    throw new Error(
+      `${numbered(number)} names in its line \`${DEPENDS}\` what cannot be asked for: ${(error as Error).message}. Where that is ` +
+        "no entry, a hand takes it out of the line on the host",
+      { cause: error },
+    );
+  }
 }
 
 /**
@@ -200,7 +223,7 @@ export function waitsFor(entry: Entry, entries: Entry[]): number[] {
  */
 export function inOrder(entries: Entry[]): Entry[] {
   const rank = (entry: Entry): number =>
-    entry.status === "open" ? PRIORITIES.indexOf(entry.priority) : PRIORITIES.length;
+    entry.closed === null ? PRIORITIES.indexOf(entry.priority) : PRIORITIES.length;
   return entries.toSorted((one, other) => rank(one) - rank(other) || one.number - other.number);
 }
 
@@ -211,7 +234,6 @@ export function inOrder(entries: Entry[]): Entry[] {
  */
 export function nextOf(entries: Entry[], among: Entry[]): Entry | undefined {
   return inOrder(among).find(
-    (entry) =>
-      entry.status === "open" && !entry.started && entry.wrong === null && waitsFor(entry, entries).length === 0,
+    (entry) => entry.closed === null && !entry.started && entry.wrong === null && waitsFor(entry, entries).length === 0,
   );
 }

@@ -1,3 +1,5 @@
+// Tests of `machine apply`: what it writes on a machine, and when it writes nothing.
+
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

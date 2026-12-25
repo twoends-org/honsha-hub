@@ -2,6 +2,7 @@
 // The base finds the modules by their folders and knows none by its name; a module knows the base, and no other module.
 
 import type { Log } from "./printing.ts";
+import type { Given, Takes } from "./words.ts";
 
 /** A program that a test gives in the place of the real one, with the words before its own. */
 type StandIn = readonly string[];
@@ -25,7 +26,9 @@ export interface Command {
   name: string;
   usage: string;
   summary: string;
-  run(args: string[], context: Context): void;
+  /** What it takes after its name: nothing, where it does not say. */
+  takes?: Takes;
+  run(given: Given, context: Context): void;
 }
 
 /** How soon a thing is to be done, the first soonest. One that says none is normal. */
