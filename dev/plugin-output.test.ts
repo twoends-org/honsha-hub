@@ -85,7 +85,7 @@ test("a work that the plugin opens for an entry is found by the words that it wa
   git(from, "switch", "--quiet", "--force-create", "main");
   const folder = join(temporaryFolder(), "shop");
   git(from, "clone", "--quiet", pathToFileURL(from).href, folder);
-  const { branch, works } = landedIn(folder, "entry 0012 of the hub");
+  const { branch, works } = landedIn(folder, "entry 0012 of the hub", () => assert.fail("the fetch failed"));
   assert.deepEqual([branch, works], ["origin/main", ["docs/work/0001-sell.md"]]);
 });
 

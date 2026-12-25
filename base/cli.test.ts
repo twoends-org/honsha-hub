@@ -21,7 +21,7 @@ import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 import { FORMAT, HUB_FILE, type Settings, writePlace, writeSettings } from "./hub.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { NONE } from "./projects.ts";
-import { asMerged, git, honshaThat, hubOf, slashes, temporaryFolder } from "./testing.ts";
+import { git, honshaThat, hubOf, published, slashes, temporaryFolder } from "./testing.ts";
 
 /** What a command of the backlog ends in here, where it would ask gh for something. */
 const NO_GH = "gh, GitHub's command line, is not on the PATH";
@@ -303,6 +303,8 @@ function write(path: string, text: string): void {
 test("`machine apply` is refused inside a Claude Code session, and outside one writes the set-up in Claude Code's folder", () => {
   const { hub: own, home, env } = machine();
   const settings = '{ "language": "Italian" }\n';
+  git(own, "remote", "remove", "origin");
+  published(own);
   write(join(own, "machine", "claude", "settings.json"), settings);
   const outside = Object.fromEntries(
     Object.entries(env).filter(([name]) => !["CLAUDECODE", "CLAUDE_CONFIG_DIR"].includes(name.toUpperCase())),
@@ -311,7 +313,8 @@ test("`machine apply` is refused inside a Claude Code session, and outside one w
     spawnSync(process.execPath, [START, "machine", "apply"], {
       cwd: own,
       encoding: "utf8",
-      env: { ...outside, ...more },
+      // The whole PATH: git needs a shell there to ask an `origin` that is a folder.
+      env: { ...outside, PATH: process.env.PATH, ...more },
     });
   const inside = apply({ CLAUDECODE: "1" });
   assert.equal(inside.status, 1);
@@ -323,14 +326,14 @@ test("`machine apply` is refused inside a Claude Code session, and outside one w
   assert.equal(early.status, 1);
   assert.match(
     String(early.stderr),
-    /^honsha-hub: nothing was written: under machine\/claude\/ git holds as untracked settings\.json: /,
+    /^honsha-hub: nothing was written: machine\/claude\/ in this folder is not what origin\/main holds now \(not there: settings\.json\)\. /,
   );
   assert.ok(!existsSync(join(home, ".claude")), "it wrote a copy that no commit holds");
 
-  // Once a commit that the default branch holds brings it, it is written.
+  // Once the default branch of `origin` holds it, it is written.
   git(own, "add", "--all");
   git(own, "commit", "--quiet", "--message", "feat: the set-up");
-  asMerged(own);
+  published(own);
   const ran = apply({});
   assert.equal(ran.status, 0, String(ran.stderr));
   assert.equal(readFileSync(join(home, ".claude", "settings.json"), "utf8"), settings);

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { BY_HAND } from "./apply.ts";
 import ofMachine from "./module.ts";
-import { claudeFolder, setUpLines, setUpStanding } from "./set-up.ts";
+import { claudeFolder, copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
 /** A hub whose set-up holds these files, and a folder of Claude Code that holds these. */
@@ -35,7 +35,7 @@ test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude
 
 test("a hub that holds no set-up finds nothing to say", () => {
   const root = temporaryFolder();
-  assert.deepEqual(setUpStanding(root, temporaryFolder()), []);
+  assert.deepEqual(setUpStanding(copiesIn(root), temporaryFolder()), []);
 });
 
 test("a machine that holds the set-up finds nothing to say, whatever the form, the order and the line ends", () => {
@@ -48,7 +48,7 @@ test("a machine that holds the set-up finds nothing to say, whatever the form, t
     { "settings.json": SETTINGS, "CLAUDE.md": "# This machine\n\n- A rule.\n" },
     { "settings.json": JSON.stringify(reordered, null, 2), "CLAUDE.md": "# This machine\r\n\r\n- A rule.\r\n" },
   );
-  assert.deepEqual(setUpStanding(root, folder), []);
+  assert.deepEqual(setUpStanding(copiesIn(root), folder), []);
 });
 
 test("a file that the machine lacks, or holds with another text, is said", () => {
@@ -56,7 +56,7 @@ test("a file that the machine lacks, or holds with another text, is said", () =>
     { "settings.json": SETTINGS, "CLAUDE.md": "# This machine\n\n- A rule.\n" },
     { "CLAUDE.md": "# This machine\n\n- Another rule.\n" },
   );
-  assert.deepEqual(setUpStanding(root, folder), [
+  assert.deepEqual(setUpStanding(copiesIn(root), folder), [
     { file: "CLAUDE.md", path: slashes(join(folder, "CLAUDE.md")), state: "differs", what: [], ofHub: false },
     { file: "settings.json", path: slashes(join(folder, "settings.json")), state: "missing", what: [], ofHub: false },
   ]);
@@ -73,7 +73,7 @@ test("of a settings file, each key that differs is said, each rule of a list tha
     voiceEnabled: true,
   };
   const { root, folder } = setUp({ "settings.json": SETTINGS }, { "settings.json": JSON.stringify(machine) });
-  const [found] = setUpStanding(root, folder);
+  const [found] = setUpStanding(copiesIn(root), folder);
   assert.equal(found?.state, "differs");
   assert.deepEqual(found?.what, [
     "permissions.allow also holds 2 items that the hub does not",
@@ -98,7 +98,7 @@ test("a key that one side alone holds is said with what it holds, a hook's comma
     { "settings.json": JSON.stringify(hub) },
     { "settings.json": JSON.stringify(machine) },
   );
-  assert.deepEqual(setUpStanding(root, folder)[0]?.what, [
+  assert.deepEqual(setUpStanding(copiesIn(root), folder)[0]?.what, [
     'permissions.ask lacks "Bash(rm *)"',
     "permissions.allow also holds 1 item that the hub does not",
     `hooks.PreToolUse is missing: the hub holds ${JSON.stringify([hook])}`,
@@ -118,7 +118,7 @@ test("no value of the machine's own is said, where it may be a secret, and a key
     { "settings.json": JSON.stringify(hub) },
     { "settings.json": JSON.stringify(machine) },
   );
-  const what = setUpStanding(root, folder)[0]?.what ?? [];
+  const what = setUpStanding(copiesIn(root), folder)[0]?.what ?? [];
   assert.deepEqual(what, [
     'env.MODE differs: the hub holds "quiet"',
     "env.TOKEN is the machine's alone",
@@ -135,7 +135,7 @@ test("no value of the machine's own is said, where it may be a secret, and a key
 
 test("a settings file that does not parse is said, and whose it is", () => {
   const broken = setUp({ "settings.json": SETTINGS }, { "settings.json": "{ not json" });
-  const [machine] = setUpStanding(broken.root, broken.folder);
+  const [machine] = setUpStanding(copiesIn(broken.root), broken.folder);
   assert.equal(machine?.state, "wrong");
   assert.equal(machine?.ofHub, false);
   // What the machine's file holds is not said, not even the part that a parser quotes.
@@ -143,7 +143,7 @@ test("a settings file that does not parse is said, and whose it is", () => {
 
   // The parser quotes the hub's text, which says nothing to a terminal all the same.
   const ours = setUp({ "settings.json": '{ "a": \u001b[2K }' }, { "settings.json": SETTINGS });
-  const [hub] = setUpStanding(ours.root, ours.folder);
+  const [hub] = setUpStanding(copiesIn(ours.root), ours.folder);
   assert.equal(hub?.state, "wrong");
   assert.equal(hub?.ofHub, true);
   assert.match(hub?.what[0] ?? "", /^the hub's copy does not parse as JSON: .*\\u001b/);
@@ -152,7 +152,7 @@ test("a settings file that does not parse is said, and whose it is", () => {
   // Where the machine lacks the file too, the hub's copy is still the trouble.
   const lacking = setUp({ "settings.json": "{ not json" });
   assert.deepEqual(
-    setUpStanding(lacking.root, lacking.folder).map((each) => [each.state, each.ofHub]),
+    setUpStanding(copiesIn(lacking.root), lacking.folder).map((each) => [each.state, each.ofHub]),
     [["wrong", true]],
   );
 });
@@ -160,7 +160,7 @@ test("a settings file that does not parse is said, and whose it is", () => {
 test("a file's name says nothing to a terminal either", () => {
   // DEL is a control character that every system allows in a file's name.
   const { root, folder } = setUp({ "odd\u007f.md": "# Notes\n" });
-  const lines = setUpStanding(root, folder).flatMap(setUpLines);
+  const lines = setUpStanding(copiesIn(root), folder).flatMap(setUpLines);
   assert.equal(lines.length, 1);
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(lines.join("")), "a control character reached the terminal as it is");
   assert.ok(lines[0]?.includes(String.raw`machine/claude/odd\u007f.md`), lines[0]);

@@ -578,6 +578,10 @@ test("a branch that git knows and cannot read says nothing, and the other one do
   git(shop, "remote", "set-url", "origin", join(shop, "gone"));
   writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
   assert.match(startedIn(own), IN_WORKTREE);
+  // Nor is it the branch of a project that did not join, where the folder has no profile.
+  rmSync(join(shop, "honsha.json"));
+  git(shop, "update-ref", "refs/heads/main", "refs/remotes/origin/main");
+  assert.match(startedIn(own), IN_WORKTREE);
 });
 
 test("a project whose folder stands on a branch without the profile has joined where the default branch holds it", () => {
@@ -750,8 +754,24 @@ test("a default branch that the clone's own fetch does not bring, or cannot, is 
   work(from, "0002-more.md", "- Reference: entry 0012 of the hub");
   assert.equal(
     landed(own, 12),
-    `old      git fetch fails in ${slashes(shop)}: the answer below was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("trunk/2")}\ndocs/work/0001-sell.md\ndocs/work/0002-more.md`,
+    `old      git fetch fails in ${slashes(shop)}: what follows was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("trunk/2")}\ndocs/work/0001-sell.md\ndocs/work/0002-more.md`,
   );
+});
+
+test("a fetch that fails is said also where the command then ends in another error", () => {
+  const { own, from, shop } = withOrigin();
+  git(from, "branch", "--quiet", "develop");
+  git(shop, "fetch", "--quiet", "origin");
+  // The clone remembers `develop`, beside which git cannot keep one below its name, and the profile still names it.
+  git(from, "branch", "--quiet", "--move", "develop", "develop/2");
+  writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
+  commitAll(from);
+  const tracker = memoryTracker([{ number: 12, title: "Sell the first book", project: "shop" }]);
+  const lines: string[] = [];
+  const refused = refusal(() => backlogLanded(own, tracker, 12, (line) => lines.push(line)));
+  assert.ok(refused.includes(" has no branch develop, "), refused);
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0]?.startsWith(`old      git fetch fails in ${slashes(shop)}: `), lines[0]);
 });
 
 test("a join that landed has a project that joined, though its folder still stands on the join's branch", () => {
@@ -797,7 +817,7 @@ test("a project with no remote `origin` is an error, and a repository of that na
   git(shop, "clone", "--quiet", pathToFileURL(from).href, "origin");
   assert.equal(
     refusal(() => landed(own, 12)),
-    `the project in ${slashes(shop)} has no remote \`origin\``,
+    `${slashes(shop)} has no remote \`origin\``,
   );
   // So where the clone keeps some setting of it, and no address.
   git(shop, "config", "remote.origin.prune", "false");
@@ -805,6 +825,17 @@ test("a project with no remote `origin` is an error, and a repository of that na
   // A folder in which git cannot work is not said to have none.
   rmSync(join(shop, ".git"), { recursive: true, force: true });
   assert.ok(refusal(() => landed(own, 12)).startsWith(`git cannot work in ${slashes(shop)}: `));
+});
+
+test("a project in whose folder git cannot work is not said to have joined nothing: no session starts, and git's words are said whole", () => {
+  const { own, shop } = withShop();
+  rmSync(join(shop, ".git"), { recursive: true, force: true });
+  // What a `.git` leads to is said back by git, at any length.
+  const gone = "a".repeat(400);
+  writeFileSync(join(shop, ".git"), `gitdir: ../${gone}/the-end\n`);
+  const refused = refusal(() => startedIn(own));
+  assert.ok(refused.startsWith(`git cannot work in ${slashes(shop)}: `), refused);
+  assert.ok(refused.includes("the-end"), refused);
 });
 
 test("a profile that `origin` holds and git cannot read is an error, and no branch is guessed", () => {

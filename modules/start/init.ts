@@ -2,9 +2,9 @@
 // that it writes them in. `init` writes only what is missing, so it is safe to run again: that is also how a machine
 // learns where the hub is that another one made.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { isFolder } from "../../base/files.ts";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { anythingAt, isFolder } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
 import {
   anySettings,
@@ -42,6 +42,13 @@ function placeDocuments(root: string, log: Log): void {
   }
 }
 
+/** The nearest folder that holds a `.git`, from this one up, or null where none does. git goes up from where a link leads. */
+function holderOfGit(folder: string): string | null {
+  if (anythingAt(join(folder, ".git"))) return folder;
+  const above = dirname(folder);
+  return above === folder ? null : holderOfGit(above);
+}
+
 /** Refuses a folder that cannot be a hub, and makes it a repository of its own where it is none. */
 function ownRepository(root: string, log: Log): void {
   const inside = relative(PLUGIN_ROOT, root);
@@ -53,6 +60,16 @@ function ownRepository(root: string, log: Log): void {
   if (top.ok) {
     if (samePath(top.out, root)) return;
     throw new Error(`${slashes(root)} is inside the repository ${top.out}: a hub is a repository of its own`);
+  }
+  if (top.status === null) throw new Error(`git did not say whether ${slashes(root)} is in a repository: ${top.said}`);
+  // git found no repository, or found one and could not use it, as one of another user or one that lacks a part. It would
+  // complete the second kind, and take its configuration, with the programs that it names, for the hub's.
+  const holder = holderOfGit(realpathSync(root));
+  if (holder !== null) {
+    throw new Error(
+      `${slashes(holder)} holds a \`.git\` that git does not take for a repository, and no hub is made there or below: ` +
+        `whoever knows what it is puts it right or takes it away. git says: ${top.said}`,
+    );
   }
   const made = runGit(root, ["init", "--quiet", "--initial-branch=main"]);
   if (!made.ok) throw new Error(`git made no repository of ${slashes(root)}: ${made.said}`);

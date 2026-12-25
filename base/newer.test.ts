@@ -80,10 +80,20 @@ test("status says the newer version, or that nobody could tell, and asks each ti
 
 test("what is published is the head of the repository's default branch, and null where nothing answers in time", () => {
   const repository = committed();
-  assert.equal(publishedHead(repository), git(repository, "rev-parse", "HEAD"));
+  const head = git(repository, "rev-parse", "HEAD");
+  assert.equal(publishedHead(repository), head);
   assert.equal(publishedHead(join(temporaryFolder(), "none")), null);
   assert.equal(publishedHead("--upload-pack=touch gone"), null);
   assert.equal(publishedHead(repository, 1), null);
+  // The repository of a hook of git, which its variables name, does not send that address elsewhere.
+  const other = committed();
+  git(other, "config", `url.${join(other, "none")}.insteadOf`, repository);
+  process.env.GIT_DIR = join(other, ".git");
+  try {
+    assert.equal(publishedHead(repository), head);
+  } finally {
+    delete process.env.GIT_DIR;
+  }
 });
 
 test("an installed copy says it when a session starts in a hub, and there alone", () => {

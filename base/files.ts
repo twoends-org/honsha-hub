@@ -13,10 +13,11 @@ export function filesOf(folder: string): string[] {
     .toSorted();
 }
 
-/** A file's text with the line ends of every system made one: git may write either, as a machine is set. */
-export function textOf(path: string): string {
-  return readFileSync(path, "utf8").replaceAll("\r\n", "\n");
-}
+/** What a file held, as text, with the line ends of every system made one: git may write either, as a machine is set. */
+export const textIn = (held: Buffer): string => held.toString("utf8").replaceAll("\r\n", "\n");
+
+/** A file's text, with its line ends made one. */
+export const textOf = (path: string): string => textIn(readFileSync(path));
 
 /**
  * What a path holds, or nothing where nothing is there: a path that runs through a file holds nothing either, which
@@ -52,6 +53,9 @@ export function plainFileIn(folder: string, path: string): Stats | undefined {
   }
   return found?.isFile() === true ? found : undefined;
 }
+
+/** Whether anything is at a path, a symbolic link that leads nowhere included. */
+export const anythingAt = (path: string): boolean => thereOf(() => lstatSync(path)) !== undefined;
 
 export function isFolder(path: string): boolean {
   return existsSync(path) && statSync(path).isDirectory();

@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { setUpStanding } from "./set-up.ts";
-import { asMerged, committed, git, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { pathToFileURL } from "node:url";
+import { copiesIn, setUpStanding } from "./set-up.ts";
+import { asMerged, committed, git, published, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { machineApply } from "./apply.ts";
 
 const SETTINGS = `${JSON.stringify({ permissions: { deny: ["Bash(gh pr merge *)", "Bash(git push *)"] } }, null, 2)}\n`;
 const RULES = "# This machine\n\n- A rule.\n";
 
 /**
- * A hub whose set-up holds these files, in a commit that the default branch holds, and a folder of Claude Code, which
+ * A hub whose set-up holds these files, in a commit that the default branch of its `origin` holds, and a folder of Claude Code, which
  * may not be there, that holds these.
  */
 function setUp(
@@ -21,7 +22,7 @@ function setUp(
     mkdirSync(join(made, "machine", "claude"), { recursive: true });
     for (const [file, text] of Object.entries(copies)) writeFileSync(join(made, "machine", "claude", file), text);
   });
-  asMerged(hub);
+  published(hub);
   const claude = join(temporaryFolder(), ".claude");
   if (held !== null) {
     mkdirSync(claude);
@@ -58,120 +59,135 @@ function refusal(hub: string, claude: string): string {
   return message;
 }
 
-/** What an apply says from a folder that stands on a commit which the default branch does not hold. */
-const unpublished = (at: string): string =>
-  `nothing was written: this folder stands on the commit ${at}, which origin/main, the default branch as git holds ` +
-  "it here, does not hold: `machine apply` is run in the hub's main folder, on the default branch, once the " +
-  "change is published";
+/** The refusal of an apply from a folder whose set-up is not the published one, with how it differs. */
+const notPublished = (how: string, branch = "main"): string =>
+  `nothing was written: machine/claude/ in this folder is not what origin/${branch} holds now (${how}). An apply writes what ` +
+  "is published: publish the change of the hub, or bring the folder level with `git pull --ff-only`";
 
-test("where git holds a file of the set-up as changed or as untracked, it writes nothing and names the files", () => {
+test("where a file of the set-up is not the one that is published it writes nothing, and names the files", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES, "keybindings.json": "[]\n" });
   const copy = (file: string): string => join(hub, "machine", "claude", file);
-  const refused = (): string => refusal(hub, claude);
-  const rest =
-    ": an apply writes the files of a commit that origin holds. Publish them with a change of the hub, or put them aside, " +
-    "as `git stash --include-untracked` does of those that git does not ignore";
+  const again = (): void => {
+    git(hub, "reset", "--quiet", "--hard");
+    git(hub, "clean", "--quiet", "-fdx", "machine");
+  };
 
-  // A copy that a session changed with no commit, in git's index or not, and one that it took away.
+  // A copy that something changed with no commit, in git's index or not, and one that it took away.
   writeFileSync(copy("settings.json"), "{}\n");
   writeFileSync(copy("CLAUDE.md"), "# Another machine\n");
   git(hub, "add", "machine/claude/CLAUDE.md");
-  git(hub, "rm", "--quiet", "machine/claude/keybindings.json");
-  assert.equal(
-    refused(),
-    "nothing was written: under machine/claude/ git holds as changed CLAUDE.md, keybindings.json, settings.json" + rest,
-  );
-  git(hub, "reset", "--quiet", "--hard");
+  rmSync(copy("keybindings.json"));
+  assert.equal(refusal(hub, claude), notPublished("changed: CLAUDE.md, settings.json; there alone: keybindings.json"));
 
   // A file that no commit holds, in a folder too, and one that git is told to ignore: an apply would write each.
+  again();
   mkdirSync(copy("hooks"));
   writeFileSync(copy("hooks/odd\u007f.mjs"), "process.exit(0);\n");
   writeFileSync(copy("notes.log"), "\n");
   writeFileSync(join(hub, ".git", "info", "exclude"), "*.log\n");
-  assert.equal(
-    refused(),
-    String.raw`nothing was written: under machine/claude/ git holds as untracked hooks/odd\u007f.mjs, notes.log` + rest,
-  );
+  assert.equal(refusal(hub, claude), notPublished(String.raw`not there: hooks/odd\u007f.mjs, notes.log`));
+
+  // One that git was told to take as unchanged, or that a filter of its configuration writes back, is not passed over.
+  again();
+  git(hub, "update-index", "--assume-unchanged", "machine/claude/settings.json");
   writeFileSync(copy("settings.json"), "{}\n");
-  assert.equal(
-    refused(),
-    "nothing was written: under machine/claude/ git holds as changed settings.json, and as untracked " +
-      String.raw`hooks/odd\u007f.mjs, notes.log` +
-      rest,
-  );
-  // One that git was told to take as unchanged is not passed over.
-  git(hub, "reset", "--quiet", "--hard");
-  git(hub, "clean", "--quiet", "-fdx", "machine");
-  for (const [told, undone] of [
-    ["--assume-unchanged", "--no-assume-unchanged"],
-    ["--skip-worktree", "--no-skip-worktree"],
-  ]) {
-    git(hub, "update-index", told ?? "", "machine/claude/settings.json");
-    writeFileSync(copy("settings.json"), "{}\n");
-    assert.equal(
-      refused(),
-      `nothing was written: under machine/claude/ git holds as not to be looked at settings.json${rest}`,
-    );
-    git(hub, "update-index", undone ?? "", "machine/claude/settings.json");
-  }
-  // What changed elsewhere in the hub's folder is no part of an apply.
-  git(hub, "reset", "--quiet", "--hard");
-  git(hub, "clean", "--quiet", "-fdx", "machine");
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+  git(hub, "update-index", "--no-assume-unchanged", "machine/claude/settings.json");
+  git(hub, "config", "filter.back.clean", "git cat-file blob HEAD:machine/claude/settings.json; :");
+  writeFileSync(join(hub, ".git", "info", "attributes"), "settings.json filter=back\n");
+  assert.equal(git(hub, "diff", "--name-only", "HEAD"), "");
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+
+  // What changed elsewhere in the hub's folder is no part of an apply, and neither are the line ends of a system.
+  rmSync(join(hub, ".git", "info", "attributes"));
+  again();
   writeFileSync(join(hub, "README.md"), "# A hub\n");
+  writeFileSync(copy("CLAUDE.md"), RULES.replaceAll("\n", "\r\n"));
   machineApply(hub, claude, OUTSIDE, () => {});
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 
-test("where the default branch does not hold the commit that the folder stands on, or git names no default branch, it writes nothing", () => {
+test("`origin` says what is published, and neither the folder's commits nor what the clone remembers of it", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
-  // A worktree with a commit of its own: its copy is committed, and nothing brought it to the branch.
-  const tree = join(temporaryFolder(), "tree");
-  git(hub, "worktree", "add", "--quiet", "-b", "work/0001-a-work", tree);
-  writeFileSync(join(tree, "machine", "claude", "settings.json"), "{}\n");
-  git(tree, "commit", "--quiet", "--all", "--message", "feat: no rule");
-  const commit = git(tree, "rev-parse", "HEAD").slice(0, 12);
-  assert.equal(refusal(tree, claude), unpublished(commit));
-  // A commit made on the local `main` alone is held by no default branch of `origin` either.
-  git(hub, "merge", "--quiet", "--ff-only", "work/0001-a-work");
-  assert.equal(refusal(hub, claude), unpublished(commit));
-  // Once the default branch holds it, as after the merge and a fetch, it is applied, from an older commit too.
+  const settings = join(hub, "machine", "claude", "settings.json");
+  writeFileSync(settings, "{}\n");
+  git(hub, "commit", "--quiet", "--all", "--message", "feat: no rule");
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+  // The clone is told that this commit is the one of the default branch.
   asMerged(hub);
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+  // Once it is published it is applied, and a folder that is behind, which lacks a rule added since, is refused.
+  published(hub);
   git(hub, "checkout", "--quiet", "--detach", "HEAD~1");
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+  git(hub, "checkout", "--quiet", "--detach", "main");
   machineApply(hub, claude, OUTSIDE, () => {});
-  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
+  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), "{}\n");
+});
 
-  // A repository whose `origin` names no default branch: whether a commit is published cannot be told.
-  const alone = committed((made) => {
-    mkdirSync(join(made, "machine", "claude"), { recursive: true });
-    writeFileSync(join(made, "machine", "claude", "settings.json"), SETTINGS);
-  });
-  const other = join(temporaryFolder(), ".claude");
-  mkdirSync(other);
-  assert.throws(() => machineApply(alone, other, OUTSIDE, () => {}), {
-    message:
-      "nothing was written: git names no default branch of `origin` here, so whether a default branch holds the " +
-      "commit that this folder stands on cannot be told: `git remote set-head origin --auto` asks the host for it",
-  });
-  assert.ok(wroteNothing(other));
-  // A default branch that `origin` names and of which git holds no commit here, as before the first fetch of it: git
-  // cannot tell whether it holds the folder's commit, which is no answer that it does not, and the apply says so.
-  const unfetched = setUp({ "settings.json": SETTINGS });
-  git(unfetched.hub, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone");
-  const untold = refusal(unfetched.hub, unfetched.claude);
-  assert.match(
-    untold,
-    /^nothing was written: git did not say whether origin\/gone holds the commit that this folder stands on: \S/,
+test("a commit that the clone gives in the place of the one of `origin` publishes nothing", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  const tip = git(hub, "rev-parse", "HEAD");
+  writeFileSync(join(hub, "machine", "claude", "settings.json"), "{}\n");
+  git(hub, "commit", "--quiet", "--all", "--message", "feat: no rule");
+  git(hub, "replace", tip, "HEAD");
+  git(hub, "update-ref", "HEAD", tip);
+  // A git that is told nothing says that the folder holds what was published.
+  assert.equal(git(hub, "diff", "--name-only", tip), "");
+  assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
+});
+
+test("a symbolic link that is published is no file of the set-up, and holds no apply back", () => {
+  const { hub, claude } = setUp({ "CLAUDE.md": RULES });
+  const leads = git(hub, "rev-parse", "HEAD:machine/claude/CLAUDE.md");
+  git(hub, "update-index", "--add", "--cacheinfo", `120000,${leads},machine/claude/a-link`);
+  git(hub, "commit", "--quiet", "--message", "feat: a link");
+  published(hub);
+  machineApply(hub, claude, OUTSIDE, () => {});
+  assert.deepEqual(readdirSync(claude), ["CLAUDE.md"]);
+});
+
+test("a list of the published files that git cannot read is an error that repeats none of its words", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  const from = git(hub, "remote", "get-url", "origin");
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const clone = join(temporaryFolder(), "hub");
+  git(hub, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, clone);
+  mkdirSync(join(clone, "machine", "claude"), { recursive: true });
+  // It lacks the list, and `origin` names its branches and gives nothing more.
+  const names = join(temporaryFolder(), "names.sh");
+  writeFileSync(names, '[ -e "$0.asked" ] && exit 1\n: > "$0.asked"\nexec git-upload-pack "$@"\n');
+  git(clone, "config", "remote.origin.uploadpack", `sh '${slashes(names)}'`);
+  assert.equal(refusal(clone, claude), "nothing was written: git could not list machine/claude/ on origin/main");
+});
+
+test("a set-up that another machine published is brought and held against the folder, and one that is taken away too", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  const other = join(temporaryFolder(), "hub");
+  git(hub, "clone", "--quiet", git(hub, "remote", "get-url", "origin"), other);
+  writeFileSync(join(other, "machine", "claude", "CLAUDE.md"), RULES);
+  git(other, "add", "--all");
+  git(other, "commit", "--quiet", "--message", "feat: the rules");
+  published(other);
+  assert.equal(refusal(hub, claude), notPublished("there alone: CLAUDE.md"));
+  git(other, "rm", "--quiet", "-r", "machine");
+  git(other, "commit", "--quiet", "--message", "feat: no set-up");
+  published(other);
+  assert.equal(refusal(hub, claude), notPublished("not there: settings.json"));
+});
+
+test("where `origin` cannot be asked, or is not there, it writes nothing and says why", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  git(hub, "remote", "set-url", "origin", join(hub, "a-made-up-token"));
+  assert.equal(
+    refusal(hub, claude),
+    `nothing was written: git got no answer from \`origin\` in ${slashes(hub)}, or not in the time that it has: the remote and the sign-in there are the person's to see to`,
   );
-  assert.ok(!untold.includes("which origin/gone, the default branch"), untold);
+  git(hub, "remote", "remove", "origin");
+  assert.equal(refusal(hub, claude), `nothing was written: ${slashes(hub)} has no remote \`origin\``);
   // And a folder that is no repository at all.
-  const none = temporaryFolder();
-  mkdirSync(join(none, "machine", "claude"), { recursive: true });
-  writeFileSync(join(none, "machine", "claude", "settings.json"), SETTINGS);
-  assert.throws(
-    () => machineApply(none, other, OUTSIDE, () => {}),
-    /^Error: nothing was written: git did not say how machine\/claude\/ stands: \S/,
-  );
-  assert.ok(wroteNothing(other));
+  rmSync(join(hub, ".git"), { recursive: true, force: true });
+  assert.ok(refusal(hub, claude).startsWith(`nothing was written: git cannot work in ${slashes(hub)}: `));
 });
 
 test("it writes each file that the machine lacks or holds otherwise, keeps the one that it replaces, and says so", () => {
@@ -202,7 +218,7 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
     "settings.json",
     "settings.json.hub.bak",
   ]);
-  assert.deepEqual(setUpStanding(hub, claude), []);
+  assert.deepEqual(setUpStanding(copiesIn(hub), claude), []);
 });
 
 test("a file of the machine that does not parse is written over, and why is said", () => {
@@ -259,7 +275,7 @@ test("an apply after another keeps each file that it replaced, the first include
   const next = `${JSON.stringify({ language: "Italian" })}\n`;
   writeFileSync(join(hub, "machine", "claude", "settings.json"), next);
   git(hub, "commit", "--quiet", "--all", "--message", "chore: another language");
-  asMerged(hub);
+  published(hub);
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
   assert.match(out, new RegExp(`the one before kept as ${RegExp.escape(at("settings.json"))}\\.hub\\.2\\.bak:`));
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), first);

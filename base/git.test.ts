@@ -3,7 +3,14 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, statSync, writeFil
 import { dirname, isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { originOf, runGit } from "./git.ts";
-import { git, repository, slashes, temporaryFolder } from "./testing.ts";
+import { git, refusal, repository, slashes, temporaryFolder } from "./testing.ts";
+
+/** What git prints in a folder, where it runs well. */
+function printed(folder: string, args: string[]): string {
+  const ran = runGit(folder, args);
+  assert.ok(ran.ok, ran.ok ? "" : ran.said);
+  return ran.out;
+}
 
 test("the address of a folder's `origin` is the one that git holds, and a folder with none has none", () => {
   const folder = temporaryFolder();
@@ -11,6 +18,55 @@ test("the address of a folder's `origin` is the one that git holds, and a folder
   assert.equal(originOf(folder), null);
   git(folder, "remote", "add", "origin", "git@example.invalid:an-owner/a-hub.git");
   assert.equal(originOf(folder), "git@example.invalid:an-owner/a-hub.git");
+});
+
+test("the address of `origin` where git cannot work is an error, and not that there is none", () => {
+  const folder = temporaryFolder();
+  assert.ok(refusal(() => originOf(folder)).startsWith(`git cannot work in ${slashes(folder)}: `));
+  repository(folder);
+  // The key alone is asked for: a remote with some setting and no address is none.
+  git(folder, "config", "remote.origin.prune", "false");
+  assert.equal(originOf(folder), null);
+  git(folder, "config", "--add", "remote.origin.url", "short:a-hub");
+  git(folder, "config", "url.https://example.invalid/.insteadOf", "short:");
+  assert.equal(originOf(folder), "https://example.invalid/a-hub");
+});
+
+test("git answers for the folder that it is asked in, whatever repository a hook of git names in the environment", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const other = temporaryFolder();
+  repository(other);
+  git(other, "remote", "add", "origin", "git@example.invalid:an-owner/another.git");
+  Object.assign(process.env, { GIT_DIR: join(other, ".git"), GIT_WORK_TREE: other, GIT_INDEX_FILE: "none" });
+  try {
+    assert.equal(originOf(folder), null);
+    assert.equal(printed(folder, ["rev-parse", "--git-dir"]), ".git");
+  } finally {
+    for (const name of ["DIR", "WORK_TREE", "INDEX_FILE"]) delete process.env[`GIT_${name}`];
+  }
+});
+
+test("git is started with none of the variables that name another repository, and with no object replaced", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const names = (
+    "DIR WORK_TREE COMMON_DIR INDEX_FILE OBJECT_DIRECTORY ALTERNATE_OBJECT_DIRECTORIES SHALLOW_FILE GRAFT_FILE " +
+    "REPLACE_REF_BASE NAMESPACE PREFIX"
+  )
+    .split(" ")
+    .map((name) => `GIT_${name}`);
+  for (const name of names) process.env[name] = "elsewhere";
+  try {
+    const environment = printed(folder, ["-c", "alias.environment=!env", "environment"]).split("\n");
+    assert.ok(environment.includes("GIT_NO_REPLACE_OBJECTS=1"));
+    assert.deepEqual(
+      environment.filter((each) => each.endsWith("=elsewhere")),
+      [],
+    );
+  } finally {
+    for (const name of names) delete process.env[name];
+  }
 });
 
 test("the files of a repository that a folder holds among its own are not taken for one", () => {
@@ -23,8 +79,7 @@ test("the files of a repository that a folder holds among its own are not taken 
   // A git that is told nothing takes the folder for a repository, and obeys what it configures.
   assert.equal(git(planted, "-c", "safe.bareRepository=all", "config", "a.word"), "planted");
   const asked = runGit(planted, ["rev-parse", "--git-dir"]);
-  assert.equal(asked.ok, false);
-  assert.match(asked.said, /safe\.bareRepository/);
+  assert.match(asked.ok ? "" : asked.said, /safe\.bareRepository/);
 });
 
 test("no hook of a folder that a project holds is run", () => {
@@ -37,7 +92,7 @@ test("no hook of a folder that a project holds is run", () => {
   assert.ok(runGit(folder, ["update-ref", "refs/heads/one", "HEAD"]).ok);
   assert.equal(existsSync(join(folder, "ran")), false);
   // The folder that git is told of can be made by nobody, on any system: it is below a file.
-  const { out } = runGit(folder, ["config", "--get", "core.hooksPath"]);
+  const out = printed(folder, ["config", "--get", "core.hooksPath"]);
   assert.ok(isAbsolute(out) && statSync(dirname(out)).isFile(), out);
   // A git that is told nothing runs it.
   git(folder, "update-ref", "refs/heads/two", "HEAD");
@@ -66,24 +121,24 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   }
   assert.ok(runGit(folder, ["update-ref", "refs/heads/one", "HEAD"]).ok);
   assert.equal(existsSync(join(folder, "ran")), false);
-  assert.equal(runGit(folder, ["config", "hook..enabled"]).out, "false");
+  assert.equal(printed(folder, ["config", "hook..enabled"]), "false");
   // One with no name at all, which 2.54.0 runs, is turned off as the empty one.
   const unnamed = temporaryFolder();
   repository(unnamed);
   git(unnamed, "config", "hook.event", "reference-transaction");
-  assert.equal(runGit(unnamed, ["config", "hook..enabled"]).out, "false");
+  assert.equal(printed(unnamed, ["config", "hook..enabled"]), "false");
   // So with one of a folder that was no repository when git was first asked there.
   const later = temporaryFolder();
   assert.ok(runGit(later, ["init", "--quiet"]).ok);
   git(later, "config", "hook.one.event", "reference-transaction");
-  assert.equal(runGit(later, ["config", "hook.one.enabled"]).out, "false");
+  assert.equal(printed(later, ["config", "hook.one.enabled"]), "false");
   // A file that the environment has `git config` read in the place of the others hides none.
   const hidden = temporaryFolder();
   repository(hidden);
   git(hidden, "config", "hook.one.event", "reference-transaction");
   process.env.GIT_CONFIG = join(hidden, "none");
   try {
-    assert.equal(runGit(hidden, ["config", "hook.one.enabled"]).out, "false");
+    assert.equal(printed(hidden, ["config", "hook.one.enabled"]), "false");
   } finally {
     delete process.env.GIT_CONFIG;
   }
@@ -98,8 +153,8 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   process.env.GIT_CONFIG_KEY_0 = "a.word";
   process.env.GIT_CONFIG_VALUE_0 = "kept";
   try {
-    assert.equal(runGit(folder, ["config", "a.word"]).out, "kept");
-    assert.equal(runGit(folder, ["config", "hook.Two.of=them.enabled"]).out, "false");
+    assert.equal(printed(folder, ["config", "a.word"]), "kept");
+    assert.equal(printed(folder, ["config", "hook.Two.of=them.enabled"]), "false");
   } finally {
     for (const name of ["COUNT", "KEY_0", "VALUE_0"]) delete process.env[`GIT_CONFIG_${name}`];
   }
@@ -119,8 +174,7 @@ test(
     const told = process.env.NoDefaultCurrentDirectoryInExePath;
     delete process.env.NoDefaultCurrentDirectoryInExePath;
     try {
-      const ran = runGit(folder, ["--version"]);
-      assert.match(ran.out, /^git version /, ran.said);
+      assert.match(printed(folder, ["--version"]), /^git version /);
     } finally {
       if (told === undefined) delete process.env.NoDefaultCurrentDirectoryInExePath;
       else process.env.NoDefaultCurrentDirectoryInExePath = told;

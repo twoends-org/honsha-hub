@@ -22,7 +22,7 @@
   `start.mjs` and `cli.ts` run the command that the words name. `hub.ts` says where the hub is and reads its settings,
   `projects.ts` reads and writes the list, `tracker.ts` finds the module that keeps the things to do. `plugin.ts` and
   `limited.ts` run a command of Honsha within a time and judge what came of it, `printing.ts` holds the lines, the
-  escapes and the cuts, `git.ts` runs git, `newer.ts` and
+  escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what it holds now, `newer.ts` and
   `hook-start.ts` say that a newer version is published, `files.ts` reads files. `testing.ts` and `tracker-testing.ts` are what the
   tests share.
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
@@ -43,7 +43,7 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **Every command** acts on the hub that the machine names, from whatever folder it runs in. It first reads the hub's
   settings: where the files are in another form than the one that this version writes, it stops and says what to run.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the hub is. It makes
-  no hub inside the plugin's folder or inside another repository.
+  no hub inside the plugin's folder or inside another repository, nor in or below a folder whose `.git` git cannot use.
 - **`upgrade`** runs the `steps` of the modules, on or off, from the form of the hub's files to this version's, one form
   after the other, and writes the form down after each. It begins only where the hub holds no change that is not
   committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the hub
@@ -57,8 +57,9 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   one.
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
   line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
-- **`machine apply`** writes nothing where a copy does not parse, where git holds a copy as changed or untracked, or where
-  origin's default branch does not hold the commit that the hub stands on. Otherwise it writes each file that the machine
+- **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there
+  with those of the hub's folder, by their text and line ends aside. It writes nothing where one differs or is on one side
+  alone, where `origin` does not answer, or where a copy does not parse. Otherwise it writes each file that the machine
   lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes checks
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
@@ -117,10 +118,17 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   words of a new entry are refused where they hold a sign that hides or turns text.
 - **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
   nobody for anything, and end within a time. git takes no repository that lies among a folder's own files, and
-  runs no hook, of a folder or of a configuration; `honsha-hub init` alone may run one that the person's own configuration
-  brings to the folder that it makes a repository of.
+  runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
+  an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
+  command is started by a git that was given it.
+- **The folder `.git` of a clone is the person's**, with its configuration, but for the hooks: it says where `origin` is, and git starts what it names to reach a remote, as
+  `core.sshCommand` or a credential helper, and to read a file, as a `clean` filter. A person may set these for one client
+  alone, and no clone or fetch brings them. A folder that someone hands over with its `.git` inside does: it is cloned
+  anew before the hub is told of it.
+- **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
+  entry. `backlog landed` closes nothing, and an entry that was closed too early is opened again on the host.
 - **The machine's own values are never said**: they may hold a secret. The hub's are, since they hold none.
 - **The address of a remote is said nowhere**: it may hold a token.
-- **What `machine apply` takes** is what the hub's default branch holds on its remote. Who can push there can change the
+- **What `machine apply` takes** is what the hub's default branch holds on its remote at that moment. Who can push there can change the
   settings that the person then applies: the protection of that branch, or who can write in the repository, is what
   counts.

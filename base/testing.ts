@@ -90,6 +90,20 @@ export function asMerged(folder: string): void {
   git(folder, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
 }
 
+/**
+ * Has the `origin` of a repository hold the commit that its folder stands on, on its default branch `main`. Where the
+ * folder has none, a folder of the tests is made its `origin`, and given back.
+ */
+export function published(folder: string): string {
+  if (git(folder, "remote") === "") {
+    const origin = temporaryFolder();
+    git(origin, "init", "--quiet", "--bare", "--initial-branch=main");
+    git(folder, "remote", "add", "origin", slashes(origin));
+  }
+  git(folder, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/main");
+  return git(folder, "remote", "get-url", "origin");
+}
+
 /** Makes a folder a hub that manages the projects named, each in a folder of its name inside it. */
 export function hubOf(names: string[], settings: Partial<Settings> = {}, hub = temporaryFolder()): string {
   repository(hub);

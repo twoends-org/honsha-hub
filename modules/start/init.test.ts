@@ -1,7 +1,7 @@
 // How a folder becomes a hub, and how its files follow the plugin. The home is the tests' own.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { anySettings, FORMAT, HUB_FILE, hubFolder, placeFile, readSettings, writeSettings } from "../../base/hub.ts";
@@ -128,6 +128,47 @@ test("no hub is made inside the plugin, or inside another repository", () => {
     /what it was given is empty/,
   );
   assert.ok(!existsSync(placeFile()));
+});
+
+test("no hub is made in or below a folder whose `.git` git cannot use, and that `.git` stays as it is", () => {
+  const folder = temporaryFolder();
+  // It lacks a HEAD, and git would complete it: its configuration, with the programs that it names, would be the hub's.
+  mkdirSync(join(folder, ".git"));
+  writeFileSync(
+    join(folder, ".git", "config"),
+    '[hook "one"]\n\tcommand = echo >> ran\n\tevent = reference-transaction\n',
+  );
+  mkdirSync(join(folder, "hub"));
+  for (const root of [folder, join(folder, "hub")]) {
+    const refused = refusal(() => make(root));
+    assert.ok(
+      refused.startsWith(`${slashes(folder)} holds a \`.git\` that git does not take for a repository, `),
+      refused,
+    );
+    assert.ok(refused.includes("git says: fatal: "), refused);
+  }
+  // Nor where the folder is reached by a link from elsewhere: git goes up from where it leads.
+  const link = join(temporaryFolder(), "a-link");
+  symlinkSync(join(folder, "hub"), link, "junction");
+  assert.ok(refusal(() => make(link)).includes(" holds a `.git` that git does not take for a repository, "));
+  assert.deepEqual(readdirSync(join(folder, ".git")), ["config"]);
+  assert.deepEqual(readdirSync(folder).toSorted(), [".git", "hub"]);
+  assert.ok(!existsSync(placeFile()));
+});
+
+test("where git does not run, no hub is made, and no `.git` is blamed for it", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const { PATH: path } = process.env;
+  process.env.PATH = temporaryFolder();
+  try {
+    assert.match(
+      refusal(() => make(folder)),
+      /^git did not say whether .+ is in a repository: git did not run to its end: /,
+    );
+  } finally {
+    process.env.PATH = path;
+  }
 });
 
 /** A hub in the first form, whose files are in a commit. */

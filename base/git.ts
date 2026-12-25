@@ -21,6 +21,26 @@ export const PATH_ALONE = "NoDefaultCurrentDirectoryInExePath";
 const QUIET = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", [PATH_ALONE]: "1" };
 
 /**
+ * What git takes from the environment in the place of what the folder holds, which a hook of git gives to all that it
+ * starts: with it, git would answer for the repository of that hook. What the environment configures stays. Nor does git
+ * give another object in the place of the one that it is asked for by its number, as `git replace` has it do in a clone.
+ */
+const ELSEWHERE = {
+  GIT_DIR: undefined,
+  GIT_WORK_TREE: undefined,
+  GIT_COMMON_DIR: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_OBJECT_DIRECTORY: undefined,
+  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
+  GIT_SHALLOW_FILE: undefined,
+  GIT_GRAFT_FILE: undefined,
+  GIT_REPLACE_REF_BASE: undefined,
+  GIT_NAMESPACE: undefined,
+  GIT_PREFIX: undefined,
+  GIT_NO_REPLACE_OBJECTS: "1",
+};
+
+/**
  * A folder of a project may hold the files of a repository among its own, with a configuration that names programs to
  * run: a clone brings it. Told so, git takes no such folder for a repository.
  */
@@ -42,13 +62,17 @@ export function onThePathAlone(): void {
   process.env[PATH_ALONE] = "1";
 }
 
-/** How a run of git ended: its words, or why it did not run or did not end. */
-interface Ran {
-  ok: boolean;
-  /** What git ended with, where it ran to its end: a question that git answers by it, as whether one commit holds another, is read from here. */
+/**
+ * How a run of git ended. What it printed is there only where it ran well: a git that failed is not read as one that
+ * found nothing.
+ */
+type Ran = { ok: true; out: string } | Failed;
+
+interface Failed {
+  ok: false;
+  /** What git ended with, where it ran to its end: a question that git answers by it, as whether a key is set, is read from here. */
   status: number | null;
-  out: string;
-  /** What git said where it failed, or why it did not run: never empty where `ok` is false. */
+  /** What git said, or why it did not run: never empty. */
   said: string;
 }
 
@@ -80,8 +104,9 @@ function without(hooks: string[]): NodeJS.ProcessEnv {
 }
 
 /**
- * Runs git in a folder with the words given, within a time limit, and none of the hooks that it would run. `git init`
- * alone can run one: a hook that the person's own configuration brings to that folder once it is a repository.
+ * Runs git in a folder with the words given, within a time limit, and none of the hooks that it would run, but two that
+ * are the person's own: one that their configuration brings to the folder of a `git init` once it is a repository, and
+ * one that a `git -c` around the command keeps on, which counts before what is given here.
  */
 export function runGit(folder: string, args: string[]): Ran {
   let hooks = hooksIn.get(folder);
@@ -110,23 +135,35 @@ function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): 
     encoding: "utf8",
     timeout: LOCAL_MS,
     // `GIT_CONFIG` would have `git config` alone read another file, and miss the hooks that the rest of git runs.
-    env: { ...process.env, ...QUIET, ...more, GIT_CONFIG: undefined },
+    env: { ...process.env, ...QUIET, ...ELSEWHERE, ...more, GIT_CONFIG: undefined },
   });
   const out = (ran.stdout ?? "").trim();
   if (ran.error !== undefined) {
-    return { ok: false, status: null, out, said: `git did not run to its end: ${ran.error.message}` };
+    return { ok: false, status: null, said: `git did not run to its end: ${ran.error.message}` };
   }
   const { status } = ran;
   if (status !== 0) {
-    return { ok: false, status, out, said: (ran.stderr ?? "").trim() || out || `git ${args[0]} ended with ${status}` };
+    return { ok: false, status, said: (ran.stderr ?? "").trim() || out || `git ${args[0]} ended with ${status}` };
   }
-  return { ok: true, status, out, said: "" };
+  return { ok: true, out };
 }
 
-/** The address of a folder's remote `origin`, or null where it has none. It is said nowhere: it may hold a token. */
+/**
+ * The address of a folder's remote `origin`, or null where its configuration gives none: git would then take the word for
+ * a path in the folder. The address is said nowhere: it may hold a token.
+ */
 export function originOf(folder: string): string | null {
+  // Where git refuses the repository, as one of another user of the machine, it answers for the person's configuration alone.
+  const there = runGit(folder, ["rev-parse", "--git-dir"]);
+  if (!there.ok) throw new Error(`git cannot work in ${slashes(folder)}: ${there.said}`);
+  const held = runGit(folder, ["config", "--get", "remote.origin.url"]);
+  // git ends with 1 where the key is not there, and with another number where it could not look.
+  if (!held.ok && held.status !== 1) throw new Error(`git did not say what \`origin\` is in ${slashes(folder)}`);
+  if (!held.ok || held.out === "") return null;
+  // Asked for once more, since the person's configuration may have git write the address in another form.
   const asked = runGit(folder, ["remote", "get-url", "origin"]);
-  return asked.ok ? asked.out : null;
+  if (!asked.ok) throw new Error(`git did not say what \`origin\` is in ${slashes(folder)}`);
+  return asked.out;
 }
 
 /** How long the hub waits for the host of the plugin's repository, in milliseconds: a session waits for it to start. */
@@ -143,7 +180,7 @@ export function publishedHead(address: string, most = PUBLISHED_MS): string | nu
     encoding: "utf8",
     timeout: most,
     stdio: ["ignore", "pipe", "ignore"],
-    env: { ...process.env, ...QUIET },
+    env: { ...process.env, ...QUIET, ...ELSEWHERE },
   });
   return ran.status === 0 ? (/^[0-9a-f]+(?=\tHEAD$)/m.exec(ran.stdout)?.[0] ?? null) : null;
 }

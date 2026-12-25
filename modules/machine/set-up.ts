@@ -2,14 +2,21 @@
 // that what a machine of the hub needs does not hang on someone's memory when the hub moves to another. The hub holds
 // the machine's files against its copies; only `machine apply`, which the person runs, writes them.
 
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { filesOf, isFolder, statOf, textOf } from "../../base/files.ts";
+import { filesOf, isFolder, statOf, textIn, textOf } from "../../base/files.ts";
 import { line, printable, slashes } from "../../base/printing.ts";
 
 /** Where the hub keeps its copies, by their paths in Claude Code's user folder. */
 export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
+}
+
+/** The hub's copies, by their paths there: none where it holds no set-up. */
+export function copiesIn(root: string): Map<string, Buffer> {
+  const folder = setUpFolder(root);
+  return new Map(isFolder(folder) ? filesOf(folder).map((file) => [file, readFileSync(join(folder, file))]) : []);
 }
 
 /** Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` at home. */
@@ -35,9 +42,9 @@ export interface Standing {
  * A file's settings, or why they cannot be read. Of the hub's copy, which holds no secret, the parser's words are said;
  * of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a secret.
  */
-function parsed(path: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
+function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
   try {
-    return { value: JSON.parse(textOf(path)) as unknown };
+    return { value: JSON.parse(text) as unknown };
   } catch (error) {
     if (whose === "machine") return { problem: "the machine's file does not parse as JSON" };
     return {
@@ -133,9 +140,9 @@ function standingOf(copy: string, file: string, path: string): Standing | undefi
   const stat = statOf(path);
   if (stat === undefined || !stat.isFile()) return { ...at, state: "missing", what: [], ofHub: false };
   if (hub === undefined) {
-    return textOf(copy) === textOf(path) ? undefined : { ...at, state: "differs", what: [], ofHub: false };
+    return copy === textOf(path) ? undefined : { ...at, state: "differs", what: [], ofHub: false };
   }
-  const machine = parsed(path, "machine");
+  const machine = parsed(textOf(path), "machine");
   if ("problem" in machine) return { ...at, state: "wrong", what: [machine.problem], ofHub: false };
   const what = differences(hub.value, machine.value).map(printable);
   return what.length === 0 ? undefined : { ...at, state: "differs", what, ofHub: false };
@@ -157,10 +164,8 @@ export function setUpLines(found: Standing): string[] {
 
 /**
  * Each file of the hub's set-up that Claude Code's folder lacks, holds otherwise or holds in a form that does not
- * parse, in the order of the files; none where the hub holds no set-up. What the folder holds besides is the machine's.
+ * parse, in the order of the files. What the folder holds besides is the machine's.
  */
-export function setUpStanding(root: string, claude: string): Standing[] {
-  const folder = setUpFolder(root);
-  if (!isFolder(folder)) return [];
-  return filesOf(folder).flatMap((file) => standingOf(join(folder, file), file, join(claude, file)) ?? []);
+export function setUpStanding(copies: Map<string, Buffer>, claude: string): Standing[] {
+  return [...copies].flatMap(([file, held]) => standingOf(textIn(held), file, join(claude, file)) ?? []);
 }

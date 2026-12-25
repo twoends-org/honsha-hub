@@ -2,11 +2,13 @@
 // machine is set up by cloning the hub's folder and running it. It is the person's to run, in a terminal of their own:
 // the files may hold the rules that keep the merge the person's, and a session of Claude Code does not change its own.
 
-import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { isFolder, statOf } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
-import { setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
+import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
+import { copiesIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { typedAs } from "../../base/paths.ts";
 
@@ -27,9 +29,9 @@ function keptAs(path: string): string {
   return at(number);
 }
 
-/** Writes one file of the machine from the hub's copy, whole at every moment, and keeps the one that it replaces. */
-function write(root: string, found: Standing): string {
-  const copy = `machine/claude/${found.file}`;
+/** Writes one file of the machine with the text of the hub's copy, whole at every moment, and keeps the one that it replaces. */
+function write(found: Standing, text: Buffer): string {
+  const copy = `${COPIES}/${found.file}`;
   mkdirSync(dirname(found.path), { recursive: true });
   let kept = "which the machine lacked";
   if (found.state !== "missing") {
@@ -39,7 +41,7 @@ function write(root: string, found: Standing): string {
   }
   // A session that reads the file meanwhile finds the old one or the new one, never a part of either.
   const written = `${found.path}.hub.tmp`;
-  writeFileSync(written, readFileSync(join(setUpFolder(root), found.file)));
+  writeFileSync(written, text);
   renameSync(written, found.path);
   return printable(line("written", `${found.path}, from the hub's ${copy}, ${kept}`));
 }
@@ -48,76 +50,78 @@ function write(root: string, found: Standing): string {
 const NAMES_LIMIT = 20;
 const NAME_LIMIT = 200;
 
-/** The files under `machine/claude/` that a question to git names, by their paths from that folder, as they are printed. */
-function namedBy(root: string, args: string[]): string[] {
-  const asked = runGit(root, [...args, "-z", "--", COPIES]);
-  if (!asked.ok) {
-    throw new Error(`nothing was written: git did not say how ${COPIES}/ stands: ${shown(asked.said, NAME_LIMIT)}`);
-  }
-  const names = asked.out.split("\0").filter((name) => name !== "");
-  return names.toSorted().map((name) => shown(name.replace(`${COPIES}/`, ""), NAME_LIMIT));
-}
-
-/** Names as an error says them, the first of them where they are many. */
-function some(names: string[]): string {
+/** Names of files as an error says them, in order, and the first of them where they are many. */
+function some(files: string[]): string {
+  const names = files.toSorted().map((file) => shown(file, NAME_LIMIT));
   const more = names.length - NAMES_LIMIT;
   return more > 0 ? `${names.slice(0, NAMES_LIMIT).join(", ")} and ${more} more` : names.join(", ");
 }
 
+/** The number by which git knows a text, of as many signs as `like`, another of the same repository. */
+function numberOf(text: Buffer, like: string): string {
+  const digest = createHash(like.length === 40 ? "sha1" : "sha256");
+  return digest.update(`blob ${text.length}\0`).update(text).digest("hex");
+}
+
+/** Whether a file's text is the one that git knows by a number, as it is or with the line ends of every system made one. */
+function isText(text: Buffer, number: string | undefined): boolean {
+  if (number === undefined) return false;
+  const plain = Buffer.from(text.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+  return numberOf(text, number) === number || numberOf(plain, number) === number;
+}
+
 /**
- * Refuses an apply from a folder whose set-up was not published. An apply writes every file under
- * `machine/claude/`, the rules that keep the merge the person's among them: a copy that something changed in the
- * folder with no commit, a file that no commit holds, one that git ignores included, and a commit that was not published
- * would each reach the machine with nobody having approved it. git is asked, with no shell. The default
- * branch is the one that `origin` has as git holds it here, since a commit made on the local branch alone was
- * published nowhere; where git names none, the question has no answer, and that refuses too.
+ * The files under `machine/claude/` on a branch of `origin`, by their paths from there, each with git's number of its
+ * text. A symbolic link is none, as in the folder. git's words are not said: a clone that lacks the list asks `origin`
+ * for it, and they may then hold the address.
  */
-function refuseUnpublished(root: string): void {
-  const changed = namedBy(root, ["diff", "--name-only", "HEAD"]);
-  const untracked = namedBy(root, ["ls-files", "--others"]);
-  // git passes over a file that it was told to take as unchanged: every letter but H says that it was told something.
-  const passedOver = namedBy(root, ["ls-files", "-v"]).filter((name) => !name.startsWith("H "));
-  if (changed.length > 0 || untracked.length > 0 || passedOver.length > 0) {
-    const held = [
-      ...(changed.length > 0 ? [`as changed ${some(changed)}`] : []),
-      ...(untracked.length > 0 ? [`as untracked ${some(untracked)}`] : []),
-      ...(passedOver.length > 0 ? [`as not to be looked at ${some(passedOver.map((name) => name.slice(2)))}`] : []),
-    ];
-    throw new Error(
-      `nothing was written: under ${COPIES}/ git holds ${held.join(", and ")}: an apply writes the files of a commit ` +
-        "that origin holds. Publish them with a change of the hub, or put them aside, as `git stash --include-untracked` " +
-        "does of those that git does not ignore",
-    );
+function copiesOn(root: string, { name, commit }: Tip): Map<string, string> {
+  const asked = runGit(root, ["ls-tree", "-r", "-z", commit, "--", COPIES]);
+  if (!asked.ok) throw new Error(`git could not list ${COPIES}/ on ${shown(`origin/${name}`, NAME_LIMIT)}`);
+  const files = asked.out.split("\0").flatMap((each) => {
+    const [, number = "", path = ""] = /^100\d{3} blob ([0-9a-f]+)\t(.*)$/s.exec(each) ?? [];
+    return path === "" ? [] : [[path.slice(`${COPIES}/`.length), number] as const];
+  });
+  return new Map(files);
+}
+
+/**
+ * The texts of the files under `machine/claude/` in the hub's folder, where they are the ones that the default branch of
+ * `origin` holds now; an error where they are not. An apply writes every one of them, the rules that keep the merge the
+ * person's among them: a text that nobody approved would reach the machine, and so would an older one, which lacks a
+ * rule added since. `origin` is asked, and the texts themselves are compared: what the clone remembers of
+ * `origin`, and what git says of the folder's changes, is in the hands of whatever writes there.
+ */
+function publishedCopies(root: string): Map<string, Buffer> {
+  const here = copiesIn(root);
+  let branch: Tip;
+  let there: Map<string, string>;
+  try {
+    branch = defaultOnOrigin(slashes(root));
+    bring(slashes(root), branch);
+    there = copiesOn(root, branch);
+  } catch (error) {
+    throw new Error(`nothing was written: ${(error as Error).message}`, { cause: error });
   }
-  const named = runGit(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
-  if (!named.ok || named.out === "") {
-    throw new Error(
-      "nothing was written: git names no default branch of `origin` here, so whether a default branch holds the " +
-        "commit that this folder stands on cannot be told: `git remote set-head origin --auto` asks the host for it",
-    );
-  }
-  const branch = shown(named.out, NAME_LIMIT);
-  const held = runGit(root, ["merge-base", "--is-ancestor", "HEAD", `refs/remotes/${named.out}`]);
-  if (held.ok) return;
-  // git answers this question by what it ends with: 1 says no, and any other that it could not tell.
-  if (held.status !== 1) {
-    throw new Error(
-      `nothing was written: git did not say whether ${branch} holds the commit that this folder stands on: ` +
-        shown(held.said, NAME_LIMIT),
-    );
-  }
-  const at = runGit(root, ["rev-parse", "--short=12", "HEAD"]).out;
+  const all = [...here];
+  const wrong: [string, string[]][] = [
+    ["changed", all.filter(([file, text]) => there.has(file) && !isText(text, there.get(file))).map(([file]) => file)],
+    ["not there", all.map(([file]) => file).filter((file) => !there.has(file))],
+    ["there alone", [...there.keys()].filter((file) => !here.has(file))],
+  ];
+  const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${some(files)}`);
+  if (said.length === 0) return here;
   throw new Error(
-    `nothing was written: this folder stands on the commit ${at}, which ${branch}, the default branch as git holds ` +
-      "it here, does not hold: `machine apply` is run in the hub's main folder, on the default branch, once the " +
-      "change is published",
+    `nothing was written: ${COPIES}/ in this folder is not what ${shown(`origin/${branch.name}`, NAME_LIMIT)} holds now ` +
+      `(${said.join("; ")}). An apply writes what is published: publish the change of the hub, or bring the folder level ` +
+      "with `git pull --ff-only`",
   );
 }
 
 /**
  * Writes each file of the hub's set-up that Claude Code's folder lacks or holds otherwise, after it has read them all:
  * where a copy of the hub cannot be read, nothing is written. Refused inside a session of Claude Code, and from a
- * folder whose set-up is not that of a commit that the default branch holds.
+ * folder whose set-up is not the one that the default branch of `origin` holds now.
  */
 export function machineApply(root: string, claude: string, env: Record<string, string | undefined>, log: Log): void {
   if ((env.CLAUDECODE ?? "") !== "") {
@@ -129,8 +133,8 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   if (!isFolder(setUpFolder(root))) {
     throw new Error("the hub holds no set-up of the machine: machine/claude/ is not there");
   }
-  refuseUnpublished(root);
-  const standing = setUpStanding(root, claude);
+  const copies = publishedCopies(root);
+  const standing = setUpStanding(copies, claude);
   const broken = standing.filter((found) => found.ofHub);
   if (broken.length > 0) {
     const why = broken.map((found) => `${printable(`machine/claude/${found.file}`)}: ${found.what.join(" ")}`);
@@ -142,9 +146,11 @@ export function machineApply(root: string, claude: string, env: Record<string, s
     );
     return;
   }
-  for (const found of standing) {
+  for (const [file, text] of copies) {
+    const found = standing.find((each) => each.file === file);
+    if (found === undefined) continue;
     // What differed, or why the machine's file could not be read, below what was written.
-    const said = write(root, found);
+    const said = write(found, text);
     log(found.what.length === 0 ? said : `${said}:`);
     for (const each of found.what) log(`  ${each}`);
   }

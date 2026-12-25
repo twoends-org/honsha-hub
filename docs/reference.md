@@ -67,5 +67,6 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your hub, and reach a machine by `machine apply`, which only you run, in a terminal
-  of your own. It writes only what your hub's default branch holds on its remote. What it replaces is kept beside it, as
+  of your own. It asks the remote, and writes only what your hub's default branch holds there now: where your folder is behind, or
+  holds something else, it writes nothing and says which files. What it replaces is kept beside it, as
   `<name>.hub.bak`.
