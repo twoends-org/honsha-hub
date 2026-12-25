@@ -3,7 +3,7 @@
 
 import { anySettings, hubFolder, placeOfHub, readSettings } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
-import { failed } from "./printing.ts";
+import { failed, printed } from "./printing.ts";
 import { allModules, modulesOn, offHere } from "./registry.ts";
 import { given } from "./words.ts";
 
@@ -60,7 +60,7 @@ export function main(args: string[], standIns: StandIns = {}): number {
         readSettings(root);
         return root;
       },
-      log: (line) => console.log(line),
+      log: (line) => console.log(printed(line)),
       standIns,
     });
     return 0;

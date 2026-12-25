@@ -1,10 +1,11 @@
 // Tests of `machine apply`: what it writes on a machine, and when it writes nothing.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import ofMachine from "./module.ts";
 import { copiesIn, setUpStanding } from "./set-up.ts";
 import { asMerged, committed, git, published, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { machineApply } from "./apply.ts";
@@ -107,6 +108,8 @@ test("where a file of the set-up is not the one that is published it writes noth
   writeFileSync(copy("CLAUDE.md"), RULES.replaceAll("\n", "\r\n"));
   machineApply(hub, claude, OUTSIDE, () => {});
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
+  // What is written is the published text, with its own line ends.
+  assert.equal(readFileSync(join(claude, "CLAUDE.md"), "utf8"), RULES);
 });
 
 test("`origin` says what is published, and neither the folder's commits nor what the clone remembers of it", () => {
@@ -139,14 +142,42 @@ test("a commit that the clone gives in the place of the one of `origin` publishe
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
 });
 
-test("a symbolic link that is published is no file of the set-up, and holds no apply back", () => {
+test("a symbolic link that is published is left out and said, whatever the folder holds in its place", () => {
   const { hub, claude } = setUp({ "CLAUDE.md": RULES });
   const leads = git(hub, "rev-parse", "HEAD:machine/claude/CLAUDE.md");
   git(hub, "update-index", "--add", "--cacheinfo", `120000,${leads},machine/claude/a-link`);
   git(hub, "commit", "--quiet", "--message", "feat: a link");
   published(hub);
-  machineApply(hub, claude, OUTSIDE, () => {});
+  const left = "left     a-link: no plain file on origin/main, and an apply writes files alone";
+  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
   assert.deepEqual(readdirSync(claude), ["CLAUDE.md"]);
+  const link = join(hub, "machine", "claude", "a-link");
+  // A link that leads to a folder, which every user of Windows can make: what the folder holds is no part of the set-up.
+  const elsewhere = temporaryFolder();
+  writeFileSync(join(elsewhere, "notes.md"), "# Notes\n");
+  symlinkSync(elsewhere, link, "junction");
+  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
+  rmSync(link);
+  // A git that makes no links, as is usual on Windows, writes a file that says where the link leads.
+  writeFileSync(link, "CLAUDE.md");
+  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
+  assert.deepEqual(readdirSync(claude), ["CLAUDE.md"]);
+  // `status` then asks for no apply, which would bring nothing.
+  const before = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  try {
+    assert.deepEqual(ofMachine.machine?.(hub), []);
+  } finally {
+    process.env.CLAUDE_CONFIG_DIR = before;
+  }
+});
+
+test("a link that the folder alone holds is not published, and stops an apply, whatever it leads to", () => {
+  const { hub, claude } = setUp({ "CLAUDE.md": RULES });
+  const elsewhere = temporaryFolder();
+  writeFileSync(join(elsewhere, "notes.md"), "# Notes\n");
+  symlinkSync(elsewhere, join(hub, "machine", "claude", "skills"), "junction");
+  assert.equal(refusal(hub, claude), notPublished("not there: skills"));
 });
 
 test("a list of the published files that git cannot read is an error that repeats none of its words", () => {

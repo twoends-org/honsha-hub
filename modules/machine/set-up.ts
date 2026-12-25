@@ -2,10 +2,11 @@
 // that what a machine of the hub needs does not hang on someone's memory when the hub moves to another. The hub holds
 // the machine's files against its copies; only `machine apply`, which the person runs, writes them.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { filesOf, isFolder, statOf, textIn, textOf } from "../../base/files.ts";
+import { isFolder, statOf, textIn, textOf } from "../../base/files.ts";
+import { runGit } from "../../base/git.ts";
 import { line, printable, slashes } from "../../base/printing.ts";
 
 /** Where the hub keeps its copies, by their paths in Claude Code's user folder. */
@@ -13,10 +14,42 @@ export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
 }
 
-/** The hub's copies, by their paths there: none where it holds no set-up. */
-export function copiesIn(root: string): Map<string, Buffer> {
-  const folder = setUpFolder(root);
-  return new Map(isFolder(folder) ? filesOf(folder).map((file) => [file, readFileSync(join(folder, file))]) : []);
+/** The files and the symbolic links below a folder, by their paths from `from`. It goes into no link. */
+function below(folder: string, from = ""): { path: string; link: boolean }[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((each) => {
+    const path = `${from}${each.name}`;
+    if (each.isDirectory()) return below(join(folder, each.name), `${path}/`);
+    return each.isFile() || each.isSymbolicLink() ? [{ path, link: each.isSymbolicLink() }] : [];
+  });
+}
+
+/** What the hub's set-up holds of one kind, by the paths there, in order: nothing where there is no set-up. */
+const kindIn = (root: string, links: boolean): string[] =>
+  (isFolder(setUpFolder(root)) ? below(setUpFolder(root)) : [])
+    .filter(({ link }) => link === links)
+    .map(({ path }) => path)
+    .toSorted();
+
+/** The hub's copies, by their paths there. A symbolic link is none, and neither is what lies past one. */
+export const copiesIn = (root: string): Map<string, Buffer> =>
+  new Map(kindIn(root, false).map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
+
+/** The symbolic links in the hub's set-up, by their paths there. */
+export const linksIn = (root: string): string[] => kindIn(root, true);
+
+/**
+ * The hub's copies without the files that a git which makes no links wrote in the place of a symbolic link: an apply
+ * leaves a link out, so none is to be said missing on the machine. Where git does not answer, all of them: what is said
+ * from these is advice, and an apply asks `origin` for itself.
+ */
+export function copiesToBring(root: string): Map<string, Buffer> {
+  const copies = copiesIn(root);
+  const asked = runGit(setUpFolder(root), ["ls-files", "--stage", "-z"]);
+  for (const each of asked.ok ? asked.out.split("\0") : []) {
+    const [, link] = /^120000 [^\t]+\t(.+)$/s.exec(each) ?? [];
+    if (link !== undefined) copies.delete(link);
+  }
+  return copies;
 }
 
 /** Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` at home. */

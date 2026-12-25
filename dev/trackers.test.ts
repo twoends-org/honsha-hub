@@ -97,16 +97,20 @@ for (const tracker of known) {
       assert.equal(kept.read("open").length, PRIORITIES.length);
     });
 
-    test("nothing is opened where anyone can read it, and what is there is read, changed and closed all the same", () => {
-      const seen = EXAMPLES.inPublic?.([{ number: 1, title: "One", project: "shop" }]);
-      if (seen === undefined) return;
-      const kept = trackerOf(hubThere(), { tracker: seen });
-      assert.throws(() => kept.open({ title: "Two", text: "", project: "shop", priority: "normal" }));
-      assert.equal(kept.read("all").length, 1);
-      kept.change(kept.one(1) as Kept, { started: true });
-      kept.close(kept.one(1) as Kept, true);
-      assert.equal(kept.one(1)?.closed?.done, true);
-    });
+    const { inPublic } = EXAMPLES;
+    test(
+      "nothing is opened where anyone can read it, and what is there is read, changed and closed all the same",
+      { skip: inPublic === null && "the host has no place that anyone can read" },
+      () => {
+        assert.ok(inPublic !== null);
+        const kept = trackerOf(hubThere(), { tracker: inPublic([{ number: 1, title: "One", project: "shop" }]) });
+        assert.throws(() => kept.open({ title: "Two", text: "", project: "shop", priority: "normal" }));
+        assert.equal(kept.read("all").length, 1);
+        kept.change(kept.one(1) as Kept, { started: true });
+        kept.close(kept.one(1) as Kept, true);
+        assert.equal(kept.one(1)?.closed?.done, true);
+      },
+    );
 
     test("a priority and a start are given and taken away, each without the other", () => {
       const kept = at([{ number: 1, title: "Sell the first book", project: "shop" }]);

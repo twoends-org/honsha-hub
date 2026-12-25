@@ -142,7 +142,7 @@ test("no hub is made in or below a folder whose `.git` git cannot use, and that 
   for (const root of [folder, join(folder, "hub")]) {
     const refused = refusal(() => make(root));
     assert.ok(
-      refused.startsWith(`${slashes(folder)} holds a \`.git\` that git does not take for a repository, `),
+      refused.startsWith(`${slashes(folder)} holds a \`.git\`, and git cannot work there as things are: `),
       refused,
     );
     assert.ok(refused.includes("git says: fatal: "), refused);
@@ -150,7 +150,7 @@ test("no hub is made in or below a folder whose `.git` git cannot use, and that 
   // Nor where the folder is reached by a link from elsewhere: git goes up from where it leads.
   const link = join(temporaryFolder(), "a-link");
   symlinkSync(join(folder, "hub"), link, "junction");
-  assert.ok(refusal(() => make(link)).includes(" holds a `.git` that git does not take for a repository, "));
+  assert.ok(refusal(() => make(link)).includes(" holds a `.git`, and git cannot work there "));
   assert.deepEqual(readdirSync(join(folder, ".git")), ["config"]);
   assert.deepEqual(readdirSync(folder).toSorted(), [".git", "hub"]);
   assert.ok(!existsSync(placeFile()));

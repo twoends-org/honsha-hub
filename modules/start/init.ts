@@ -62,13 +62,14 @@ function ownRepository(root: string, log: Log): void {
     throw new Error(`${slashes(root)} is inside the repository ${top.out}: a hub is a repository of its own`);
   }
   if (top.status === null) throw new Error(`git did not say whether ${slashes(root)} is in a repository: ${top.said}`);
-  // git found no repository, or found one and could not use it, as one of another user or one that lacks a part. It would
-  // complete the second kind, and take its configuration, with the programs that it names, for the hub's.
+  // git found no repository, or could not use one, as one of another user or one that lacks a part, or could not work at
+  // all, as where the person's own configuration is broken. Where a `.git` is there it would complete it, and take its
+  // configuration, with the programs that it names, for the hub's.
   const holder = holderOfGit(realpathSync(root));
   if (holder !== null) {
     throw new Error(
-      `${slashes(holder)} holds a \`.git\` that git does not take for a repository, and no hub is made there or below: ` +
-        `whoever knows what it is puts it right or takes it away. git says: ${top.said}`,
+      `${slashes(holder)} holds a \`.git\`, and git cannot work there as things are: no hub is made there or below until ` +
+        `it can. git says: ${top.said}`,
     );
   }
   const made = runGit(root, ["init", "--quiet", "--initial-branch=main"]);

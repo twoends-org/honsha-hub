@@ -32,6 +32,12 @@ export function printable(text: string): string {
 }
 
 /**
+ * A line that a command prints, whoever wrote the words in it: the one place that all of them go through. It stays one
+ * line, whatever a name in it holds, and keeps its tabs, which an entry's text may indent with.
+ */
+export const printed = (text: string): string => text.split("\t").map(printable).join("\t");
+
+/**
  * A line as it is shown: nothing in it speaks to a terminal, and one longer than `signs` is cut, and ends in `…`. The
  * cut counts signs and splits none: one beyond the first plane, which the text holds in two units, stays whole.
  */

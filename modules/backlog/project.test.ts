@@ -158,7 +158,7 @@ test("a join that landed has a project that joined, though its folder still stan
 
 test("a project in whose folder git cannot work is not said to have joined nothing, and git's words are said whole", () => {
   const shop = aProject();
-  // git says back a value that it cannot read, at any length.
+  // git says back a value that it cannot read, here one longer than an error once held.
   const wrong = `${"a".repeat(400)}-the-end`;
   git(shop, "config", "core.bare", wrong);
   const refused = refusal(() => joinOf(slashes(shop)));

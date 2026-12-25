@@ -60,7 +60,9 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there
   with those of the hub's folder, by their text and line ends aside. It writes nothing where one differs or is on one side
   alone, where `origin` does not answer, or where a copy does not parse. Otherwise it writes each file that the machine
-  lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
+  lacks or holds otherwise, whole at every moment, with the text of `origin` byte for byte, and keeps the one that it
+  replaces. A file of the machine that differs in its line ends alone is left as it is. A symbolic link on `origin` is
+  left out, and said.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes checks
   what it was given and reads the entry before it changes anything; where a later change fails, what came before stays and
   is said. A new entry is opened only where the host says that the hub's repository is private, since an entry names the
@@ -114,6 +116,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command
   prints its words with each control or format character written as an escape, says first that they are data, and takes no
   step from them.
+- **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
+  wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too. It is escaped, cut, and shown after a line that says so. An error is escaped and
   cut as it is printed, whoever wrote the words in it.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The

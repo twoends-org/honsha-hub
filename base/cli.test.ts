@@ -287,6 +287,9 @@ test("a project follows a baseline, and `baseline` says how its files stand, fro
     err: "",
   });
   assert.deepEqual(run(["baseline"], own, own.hub), { status: 0, out: "ok       shop, ts-7", err: "" });
+  // A name that turns the line, as every system takes one: whatever command says it, it reaches no terminal as it is.
+  write(join(own.hub, "baselines", "ts-7", "odd\u202E.json"), "{}\n");
+  assert.equal(run(["baseline"], own, own.hub).out, String.raw`wrong    shop, ts-7: odd\u202e.json is missing`);
   assert.deepEqual(run(["baseline", "follow", "shop"], own, own.hub), {
     status: 0,
     out: "ok       shop follows no baseline",
@@ -596,4 +599,13 @@ test("a folder becomes a hub from the command line, and the commands act on it f
   assert.deepEqual(run(["projects"], one), { status: 0, out: NONE, err: "" });
   assert.match(run(["modules"], one).out, /^off {6}lessons: /m);
   assert.match(run(["upgrade"], one).out, /^ok {7}the hub's files are of the form 1 already\n/);
+});
+
+test("an entry's text reaches the session that reads it with its tabs, and with no other sign that speaks to a terminal", () => {
+  const own = machine();
+  const text = "Depends on: none\n\nBuild it:\n\tmake \u202Eall\n";
+  const gh = ghThat({ issues: [anIssue(1, "Sell the first book", ["project:shop"], { body: text })] });
+  const { status, out, err } = runWith(gh.command, ["backlog", "show", "1"], own);
+  assert.deepEqual([status, err], [0, ""]);
+  assert.ok(out.endsWith(`Build it:\n\t${String.raw`make \u202eall`}`), out);
 });

@@ -27,7 +27,7 @@ import {
 import { isFolder } from "../../base/files.ts";
 import type { Tracker } from "../../base/module.ts";
 import { levelsIn } from "../../base/plugin.ts";
-import { line, printable, shown, type Log } from "../../base/printing.ts";
+import { line, printable, printed, shown, type Log } from "../../base/printing.ts";
 import { type Listed, nameProblem, noEntry, noProject, readLists, readProjects } from "../../base/projects.ts";
 import { type Join, joinOf, landedIn } from "./project.ts";
 import { holdsSecret, type Gitleaks } from "./secrets.ts";
@@ -163,7 +163,7 @@ export function backlogShow(tracker: Tracker, number: number, log: Log): void {
   const text = entry.text.trimEnd();
   if (text === "") return;
   log("");
-  for (const each of text.split(/\r?\n/)) log(each.split("\t").map(printable).join("\t"));
+  for (const each of text.split(/\r?\n/)) log(printed(each));
 }
 
 /** Where the session of a project works, as the brief says it. */

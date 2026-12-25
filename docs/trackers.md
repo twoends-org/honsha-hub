@@ -47,8 +47,8 @@ a place for each. The text is the plugin's: its first line is `Depends on: …`,
    hold a token. Name no secret and ask for none: the program has its own sign-in, which the person makes.
 6. Refuse to open a thing to do where anyone can read it: it names the person's projects. Ask the host each time, since a
    repository may be made public at any moment, and open none where the host cannot say who reads it. The common tests try
-   it with what `inPublic` of your `EXAMPLES` gives; a host that has no such place, as a tool for one person's tasks,
-   gives no `inPublic`. Where a call to open one failed after it was started, say that the thing may be there all the same.
+   it with what `inPublic` of your `EXAMPLES` gives: `null` says that the host has no such place, as a tool for one
+   person's tasks, and that test is then skipped. Where a call to open one failed after it was started, say that the thing may be there all the same.
 7. Add tests of your own for how you read the host's answers, as `modules/github-issues/gh.test.ts`.
 8. Add the module to the table of `README.md`, and run `node --test` and
    `pnpm check`.

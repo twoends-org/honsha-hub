@@ -20,8 +20,8 @@ export interface TrackerExamples {
    * that is of something else than a thing to do, as a pull request.
    */
   standIn(given: Given[], taken: number): readonly string[];
-  /** The same for a place that anyone can read. None where the host has no such place, as a tool for one person's tasks. */
-  inPublic?(given: Given[]): readonly string[];
+  /** The same for a place that anyone can read, or null where the host has no such place, as a tool for one person's tasks. */
+  inPublic: ((given: Given[]) => readonly string[]) | null;
 }
 
 /** A thing to do, whole. */
