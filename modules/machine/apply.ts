@@ -10,7 +10,7 @@ import { runGit } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
 import { copiesIn, linksIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
-import { typedAs } from "../../base/paths.ts";
+import { terminalFor, typedAs } from "../../base/paths.ts";
 
 /** What the person types to bring the copies to the machine. */
 export const BY_HAND = typedAs("machine apply");
@@ -163,7 +163,7 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   if ((env.CLAUDECODE ?? "") !== "") {
     throw new Error(
       "`machine apply` writes Claude Code's own settings, the rules of its sessions among them, and a session does not " +
-        `change its own. The person runs it in a terminal of their own, outside Claude Code: ${BY_HAND}`,
+        `change its own. The person runs it in ${terminalFor()}, outside Claude Code: ${BY_HAND}`,
     );
   }
   if (!isFolder(setUpFolder(root))) {

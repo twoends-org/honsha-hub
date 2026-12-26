@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { terminalFor } from "../../base/paths.ts";
 import { BY_HAND } from "./apply.ts";
 import ofMachine from "./module.ts";
 import { claudeFolder, copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
@@ -180,7 +181,7 @@ test("what differs on the machine is said with the line that the person types, a
     const lines = ofMachine.machine?.(root) ?? [];
     assert.equal(lines.length, 2);
     assert.match(lines[0] ?? "", /^missing {2}/);
-    assert.equal(lines[1], `waiting  the person brings them here, in a terminal of their own: ${BY_HAND}`);
+    assert.equal(lines[1], `waiting  the person brings them here, in ${terminalFor()}: ${BY_HAND}`);
     writeFileSync(join(folder, "CLAUDE.md"), "# This machine\n");
     assert.deepEqual(ofMachine.machine?.(root), []);
   } finally {

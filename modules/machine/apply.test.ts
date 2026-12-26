@@ -7,7 +7,17 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import ofMachine from "./module.ts";
 import { copiesIn, setUpStanding } from "./set-up.ts";
-import { asMerged, committed, git, published, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import {
+  asMerged,
+  committed,
+  git,
+  published,
+  refusal as refusalOf,
+  said,
+  slashes,
+  temporaryFolder,
+} from "../../base/testing.ts";
+import { terminalFor, typedAs } from "../../base/paths.ts";
 import { machineApply } from "./apply.ts";
 
 const SETTINGS = `${JSON.stringify({ permissions: { deny: ["Bash(gh pr merge *)", "Bash(git push *)"] } }, null, 2)}\n`;
@@ -38,10 +48,10 @@ const OUTSIDE = {};
 
 test("inside a Claude Code session it writes nothing, and says that the person runs it", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES });
-  assert.throws(
-    () => machineApply(hub, claude, { CLAUDECODE: "1" }, () => {}),
-    /^Error: `machine apply` writes Claude Code's own settings, .+ outside Claude Code: node ".+\/base\/start\.mjs" machine apply$/,
-  );
+  const refused = refusalOf(() => machineApply(hub, claude, { CLAUDECODE: "1" }, () => {}));
+  assert.ok(refused.startsWith("`machine apply` writes Claude Code's own settings, "), refused);
+  const line = typedAs("machine apply");
+  assert.ok(refused.endsWith(` The person runs it in ${terminalFor()}, outside Claude Code: ${line}`), refused);
   assert.deepEqual(readdirSync(claude), []);
 });
 

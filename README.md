@@ -106,7 +106,7 @@ Your home keeps the ones that you want. The first two are always on.
   a copy of Claude Code's `settings.json` and `CLAUDE.md` goes in too: `/honsha-hub:start` makes it if you want it, and
   first reads them for keys and passwords. Look at them yourself as well.
 - **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
-  projects?" gives you the exact line to paste. What it replaces is kept beside it, in a file `<name>.hub.bak`.
+  projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file `<name>.hub.bak`.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, or have Claude Code do it by itself: `/plugin`, **Marketplaces**,
   `honsha`, auto-update. Where the files of your home take a new form, the session tells you: ask it to run

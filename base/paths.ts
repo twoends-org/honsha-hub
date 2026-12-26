@@ -8,7 +8,12 @@ export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), ".."
 
 /**
  * A command of the plugin as a person types it in a terminal of their own: `honsha-hub` is on the PATH of a session of
- * Claude Code alone.
+ * Claude Code alone. Node.js is named by its whole path, since cmd would take a `node` that the current folder holds
+ * before the one of the PATH. PowerShell runs a quoted name after `&` alone, which cmd refuses.
  */
-export const typedAs = (command: string): string =>
-  `node "${slashes(join(PLUGIN_ROOT, "base", "start.mjs"))}" ${command}`;
+export const typedAs = (command: string, platform = process.platform, node = process.execPath): string =>
+  `${platform === "win32" ? "& " : ""}"${slashes(node)}" "${slashes(join(PLUGIN_ROOT, "base", "start.mjs"))}" ${command}`;
+
+/** The terminal that takes such a line, as a sentence that shows one names it. */
+export const terminalFor = (platform = process.platform): string =>
+  `a terminal of their own${platform === "win32" ? " with PowerShell" : ""}`;

@@ -1,6 +1,8 @@
-// Starts the commands: `node start.mjs projects`. The launchers in `bin/` start it, and a person types it in a terminal
-// of their own; and `node start.mjs hook-start`, the hook of a session. They are TypeScript, which an older Node.js cannot read at all: this file is the one that such a
-// Node.js can read, so it is plain JavaScript, and it imports nothing until it knows that the rest can run.
+// Starts the commands: `node start.mjs projects`. The launchers in `bin/` start it, and so does the line that a person
+// types in a terminal of their own, as `typedAs` of `paths.ts` writes it; and
+// `node start.mjs hook-start`, the hook of a session. They are TypeScript, which an older Node.js cannot read at all:
+// this file is the one that such a Node.js can read, so it is plain JavaScript, and it imports nothing until it knows
+// that the rest can run.
 
 const MINIMUM = 26;
 const running = process.versions.node;

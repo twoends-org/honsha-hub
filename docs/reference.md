@@ -7,8 +7,9 @@ The commands, the skills and the files of a home: the folder of yours that holds
 
 `honsha-hub` is a command of the session's shell, and acts on your home from whatever folder it runs in.
 `honsha-hub help` prints them all. Outside a session, where the command is not on the PATH, it is started as
-`node "<the plugin's folder>/base/start.mjs" <command>`: `honsha-hub status` prints that line where you need it. With several
-projects, `status` and `cross-review` take some minutes: each project has up to 75 seconds.
+`"<Node.js, by its whole path>" "<the plugin's folder>/base/start.mjs" <command>`, with `& ` before it in PowerShell:
+`honsha-hub status` prints that line where you need it. With several projects, `status` and `cross-review`
+take some minutes: each project has up to 75 seconds.
 
 | Command                                                    | Module         | What it does                                                                     |
 | ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |

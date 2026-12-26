@@ -3,6 +3,7 @@
 import { homedir } from "node:os";
 import type { Module } from "../../base/module.ts";
 import { line } from "../../base/printing.ts";
+import { terminalFor } from "../../base/paths.ts";
 import { BY_HAND, machineApply } from "./apply.ts";
 import { claudeFolder, copiesToBring, setUpLines, setUpStanding } from "./set-up.ts";
 
@@ -31,7 +32,7 @@ const module: Module = {
   machine(root) {
     const differs = setUpStanding(copiesToBring(root), claudeFolder(process.env, homedir())).flatMap(setUpLines);
     if (differs.length === 0) return [];
-    return [...differs, line("waiting", `the person brings them here, in a terminal of their own: ${BY_HAND}`)];
+    return [...differs, line("waiting", `the person brings them here, in ${terminalFor()}: ${BY_HAND}`)];
   },
 };
 
