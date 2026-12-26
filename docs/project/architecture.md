@@ -34,7 +34,7 @@
 - `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can
   be taken away, `trackers.test.ts` what every tracker does, `plugin-output.windows.test.ts` the readers against what
   Honsha prints, `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline, and `tests.ts`
-  runs the tests, in the Linux of `linux.Dockerfile` where the machine is another.
+  runs the tests, in the Linux of `linux.Dockerfile` where the machine is another, with `skipped.ts` for a reporter.
 
 The [README](../../README.md) says what each module does, and a test holds it to the modules that there are.
 

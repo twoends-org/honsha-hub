@@ -5,6 +5,7 @@
     "base/start.mjs",
     "base/hook-start.ts",
     "base/{limited,together}.ts",
+    "dev/skipped.ts",
     "modules/*/{module,testing}.ts",
     "{base,modules,dev}/**/*.test.ts"
   ],

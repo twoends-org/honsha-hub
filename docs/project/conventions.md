@@ -34,7 +34,10 @@
   does, and a real run of the commands and of Honsha's. That every program is started hidden is read in the scripts, by
   `dev/shape.test.ts`. A script that asks for `win32` has one of its name, and no other test asks on which system it
   runs, but to be passed over on Windows: `dev/tests.windows.test.ts` holds both. A test that only Windows can pass is
-  there too, and is passed over in Linux.
+  there too, and is passed over in Linux. One of another file that the container passes over runs nowhere, and fails
+  the run, by `dev/skipped.ts`.
+- The containers of two sessions run side by side: each may take 30% of Docker's memory, and of the processors up
+  to three quarters. Where all are taken, each weighs half of what another container of the machine does.
 - What fails on Windows alone outside those files is found by no check, and is seen in use: the defect is then
   corrected with a test in one of them.
 - Where Docker does not run, all the tests run on the machine, and the last line says so.

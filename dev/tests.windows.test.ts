@@ -65,9 +65,17 @@ test("all the tests run in the container, which reads git's folder alone, and th
   );
   assert.equal(args.at(-1), git(folder, "rev-parse", "HEAD"));
   assert.ok(args.includes("--cap-drop=ALL") && args.includes("--security-opt=no-new-privileges"), args.join(" "));
-  // It leaves room for the other containers of the machine, and a suite that hangs ends by itself.
-  assert.ok(args.includes("--cpus=16.5") && args.includes("--memory=350"), args.join(" "));
-  assert.match(args.at(-3) ?? "", /^exec timeout --kill-after=10 600 node --test /m);
+  // Two of them leave room for the other containers of the machine, and a suite that hangs ends by itself.
+  const limits = ["--cpus=24.75", "--cpu-shares=512", "--memory=300"];
+  assert.deepEqual(
+    limits.filter((each) => !args.includes(each)),
+    [],
+  );
+  const inside = args.at(-3) ?? "";
+  assert.match(inside, /^timeout --kill-after=10 600 node --test /m);
+  // A test that runs in neither place fails, and so do tests that end with docker's own status.
+  assert.ok(inside.includes(" --test-reporter=./dev/skipped.ts ") && !inside.includes("=dot"), inside);
+  assert.match(inside, /\n\[ "\$status" != 125 \] \|\| exit 1\nexit "\$status"$/);
   // What each run covers is in one report.
   assert.equal(report, "SF:of-linux\nSF:of-windows\n");
   assert.match(said, /^All the tests, in Linux: they passed\.$/m);

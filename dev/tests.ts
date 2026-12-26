@@ -39,22 +39,34 @@ const BUILD_MS = 300_000;
 /** How long what a program printed is waited for once it ended, in milliseconds: what it started may hold its output. */
 const LEFT_MS = 3000;
 
-/** How much of Docker's processors and memory the container may take: other containers of the machine go on beside it. */
-const OF_PROCESSORS = 0.5;
-const OF_MEMORY = 0.35;
+/**
+ * How much of Docker's processors and memory the container may take, so that those of two sessions run side by side: the
+ * memory of both leaves room for the other containers of the machine. The processors are a ceiling and no part of its
+ * own: where all are taken it weighs half of what another container does.
+ */
+const OF_PROCESSORS = 0.75;
+const OF_MEMORY = 0.3;
+const SHARES = 512;
+
+/** In the container a test that is passed over, and that does not run on Windows either, fails the run. */
+const IN_CONTAINER = TESTS.map((each) => (each === "--test-reporter=dot" ? "--test-reporter=./dev/skipped.ts" : each));
+
+/** The status of a docker that did not do its own part, in the place of the one of what it ran. */
+const DOCKER_FAILED = 125;
 
 /** What the container does with the commit, its first argument: the clone is its own, and so is what the tests write. */
 const INSIDE = [
   "set -e",
+  "status=0",
   "git init --quiet work",
   "cd work",
   'git fetch --quiet --no-tags /repository "$1"',
   "git checkout --quiet --detach FETCH_HEAD",
-  `exec timeout --kill-after=10 ${LONGEST_SECONDS} node ${TESTS.join(" ")}`,
+  `timeout --kill-after=10 ${LONGEST_SECONDS} node ${IN_CONTAINER.join(" ")} || status=$?`,
+  // Tests that end with the status of a docker that failed are tests that failed all the same.
+  `[ "$status" != ${DOCKER_FAILED} ] || exit 1`,
+  'exit "$status"',
 ].join("\n");
-
-/** The status of a docker that did not do its own part, in the place of the one of what it ran. */
-const DOCKER_FAILED = 125;
 
 /** How a program ended, with no status where it did not start, and what it printed. */
 export interface Ended {
@@ -137,6 +149,7 @@ async function container(root: string, { run }: Machine): Promise<{ why: string 
       "--security-opt=no-new-privileges",
       "--network=none",
       `--cpus=${Number(processors) * OF_PROCESSORS}`,
+      `--cpu-shares=${SHARES}`,
       `--memory=${Math.floor(Number(memory) * OF_MEMORY)}`,
       `--mount=type=bind,source=${folder},target=/repository,readonly`,
       image,
