@@ -42,7 +42,7 @@ const LEFT_MS = 3000;
 /**
  * How much of Docker's processors and memory the container may take, so that those of two sessions run side by side: the
  * memory of both leaves room for the other containers of the machine. The processors are a ceiling and no part of its
- * own: where all are taken it weighs half of what another container does.
+ * own: where all are taken it weighs less than another container does.
  */
 const OF_PROCESSORS = 0.75;
 const OF_MEMORY = 0.3;

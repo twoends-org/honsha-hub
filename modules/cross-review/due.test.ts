@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { terminalFor } from "../../base/paths.ts";
 import type { Job, Ran } from "../../base/plugin.ts";
 import { hubOf, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { type Asked, due, newVulnerabilities } from "./due.ts";
@@ -68,7 +69,7 @@ function answerOf(says: Says, { words, folder }: Job): Ran {
     const scan = says.unscanned === true || upkeep.some((each) => each.startsWith("hole ")) ? [] : [SCANNED];
     return well([at, ...upkeep, ...scan, "", ...machine]);
   }
-  if (words === "honsha doctor") {
+  if (words === "honsha doctor --read-only") {
     const { doctor = CURRENT } = says;
     return Array.isArray(doctor) ? well([...machine, "", at, ...doctor]) : doctor;
   }
@@ -230,7 +231,7 @@ const form = (command: string): string =>
 
 /** What is said of an assessment or a review that the doctor has no line of. */
 const unsaid = (what: string): string =>
-  `    not known: ${what}: \`honsha doctor\` says nothing of it, as where the project turned off the part that asks for it`;
+  `    not known: ${what}: \`honsha doctor --read-only\` says nothing of it, as where the project turned off the part that asks for it`;
 
 test("what fails, does not answer or is in another form is not known, is never none, and stops nothing", () => {
   const { hub, asked } = homeOf({
@@ -264,10 +265,10 @@ test("what fails, does not answer or is in another form is not known, is never n
     KINDS[1],
     stopped,
     KINDS[2],
-    form("doctor"),
+    form("doctor --read-only"),
     KINDS[3],
     stopped,
-    form("doctor"),
+    form("doctor --read-only"),
     TIMES[0],
     form("times"),
   ]);
@@ -326,13 +327,13 @@ test("where the plugin runs nowhere, the list says so of each folder and ends in
 
 /** The commands where the doctor fails in every folder, and the others say that all is well. */
 const withNoDoctor = (jobs: Job[]): Ran[] =>
-  jobs.map((job) => (job.words === "honsha doctor" ? failed("honsha: it broke\n") : answerOf({}, job)));
+  jobs.map((job) => (job.words === "honsha doctor --read-only" ? failed("honsha: it broke\n") : answerOf({}, job)));
 
 test("where the doctor alone was read in no folder, the tools and what is left on the machine are not known", () => {
   const { hub, asked } = homeOf({}, { run: withNoDoctor });
   const out = said((log) => due(hub, log, asked));
   const [tools = "", setUp = "", left = ""] = MACHINE_KINDS;
-  const why = "\n    not known: `honsha doctor` was read in no folder";
+  const why = "\n    not known: `honsha doctor --read-only` was read in no folder";
   assert.ok(out.endsWith(`\n${tools}${why}\n${setUp} none\n${left}${why}\n${thisList("1 folder").join("\n")}`), out);
 });
 
@@ -585,4 +586,32 @@ test("a scan that the plugin says it does not know the end of is said among the 
     said((log) => newVulnerabilities(hub, log, asked)),
     `${DATA}\nunknown  shop: ${why}`,
   );
+});
+
+test("a Honsha that is older than the doctor that only looks is never asked for the other, and is said to need an update", () => {
+  const { hub, asked } = homeOf({ shop: {} });
+  const ran = new Set<string>();
+  // One Honsha runs in every folder, the home among them.
+  const run = (jobs: Job[]): Ran[] =>
+    jobs.map((job) => {
+      ran.add(job.words);
+      return job.words === "honsha doctor --read-only"
+        ? failed('honsha: `honsha doctor` takes nothing after it, and has no option: "--read-only"\n')
+        : answerOf({}, job);
+    });
+  const out = said((log) => due(hub, log, { ...asked, run }));
+  const why =
+    "    not known: the plugin Honsha that runs here is older than `honsha doctor --read-only`, which looks and changes nothing: " +
+    `\`claude plugin update honsha@honsha\`, which the person runs in ${terminalFor()}, brings the one that has it to the sessions that start after it`;
+  const [dependencies = "", holes = "", reviews = "", left = ""] = KINDS;
+  const [tools = "", setUp = ""] = MACHINE_KINDS;
+  const folder = [...none([dependencies, holes]), reviews, why, left, why, ...TIMES].join("\n");
+  assert.equal(out.split(`:\n${folder}\n`).length, 3, out);
+  assert.ok(out.includes(`\nOn this machine:\n${[tools, why, ...none([setUp]), left, why].join("\n")}\n`), out);
+  assert.deepEqual([...ran].toSorted(), [
+    "honsha doctor --read-only",
+    "honsha outdated",
+    "honsha times",
+    "honsha upkeep",
+  ]);
 });

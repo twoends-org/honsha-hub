@@ -5,6 +5,7 @@
 import { homedir } from "node:os";
 import { type Copies, copiesOf } from "../../base/copies.ts";
 import { newerLines } from "../../base/newer.ts";
+import { terminalFor } from "../../base/paths.ts";
 import {
   type Job,
   judged,
@@ -77,10 +78,20 @@ const askedOf = (root: string): Asked => ({
  */
 type Said<Read> = { ran: boolean } & (Read | { why: string; elsewhere?: true });
 
+/**
+ * The doctor as the list runs it, with nobody looking: it puts no git hook in place, as the other does. One that does not
+ * know the option is never run without it.
+ */
+const DOCTOR = "doctor --read-only";
+const NO_OPTION = /has no option: "--read-only"/;
+const OLDER =
+  "the plugin Honsha that runs here is older than `honsha doctor --read-only`, which looks and changes nothing: " +
+  `\`claude plugin update honsha@honsha\`, which the person runs in ${terminalFor()}, brings the one that has it to the sessions that start after it`;
+
 /** What a command said that says its lines under the headings of the project and of the machine. */
-function partsIn(command: "upkeep" | "doctor", folder: string, ended: Ran): Said<Parts> {
+function partsIn(command: "upkeep" | typeof DOCTOR, folder: string, ended: Ran): Said<Parts> {
   const ran = judged(command, ended);
-  if ("says" in ran) return { ran: ran.ran, why: ran.says };
+  if ("says" in ran) return { ran: ran.ran, why: NO_OPTION.test(ran.why) ? OLDER : ran.says };
   const parts = partsOf(ran.lines);
   if (parts !== null && samePath(parts.root, folder)) return { ran: true, ...parts };
   // The profile may be above the folder; and a shell that cannot run in a folder runs somewhere else without a word.
@@ -147,7 +158,7 @@ function reviewsIn(doctor: Said<Parts>): Found {
     lines: notOk(reviews).map(said),
     unknown: unsaid.map(
       (each) =>
-        `${each}: \`honsha doctor\` says nothing of it, as where the project turned off the part that asks for it`,
+        `${each}: \`honsha ${DOCTOR}\` says nothing of it, as where the project turned off the part that asks for it`,
     ),
   };
 }
@@ -200,7 +211,7 @@ interface Ended {
 }
 
 /** The commands that run in the folder itself, and only read there. */
-const READ = ["upkeep", "doctor", "times"] as const;
+const READ = ["upkeep", DOCTOR, "times"] as const;
 
 /** What is said of a command that was not run. */
 const NOT_RUN: Ran = { status: null, stdout: "", stderr: "" };
@@ -227,29 +238,37 @@ function endedIn(folders: string[], copies: Copies["made"], { run }: Asked): Map
   );
 }
 
-/** The items that the runs in the folders said of the machine, each once: null where none was read. */
-function onMachine(all: Said<Parts>[]): Item[] | null {
-  const read = all.flatMap((each) => ("why" in each ? [] : [each.machine]));
-  return read.length === 0 ? null : [...new Map(read.flat().map((item) => [said(item), item])).values()];
+/** What the runs of a command in the folders said of the machine. */
+interface OnMachine {
+  /** Each thing once. */
+  items: Item[];
+  /** Why that is not known, where none was read. */
+  unread: string[];
 }
 
-const unread = (command: string): string => `\`honsha ${command}\` was read in no folder`;
+function onMachine(command: string, all: Said<Parts>[]): OnMachine {
+  const read = all.flatMap((each) => ("why" in each ? [] : [each.machine]));
+  const items = [...new Map(read.flat().map((item) => [said(item), item])).values()];
+  if (read.length > 0) return { items, unread: [] };
+  // One plugin runs in every folder: one that is too old is so in all of them.
+  const isOlder = all.some((each) => "why" in each && each.why === OLDER);
+  return { items, unread: [isOlder ? OLDER : `\`honsha ${command}\` was read in no folder`] };
+}
 
-function sayMachine(upkeep: Item[] | null, doctor: Item[] | null, asked: Asked, log: Log): void {
+function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log): void {
   // What the doctor finds missing is `honsha-hub status`'s to say, but a tool of these, which is said among them.
-  const own = oldBy(doctor ?? []);
-  const unsaid = [...(upkeep ?? []), ...(doctor ?? [])];
+  const own = oldBy(doctor.items);
+  const unsaid = [...upkeep.items, ...doctor.items];
   const version = own.filter(isOfVersion).map(said);
   const others = own.filter((each) => !isOfVersion(each)).map(said);
   log(MACHINE);
-  const tools = asking(() => asked.tools(doctor ?? []));
+  const tools = asking(() => asked.tools(doctor.items));
   const plugin = asking(() => ({ lines: asked.newer(), unknown: [] }));
-  const noDoctor = doctor === null ? [unread("doctor")] : [];
   sayKind(
     TOOLS,
     {
       lines: [...tools.lines, ...version, ...plugin.lines],
-      unknown: [...tools.unknown, ...unknownBy(unsaid.filter(isOfVersion)), ...plugin.unknown, ...noDoctor],
+      unknown: [...tools.unknown, ...unknownBy(unsaid.filter(isOfVersion)), ...plugin.unknown, ...doctor.unread],
     },
     log,
   );
@@ -258,14 +277,13 @@ function sayMachine(upkeep: Item[] | null, doctor: Item[] | null, asked: Asked, 
     return lines === null ? unknown("the module that compares it is off in this home") : { lines, unknown: [] };
   });
   sayKind(SET_UP, setUp, log);
-  const noUpkeep = upkeep === null ? [unread("upkeep")] : [];
   // Both commands say much of the same: each thing is said once, and not again where the tools have it.
-  const left = new Set([...leftBy(upkeep ?? []).map(said), ...others]);
+  const left = new Set([...leftBy(upkeep.items).map(said), ...others]);
   sayKind(
     LEFT,
     {
       lines: [...left].filter((each) => !version.includes(each)),
-      unknown: [...noUpkeep, ...noDoctor, ...unknownBy(unsaid.filter((each) => !isOfVersion(each)))],
+      unknown: [...upkeep.unread, ...doctor.unread, ...unknownBy(unsaid.filter((each) => !isOfVersion(each)))],
     },
     log,
   );
@@ -307,7 +325,7 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
     }
     const { name, folder } = place;
     const upkeep = partsIn("upkeep", folder, ran.upkeep);
-    const doctor = partsIn("doctor", folder, ran.doctor);
+    const doctor = partsIn(DOCTOR, folder, ran.doctor);
     upkeeps.push(upkeep);
     doctors.push(doctor);
     log(`${name}, ${folder}:`);
@@ -322,7 +340,7 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
     sayKind(TIMES, timesOf(ran.times, [upkeep, doctor], asked.now), log);
   }
   log("");
-  sayMachine(onMachine(upkeeps), onMachine(doctors), asked, log);
+  sayMachine(onMachine("upkeep", upkeeps), onMachine(DOCTOR, doctors), asked, log);
   if (![...upkeeps, ...doctors].some(({ ran }) => ran)) throw new Error(ranNowhere("upkeep"));
 }
 

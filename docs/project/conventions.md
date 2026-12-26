@@ -37,7 +37,7 @@
   there too, and is passed over in Linux. One of another file that the container passes over runs nowhere, and fails
   the run, by `dev/skipped.ts`.
 - The containers of two sessions run side by side: each may take 30% of Docker's memory, and of the processors up
-  to three quarters. Where all are taken, each weighs half of what another container of the machine does.
+  to three quarters. Where all are taken, each weighs less than another container of the machine does.
 - What fails on Windows alone outside those files is found by no check, and is seen in use: the defect is then
   corrected with a test in one of them.
 - Where Docker does not run, all the tests run on the machine, and the last line says so.

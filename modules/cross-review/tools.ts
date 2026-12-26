@@ -69,14 +69,14 @@ function newerThan(here: Version, tags: string[]): string[] {
 }
 
 /**
- * The version of a tool as `honsha doctor` says it, in a line as `ok       gh 2.106.0`, or as `old      gh 2.0.0: …` of one
+ * The version of a tool as the doctor of Honsha says it, in a line as `ok       gh 2.106.0`, or as `old      gh 2.0.0: …` of one
  * that is too old for the plugin.
  */
 function byDoctor(name: string, doctor: Item[]): Here | "missing" {
   const said = doctor.find(({ word, text }) => (word === "ok" || word === "old") && text.startsWith(`${name} `));
   if (said !== undefined) return { version: said.text };
   if (doctor.some(({ word, text }) => word === "missing" && text.startsWith(`${name}:`))) return "missing";
-  return { unknown: "`honsha doctor` did not say its version" };
+  return { unknown: "the doctor of Honsha did not say its version" };
 }
 
 /**
@@ -86,7 +86,7 @@ function byDoctor(name: string, doctor: Item[]): Here | "missing" {
 export const isOfVersion = ({ text }: Item): boolean =>
   /^(?:git|gh|gitleaks|osv-scanner) \d|^the plugin: |^whether a newer version of the plugin /.test(text);
 
-/** The tools with a newer version than the one here. `doctor` is what `honsha doctor` said of the machine. */
+/** The tools with a newer version than the one here. `doctor` is what the doctor of Honsha said of the machine. */
 export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
   const found: Found = { lines: [], unknown: [] };
   const git = ask.git();

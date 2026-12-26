@@ -69,7 +69,7 @@ test("what did not answer is not known, and a tool that is not there is said, an
       `Node.js ${process.versions.node}: https://github.com/nodejs/node did not say which versions are published`,
       "pnpm: it was stopped",
       "gitleaks 8.30.1: https://github.com/gitleaks/gitleaks did not say which versions are published",
-      "osv-scanner: `honsha doctor` did not say its version",
+      "osv-scanner: the doctor of Honsha did not say its version",
     ],
   });
 });

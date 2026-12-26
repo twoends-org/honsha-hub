@@ -135,7 +135,7 @@ test(
   },
 );
 
-test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, () => {
+test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, (context) => {
   const none = { lines: [], unknown: [] };
   const out = said((log) =>
     due(hub, log, {
@@ -152,6 +152,10 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   const at = out.indexOf(`shop, ${slashes(made)}:`);
   assert.ok(at !== -1, out.join("\n"));
   const shop = out.slice(at, out.indexOf("", at)).join("\n");
+  if (shop.includes("is older than `honsha doctor --read-only`")) {
+    context.skip("the plugin that runs here is of before `honsha doctor --read-only`");
+    return;
+  }
   // The profile names no command that lists the updates, and the project was never assessed.
   assert.match(shop, /\n {4}not known: `outdated` in its honsha\.json names no command that lists them\n/);
   assert.match(shop, /\n {4}missing {2}the security assessment: /);

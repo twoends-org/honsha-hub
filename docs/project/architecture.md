@@ -63,23 +63,23 @@ modules offer for a schedule (`runs`).
 - **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
-- **`due`** runs `honsha upkeep` and `honsha doctor` in each and in the home, and `honsha outdated` in a copy of what
-  was merged into each, six at once at most, and lists by folder and by kind what is out of date or due, whole, always
-  in the same order, with how long the work took there. The copy is a clone in the user's home directory, which borrows
-  the objects of the folder's repository and is taken away at the end: the updates are those of the published project,
-  whatever branch the folder is on. Nothing is installed there: pnpm takes the version in use from the lockfile, and
-  another package manager may say that each package is missing. Of a list of pnpm's it asks pnpm the day of each new
-  version, in the copy, and leaves out one of seven days or fewer: the last older one that is still newer than the one
-  in use is then named. Another package manager's list is shown as it was printed. The tools of the machine are held
-  against the tags of their repositories. What failed is `not known`, and `none` is said only of what was read: where a
-  project turned off Honsha's part that would say its vulnerabilities, an assessment or the review, or the home its
-  module `machine`, it is not known, and so is what Honsha opens with `unknown`; where it turned off one that names
-  what is left, `flow`, `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities` it runs `honsha
-  upkeep` alone, and names each once, for as long as the project has it: the malicious packages, by the `MAL-` that
-  opens the name of their entry, and the vulnerabilities of severity high, critical or not known. One whose severity
-  was not known is named once more where it is found to be high or critical. Only `medium` and `low` wait for the whole
-  list. It takes from the doctor what is old or wrong, the reviews, and of the machine what is unknown too: the rest is
-  `status`'s to say.
+- **`due`** runs `honsha upkeep` and `honsha doctor --read-only` in each and in the home, and `honsha outdated` in a
+  copy of what was merged into each, six at once at most, and lists by folder and by kind what is out of date or due,
+  whole, always in the same order, with how long the work took there. The copy is a clone in the user's home directory,
+  which borrows the objects of the folder's repository and is taken away at the end: the updates are those of the
+  published project, whatever branch the folder is on. Nothing is installed there: pnpm takes the version in use from
+  the lockfile, and another package manager may say that each package is missing. Of a list of pnpm's it asks pnpm the
+  day of each new version, in the copy, and leaves out one of seven days or fewer: the last older one that is still
+  newer than the one in use is then named. Another package manager's list is shown as it was printed. The tools of the
+  machine are held against the tags of their repositories. What failed is `not known`, and `none` is said only of what
+  was read: where a project turned off Honsha's part that would say its vulnerabilities, an assessment or the review,
+  or the home its module `machine`, it is not known, and so is what Honsha opens with `unknown`; where it turned off
+  one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities`
+  it runs `honsha upkeep` alone, and names each once, for as long as the project has it: the malicious packages, by the
+  `MAL-` that opens the name of their entry, and the vulnerabilities of severity high, critical or not known. One whose
+  severity was not known is named once more where it is found to be high or critical. Only `medium` and `low` wait for
+  the whole list. It takes from the doctor what is old or wrong, the reviews, and of the machine what is unknown too:
+  the rest is `status`'s to say.
 - **The times** that `due` says are those that `honsha times` keeps in each project, the last seven days beside the
   weeks before. A run is held against those of the same key, commands and system alone, by the time in the middle, and
   with fewer than three it is not known. A kind of which no run is kept is not known either. What was reused is no run,
@@ -117,11 +117,11 @@ modules offer for a schedule (`runs`).
 
 ## What is read of the plugin Honsha
 
-`honsha doctor`, `honsha upkeep`, `honsha outdated`, `honsha times`, `honsha levels` and `honsha lesson share .` are
-run as fixed strings, with nothing of a project in them, and the text of the first five is read. The
-`docs/project/architecture.md` of Honsha lists the forms, under "What other programs read". They change in both
-together. Of these, which `due` reads, it does not speak yet, but for the first; `dev/plugin-output.windows.test.ts`
-holds what a project of its own can show of them:
+`honsha doctor`, `honsha doctor --read-only`, `honsha upkeep`, `honsha outdated`, `honsha times`, `honsha levels` and
+`honsha lesson share .` are run as fixed strings, with nothing of a project in them, and the text of the first six is
+read. The `docs/project/architecture.md` of Honsha lists the forms, under "What other programs read". They change in
+both together. Of these, which `due` reads, it does not speak yet, but for the first;
+`dev/plugin-output.windows.test.ts` holds what a project of its own can show of them:
 
 - the lines of `honsha times`, one JSON object each; one of another `what` is passed over;
 - the lines of `honsha outdated`, and the file that it names for each command, which holds all that the command printed;
@@ -180,6 +180,9 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
   command is started by a git that was given it.
+- **What runs by itself writes nothing in a project** but what a fetch from its `origin` brings, where the folder lacks
+  what was merged: `due` runs `honsha doctor --read-only`, which puts no git hook in place. A Honsha that does not know
+  the option is said to be older, with the update that it needs, and the doctor that writes is never run in its place.
 - **`honsha outdated` runs what a project's `honsha.json` names**, and `due` runs it for every project of the list, with
   nobody looking where a schedule starts it. So it never runs in the project's folder, which may stand on a branch that
   someone pushed and the person only took to read: it runs in a copy of the commit that the default branch of `origin`,

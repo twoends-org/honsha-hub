@@ -46,9 +46,9 @@ You open a session in your home, and ask in your own words:
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.
 
-The home's session changes nothing in a project, with two exceptions, both inside its `.git` folder: it puts Honsha's git
-hooks in order where they are missing or old, and it fetches from the project's remote what was merged. The work itself is
-done by a session in that project.
+The home's session changes nothing in a project, with two exceptions, both inside its `.git` folder. It
+fetches from the project's remote what was merged. And `honsha-hub status` puts Honsha's git hooks in order where they are
+missing or old; `honsha-hub due`, which a schedule may run, does not. The work itself is done by a session in that project.
 
 ## Start
 
