@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { publishedHead } from "./git.ts";
 import { newerAtStart, newerLines } from "./newer.ts";
-import { PLUGIN_ROOT } from "./paths.ts";
+import { PLUGIN_ROOT, terminalFor } from "./paths.ts";
 import { committed, git, temporaryFolder } from "./testing.ts";
 
 const RUNS = "9b5cfeeffc1c";
@@ -33,7 +33,8 @@ test("the start says a newer version once a day asked, and at each start of that
   let times = 0;
   const ask = (): string => ((times += 1), LATER);
   const line = newerAtStart(DAY, plugin, home, ask);
-  assert.match(line, /^A newer version of the plugin honsha-hub .+`claude plugin update honsha-hub@honsha`.+\n$/);
+  assert.match(line, /^A newer version of the plugin honsha-hub .+\n$/);
+  assert.ok(line.includes(`\`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions`), line);
   assert.equal(newerAtStart(DAY, plugin, home, ask), line);
   assert.equal(times, 1);
   newerAtStart("2026-12-25", plugin, home, ask);
@@ -71,7 +72,10 @@ test("status says the newer version, or that nobody could tell, and asks each ti
   const plugin = copyAt(RUNS, ADDRESS);
   const home = temporaryFolder();
   const said = (answer: string | null): string[] => newerLines(DAY, plugin, home, () => answer);
-  assert.match(said(LATER).join("\n"), /^old {6}the plugin honsha-hub: .+ commit aaaaaaaaaaaa\. Update: `claude /);
+  assert.deepEqual(said(LATER), [
+    "old      the plugin honsha-hub: a newer version is published, at commit aaaaaaaaaaaa. Update: " +
+      `\`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions that start after it`,
+  ]);
   assert.match(said(null).join("\n"), /^unknown {2}whether a newer version of the plugin honsha-hub is published/);
   assert.deepEqual(said(SAME), []);
   // Nor does a question with no answer take away the one that the day has.

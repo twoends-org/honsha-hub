@@ -13,6 +13,7 @@ import {
   wordAndText,
   type Run,
 } from "../../base/plugin.ts";
+import { terminalFor } from "../../base/paths.ts";
 import { bounded as boundedAt, line, shown as shownAt, type Log } from "../../base/printing.ts";
 import { folderHere, type Listed, NONE, noProject, readLooked, samePath } from "../../base/projects.ts";
 
@@ -130,7 +131,7 @@ function lookAt(listed: Listed[], run: Run): Found[] {
     if ("says" in ran && ran.ran && ran.why.startsWith('"upkeep" is not a command')) {
       throw new Error(
         "the plugin of this session does not know `honsha upkeep`: `claude plugin update honsha@honsha` is the " +
-          "person's to run, in a terminal of their own, and a session opened after it has the command",
+          `person's to run, in ${terminalFor()}, and a session opened after it has the command`,
       );
     }
     if ("says" in ran && !ran.ran) silent.push(ran.why);

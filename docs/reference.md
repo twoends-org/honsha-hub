@@ -64,9 +64,9 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
   way `honsha doctor` says. Without gitleaks no entry is opened.
-- **It follows the plugin.** `claude plugin update honsha-hub@honsha` takes a newer version. Where that writes your
-  home's files in another form, each command says so, and `honsha-hub upgrade` brings them to it, as a change that you
-  read and commit.
+- **It follows the plugin.** `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell, takes a
+  newer version. Where that writes your home's files in another form, each command says so, and `honsha-hub upgrade`
+  brings them to it, as a change that you read and commit.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a

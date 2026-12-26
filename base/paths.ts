@@ -14,6 +14,9 @@ export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), ".."
 export const typedAs = (command: string, platform = process.platform, node = process.execPath): string =>
   `${platform === "win32" ? "& " : ""}"${slashes(node)}" "${slashes(join(PLUGIN_ROOT, "base", "start.mjs"))}" ${command}`;
 
-/** The terminal that takes such a line, as a sentence that shows one names it. */
+/**
+ * The terminal for a line that the person types, as a sentence that shows one names it. On Windows it is PowerShell's:
+ * cmd would take a program that the current folder holds, as a `claude` that someone else put there, before the PATH's.
+ */
 export const terminalFor = (platform = process.platform): string =>
   `a terminal of their own${platform === "win32" ? " with PowerShell" : ""}`;

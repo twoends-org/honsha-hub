@@ -106,13 +106,15 @@ Your home keeps the ones that you want. The first two are always on.
   a copy of Claude Code's `settings.json` and `CLAUDE.md` goes in too: `/honsha-hub:start` makes it if you want it, and
   first reads them for keys and passwords. Look at them yourself as well.
 - **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
-  projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file `<name>.hub.bak`.
+  projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file
+  `<name>.hub.bak`.
 - **A newer version**: a session in your home tells you when it starts. You take it with
-  `claude plugin update honsha-hub@honsha`, in a terminal, or have Claude Code do it by itself: `/plugin`, **Marketplaces**,
-  `honsha`, auto-update. Where the files of your home take a new form, the session tells you: ask it to run
-  `honsha-hub upgrade`, which prepares the change.
-- **To stop using it**: `claude plugin uninstall honsha-hub@honsha`. Your projects go on as before with `honsha` alone,
-  and your home stays a folder of yours.
+  `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
+  the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
+  Where the files of your home take a new form, the session tells you: ask it to run `honsha-hub upgrade`, which prepares
+  the change.
+- **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
+  projects go on as before with `honsha` alone, and your home stays a folder of yours.
 
 [docs/reference.md](docs/reference.md) lists the commands, the skills and the files of a home.
 

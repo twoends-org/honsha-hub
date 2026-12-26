@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { terminalFor } from "../../base/paths.ts";
 import type { Ran } from "../../base/plugin.ts";
 import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { type Listed, writeLists } from "../../base/projects.ts";
@@ -265,7 +266,7 @@ test("where the plugin is too old to know the command, that is said once, and no
   assert.throws(() => crossReview(hub, undefined, (line) => lines.push(line), run), {
     message:
       "the plugin of this session does not know `honsha upkeep`: `claude plugin update honsha@honsha` is the " +
-      "person's to run, in a terminal of their own, and a session opened after it has the command",
+      `person's to run, in ${terminalFor()}, and a session opened after it has the command`,
   });
   assert.deepEqual(lines, []);
   assert.equal(runs, 1);

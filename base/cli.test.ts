@@ -19,7 +19,7 @@ import { pathToFileURL } from "node:url";
 import { gitleaksThat } from "../modules/backlog/gitleaks-testing.ts";
 import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 import { FORMAT, HUB_FILE, type Settings, THE_HOME, writePlace, writeSettings } from "./hub.ts";
-import { PLUGIN_ROOT } from "./paths.ts";
+import { PLUGIN_ROOT, terminalFor } from "./paths.ts";
 import { NONE } from "./projects.ts";
 import { git, honshaThat, hubOf, published, slashes, temporaryFolder } from "./testing.ts";
 
@@ -185,13 +185,13 @@ test("a command where no home is, of a module that is off, or on files of anothe
   assert.match(run(["backlog"], off).err, /^honsha-hub: the module `backlog` \(.+\) is off in this home, /);
   assert.equal(run(["projects"], off).status, 0);
   for (const [format, said] of [
-    [FORMAT + 1, /claude plugin update honsha-hub@honsha/],
-    [0, /`format` is no whole number from 1 on/],
+    [FORMAT + 1, `with \`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions`],
+    [0, "`format` is no whole number from 1 on"],
   ] as const) {
     const other = machine();
     writeSettings(other.hub, { format, modulesOff: [] });
     for (const args of [["projects"], ["backlog"], ["upgrade"]])
-      assert.match(run(args, other).err, said, args.join(" "));
+      assert.ok(run(args, other).err.includes(said), args.join(" "));
   }
   // A name that is of no module stops nothing, and is said where the modules are named.
   const unknown = machine({ modulesOff: ["tidy"] });

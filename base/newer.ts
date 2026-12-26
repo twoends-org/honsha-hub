@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { objectIn } from "./files.ts";
 import { publishedHead } from "./git.ts";
-import { PLUGIN_ROOT } from "./paths.ts";
+import { PLUGIN_ROOT, terminalFor } from "./paths.ts";
 import { line } from "./printing.ts";
 
 /** Asks for the last commit of the default branch at an address; null where nothing answered in time. */
@@ -69,7 +69,7 @@ function asked(copy: Installed, today: string, plugin: string, home: string, ask
 }
 
 const updateWith = ({ name }: Installed): string =>
-  `\`claude plugin update ${name}\` in a terminal, for the sessions that start after it`;
+  `\`claude plugin update ${name}\` in ${terminalFor()}, for the sessions that start after it`;
 
 /** The day as `2026-12-06`, in the time of the world: it only parts one day's question from the next. */
 const dayOf = (now: Date): string => now.toISOString().slice(0, 10);

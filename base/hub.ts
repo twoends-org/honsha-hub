@@ -7,6 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { isFolder, objectIn, onlyKeys } from "./files.ts";
+import { terminalFor } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
 /** What the home is, for whoever reads the usage, or the brief of an entry in a project, where no document says it. */
@@ -74,7 +75,7 @@ export function anySettings(root: string, last = FORMAT): Settings {
   if (format > last) {
     throw new Error(
       `the home's files are of the form ${format}, and this honsha-hub knows up to ${last}: the person takes a later ` +
-        "one with `claude plugin update honsha-hub@honsha`, for the sessions that start after",
+        `one with \`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions that start after`,
     );
   }
   if (format === last) onlyKeys(held, ["format", "modulesOff", "tracker"], HUB_FILE);
