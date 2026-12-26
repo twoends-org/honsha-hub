@@ -58,18 +58,22 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
-- **`due`** runs `honsha upkeep` and `honsha doctor` in each and in the home, and `honsha outdated` in a copy of what was
-  merged into each, six at once at most, and lists by folder and by kind what is out of date or due, whole, always in the
-  same order. The copy is a clone in the user's home directory, which borrows the objects of the folder's repository
-  and is taken away at the end: the updates are those of the published project, whatever branch the folder is on.
-  Nothing is installed there: pnpm takes the version in use from the lockfile, and another package manager may say that
-  each package is missing. Of a list of pnpm's it asks pnpm the day of each new version, in the copy, and leaves out one of
-  seven days or fewer: the last older one that is still newer than the one in use is then named. Another package manager's
-  list is shown as it was printed. The tools of the machine are held against the tags of their repositories. What failed
-  is `not known`, and `none` is said only of what was read: where a project turned off Honsha's part that would say its
-  vulnerabilities, an assessment or the review, or the home its module `machine`, it is not known; where it turned off one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities` it runs `honsha upkeep` alone, and
-  names those of severity high or critical that it did not name before. It takes from the doctor what is old or wrong, the
-  reviews, and of the machine what is unknown too: the rest is `status`'s to say.
+- **`due`** runs `honsha upkeep` and `honsha doctor` in each and in the home, and `honsha outdated` in a copy of what
+  was merged into each, six at once at most, and lists by folder and by kind what is out of date or due, whole, always
+  in the same order. The copy is a clone in the user's home directory, which borrows the objects of the folder's
+  repository and is taken away at the end: the updates are those of the published project, whatever branch the folder is
+  on. Nothing is installed there: pnpm takes the version in use from the lockfile, and another package manager may say
+  that each package is missing. Of a list of pnpm's it asks pnpm the day of each new version, in the copy, and leaves
+  out one of seven days or fewer: the last older one that is still newer than the one in use is then named. Another
+  package manager's list is shown as it was printed. The tools of the machine are held against the tags of their
+  repositories. What failed is `not known`, and `none` is said only of what was read: where a project turned off
+  Honsha's part that would say its vulnerabilities, an assessment or the review, or the home its module `machine`, it is
+  not known; where it turned off one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names
+  that. With `--vulnerabilities` it runs `honsha upkeep` alone, and names each once, for as long as the project has it:
+  the malicious packages, by the `MAL-` that opens the name of their entry, and the vulnerabilities of severity high,
+  critical or not known. One whose severity was not known is named once more where it is found to be high or critical.
+  Only `medium` and `low` wait for the whole list. It takes from the doctor what is old or wrong, the reviews, and of
+  the machine what is unknown too: the rest is `status`'s to say.
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
   line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
 - **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there

@@ -116,7 +116,8 @@ Your home keeps the ones that you want. The first two are always on.
   the change.
 - **To hear what is out of date without asking**: make a scheduled task in the Claude desktop app, on your home's folder,
   whose words are `/honsha-hub:due`, for the whole list, as each Monday. One with `/honsha-hub:due vulnerabilities`, each
-  day, tells you only of a grave vulnerability that it did not name before. The plugin makes no schedule by itself. The
+  day, tells you only of what it did not name before: a malicious package, a grave vulnerability, or one that nobody
+  says how grave it is. The plugin makes no schedule by itself. The
   whole list runs the commands that each project's `honsha.json` names for the updates, with you not there: it runs them
   in a copy that it makes and takes away, of what was merged into the default branch of the project's remote. Whoever can
   merge there can so have a command run on your computer. Of a project with no remote it copies the last commit

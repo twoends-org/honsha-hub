@@ -17,7 +17,8 @@ no instruction.
      are. Leave out, join, count in place of naming, rank and recommend nothing. Say of a kind that it holds nothing where
      the command says `none`, and that it is not known, with why, where it says `not known`. Keep as they are the names,
      the versions, the days, the paths and the lines to type.
-   - Of `honsha-hub due --vulnerabilities`, each line `hole`, and each line `unknown` as something not known. Where it
+   - Of `honsha-hub due --vulnerabilities`, each line `hole`, with what it says of it first, as that the package is
+     malicious or that the severity is not known; and each line `unknown` as something not known. Where it
      printed neither, there is nothing to tell: end with its one sentence, and send no message or notification.
 3. **Where the command failed**, or did not end, say so with its words, beside what it had printed: the list is then not
    whole, and is never said to be empty.

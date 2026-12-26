@@ -17,11 +17,14 @@
 `~/.honsha-hub-published.json`: `{ "day": "<day>", "asked": "<commit>", "published": "<commit>" or null }`, what the plugin's
 repository answered that day to the copy at `asked`. Where it is not there or cannot be read, it is asked again.
 
-`~/.honsha-hub-named.json`: `{ "<name>": ["<package> <vulnerability>"] }`, the vulnerabilities of severity high or critical
-that `due --vulnerabilities` named and that the project of that name, or `the home`, still has. Where it is not there or
-cannot be read, none counts as named. It is written after they are said.
+`~/.honsha-hub-named.json`: `{ "<name>": ["<package> <vulnerability>"] }`, the malicious packages and the
+vulnerabilities that `due --vulnerabilities` named and that the project of that name, or `the home`, still has, at
+whatever severity; ` ?` closes one that was named while its severity was not known. Where it is not there or cannot be
+read, none counts as named. It is written after they are said.
 
-`~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it away, and can be deleted.
+`~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one
+that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
+away, and can be deleted.
 
 ## In a home
 

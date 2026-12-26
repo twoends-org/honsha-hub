@@ -1,5 +1,5 @@
 // The known vulnerabilities of the dependencies, by the lines that `honsha upkeep` opens with `hole`; and which of them
-// are grave and were not named before, by a file in the user's home directory that holds what was.
+// are not to wait for the whole list and were not named before, by a file in the user's home directory that holds what was.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,11 +11,28 @@ import type { Found } from "./updates.ts";
 interface Hole {
   /** What it is told from another by: the package and the name of the vulnerability, at whatever version. */
   id: string;
-  gravity: string;
+  /** Why it is told at once, where it is: null where it can wait for the whole list. */
+  urgent: string | null;
   text: string;
 }
 
-const HOLE = /^(\S+) \S+, (\S+) \((critical|high|medium|low|unrated)\): /;
+const HOLE = /^(\S+) \S+, (\S+) \(([^()]+)\): /;
+
+/** The name that the database of vulnerabilities gives to a package that was published to do harm. */
+const MALICIOUS = /^MAL-/i;
+
+/** What a vulnerability is told with where its severity is `unrated`, or a word that is not known here. */
+const UNRATED = "of a severity that is not known: ";
+
+/**
+ * What a vulnerability is told with, or null where it can wait. A malicious package never can, and its entry most often
+ * has no severity. Nor can one whose severity is not known: it may be the gravest.
+ */
+function urgencyOf(name: string, gravity: string): string | null {
+  if (MALICIOUS.test(name)) return "a malicious package: ";
+  if (gravity === "critical" || gravity === "high") return "";
+  return gravity === "medium" || gravity === "low" ? null : UNRATED;
+}
 /** What opens the line of a scan that did not read the dependencies, or found what it does not name. */
 const SCAN = /^dependencies[,:] /;
 /** A vulnerability that the person took and that is gone: there is none, and an entry of the profile to take away. */
@@ -31,7 +48,7 @@ function read(items: Item[]): { holes: Hole[]; gone: string[]; unknown: string[]
     if (word !== "hole") continue;
     const [, name, id, gravity] = HOLE.exec(text) ?? [];
     if (name !== undefined && id !== undefined && gravity !== undefined)
-      said.holes.push({ id: `${name} ${id}`, gravity, text });
+      said.holes.push({ id: `${name} ${id}`, urgent: urgencyOf(id, gravity), text });
     else if (GONE.test(text)) said.gone.push(text);
     else if (SCAN.test(text)) said.unknown.push(text);
     // A form of another time.
@@ -76,18 +93,26 @@ export function readNamed(home: string): Named {
 export const writeNamed = (home: string, named: Named): void =>
   writeFileSync(namedFile(home), `${JSON.stringify(named, null, 2)}\n`);
 
+/** What closes the name of one that was told while its severity was not known: it is told again once that is grave. */
+const WAS_UNRATED = " ?";
+
 /**
- * The grave vulnerabilities of a project that were not named before, and all that count as named from now on: those that
- * the project still has, so that one which goes and comes back is named again. Where something is not known, what was
- * named stays so.
+ * The vulnerabilities of a project that cannot wait and were not named before, and all that count as named from now on:
+ * those that the project still has, whatever their severity is now, so that one which goes and comes back is named again.
+ * Where something is not known, what was named stays so.
  */
 export function newHoles(items: Item[], before: string[]): Found & { named: string[] } {
   const { holes, unknown } = read(items);
-  const grave = holes.filter(({ gravity }) => gravity === "critical" || gravity === "high");
-  const now = grave.map(({ id }) => id);
+  const told = holes.filter(
+    ({ id, urgent }) =>
+      urgent !== null && !before.includes(id) && !(urgent === UNRATED && before.includes(id + WAS_UNRATED)),
+  );
+  const has = new Set(holes.flatMap(({ id }) => [id, id + WAS_UNRATED]));
+  const kept = unknown.length > 0 ? before : before.filter((each) => has.has(each));
+  const now = told.map(({ id, urgent }) => (urgent === UNRATED ? id + WAS_UNRATED : id));
   return {
-    lines: grave.filter(({ id }) => !before.includes(id)).map(({ text }) => text),
+    lines: told.map(({ urgent, text }) => `${urgent}${text}`),
     unknown,
-    named: [...new Set([...(unknown.length > 0 ? before : []), ...now])],
+    named: [...new Set([...kept, ...now])],
   };
 }

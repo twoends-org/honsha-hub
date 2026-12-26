@@ -289,11 +289,12 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
 }
 
 /** What `newVulnerabilities` says where nothing is to be told. */
-const NOTHING_NEW = "No vulnerability of severity high or critical that was not named before.";
+const NOTHING_NEW =
+  "No malicious package, and no vulnerability of severity high, critical or not known, that was not named before.";
 
 /**
- * Says the known vulnerabilities of severity high or critical that it did not say before, and what is not known; then
- * keeps what it said. A line opens with `hole` or `unknown`, and where there is none it says so in one sentence.
+ * Says the malicious packages, and the known vulnerabilities of severity high, critical or not known, that it did not say
+ * before, and what is not known; then keeps what it said. A line opens with `hole` or `unknown`, and where there is none it says so in one sentence.
  */
 export function newVulnerabilities(root: string, log: Log, asked: Asked = askedOf(root)): void {
   const places = placesOf(root);

@@ -33,7 +33,7 @@ the list of a project's updates has up to 165.
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
 | `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
-| `honsha-hub due [--vulnerabilities]`                       | `cross-review` | Lists all that is out of date or due, in each project, in your home and on the machine; or only the grave vulnerabilities that it did not name before |
+| `honsha-hub due [--vulnerabilities]`                       | `cross-review` | Lists all that is out of date or due, in each project, in your home and on the machine; or only the malicious packages and the vulnerabilities that are grave, or of a severity not known, that it did not name before |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
 and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.

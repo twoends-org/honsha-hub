@@ -327,8 +327,9 @@ test("one command alone that leaves a process holding its output, or prints with
   const path = process.env.PATH;
   process.env.PATH = `${honshaThat(script)}${delimiter}${path}`;
   try {
-    const [held] = runTogether([pluginJob("doctor", folder, 1_000)]);
-    assert.match(failure(held?.stderr ?? ""), /^it had not let go of its output in 16 seconds, and was left: /);
+    // The command ends at once, but on a busy machine its programs may take some seconds to start.
+    const [held] = runTogether([pluginJob("doctor", folder, 8_000)]);
+    assert.match(failure(held?.stderr ?? ""), /^it had not let go of its output in 23 seconds, and was left: /);
     const [flood] = runTogether([pluginJob("upkeep", folder, 60_000)]);
     assert.deepEqual(flood, { status: null, stdout: "", stderr: "honsha: it printed more than 8 MB, and was stopped" });
   } finally {
