@@ -16,6 +16,10 @@ const module: Module = {
   ],
   without:
     "what comes back in several projects is seen by nobody, and what is out of date is seen one project at a time",
+  runs: [
+    { words: "/honsha-hub:due vulnerabilities", what: "what is new and grave, each day" },
+    { words: "/honsha-hub:due", what: "all that is out of date or due, each Monday" },
+  ],
   commands: [
     {
       name: "cross-review",

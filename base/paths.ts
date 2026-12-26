@@ -1,4 +1,5 @@
-// Where the plugin itself is. What a person's home holds is elsewhere, in a folder of theirs, which `hub.ts` finds.
+// Where the plugin itself is, and Claude Code's user folder. What a person's home holds is elsewhere, in a folder of
+// theirs, which `hub.ts` finds.
 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,3 +21,12 @@ export const typedAs = (command: string, platform = process.platform, node = pro
  */
 export const terminalFor = (platform = process.platform): string =>
   `a terminal of their own${platform === "win32" ? " with PowerShell" : ""}`;
+
+/**
+ * Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` in the
+ * user's home directory.
+ */
+export function claudeFolder(env: Record<string, string | undefined>, home: string): string {
+  const named = env.CLAUDE_CONFIG_DIR;
+  return named === undefined || named === "" ? join(home, ".claude") : resolve(named);
+}

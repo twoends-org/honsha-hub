@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { terminalFor } from "../../base/paths.ts";
 import { BY_HAND } from "./apply.ts";
 import ofMachine from "./module.ts";
-import { claudeFolder, copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
+import { copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
 /** A home whose set-up holds these files, and a folder of Claude Code that holds these. */
@@ -26,14 +26,6 @@ const SETTINGS = JSON.stringify({
   permissions: { allow: ["Bash(gh pr create*)"], deny: ["Bash(gh pr merge *)", "Bash(git push *)"] },
   extraKnownMarketplaces: { honsha: { source: { source: "github", repo: "o/honsha" }, autoUpdate: true } },
   language: "Italian",
-});
-
-test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude in the user's home directory", () => {
-  const home = temporaryFolder();
-  const other = temporaryFolder();
-  assert.equal(claudeFolder({}, home), join(home, ".claude"));
-  assert.equal(claudeFolder({ CLAUDE_CONFIG_DIR: "" }, home), join(home, ".claude"));
-  assert.equal(claudeFolder({ CLAUDE_CONFIG_DIR: other }, home), other);
 });
 
 test("a home that holds no set-up finds nothing to say", () => {

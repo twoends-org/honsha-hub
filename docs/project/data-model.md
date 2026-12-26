@@ -26,6 +26,10 @@ read, none counts as named. It is written after they are said.
 that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
 away, and can be deleted.
 
+`scheduled-tasks/<task>/SKILL.md`, in Claude Code's user folder, is the Claude desktop app's, and only read: the words of
+each scheduled task. The app keeps elsewhere when a task runs, in which folder and whether it is paused, and leaves the
+file where the task is deleted.
+
 ## In a home
 
 `honsha-hub.json`, which makes a folder a home:

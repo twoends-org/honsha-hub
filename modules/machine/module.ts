@@ -3,9 +3,9 @@
 import { homedir } from "node:os";
 import type { Module } from "../../base/module.ts";
 import { line } from "../../base/printing.ts";
-import { terminalFor } from "../../base/paths.ts";
+import { claudeFolder, terminalFor } from "../../base/paths.ts";
 import { BY_HAND, machineApply } from "./apply.ts";
-import { claudeFolder, copiesToBring, setUpLines, setUpStanding } from "./set-up.ts";
+import { copiesToBring, setUpLines, setUpStanding } from "./set-up.ts";
 
 const module: Module = {
   name: "machine",

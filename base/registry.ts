@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { HUB_FILE, readSettings, type Settings } from "./hub.ts";
-import type { Module } from "./module.ts";
+import type { Module, ScheduledRun } from "./module.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 
 // Loaded with `require`, which gives a module at once: a command is one short run, with nothing to wait for.
@@ -50,6 +50,13 @@ export function foundOnMachine(root: string): string[] | null {
   const looking = modulesOn(readSettings(root)).flatMap(({ machine }) => (machine === undefined ? [] : [machine]));
   return looking.length === 0 ? null : looking.flatMap((machine) => machine(root));
 }
+
+/** What the modules that are on in a home find that the person may have on this machine and has not, as lines. */
+export const lackingOnMachine = (root: string): string[] =>
+  modulesOn(readSettings(root)).flatMap((module) => module.lacks?.(root) ?? []);
+
+/** The runs that the modules which are on offer for a schedule of the person's. */
+export const runsOffered = (settings: Settings): ScheduledRun[] => modulesOn(settings).flatMap(({ runs = [] }) => runs);
 
 /** What a command of a module that is off is refused with. */
 export const offHere = ({ name, title }: Module): string =>

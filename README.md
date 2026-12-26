@@ -72,7 +72,8 @@ sent.
   session do it;
 - which modules you want: you can change your mind later;
 - which projects to take in. They have to be on this computer. One that has not joined Honsha yet can be taken in too,
-  and the session tells you.
+  and the session tells you;
+- whether you want two scheduled runs, that tell you each day and each Monday what is out of date or unsafe.
 
 Then it makes the folder, takes the projects in and says what is missing in each.
 
@@ -81,7 +82,7 @@ Then it makes the folder, takes the projects in and says what is missing in each
 **From then on**, open a session in that folder when you want to talk about all the projects together.
 
 **On another computer**, install the two plugins, type `/honsha-hub:start` again, and say where the repository of your
-home is and where your projects are on that computer.
+home is and where your projects are on that computer. The scheduled runs are of one computer: it asks you there too, unless you turned `schedule` off.
 
 ## The modules
 
@@ -96,6 +97,7 @@ Your home keeps the ones that you want. The first two are always on.
 | `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                        | They drift apart, and nobody notices                  |
 | `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                             | What one project learnt stays there                   |
 | `machine`       | Keeps a copy of Claude Code's settings and instructions, and says where a computer differs. Only you apply it    | You set each computer up from memory                  |
+| `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                   | Nothing says that they are missing                    |
 | `cross-review`  | Looks at all the projects together, for what comes back in several, and lists what is out of date or due         | Nobody sees it                                        |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
@@ -114,14 +116,17 @@ Your home keeps the ones that you want. The first two are always on.
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
   Where the files of your home take a new form, the session tells you: ask it to run `honsha-hub upgrade`, which prepares
   the change.
-- **To hear what is out of date without asking**: make a scheduled task in the Claude desktop app, on your home's folder,
-  whose words are `/honsha-hub:due`, for the whole list, as each Monday. One with `/honsha-hub:due vulnerabilities`, each
-  day, tells you only of what it did not name before: a malicious package, a grave vulnerability, or one that nobody
-  says how grave it is. The plugin makes no schedule by itself. The
-  whole list runs the commands that each project's `honsha.json` names for the updates, with you not there: it runs them
-  in a copy that it makes and takes away, of what was merged into the default branch of the project's remote. Whoever can
-  merge there can so have a command run on your computer. Of a project with no remote it copies the last commit
-  of the branch that its folder is on, whoever wrote it.
+- **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude desktop
+  app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
+  `/honsha-hub:due`, the whole list. The other, each day, is `/honsha-hub:due vulnerabilities`, and tells you only of what
+  it did not name before: a malicious package, a grave vulnerability, or one that nobody says how grave it is. They run
+  while the app is open and the computer awake. Where no task of the app names one of them, "How are the projects?" says
+  so; it cannot see whether one that is there is paused, or was deleted. If you do not want both, or schedule them in another way,
+  have the session turn the module `schedule` off: the list is yours to ask for all the same.
+- **What the whole list runs**: the commands that each project's `honsha.json` names for the updates, with you not there
+  where a schedule starts it. It runs them in a copy that it makes and takes away, of what was merged into the default
+  branch of the project's remote. Whoever can merge there can so have a command run on your computer. Of a project with no
+  remote it copies the last commit of the branch that its folder is on, whoever wrote it.
 - **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 

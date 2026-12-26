@@ -1,11 +1,11 @@
-// Tests of the line that a person types in a terminal of their own.
+// Tests of the line that a person types in a terminal of their own, and of where Claude Code's folder is.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
-import { PLUGIN_ROOT, terminalFor, typedAs } from "./paths.ts";
+import { claudeFolder, PLUGIN_ROOT, terminalFor, typedAs } from "./paths.ts";
 import { slashes } from "./printing.ts";
 import { temporaryFolder } from "./testing.ts";
 
@@ -38,4 +38,12 @@ test("no `node` that the folder or the PATH holds is run: a shell runs the plugi
   // That PowerShell runs the line is tried by hand: no test starts it.
   if (windows) assert.deepEqual([ran.status, ran.stdout], [1, ""], ran.stderr);
   else assert.match(ran.stdout, /^Usage:/, ran.stderr);
+});
+
+test("Claude Code's folder is the one that CLAUDE_CONFIG_DIR names, else .claude in the user's home directory", () => {
+  const home = temporaryFolder();
+  const other = temporaryFolder();
+  assert.equal(claudeFolder({}, home), join(home, ".claude"));
+  assert.equal(claudeFolder({ CLAUDE_CONFIG_DIR: "" }, home), join(home, ".claude"));
+  assert.equal(claudeFolder({ CLAUDE_CONFIG_DIR: other }, home), other);
 });

@@ -28,7 +28,8 @@
   it holds now, `newer.ts` and `hook-start.ts` say that a newer version is published, `files.ts` reads files.
   `testing.ts` and `tracker-testing.ts` are what the tests share.
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
-  its competences, its commands, what it keeps in the home, what it makes there, and what it says of the machine.
+  its competences, its commands, what it keeps in the home, what it makes there, what it says of the machine, and the runs
+  that it offers for a schedule.
 - `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can be
   taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints,
   `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline.
@@ -38,7 +39,8 @@ The [README](../../README.md) says what each module does, and a test holds it to
 Two rules, which a test holds: the base imports no module, and a module imports the base and its own files alone. The
 tests are exempt. What two modules need of each other goes through the base: `backlog` asks `base/tracker.ts`, which finds
 the module that has a `tracker`; `status` of `projects` asks each module what it finds on the machine (`machine` in
-`module.ts`).
+`module.ts`) and what the person may have there and has not (`lacks`); and `schedule` learns from the base which runs the
+modules offer for a schedule (`runs`).
 
 ## How the commands work
 
@@ -53,8 +55,9 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   lacks, and where the form was another the documents that the home lacks are written too.
 - **`status`** runs `honsha doctor` in each project and in what stands beside them, and shows each under the worst of its
   lines. A folder that is gone, a project that has not joined, and a doctor that failed or printed what cannot be read are
-  said on the line of that project. Then come, once, what the doctors found on the machine, and what the modules say of
-  it. It ends in an error, after that, where the doctor ran nowhere.
+  said on the line of that project. Then come, once, what the doctors found on the machine, what the modules say of it,
+  and what they say that the person may have there and has not. It ends in an error, after that, where the doctor ran
+  nowhere.
 - **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
@@ -74,6 +77,10 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   critical or not known. One whose severity was not known is named once more where it is found to be high or critical.
   Only `medium` and `low` wait for the whole list. It takes from the doctor what is old or wrong, the reviews, and of
   the machine what is unknown too: the rest is `status`'s to say.
+- **The scheduled runs** are offered by the skill `start`, and made by the session with the app's tool: no command writes
+  one. The module `schedule` reads the words of the app's tasks in Claude Code's user folder, and has `status` say in one
+  line which run none of them names. That a task is paused, or was deleted, does not show there, so nothing is said of a run
+  that a task names. With the module off, on every machine of the home, nothing is said, and `due` is there all the same.
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
   line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
 - **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there

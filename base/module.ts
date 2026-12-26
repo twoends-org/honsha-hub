@@ -89,6 +89,14 @@ interface Step {
   run(root: string): string[];
 }
 
+/** A run that a module offers for a schedule of the person's: the plugin makes none by itself. */
+export interface ScheduledRun {
+  /** The words that the task holds, as a session takes them. */
+  words: string;
+  /** What it says, and when it is best run, in a few words. */
+  what: string;
+}
+
 export interface Module {
   /** The name of its folder, and the word that turns it off. */
   name: string;
@@ -112,6 +120,13 @@ export interface Module {
   begins?(root: string): string[];
   /** What it finds not in order on this machine, as lines of a word and its text: none where all is. */
   machine?(root: string): string[];
+  /** The runs that it offers for a schedule of the person's. */
+  runs?: ScheduledRun[];
+  /**
+   * What the person may have on this machine and has not, as lines as above. It is nothing out of order: `status` alone
+   * says it.
+   */
+  lacks?(root: string): string[];
   tracker?: TrackerModule;
   steps?: Step[];
 }

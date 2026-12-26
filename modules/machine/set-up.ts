@@ -3,7 +3,7 @@
 // machine's files are held against these copies; only `machine apply`, which the person runs, writes them.
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { isFolder, statOf, textIn, textOf } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
@@ -50,15 +50,6 @@ export function copiesToBring(root: string): Map<string, Buffer> {
     if (link !== undefined) copies.delete(link);
   }
   return copies;
-}
-
-/**
- * Claude Code's user folder: the one that `CLAUDE_CONFIG_DIR` names, as Claude Code reads it, else `.claude` in the
- * user's home directory.
- */
-export function claudeFolder(env: Record<string, string | undefined>, home: string): string {
-  const named = env.CLAUDE_CONFIG_DIR;
-  return named === undefined || named === "" ? join(home, ".claude") : resolve(named);
 }
 
 /** How a file of the machine stands against the home's copy. */

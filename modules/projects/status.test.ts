@@ -32,10 +32,10 @@ function notJoined(folder: string): Ran {
   return { status: 0, stdout: `${[...MACHINE, "", sentence].join("\n")}\n`, stderr: "" };
 }
 
-/** A home with no list yet, whose set-up of the machine is none. */
-function emptyHub(): string {
+/** A home with no list yet, whose set-up of the machine is none, and which is told of no scheduled run. */
+function emptyHub(modulesOff = ["schedule"]): string {
   const hub = temporaryFolder();
-  writeSettings(hub, { format: FORMAT, modulesOff: [] });
+  writeSettings(hub, { format: FORMAT, modulesOff });
   return hub;
 }
 
@@ -441,6 +441,14 @@ test("where `honsha` runs in no project the command says each, then stops and sa
     `wrong    shop, ${path("shop")}: \`honsha doctor\` did not run there: 'honsha' is not recognized as an internal or external command, operable program or batch file.`,
     `wrong    blog, ${path("blog")}: \`honsha doctor\` did not run there: 'honsha' is not recognized as an internal or external command, operable program or batch file.`,
   ]);
+});
+
+test("what the person may have on the machine and has not is said with what is found there, in one line", () => {
+  const out = said((log) => status(emptyHub([]), log, () => assert.fail("the doctor ran")));
+  const [, , heading, ...lines] = out.split("\n");
+  assert.equal(heading, "On this machine:");
+  assert.equal(lines.length, 1, out);
+  assert.match(lines[0] ?? "", /^missing  no scheduled task of the Claude desktop app on this machine names /);
 });
 
 /** What a module says of the machine. */
