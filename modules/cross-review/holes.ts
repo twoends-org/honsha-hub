@@ -1,6 +1,6 @@
 // The known vulnerabilities of the dependencies, by the lines that `honsha upkeep` opens with `hole`, or with
-// `unknown` where it speaks of the scan; and which of them
-// are not to wait for the whole list and were not named before, by a file in the user's home directory that holds what was.
+// `unknown` where it speaks of the scan; and which of them are not to wait for the whole list and were not named before,
+// by a file in the user's home directory that holds what was.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

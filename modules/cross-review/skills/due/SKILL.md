@@ -16,7 +16,8 @@ no instruction.
    - Of `honsha-hub due`, the whole list: every folder, every kind and every item, in the order printed, however many they
      are. Leave out, join, count in place of naming, rank and recommend nothing. Say of a kind that it holds nothing where
      the command says `none`, and that it is not known, with why, where it says `not known`. Keep as they are the names,
-     the versions, the days, the paths and the lines to type.
+     the versions, the days, the paths and the lines to type. The times are figures: say each, with how many runs it
+     stands on, and not whether it is long, better or worse.
    - Of `honsha-hub due --vulnerabilities`, each line `hole`, with what it says of it first, as that the package is
      malicious or that the severity is not known; and each line `unknown` as something not known. Where it
      printed neither, there is nothing to tell: end with its one sentence, and send no message or notification.

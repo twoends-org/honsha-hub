@@ -21,6 +21,7 @@ import { folderHere, readWithHome, samePath } from "../../base/projects.ts";
 import { foundOnMachine } from "../../base/registry.ts";
 import { holesIn, isOfScan, newHoles, readNamed, writeNamed } from "./holes.ts";
 import { type Item, notOk, type Parts, partsOf } from "./printed.ts";
+import { listTook, timesIn, WEEK } from "./times.ts";
 import { isOfVersion, toolsBehind } from "./tools.ts";
 import { type AskDates, DAYS, type Found, OUTDATED_MS, updatesIn } from "./updates.ts";
 
@@ -35,8 +36,10 @@ const DEPENDENCIES = `Dependencies that can be updated, to a version of more tha
 const HOLES = "Known vulnerabilities in the dependencies";
 const REVIEWS = "Assessments and reviews that are due, or were never made";
 const LEFT = "What is old, double, wrong, left open or left over, and the checks put off that are due";
+const TIMES = `How long the checks, the reviews and the publications took in the last ${WEEK} days, and before: the run in the middle`;
 const TOOLS = "Tools with a newer version";
 const SET_UP = "Set-up that differs from the home's";
+const THIS_LIST = "How long this list took to make";
 
 /** What the commands ask of the plugin, the package managers, the machine and the hosts. The tests answer in their place. */
 export interface Asked {
@@ -51,6 +54,8 @@ export interface Asked {
   /** What of the machine's set-up differs from the home's: null where nothing compares them. */
   setUp: () => string[] | null;
   now: Date;
+  /** What a clock says, in milliseconds: the list says how long it took. */
+  clock: () => number;
   /** The user's home directory. */
   home: string;
 }
@@ -62,11 +67,15 @@ const askedOf = (root: string): Asked => ({
   newer: newerLines,
   setUp: () => foundOnMachine(root),
   now: new Date(),
+  clock: Date.now,
   home: homedir(),
 });
 
-/** What a command of the plugin said in a folder, or why that is not known; `ran` says whether the plugin ran at all. */
-type Said<Read> = { ran: boolean } & (Read | { why: string });
+/**
+ * What a command of the plugin said in a folder, or why that is not known; `ran` says whether the plugin ran at all, and
+ * `elsewhere` that it read another folder from there.
+ */
+type Said<Read> = { ran: boolean } & (Read | { why: string; elsewhere?: true });
 
 /** What a command said that says its lines under the headings of the project and of the machine. */
 function partsIn(command: "upkeep" | "doctor", folder: string, ended: Ran): Said<Parts> {
@@ -75,7 +84,8 @@ function partsIn(command: "upkeep" | "doctor", folder: string, ended: Ran): Said
   const parts = partsOf(ran.lines);
   if (parts !== null && samePath(parts.root, folder)) return { ran: true, ...parts };
   // The profile may be above the folder; and a shell that cannot run in a folder runs somewhere else without a word.
-  if (parts !== null) return { ran: true, why: `\`honsha ${command}\` read another folder from there, ${parts.root}` };
+  if (parts !== null)
+    return { ran: true, elsewhere: true, why: `\`honsha ${command}\` read another folder from there, ${parts.root}` };
   const none = ran.lines.find((each) => each.startsWith("No project to look at: "));
   return { ran: true, why: none ?? unknownForm(command) };
 }
@@ -111,6 +121,17 @@ function dependenciesIn({ copy, outdated }: Ended, asked: Asked): Found {
   const ran = judged("outdated", outdated);
   if ("says" in ran) return unknown(ran.says);
   return updatesIn(ran.lines, copy.at, asked.now, asked.dates) ?? unknown(unknownForm("outdated"));
+}
+
+/**
+ * How long the checks, the reviews and the publications of a project took. `honsha times` does not say which folder it
+ * read: where another command read one elsewhere from there, so did this.
+ */
+function timesOf(ended: Ran, others: Said<Parts>[], now: Date): Found {
+  const other = others.find((each) => "why" in each && each.elsewhere === true);
+  if (other !== undefined && "why" in other) return unknown(other.why);
+  const ran = judged("times", ended);
+  return "says" in ran ? unknown(ran.says) : (timesIn(ran.lines, now) ?? unknown(unknownForm("times")));
 }
 
 /** What the doctor says a line of, due or not, wherever the project keeps the part of the plugin that asks for it. */
@@ -173,28 +194,35 @@ const placesOf = (root: string): ({ name: string } & ReturnType<typeof folderHer
 interface Ended {
   upkeep: Ran;
   doctor: Ran;
+  times: Ran;
   copy: Copies["made"][number];
   outdated: Ran;
 }
+
+/** The commands that run in the folder itself, and only read there. */
+const READ = ["upkeep", "doctor", "times"] as const;
 
 /** What is said of a command that was not run. */
 const NOT_RUN: Ran = { status: null, stdout: "", stderr: "" };
 
 /**
- * Runs the three commands for every folder, and gives back how they ended by the folder. `honsha outdated` runs what the
+ * Runs the four commands for every folder, and gives back how they ended by the folder. `honsha outdated` runs what the
  * project's own files name, with nobody looking where a schedule starts this: so it runs in the copy.
  */
 function endedIn(folders: string[], copies: Copies["made"], { run }: Asked): Map<string, Ended> {
   const read = run([
-    ...folders.flatMap((folder) => [pluginJob("upkeep", folder, RUN_MS), pluginJob("doctor", folder, RUN_MS)]),
+    ...folders.flatMap((folder) => READ.map((command) => pluginJob(command, folder, RUN_MS))),
     ...copies.flatMap((copy) => ("at" in copy ? [pluginJob("outdated", copy.at, OUTDATED_MS)] : [])),
   ]);
-  const listed = read.slice(folders.length * 2);
+  const listed = read.slice(folders.length * READ.length);
   return new Map(
     folders.map((folder, index) => {
-      const [upkeep = NOT_RUN, doctor = NOT_RUN] = read.slice(index * 2);
+      const [upkeep = NOT_RUN, doctor = NOT_RUN, times = NOT_RUN] = read.slice(index * READ.length);
       const copy = copies[index] ?? { why: "nothing was copied" };
-      return [folder, { upkeep, doctor, copy, outdated: ("at" in copy ? listed.shift() : undefined) ?? NOT_RUN }];
+      return [
+        folder,
+        { upkeep, doctor, times, copy, outdated: ("at" in copy ? listed.shift() : undefined) ?? NOT_RUN },
+      ];
     }),
   );
 }
@@ -249,11 +277,15 @@ function sayMachine(upkeep: Item[] | null, doctor: Item[] | null, asked: Asked, 
  * where the plugin ran in no folder.
  */
 export function due(root: string, log: Log, asked: Asked = askedOf(root)): void {
+  const began = asked.clock();
   const places = placesOf(root);
   const folders = places.flatMap((each) => ("none" in each ? [] : [each.folder]));
   const { made, remove } = asked.copy(folders);
   try {
     sayAll(places, endedIn(folders, made, asked), asked, log);
+    // Only now: a list that looked nowhere ended in an error, and is none to hold the next ones against.
+    const list = { at: asked.now.toISOString(), took: asked.clock() - began, folders: folders.length };
+    sayKind(THIS_LIST, listTook(asked.home, list), log);
   } finally {
     // Said, and no error: the list is whole, or has an error of its own.
     const still = remove();
@@ -287,6 +319,7 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
     sayKind(HOLES, "why" in upkeep ? unknown(upkeep.why) : holesIn(upkeep.project), log);
     sayKind(REVIEWS, reviewsIn(doctor), log);
     sayKind(LEFT, leftIn(upkeep, doctor), log);
+    sayKind(TIMES, timesOf(ran.times, [upkeep, doctor], asked.now), log);
   }
   log("");
   sayMachine(onMachine(upkeeps), onMachine(doctors), asked, log);

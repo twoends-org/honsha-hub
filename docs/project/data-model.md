@@ -22,6 +22,9 @@ vulnerabilities that `due --vulnerabilities` named and that the project of that 
 whatever severity; ` ?` closes one that was named while its severity was not known. Where it is not there or cannot be
 read, none counts as named. It is written after they are said.
 
+`~/.honsha-hub-times.json`: `[{ "at": "<ISO 8601>", "took": <milliseconds>, "folders": <how many> }]`, how long the last 52 lists
+of `due` took. Where it is not there or cannot be read, no list came before.
+
 `~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one
 that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
 away, and can be deleted.

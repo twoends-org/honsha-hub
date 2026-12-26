@@ -117,13 +117,14 @@ Your home keeps the ones that you want. The first two are always on.
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
   Where the files of your home take a new form, the session tells you: ask it to run `honsha-hub upgrade`, which prepares
   the change.
-- **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude desktop
-  app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
-  `/honsha-hub:due`, the whole list. The other, each day, is `/honsha-hub:due vulnerabilities`, and tells you only of what
-  it did not name before: a malicious package, a grave vulnerability, or one that nobody says how grave it is. They run
-  while the app is open and the computer awake. Where no task of the app names one of them, "How are the projects?" says
-  so; it cannot see whether one that is there is paused, or was deleted. If you do not want both, or schedule them in another way,
-  have the session turn the module `schedule` off: the list is yours to ask for all the same.
+- **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
+  desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
+  `/honsha-hub:due`, the whole list, with how long the checks and the reviews took in the last week and before. The
+  other, each day, is `/honsha-hub:due vulnerabilities`, and tells you only of what it did not name before: a malicious
+  package, a grave vulnerability, or one that nobody says how grave it is. They run while the app is open and the
+  computer awake. Where no task of the app names one of them, "How are the projects?" says so; it cannot see whether
+  one that is there is paused, or was deleted. If you do not want both, or schedule them in another way, have the
+  session turn the module `schedule` off: the list is yours to ask for all the same.
 - **What the whole list runs**: the commands that each project's `honsha.json` names for the updates, with you not there
   where a schedule starts it. It runs them in a copy that it makes and takes away, of what was merged into the default
   branch of the project's remote. Whoever can merge there can so have a command run on your computer. Of a project with no

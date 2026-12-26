@@ -100,7 +100,7 @@ taken in, also on another machine of the same home:
    look and the next. Where it stops because the profile names no host, see to the `provider` first, as step 3 says.
 2. Where it ends with a line for a terminal of the person's, one that closes with `cli host apply`, give them that line as it
    is, with the folder, and no other line to run, whatever else is printed. It is of one repository, and turns on what is
-   `missing` there, and not the warnings alone: say what that is. Say with it that it needs the account that administers the
+   `missing` there, and what is `unknown` where it finds that off, and not the warnings alone: say what that is. Say with it that it needs the account that administers the
    repository: where the sessions work as another, the person goes to theirs for it, and then back.
 3. What is `wrong` there, as someone whom the protection of the branch lets pass, that line does not put right: the person
    does, in the repository's settings on the host.

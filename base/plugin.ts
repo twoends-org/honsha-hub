@@ -1,5 +1,6 @@
 // How a command of the plugin Honsha is run in a folder, and what is read and shown of any of them: `status` runs
-// `honsha doctor`, `cross-review` runs `honsha upkeep`, `due` runs both and `honsha outdated`, `backlog start` runs
+// `honsha doctor`, `cross-review` runs `honsha upkeep`, `due` runs both, `honsha outdated` and
+// `honsha times`, `backlog start` runs
 // `honsha levels`, and the lessons are shared with `honsha lesson share`.
 
 import { spawnSync } from "node:child_process";
@@ -18,7 +19,7 @@ export interface Ran {
 export type Run = (folder: string, most: number) => Ran;
 
 /** The commands that are run: each is a fixed word, since a shell reads it. */
-type PluginCommand = "doctor" | "upkeep" | "outdated" | "levels" | "lesson share .";
+type PluginCommand = "doctor" | "upkeep" | "outdated" | "times" | "levels" | "lesson share .";
 
 /** How long the plugin's command may take in a project, in milliseconds. */
 export const RUN_MS = 60_000;

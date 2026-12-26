@@ -1,5 +1,5 @@
 // What `honsha-hub` reads, against the plugin that runs: `status`, `cross-review`, `due` and the reading of the levels read
-// what the plugin's `doctor`, `upkeep`, `outdated` and `levels` print for a person, and the other tests hold them against samples written
+// what the plugin's `doctor`, `upkeep`, `outdated`, `times` and `levels` print, and the other tests hold them against samples written
 // here. Here the plugin's own commands run, started as this plugin starts them, in a project of the test's own: a
 // sentence that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the
 // plugin does not run, as in the pipeline and in the container of `dev/tests.ts`, the tests are skipped and say why: they
@@ -14,13 +14,14 @@ import { pathToFileURL } from "node:url";
 import { PATH_ALONE } from "../base/git.ts";
 import { copiesOf } from "../base/copies.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
-import { judged, levelsIn, RUN_MS, runPlugin, runTogether, wordAndText } from "../base/plugin.ts";
+import { judged, levelsIn, RUN_MS, runPlugin, runShell, runTogether, wordAndText } from "../base/plugin.ts";
 import { committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
 import { landedIn } from "../modules/backlog/project.ts";
 import { projectsAdd } from "../modules/projects/list.ts";
 import { status } from "../modules/projects/status.ts";
 import { crossReview } from "../modules/cross-review/cross-review.ts";
 import { partsOf } from "../modules/cross-review/printed.ts";
+import { timesIn } from "../modules/cross-review/times.ts";
 import { isOfVersion } from "../modules/cross-review/tools.ts";
 import { updatesIn } from "../modules/cross-review/updates.ts";
 import { due } from "../modules/cross-review/due.ts";
@@ -144,6 +145,7 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
       newer: () => [],
       setUp: () => [],
       now: new Date(),
+      clock: () => 0,
       home: temporaryFolder(),
     }),
   ).split("\n");
@@ -158,9 +160,48 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   // The project holds no lockfile: whatever the scan says of that is in a form that is known.
   const holes = /\n {2}Known vulnerabilities in the dependencies:(.*(?:\n {4}.+)*)/.exec(shop)?.[1] ?? "";
   assert.match(holes, /^ none$|^\n {4}not known: dependencies[,:] /, shop);
+  // An older Honsha keeps no times, and nothing ran the checks of this project.
+  assert.match(
+    shop,
+    /, and before: the run in the middle:\n {4}not known: (?:the checks: no run is kept there\n|`honsha times` failed there: "times" is not a command\b)/,
+  );
   assert.ok(!shop.includes("does not know how to read"), shop);
   assert.ok(!shop.includes("another folder"), shop);
 });
+
+test(
+  "what the plugin keeps of a run of the checks is read, with nothing in it that is not known",
+  { skip: NO_PLUGIN },
+  (context) => {
+    const checked = committed((folder) => {
+      const profile = {
+        language: "en",
+        defaultBranch: "main",
+        provider: "none",
+        verify: ["node --version"],
+        sensitivePaths: [],
+      };
+      writeFileSync(join(folder, "honsha.json"), `${JSON.stringify(profile, null, 2)}\n`);
+    });
+    const checks = runShell("honsha verify", checked, RUN_MS);
+    assert.equal(checks.status, 0, checks.stderr);
+    const ran = judged("times", runPlugin("times", checked, RUN_MS));
+    if ("says" in ran) {
+      assert.match(ran.why, /^"times" is not a command\b/);
+      context.skip("the plugin that runs here is of before `honsha times`");
+      return;
+    }
+    const found = timesIn(ran.lines, new Date());
+    assert.match(
+      found?.lines.join("\n") ?? "",
+      /^the checks `verify`, on \S+ \S+: not known \(1 run\), .+; found nothing 1 of 1, .+; they are `node --version`$/,
+    );
+    assert.deepEqual(found?.unknown, [
+      "the reviewers of a round: no run is kept there",
+      "a publication: no run is kept there",
+    ]);
+  },
+);
 
 test(
   "the versions of the tools are found in what the plugin's doctor prints of the machine",
