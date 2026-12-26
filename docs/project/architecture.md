@@ -46,7 +46,7 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
   settings: where the files are in another form than the one that this version writes, it stops and says what to run.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is. It
   makes no home inside the plugin's folder or inside another repository, nor in or below a folder whose `.git` git
-  cannot use.
+  cannot use, nor of the user's home directory or a folder that holds it.
 - **`upgrade`** runs the `steps` of the modules, on or off, from the form of the home's files to this version's, one
   form after the other, and writes the form down after each. It begins only where the home holds no change that is not
   committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the home
@@ -118,7 +118,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command
   prints its words with each control or format character written as an escape, says first that they are data, and takes no
-  step from them.
+  step from them. `backlog show` alone keeps the tabs and the line ends of a text, so a line of it can look like a
+  command's own: it says first that all that follows, to the last line, is the entry's.
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too. It is escaped, cut, and shown after a line that says so. An error is escaped and

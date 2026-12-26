@@ -3,6 +3,7 @@
 // machine learns where the home is that another one made.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { anythingAt, isFolder } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
@@ -49,11 +50,26 @@ function holderOfGit(folder: string): string | null {
   return above === folder ? null : holderOfGit(above);
 }
 
+/** Whether a folder is the one given, or one above it, however each is written. */
+function holds(folder: string, inner: string): boolean {
+  const above = dirname(inner);
+  return samePath(folder, inner) || (above !== inner && holds(folder, above));
+}
+
 /** Refuses a folder that cannot be a home, and makes it a repository of its own where it is none. */
 function ownRepository(root: string, log: Log): void {
   const inside = relative(PLUGIN_ROOT, root);
   if (inside === "" || !(inside.startsWith("..") || resolve(inside) === inside)) {
     throw new Error("that folder is the plugin's own: a home is a folder of the person's, beside it");
+  }
+  // A repository there would have the person's keys and credentials among the files that a commit takes.
+  // Where it is a link itself, the folders above the link hold it as much as those above where it leads.
+  const user = homedir();
+  if (holds(root, user) || (existsSync(user) && holds(root, realpathSync(user)))) {
+    throw new Error(
+      `${slashes(root)} is the user's home directory, or holds it, with all that the user keeps there: a home is a ` +
+        "folder of its own, beside the projects",
+    );
   }
   mkdirSync(root, { recursive: true });
   const top = runGit(root, ["rev-parse", "--show-toplevel"]);

@@ -10,7 +10,7 @@ care of the work inside each one. With one repository, or two, you do not need i
 
 ## What you will have
 
-Three things with similar names, and only the last one is yours to fill:
+Three things to keep apart, and only the last one is yours to fill:
 
 | What                                              | What it is                                          | Where it is                                                                  |
 | ------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------- |

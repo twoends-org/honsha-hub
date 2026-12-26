@@ -21,7 +21,7 @@ program or a plugin that is missing is named, with where it comes from, and the 
 
 ## 2. Settle it with the person
 
-- **The folder**: beside their projects, and inside none.
+- **The folder**: one of its own, beside their projects and inside none, and never the user's home directory.
 - **The modules**: `honsha-hub modules` says what each is for and what a home goes without where it is off. Leave out what
   they do not need: a module is turned on later by taking its name out of `modulesOff` and running
   `honsha-hub upgrade`.

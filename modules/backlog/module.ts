@@ -1,7 +1,7 @@
 // The module of the backlog: the things to do on the projects, and the session that carries each one out.
 
 import type { Context, Module } from "../../base/module.ts";
-import { line } from "../../base/printing.ts";
+import { line, wordsOf } from "../../base/printing.ts";
 import { trackerModule, trackerOf } from "../../base/tracker.ts";
 import type { Takes } from "../../base/words.ts";
 import {
@@ -41,7 +41,7 @@ const module: Module = {
       // Asked for its place too: a tracker that the settings name may not find the home's own there.
       return [line("ok", `the things to do are kept on ${label}: ${trackerOf(root).place}`)];
     } catch (error) {
-      return [line("waiting", (error as Error).message)];
+      return [line("waiting", wordsOf(error))];
     }
   },
   commands: [

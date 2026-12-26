@@ -1,6 +1,6 @@
 // How the plugin prints: what a command says its lines to, the line of a state, a path, and a text that someone else
 // wrote, which says nothing to a terminal and is cut where it is too long. Every command prints with these, and
-// nothing here knows the projects, the plugin, the machine or GitHub.
+// nothing here asks anything of the projects, the plugin Honsha, the machine or GitHub.
 
 import { sep } from "node:path";
 
@@ -52,12 +52,15 @@ export function shown(text: string, signs: number): string {
 /** How many signs of an error are shown: the longest list of paths that a command names fits, and no flood does. */
 const ERROR_LIMIT = 20_000;
 
-/** What a command that failed says, on one line, whoever wrote the words in it. */
-export function failed(why: unknown): string {
+/** What an error says, on one line and as it is shown, whoever wrote the words in it. */
+export function wordsOf(why: unknown): string {
   const words = why instanceof Error ? why.message : String(why);
   const lines = words.split("\n").map((each) => each.trim());
-  return `honsha-hub: ${shown(lines.filter((each) => each !== "").join(" "), ERROR_LIMIT)}`;
+  return shown(lines.filter((each) => each !== "").join(" "), ERROR_LIMIT);
 }
+
+/** What a command that failed says. */
+export const failed = (why: unknown): string => `honsha-hub: ${wordsOf(why)}`;
 
 /**
  * The last of these lines, each as it is shown, after how many are left out and where every one is printed: `place`

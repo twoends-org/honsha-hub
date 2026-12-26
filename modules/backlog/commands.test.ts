@@ -31,6 +31,7 @@ import {
   backlogStop,
 } from "./commands.ts";
 import { gitleaksThat } from "./gitleaks-testing.ts";
+import module from "./module.ts";
 
 const PROJECTS = ["blog", "paint-shop", "shop"];
 
@@ -790,4 +791,13 @@ test("a folder beside the projects takes no entry", () => {
     ),
     "a-tool takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says",
   );
+});
+
+test("where the place of the entries cannot be read, one line says why, though git says it in more than one", () => {
+  const root = hubOf([]);
+  // git says a wrong line of its configuration back over more lines than one where the value holds them.
+  git(root, "config", "core.bare", "one\ntwo");
+  const lines = module.begins?.(root) ?? [];
+  assert.equal(lines.length, 1);
+  assert.match(lines[0] ?? "", /^waiting {2}git cannot work in .+ 'one two' for 'core\.bare'$/);
 });

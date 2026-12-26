@@ -1,4 +1,4 @@
-// What the plugin asks of git: in the home, in a project's, and which version of the plugin is published. git runs with
+// What the plugin asks of git: in the home's folder, in a project's, and which version of the plugin is published. git runs with
 // no shell, so no word given to it is read by one.
 
 import { spawnSync } from "node:child_process";
