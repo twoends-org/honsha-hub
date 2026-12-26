@@ -2,7 +2,8 @@
 // what the plugin's `doctor`, `upkeep`, `outdated` and `levels` print for a person, and the other tests hold them against samples written
 // here. Here the plugin's own commands run, started as this plugin starts them, in a project of the test's own: a
 // sentence that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the
-// plugin does not run, as in the pipeline, the tests are skipped and say why.
+// plugin does not run, as in the pipeline and in the container of `dev/tests.ts`, the tests are skipped and say why: they
+// are of those that run on Windows too, where it is.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

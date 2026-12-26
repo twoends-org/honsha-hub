@@ -39,7 +39,7 @@ in `docs/project/architecture.md`, under "What is read of the plugin Honsha": th
 
 | To                                        | Run                              |
 | ----------------------------------------- | -------------------------------- |
-| Run the tests                             | `node --test`                    |
+| Run the tests of the last commit          | `node dev/tests.ts`              |
 | Install what checks the scripts           | `pnpm install --frozen-lockfile` |
 | Check types, lint, unused code and format | `pnpm check`                     |
 | Try a checkout for a session              | `claude --plugin-dir <folder>`   |

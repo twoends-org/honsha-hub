@@ -4,17 +4,16 @@
   "provider": "github",
   "public": true,
   "modulesOff": ["flow", "guards"],
-  "verify": [
-    "pnpm check",
-    "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
-  ],
+  "verify": ["pnpm check", "node dev/tests.ts"],
   "coverageReport": "coverage/lcov.info",
   "coverageMinimum": 90,
   "sensitivePaths": [
     ".github/workflows/check.yml",
     "base",
     "bin",
+    "dev/linux.Dockerfile",
     "dev/pnpm.ts",
+    "dev/tests.ts",
     "modules/backlog",
     "modules/github-issues",
     "modules/machine",

@@ -1,7 +1,6 @@
 // What the plugin asks of GitHub, asked of a stand-in for GitHub's command line that keeps what it was given.
 
 import assert from "node:assert/strict";
-import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { closeIssue, ensureLabel, isPrivate, issue, issues, labelIssue, openIssue, repositoryOf } from "./gh.ts";
@@ -58,29 +57,6 @@ test("a gh that is not signed in, that fails or that is not there ends in an err
     message: "gh, GitHub's command line, is not on the PATH",
   });
 });
-
-test(
-  "a `gh` that a folder holds is not run in the place of the one on the PATH",
-  { skip: process.platform !== "win32" },
-  () => {
-    // Windows looks for a program in the folder that it is to run in before the PATH. Here the folder holds a program
-    // of that name, and the PATH none: gh is then missing, and the folder's own has not run in its place.
-    const folder = temporaryFolder();
-    copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), join(folder, "gh.exe"));
-    const { PATH: path, NoDefaultCurrentDirectoryInExePath: told } = process.env;
-    process.env.PATH = temporaryFolder();
-    delete process.env.NoDefaultCurrentDirectoryInExePath;
-    try {
-      assert.throws(() => issue(folder, HUB, 7), {
-        message: "gh, GitHub's command line, is not on the PATH",
-      });
-    } finally {
-      process.env.PATH = path;
-      if (told === undefined) delete process.env.NoDefaultCurrentDirectoryInExePath;
-      else process.env.NoDefaultCurrentDirectoryInExePath = told;
-    }
-  },
-);
 
 /** A pull request as GitHub lists one among the issues of a repository. */
 const PULL = anIssue(2, "feat: a work", [], { pull_request: { merged_at: null } });

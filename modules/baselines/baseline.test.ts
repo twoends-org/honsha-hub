@@ -1,27 +1,13 @@
 // Tests of the baselines: which project follows one, and how its files stand against it.
 
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { baseline, follow } from "./baseline.ts";
-import { standing } from "./baselines.ts";
+import { BASELINE, write } from "./baselines-testing.ts";
 import { type Listed, NONE, readLists, writeLists } from "../../base/projects.ts";
-
-/** Writes files in a folder, each by its path from there. */
-function write(folder: string, files: Record<string, string>): void {
-  for (const [file, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(folder, file)), { recursive: true });
-    writeFileSync(join(folder, file), text);
-  }
-}
-
-const BASELINE = {
-  ".gitattributes": "* text=auto eol=lf\n",
-  "config/lint.json": '{\n  "rules": {}\n}\n',
-  "tsconfig.json": '{\n  "strict": true\n}\n',
-};
 
 /** Every file under a folder, with its text: what a command that writes nothing leaves as it was. */
 function held(folder: string): string[] {
@@ -45,25 +31,6 @@ function hubWith(...baselines: string[]): string {
   for (const name of baselines) mkdirSync(join(hub, "baselines", name), { recursive: true });
   return hub;
 }
-
-test("a file that a project holds through a symbolic link is missing there, whatever the link leads to", () => {
-  const [baselineOf, elsewhere, project] = [temporaryFolder(), temporaryFolder(), temporaryFolder()];
-  write(baselineOf, BASELINE);
-  write(elsewhere, BASELINE);
-  write(project, BASELINE);
-  assert.deepEqual(standing(baselineOf, project), []);
-  rmSync(join(project, "config"), { recursive: true });
-  // Windows lets every user make a link to a folder of this kind, and only some make one to a file.
-  symlinkSync(join(elsewhere, "config"), join(project, "config"), "junction");
-  assert.deepEqual(standing(baselineOf, project), [["config/lint.json", "missing"]]);
-  if (process.platform === "win32") return;
-  rmSync(join(project, "tsconfig.json"));
-  symlinkSync(join(elsewhere, "tsconfig.json"), join(project, "tsconfig.json"));
-  assert.deepEqual(standing(baselineOf, project), [
-    ["config/lint.json", "missing"],
-    ["tsconfig.json", "missing"],
-  ]);
-});
 
 test("a project follows a baseline of the home, another in its place, or none", () => {
   const hub = hubWith("typescript-7", "java-21");

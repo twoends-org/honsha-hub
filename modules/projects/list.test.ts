@@ -117,20 +117,6 @@ test("a list that an editor saved with the mark of its encoding is read as it is
   );
 });
 
-test(
-  "on Windows a folder is one however its letters are written",
-  { skip: process.platform === "win32" ? false : "the other systems tell capital letters apart" },
-  () => {
-    const hub = temporaryFolder();
-    const { from, path } = folders("shop");
-    projectsAdd(hub, from, { folder: "shop" }, quiet);
-    assert.throws(
-      () => projectsAdd(hub, from, { folder: path("shop").toUpperCase(), name: "again" }, quiet),
-      /the home knows that folder already, as shop/,
-    );
-  },
-);
-
 test("a list that a hand broke is refused with what is wrong in it, by every command", () => {
   const hub = temporaryFolder();
   const { from } = folders("shop");

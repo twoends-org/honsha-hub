@@ -1,50 +1,15 @@
 // Tests of `machine apply`: what it writes on a machine, and when it writes nothing.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import ofMachine from "./module.ts";
 import { copiesIn, setUpStanding } from "./set-up.ts";
-import {
-  asMerged,
-  committed,
-  git,
-  published,
-  refusal as refusalOf,
-  said,
-  slashes,
-  temporaryFolder,
-} from "../../base/testing.ts";
+import { asMerged, git, published, refusal as refusalOf, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
+import { notPublished, OUTSIDE, refusal, RULES, SETTINGS, setUp } from "./apply-testing.ts";
 import { machineApply } from "./apply.ts";
-
-const SETTINGS = `${JSON.stringify({ permissions: { deny: ["Bash(gh pr merge *)", "Bash(git push *)"] } }, null, 2)}\n`;
-const RULES = "# This machine\n\n- A rule.\n";
-
-/**
- * A home whose set-up holds these files, in a commit that the default branch of its `origin` holds, and a folder of
- * Claude Code, which may not be there, that holds these.
- */
-function setUp(
-  copies: Record<string, string>,
-  held: Record<string, string> | null = {},
-): { hub: string; claude: string; at: (file: string) => string } {
-  const hub = committed((made) => {
-    mkdirSync(join(made, "machine", "claude"), { recursive: true });
-    for (const [file, text] of Object.entries(copies)) writeFileSync(join(made, "machine", "claude", file), text);
-  });
-  published(hub);
-  const claude = join(temporaryFolder(), ".claude");
-  if (held !== null) {
-    mkdirSync(claude);
-    for (const [file, text] of Object.entries(held)) writeFileSync(join(claude, file), text);
-  }
-  return { hub, claude, at: (file) => slashes(join(claude, file)) };
-}
-
-const OUTSIDE = {};
 
 test("inside a Claude Code session it writes nothing, and says that the person runs it", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES });
@@ -54,28 +19,6 @@ test("inside a Claude Code session it writes nothing, and says that the person r
   assert.ok(refused.endsWith(` The person runs it in ${terminalFor()}, outside Claude Code: ${line}`), refused);
   assert.deepEqual(readdirSync(claude), []);
 });
-
-/** Whether an apply wrote nothing in Claude Code's folder, which was empty before it. */
-const wroteNothing = (claude: string): boolean => readdirSync(claude).length === 0;
-
-/** What an apply from a home's folder is refused with, having written nothing in Claude Code's folder. */
-function refusal(hub: string, claude: string): string {
-  let message = "";
-  assert.throws(
-    () => machineApply(hub, claude, OUTSIDE, () => {}),
-    (error: Error) => {
-      ({ message } = error);
-      return true;
-    },
-  );
-  assert.ok(wroteNothing(claude), "an apply that was refused wrote a file");
-  return message;
-}
-
-/** The refusal of an apply from a folder whose set-up is not the published one, with how it differs. */
-const notPublished = (how: string, branch = "main"): string =>
-  `nothing was written: machine/claude/ in this folder is not what origin/${branch} holds now (${how}). An apply writes what ` +
-  "is published: publish the change of the home, or bring the folder level with `git pull --ff-only`";
 
 test("where a file of the set-up is not the one that is published it writes nothing, and names the files", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES, "keybindings.json": "[]\n" });
@@ -150,44 +93,6 @@ test("a commit that the clone gives in the place of the one of `origin` publishe
   // A git that is told nothing says that the folder holds what was published.
   assert.equal(git(hub, "diff", "--name-only", tip), "");
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
-});
-
-test("a symbolic link that is published is left out and said, whatever the folder holds in its place", () => {
-  const { hub, claude } = setUp({ "CLAUDE.md": RULES });
-  const leads = git(hub, "rev-parse", "HEAD:machine/claude/CLAUDE.md");
-  git(hub, "update-index", "--add", "--cacheinfo", `120000,${leads},machine/claude/a-link`);
-  git(hub, "commit", "--quiet", "--message", "feat: a link");
-  published(hub);
-  const left = "left     a-link: no plain file on origin/main, and an apply writes files alone";
-  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
-  assert.deepEqual(readdirSync(claude), ["CLAUDE.md"]);
-  const link = join(hub, "machine", "claude", "a-link");
-  // A link that leads to a folder, which every user of Windows can make: what the folder holds is no part of the set-up.
-  const elsewhere = temporaryFolder();
-  writeFileSync(join(elsewhere, "notes.md"), "# Notes\n");
-  symlinkSync(elsewhere, link, "junction");
-  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
-  rmSync(link);
-  // A git that makes no links, as is usual on Windows, writes a file that says where the link leads.
-  writeFileSync(link, "CLAUDE.md");
-  assert.equal(said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0], left);
-  assert.deepEqual(readdirSync(claude), ["CLAUDE.md"]);
-  // `status` then asks for no apply, which would bring nothing.
-  const before = process.env.CLAUDE_CONFIG_DIR;
-  process.env.CLAUDE_CONFIG_DIR = claude;
-  try {
-    assert.deepEqual(ofMachine.machine?.(hub), []);
-  } finally {
-    process.env.CLAUDE_CONFIG_DIR = before;
-  }
-});
-
-test("a link that the folder alone holds is not published, and stops an apply, whatever it leads to", () => {
-  const { hub, claude } = setUp({ "CLAUDE.md": RULES });
-  const elsewhere = temporaryFolder();
-  writeFileSync(join(elsewhere, "notes.md"), "# Notes\n");
-  symlinkSync(elsewhere, join(hub, "machine", "claude", "skills"), "junction");
-  assert.equal(refusal(hub, claude), notPublished("not there: skills"));
 });
 
 test("a list of the published files that git cannot read is an error that repeats none of its words", () => {

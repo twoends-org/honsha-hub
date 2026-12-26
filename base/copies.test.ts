@@ -1,13 +1,11 @@
 // Tests of the copies of what was merged, against repositories of their own.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { copiesOf } from "./copies.ts";
-import { PATH_ALONE } from "./git.ts";
 import { committed, git, published, slashes, temporaryFolder } from "./testing.ts";
 
 /** What the file `a.txt` holds in the copy of a folder, or why there is no copy; the copy is taken away. */
@@ -96,20 +94,6 @@ test("a folder that cannot be copied says why, and stops no other", () => {
   assert.ok(third !== undefined && "at" in third);
 });
 
-test("a `git` that a project holds makes no copy of it", { skip: process.platform !== "win32" }, () => {
-  // As in the test of the same in `git.test.ts`: here git is started by a thread of another program.
-  const shop = committed((folder) => writeFileSync(join(folder, "a.txt"), "merged"));
-  copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), join(shop, "git.exe"));
-  const told = process.env[PATH_ALONE];
-  delete process.env[PATH_ALONE];
-  try {
-    assert.equal(copied(shop), "merged");
-  } finally {
-    if (told === undefined) delete process.env[PATH_ALONE];
-    else process.env[PATH_ALONE] = told;
-  }
-});
-
 test("where no folder can be made for the copies, each says why", () => {
   const before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
   const nowhere = join(temporaryFolder(), "nowhere");
@@ -125,22 +109,4 @@ test("where no folder can be made for the copies, each says why", () => {
   } finally {
     Object.assign(process.env, before);
   }
-});
-
-test("copies that a program holds are said to be there still", { skip: process.platform !== "win32" }, async () => {
-  const { made, remove } = copiesOf([committed()]);
-  const [copy] = made;
-  assert.ok(copy !== undefined && "at" in copy);
-  // Windows lets no folder go that a program stands in.
-  const held = spawn(process.execPath, ["-e", "console.log('here'); setTimeout(() => {}, 60_000)"], { cwd: copy.at });
-  await new Promise((resolve) => {
-    held.stdout.once("data", resolve);
-  });
-  assert.match(remove() ?? "", /^the copies in \S+\.honsha-hub-copies-\S+ could not be taken away: /);
-  const ended = new Promise((resolve) => {
-    held.once("exit", resolve);
-  });
-  held.kill();
-  await ended;
-  assert.equal(remove(), null);
 });

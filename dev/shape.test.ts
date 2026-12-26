@@ -38,8 +38,8 @@ test("the base imports no module, and a module imports the base and its own file
 });
 
 test("every program is started with no window of its own, which Windows opens where whoever starts it has none", () => {
-  const starting = scripts.filter((file) => /\bspawn(?:Sync)?\(/.test(read(file)));
-  assert.ok(starting.length > 3);
+  const starting = [...scripts, "dev/tests.ts"].filter((file) => /\bspawn(?:Sync)?\(/.test(read(file)));
+  assert.ok(starting.length > 3 && starting.includes("dev/tests.ts"));
   for (const file of starting) {
     const text = read(file);
     assert.equal(text.split("windowsHide: true").length, text.split(/\bspawn(?:Sync)?\(/).length, file);

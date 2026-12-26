@@ -3,8 +3,9 @@
 ## Key facts
 
 - **Kind**: a plugin of Claude Code: a command line, four skills and one hook. It has no agent.
-- **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what only
-  checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`.
+- **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what
+  only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
+  Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
   `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a
   person's home alone, the folder that **State** speaks of.
@@ -26,13 +27,14 @@
   keeps the things to do. `plugin.ts` and `limited.ts` run a command of Honsha within a time and judge what came of it,
   `together.ts` runs several side by side, `copies.ts` copies what was merged into projects, for a while, `printing.ts` holds the lines, the escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what
   it holds now, `newer.ts` and `hook-start.ts` say that a newer version is published, `files.ts` reads files.
-  `testing.ts` and `tracker-testing.ts` are what the tests share.
+  `testing.ts`, `git-testing.ts`, `cli-testing.ts` and `tracker-testing.ts` are what the tests share.
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
   its competences, its commands, what it keeps in the home, what it makes there, what it says of the machine, and the runs
   that it offers for a schedule.
-- `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can be
-  taken away, `trackers.test.ts` what every tracker does, `plugin-output.test.ts` the readers against what Honsha prints,
-  `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline.
+- `dev/`: the tests of the whole. `shape.test.ts` holds the rules of the parts, `without.test.ts` that each module can
+  be taken away, `trackers.test.ts` what every tracker does, `plugin-output.windows.test.ts` the readers against what
+  Honsha prints, `packages.test.ts` what holds the packages. `pnpm.ts` takes the pnpm of the pipeline, and `tests.ts`
+  runs the tests, in the Linux of `linux.Dockerfile` where the machine is another.
 
 The [README](../../README.md) says what each module does, and a test holds it to the modules that there are.
 
@@ -109,7 +111,7 @@ modules offer for a schedule (`runs`).
 `honsha doctor`, `honsha upkeep`, `honsha outdated`, `honsha levels` and `honsha lesson share .` are run as fixed strings,
 with nothing of a project in them, and the text of the first four is read. The `docs/project/architecture.md` of Honsha
 lists the forms, under "What other programs read". They change in both together. Of these, which `due` reads, it does not
-speak yet; `dev/plugin-output.test.ts` holds what a project of its own can show of them:
+speak yet; `dev/plugin-output.windows.test.ts` holds what a project of its own can show of them:
 
 - the lines of `honsha outdated`, and the file that it names for each command, which holds all that the command printed;
 - of the doctor's lines on a project, the openings `the security assessment`, `the quality assessment` and `the review of

@@ -2,9 +2,9 @@
 
 ## Key facts
 
-- **Naming**: files in small letters, a file's tests beside it as `<name>.test.ts`, what tests share in `testing.ts` or
-  `<name>-testing.ts`, functions and types in plain English words. Every file opens with a comment that says what it is
-  for, which a test holds of the scripts.
+- **Naming**: files in small letters, a file's tests beside it as `<name>.test.ts`, or `<name>.windows.test.ts` where
+  they run on Windows too, what tests share in `testing.ts` or `<name>-testing.ts`, functions and types in plain
+  English words. Every file opens with a comment that says what it is for, which a test holds of the scripts.
 - **Boundaries**: the base imports no module; a module imports the base and its own files alone.
 - **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
   `takes`, and what it means is checked by the module's command; what a hand wrote in a home, the
@@ -26,15 +26,29 @@
 
 ## Tests
 
-- No test reaches a host, or starts `claude`. `base/testing.ts` gives them a user's home directory of their own, lets
-  git take no remote but a folder, and gives gh an empty configuration and no token. The backlog's tests keep the things
-  to do in memory (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh. The whole run passes on
-  a machine that holds neither gh nor gitleaks.
+- All the tests run in Linux: in the pipeline, and in the round of a change by `node dev/tests.ts`, which starts a
+  container where the machine is not Linux. On Windows only the files `*.windows.test.ts` run beside it, in about a
+  minute.
+- What another system does in its own way is tested in such a file: how a program is found, started and ended, paths
+  and their letters, the shells, files that are held open, links and rights, what only a git newer than the container's
+  does, and a real run of the commands and of Honsha's. That every program is started hidden is read in the scripts, by
+  `dev/shape.test.ts`. A script that asks for `win32` has one of its name, and no other test asks on which system it
+  runs, but to be passed over on Windows: `dev/tests.windows.test.ts` holds both. A test that only Windows can pass is
+  there too, and is passed over in Linux.
+- What fails on Windows alone outside those files is found by no check, and is seen in use: the defect is then
+  corrected with a test in one of them.
+- Where Docker does not run, all the tests run on the machine, and the last line says so.
+- No test reaches a host, or starts `claude`. The container has no network, which holds the tests that run in it to
+  this; those that run on a machine are held to it by no check. `base/testing.ts` gives them a user's home directory of
+  their own, lets git take no remote but a folder, and gives gh an empty configuration and no token. The backlog's
+  tests keep the things to do in memory (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh.
+  The whole run passes on a machine that holds neither gh nor gitleaks.
 - What a file does is tested beside it. What is seen only through a command is tested through the command, in the module
   that has it: `base/projects.ts`, by `modules/projects/list.test.ts`.
-- `base/cli.test.ts` types the commands on homes made for each test, with a PATH that holds git and neither of the two.
-- `dev/plugin-output.test.ts` runs Honsha's own commands and holds the readers against what they print. Where Honsha does
-  not run, as in the pipeline, it is skipped and says why.
+- `base/cli.test.ts` and `base/cli.windows.test.ts` type the commands on homes made for each test, with a PATH that
+  holds git and neither of the two.
+- `dev/plugin-output.windows.test.ts` runs Honsha's own commands and holds the readers against what they print. Where
+  Honsha does not run, as in the pipeline and in the container, it is skipped and says why.
 - No test starts PowerShell: a change of `bin/honsha-hub.ps1` gives the person one line to run there, with what it should
   print.
 
