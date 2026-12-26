@@ -11,7 +11,7 @@ It looks at what happened since the last one, and asks first what can go. It blo
 it changes nothing. The plain list that a schedule of theirs reads out is the skill `honsha-hub:due`, and no part of this.
 
 1. **Gather.** Run these, each with a wait of several minutes, and read all that they print:
-   - `honsha-hub status`: what the projects and the machine lack;
+   - `honsha-hub status`: what the projects, the home and the machine lack;
    - `honsha-hub cross-review`: what the plugin finds in each, and the topics on which more than one learnt a lesson; then
      `honsha-hub cross-review <name>` for each one that has something to look at;
    - `honsha-hub baseline`: the shared configurations. It is refused where the module is off: go on without it.

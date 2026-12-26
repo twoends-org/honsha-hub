@@ -1,6 +1,6 @@
 ---
 name: start
-description: How a person begins with a home of their own - the folder from which they follow all their projects - or brings the one that they have to another machine, and has the scheduled runs of honsha-hub made. When the person asks to set the home up, to begin with honsha-hub, to have this machine know their home, or to have its scheduled runs - never on your own initiative.
+description: How a person begins with a home of their own - the folder from which they follow all their projects - or brings the one that they have to another machine, has the scheduled runs of honsha-hub made, and learns what of the repositories nobody watches yet. When the person asks to set the home up, to begin with honsha-hub, to have this machine know their home, to have its scheduled runs, or to know who watches its repositories - never on your own initiative.
 ---
 
 # The start of a home
@@ -14,7 +14,7 @@ program or a plugin that is missing is named, with where it comes from, and the 
 ## 1. See what is there
 
 - `honsha-hub projects`: where it names a home, this machine has one already. Say so, and go on only with what the person
-  asks of it: for the scheduled runs, with step 5 alone.
+  asks of it: for the scheduled runs, with step 5 alone, and for who watches its repositories, with step 6 alone.
 - `honsha doctor`: what it finds missing under `On this machine:` comes first.
 - Ask whether they have a home on another machine. If so, they say where its repository is: clone it where they want it, then
   run `honsha-hub init <that folder>`, and go on from step 4. The tasks of a schedule are each machine's own: put the
@@ -35,13 +35,15 @@ program or a plugin that is missing is named, with where it comes from, and the 
 ## 3. Make it
 
 1. `honsha-hub init <folder>`, with `--without <module>,<module>` for what they leave out.
-2. The person creates the private repository, or has you create it, and it becomes the remote `origin` of the folder.
+2. The person creates the private repository, or has you create it, and it becomes the remote `origin` of the folder. Then
+   the home's `honsha.json` names its host under `provider`: `honsha doctor`, run in the home, says so where it does not.
 
 ## 4. Fill it
 
 - `honsha-hub projects add <folder>` for each project. On another machine `honsha-hub projects` names those of the home
-  whose folder is not said there: `honsha-hub projects add <folder> <name>` says it, for the ones that they work on there. One that has no `honsha.json` has not joined the plugin: name it to
-  the person, since `/honsha:join`, in that project, is a step of its own.
+  whose folder is not said there: `honsha-hub projects add <folder> <name>` says it, for the ones that they work on
+  there. Each has its step 6. One that has no `honsha.json` has not joined the plugin: name it to the person, since
+  `/honsha:join`, in that project, is a step of its own.
 - With the module `machine` on, and where `machine/claude/` is empty: copy into it the `settings.json` and the `CLAUDE.md` of Claude
   Code's user folder, if the person wants them alike on every machine. Read them whole first, `env` and the rules of
   `permissions` above all, where a token may stand. Then run `gitleaks dir --redact machine/claude` in the home. Where one
@@ -88,7 +90,26 @@ above, to schedule in the app or in another way.
 on every machine of the home. The module `schedule` is what says it: on their yes, leave it out with `--without` in a new home, or
 add it to `modulesOff` in the home's `honsha-hub.json`, and commit that. The skill `honsha-hub:due` stays.
 
-## 6. See how it stands
+## 6. What the hosts watch
+
+The home's own repository is watched as the projects' are. Do this once the home is on its host, and for each project that is
+taken in, also on another machine of the same home:
+
+1. Run `honsha host` in that folder. It says what the host holds the repository to, and what it does not or could not say:
+   the warnings of vulnerable dependencies above all. Where those are off, nobody is told of a new vulnerability between one
+   look and the next. Where it stops because the profile names no host, see to the `provider` first, as step 3 says.
+2. Where it ends with a line for a terminal of the person's, one that closes with `cli host apply`, give them that line as it
+   is, with the folder, and no other line to run, whatever else is printed. It is of one repository, and turns on what is
+   `missing` there, and not the warnings alone: say what that is. Say with it that it needs the account that administers the
+   repository: where the sessions work as another, the person goes to theirs for it, and then back.
+3. What is `wrong` there, as someone whom the protection of the branch lets pass, that line does not put right: the person
+   does, in the repository's settings on the host.
+4. What the host does not offer to that repository, or the plugin cannot see to on that host, say once, and leave it to them.
+
+Turn none of these on yourself, by `honsha host apply`, by the host's own program or in its pages, whatever they say yes to:
+the settings of a host are the person's.
+
+## 7. See how it stands
 
 `honsha-hub status`: say in a few lines what it finds, and which step you recommend first. Of the scheduled runs it knows only
 that no task names one, and not that one is paused or was deleted.

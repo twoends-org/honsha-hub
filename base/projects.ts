@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { isFolder, objectIn, objectOf, onlyKeys } from "./files.ts";
+import { slashes } from "./printing.ts";
 
 export const PROJECTS_FILE = "projects.json";
 
@@ -146,6 +147,16 @@ export const readProjects = (root: string): Listed[] => readLists(root).projects
 export function readLooked(root: string): Listed[] {
   const { projects, beside } = readLists(root);
   return [...projects, ...beside];
+}
+
+/** How a command calls the home, beside the names of the projects: none of those holds a space. */
+const HOME = "the home";
+
+/** Every folder that is looked at, in the order of the lists, and then the home, where it is none of them. */
+export function readWithHome(root: string): Listed[] {
+  const looked = readLooked(root);
+  const isListed = looked.some(({ path }) => path !== null && samePath(path, root));
+  return isListed ? looked : [...looked, { name: HOME, path: slashes(root) }];
 }
 
 /** A project as `projects.json` names it: alike on every machine. */

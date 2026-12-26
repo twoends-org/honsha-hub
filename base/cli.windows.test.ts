@@ -164,11 +164,9 @@ test("the commands run from the command line, on the home that the user's home d
   const from = realpathSync.native(temporaryFolder());
   mkdirSync(join(from, "shop"));
   const shop = slashes(join(from, "shop"));
-  assert.deepEqual(run(["projects", "add", "shop"], own, from), {
-    status: 0,
-    out: `ok       the home manages shop, ${shop}`,
-    err: "",
-  });
+  const added = run(["projects", "add", "shop"], own, from);
+  assert.deepEqual([added.status, added.err], [0, ""]);
+  assert.equal(added.out.split("\n")[0], `ok       the home manages shop, ${shop}`);
   assert.equal(run(["projects"], own).out, `shop  ${shop}`);
 
   // No `honsha` is on the PATH here: the status says so of the project, and ends in the error that says where to run it.

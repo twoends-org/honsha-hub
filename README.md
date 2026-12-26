@@ -36,7 +36,7 @@ You open a session in your home, and ask in your own words:
 
 | You say                                        | What happens                                                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| "How are the projects?"                        | It says, for each one, only what is not as it should be                                                       |
+| "How are the projects?"                        | It says, for each one and for your home, only what is not as it should be                                     |
 | "Write down that the shop needs a search page" | It adds a thing to do, on that project                                                                        |
 | "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off |
 | "Take in this new project"                     | It adds it to the list                                                                                        |
@@ -75,7 +75,8 @@ sent.
   and the session tells you;
 - whether you want two scheduled runs, that tell you each day and each Monday what is out of date or unsafe.
 
-Then it makes the folder, takes the projects in and says what is missing in each.
+Then it makes the folder, takes the projects in and says what is missing in each, and in your home. Where the warnings of
+vulnerable dependencies are off on GitHub, it gives you the line that turns them on: you run it, and no session does.
 
 **3. Check that the repository is private**, since it names your projects.
 

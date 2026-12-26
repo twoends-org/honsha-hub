@@ -63,15 +63,20 @@ test("each project takes a line that counts its lines by word, with what is wron
         "left     0001-cart: the cart keeps no total",
         "left     0002-pay: no refund",
         "lesson   git, 2026-12-12, 0001-cart: a push was refused",
+        "unknown  whether the host warns of dependencies: it did not say",
       ]),
-    blog: (folder) => printed(folder, ["ok       nothing is left over by the closed works that were read"]),
+    blog: (folder) =>
+      printed(folder, [
+        "ok       nothing is left over by the closed works that were read",
+        "off      the module `quality` is off: no assessment is looked at",
+      ]),
   });
   assert.equal(
     said((log) => crossReview(hub, undefined, log, run)),
     [
       DATA,
       "",
-      `read     shop, ${path("shop")}: 1 wrong, 1 old, 1 hole, 1 open, 2 left, 1 lesson`,
+      `read     shop, ${path("shop")}: 1 wrong, 1 old, 1 hole, 1 open, 2 left, 1 lesson, 1 not known`,
       "  wrong    docs/lessons/git.md: it holds no lesson",
       "  old      docs/project/vision.md names scripts/gone.ts, which is not there",
       "  hole     ip 1.0.0, GHSA-1 (high): no version corrects it",

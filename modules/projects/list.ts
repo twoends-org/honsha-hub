@@ -17,6 +17,11 @@ import {
 
 const NOT_SAID = "(its folder on this machine is not said: `honsha-hub projects add <folder> <name>` says it)";
 
+/** What is said of a folder that is taken in: who watches it is a setting of its host, which no command turns on here. */
+const WATCHED =
+  "What of its host's settings is yours to turn on, the warnings of vulnerable dependencies among them, `honsha host` " +
+  "says in that folder, once it has joined the plugin Honsha.";
+
 /** Names each project and its folder, then what stands beside the projects. */
 export function projects(root: string, log: Log): void {
   const { projects: managed, beside } = readLists(root);
@@ -67,6 +72,7 @@ export function projectsAdd(
     const placed = (list: Listed[]): Listed[] => list.map((each) => (each === named ? { ...each, path } : each));
     writeLists(root, { projects: placed(lists.projects), beside: placed(lists.beside) });
     log(line("ok", `${given} is ${path} on this machine`));
+    log(WATCHED);
     return;
   }
 
@@ -74,6 +80,7 @@ export function projectsAdd(
   if (beside) writeLists(root, { ...lists, beside: [...lists.beside, added] });
   else writeLists(root, { ...lists, projects: [...lists.projects, added] });
   log(line("ok", `the home ${beside ? "looks beside the projects at" : "manages"} ${given}, ${path}`));
+  log(WATCHED);
 }
 
 /** Has the home look at a project, or at a folder beside them, no longer. The folder is not the home's to touch. */

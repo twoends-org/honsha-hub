@@ -97,7 +97,7 @@ test("a program that is not there, or that does not end in time, gives no status
   assert.match(slow.stderr, / had not ended in 0\.5 seconds, and was stopped\n$/);
   // Nor is what it started waited for, where that outlives it and holds its output.
   const holds =
-    "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20_000)'], { stdio: 'inherit', windowsHide: true });";
+    "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20_000)'], { stdio: 'inherit', detached: true, windowsHide: true });";
   const began = Date.now();
   assert.equal(
     (await started(process.execPath, ["-e", `${holds} setTimeout(() => {}, 60_000)`], { most: 1000 })).status,
@@ -110,15 +110,18 @@ test("a program that is not there, or that does not end in time, gives no status
 
 test("where Docker does not do its part all the tests run on this machine, and the last line says so", async () => {
   const cases: [Record<string, Ended>, RegExp][] = [
-    [{ info: ended(null, "", "spawn docker ENOENT") }, /^Docker does not run here, or runs no Linux$/m],
-    [{ info: ended(0, "windows 32 1000") }, /^Docker does not run here, or runs no Linux$/m],
+    [
+      { info: ended(null, "", "spawn docker ENOENT") },
+      /^Docker does not run here, or runs no Linux: spawn docker ENOENT$/m,
+    ],
+    [{ info: ended(0, "windows 32 1000") }, /^Docker does not run here, or runs no Linux: windows$/m],
     [
       { build: ended(0, "honsha-hub-tests") },
       /^the image of dev\/linux\.Dockerfile was not built: docker gave no number /m,
     ],
     [{ build: ended(1, "", "no network") }, /^the image of dev\/linux\.Dockerfile .+: no network$/m],
-    [{ run: ended(125, "", "no such mount") }, /^Docker did not start the container: no such mount$/m],
-    [{ run: ended(null, "", "gone") }, /^Docker did not start the container: gone$/m],
+    [{ run: ended(125, "", "no such mount") }, /^Docker did not run the container to its end: no such mount$/m],
+    [{ run: ended(null, "", "gone") }, /^Docker did not run the container to its end: gone$/m],
   ];
   const all = await Promise.all(cases.map(async ([docker, why]) => ({ why, ...(await on("win32", docker)) })));
   for (const { why, status, said, words, report } of all) {

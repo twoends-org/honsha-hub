@@ -129,6 +129,8 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
           "hole     tar 6.0.0, GHSA-2 (low): no version corrects it",
           "double   docs/a.md says twice: x",
           "lesson   git, 2026-12-12: a push was refused",
+          "off      the module `flow` is off: no work is looked at",
+          "unknown  whether the host warns of dependencies: it did not say",
         ],
         doctor: [
           missing,
@@ -142,6 +144,7 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
           "old      git is 2.56.1 here, and a lesson names another",
           "old      gitleaks 8.18.2: the plugin needs a later one",
           "unknown  whether a newer version of the plugin is published: its repository did not answer",
+          "unknown  which commit of the plugin runs",
           "wrong    the shared lessons of C:/home/lessons: one cannot be read",
         ],
       },
@@ -168,20 +171,22 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
     ...many.map((each) => `    ${each}`),
     "    double   docs/a.md says twice: x",
     `    ${check}`,
+    "    not known: whether the host warns of dependencies: it did not say",
   ]);
   // What both commands say of the machine comes once, and what is of a version is with the tools.
   assert.deepEqual(out.slice(out.indexOf("On this machine:") + 1), [
     MACHINE_KINDS[0],
     "    gh 2.0.0, and 2.1.0 is published",
     "    old      gitleaks 8.18.2: the plugin needs a later one",
-    "    unknown  whether a newer version of the plugin is published: its repository did not answer",
     "    old      the plugin honsha-hub: a newer version is published",
     "    not known: pnpm: it was stopped",
+    "    not known: whether a newer version of the plugin is published: its repository did not answer",
     MACHINE_KINDS[1],
     "    differs  C:/settings.json, from the home's machine/claude/settings.json",
     MACHINE_KINDS[2],
     "    old      git is 2.56.1 here, and a lesson names another",
     "    wrong    the shared lessons of C:/home/lessons: one cannot be read",
+    "    not known: which commit of the plugin runs",
   ]);
 });
 
@@ -523,4 +528,15 @@ test("copies that cannot be taken away are said after the list, and are no error
   const { hub, asked } = homeOf({});
   const out = said((log) => due(hub, log, { ...asked, copy: heldCopies }));
   assert.ok(out.endsWith(`${KINDS[3]} none\n\nNot in order: they are held`), out);
+});
+
+test("a scan that the plugin says it does not know the end of is said among the vulnerabilities alone, by both lists", () => {
+  const why = "dependencies, osv-scanner: it did not run to its end, so nothing is known";
+  const { hub, asked } = homeOf({ shop: { upkeep: [`unknown  ${why}`], unscanned: true } });
+  const out = said((log) => due(hub, log, asked));
+  assert.ok(out.includes(`\n${KINDS[1]}\n    not known: ${why}\n${KINDS[2]} none\n${KINDS[3]} none\n`), out);
+  assert.equal(
+    said((log) => newVulnerabilities(hub, log, asked)),
+    `${DATA}\nunknown  shop: ${why}`,
+  );
 });

@@ -57,11 +57,13 @@ function read(printed: string[]): (Pick<Found, "items" | "lessons" | "machine"> 
   return lessons === null ? null : { root: parts.root, items, lessons, machine: notOk(parts.machine) };
 }
 
-/** How many items there are of each word, in the order that the words come in. */
+/** How many items there are of each word, in the order that the words come in: `unknown` is what nobody could say. */
 function counted(items: Item[]): string {
   const counts = new Map<string, number>();
   for (const { word } of items) counts.set(word, (counts.get(word) ?? 0) + 1);
-  return counts.size === 0 ? "nothing to look at" : [...counts].map(([word, count]) => `${count} ${word}`).join(", ");
+  return counts.size === 0
+    ? "nothing to look at"
+    : [...counts].map(([word, count]) => `${count} ${word === "unknown" ? "not known" : word}`).join(", ");
 }
 
 /** What a run in a project's folder found there. */

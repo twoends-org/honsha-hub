@@ -22,6 +22,11 @@ function folders(...names: string[]): { from: string; path: (name: string) => st
   return { from, path: (name) => slashes(join(from, name)) };
 }
 
+/** What is said after a folder that is taken in, or that is said where it is. */
+const WATCHED =
+  "What of its host's settings is yours to turn on, the warnings of vulnerable dependencies among them, `honsha host` " +
+  "says in that folder, once it has joined the plugin Honsha.";
+
 test("a home with no list manages no project, and saying so writes nothing", () => {
   const hub = temporaryFolder();
   assert.equal(
@@ -37,7 +42,7 @@ test("a folder is added by its whole path, under its own name or under the one g
 
   // A path that is not whole is read from where the command runs, and however it is given one path is written.
   const added = said((log) => projectsAdd(hub, from, { folder: join("shop", "..", "shop") + sep }, log));
-  assert.equal(added, `ok       the home manages shop, ${path("shop")}`);
+  assert.equal(added, `ok       the home manages shop, ${path("shop")}\n${WATCHED}`);
 
   // A folder whose name is no name of a project takes the one given.
   projectsAdd(hub, from, { folder: path("Old Site"), name: "old-site" }, quiet);
@@ -161,7 +166,7 @@ test("a folder beside the projects is looked at, and is no project: it is named 
   const { from, path } = folders("shop", "a-tool");
   assert.equal(
     said((log) => projectsAdd(hub, from, { folder: "a-tool", beside: true }, log)),
-    `ok       the home looks beside the projects at a-tool, ${path("a-tool")}`,
+    `ok       the home looks beside the projects at a-tool, ${path("a-tool")}\n${WATCHED}`,
   );
   const beside = [{ name: "a-tool" }];
   const apart = [
@@ -211,7 +216,7 @@ test("on another machine the projects are the same, and each says once where it 
   );
   assert.equal(
     said((log) => projectsAdd(hub, from, { folder: "shop" }, log)),
-    `ok       shop is ${path("shop")} on this machine`,
+    `ok       shop is ${path("shop")} on this machine\n${WATCHED}`,
   );
   projectsAdd(hub, from, { folder: "a-tool" }, quiet);
   const same = { projects: [{ name: "shop", baseline: "typescript-7" }], beside: [{ name: "a-tool" }] };

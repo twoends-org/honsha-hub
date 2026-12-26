@@ -1,6 +1,6 @@
-// `status`: what `honsha doctor` finds in each project that the home manages, what the home's modules find not in order
-// on the machine, and what the person may have there and has not. No file of a project is read here: it runs the plugin's command in the project's folder, and
-// shows what is not ok there.
+// `status`: what `honsha doctor` finds in each project that the home manages and in the home itself, what the home's
+// modules find not in order on the machine, and what the person may have there and has not. No file of a project is read
+// here: it runs the plugin's command in the project's folder, and shows what is not ok there.
 
 import { newerLines } from "../../base/newer.ts";
 import {
@@ -15,7 +15,7 @@ import {
   type Run,
 } from "../../base/plugin.ts";
 import { bounded, line, shown, type Log } from "../../base/printing.ts";
-import { folderHere, type Listed, NONE, readLooked, samePath } from "../../base/projects.ts";
+import { folderHere, type Listed, NONE, readLooked, readWithHome, samePath } from "../../base/projects.ts";
 import { foundOnMachine, lackingOnMachine } from "../../base/registry.ts";
 
 /** What the projects' files hold reaches a session: the words that keep it from being read as a request. */
@@ -98,9 +98,9 @@ function worst(lines: string[]): string {
 }
 
 /**
- * Says each project of the home in a line where all is ok, and with what is not ok where something is not; then, once,
- * what is not ok on the machine, its set-up among it, and what the person may have there and has not. A project's own trouble stops nothing: the others are still
- * looked at. What the doctor printed is shown after a line that says it is data, each line cut and every control or
+ * Says each project of the home, and the home itself, in a line where all is ok, and with what is not ok where something is
+ * not; then, once, what is not ok on the machine, its set-up among it, and what the person may have there and has not. A
+ * project's own trouble stops nothing: the others are still looked at. What the doctor printed is shown after a line that says it is data, each line cut and every control or
  * format character in it written as an escape, and the lines of a project, and of the machine, bounded in number.
  */
 export function status(
@@ -109,13 +109,10 @@ export function status(
   doctor: Run = (folder, most) => runPlugin("doctor", folder, most),
   machineLines: () => string[] = () => [...newerLines(), ...(foundOnMachine(root) ?? []), ...lackingOnMachine(root)],
 ): void {
-  const listed = readLooked(root);
-  if (listed.length === 0) log(NONE);
-  else {
-    log(DATA);
-    log("");
-  }
-  const { machine, nowhere } = lookAt(listed, log, doctor);
+  if (readLooked(root).length === 0) log(NONE);
+  log(DATA);
+  log("");
+  const { machine, nowhere } = lookAt(readWithHome(root), log, doctor);
   const own = machineLines();
   if (machine.length > 0 || own.length > 0) {
     log("");

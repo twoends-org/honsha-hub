@@ -55,30 +55,34 @@ modules offer for a schedule (`runs`).
   form after the other, and writes the form down after each. It begins only where the home holds no change that is not
   committed, and leaves the commit to whoever reads what it changed. Then each module makes what it needs and the home
   lacks, and where the form was another the documents that the home lacks are written too.
-- **`status`** runs `honsha doctor` in each project and in what stands beside them, and shows each under the worst of its
-  lines. A folder that is gone, a project that has not joined, and a doctor that failed or printed what cannot be read are
-  said on the line of that project. Then come, once, what the doctors found on the machine, what the modules say of it,
-  and what they say that the person may have there and has not. It ends in an error, after that, where the doctor ran
-  nowhere.
+- **`status`** runs `honsha doctor` in each project, in what stands beside them and in the home, and shows each under
+  the worst of its lines. A folder that is gone, a project that has not joined, and a doctor that failed or printed
+  what cannot be read are said on the line of that project. Then come, once, what the doctors found on the machine,
+  what the modules say of it, and what they say that the person may have there and has not. It ends in an error, after
+  that, where the doctor ran nowhere.
 - **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
 - **`due`** runs `honsha upkeep` and `honsha doctor` in each and in the home, and `honsha outdated` in a copy of what
   was merged into each, six at once at most, and lists by folder and by kind what is out of date or due, whole, always
   in the same order. The copy is a clone in the user's home directory, which borrows the objects of the folder's
-  repository and is taken away at the end: the updates are those of the published project, whatever branch the folder is
-  on. Nothing is installed there: pnpm takes the version in use from the lockfile, and another package manager may say
-  that each package is missing. Of a list of pnpm's it asks pnpm the day of each new version, in the copy, and leaves
-  out one of seven days or fewer: the last older one that is still newer than the one in use is then named. Another
-  package manager's list is shown as it was printed. The tools of the machine are held against the tags of their
-  repositories. What failed is `not known`, and `none` is said only of what was read: where a project turned off
-  Honsha's part that would say its vulnerabilities, an assessment or the review, or the home its module `machine`, it is
-  not known; where it turned off one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names
-  that. With `--vulnerabilities` it runs `honsha upkeep` alone, and names each once, for as long as the project has it:
-  the malicious packages, by the `MAL-` that opens the name of their entry, and the vulnerabilities of severity high,
-  critical or not known. One whose severity was not known is named once more where it is found to be high or critical.
-  Only `medium` and `low` wait for the whole list. It takes from the doctor what is old or wrong, the reviews, and of
-  the machine what is unknown too: the rest is `status`'s to say.
+  repository and is taken away at the end: the updates are those of the published project, whatever branch the folder
+  is on. Nothing is installed there: pnpm takes the version in use from the lockfile, and another package manager may
+  say that each package is missing. Of a list of pnpm's it asks pnpm the day of each new version, in the copy, and
+  leaves out one of seven days or fewer: the last older one that is still newer than the one in use is then named.
+  Another package manager's list is shown as it was printed. The tools of the machine are held against the tags of
+  their repositories. What failed is `not known`, and `none` is said only of what was read: where a project turned off
+  Honsha's part that would say its vulnerabilities, an assessment or the review, or the home its module `machine`, it
+  is not known, and so is what Honsha opens with `unknown`; where it turned off one that names what is left, `flow`,
+  `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities` it runs `honsha upkeep` alone, and
+  names each once, for as long as the project has it: the malicious packages, by the `MAL-` that opens the name of
+  their entry, and the vulnerabilities of severity high, critical or not known. One whose severity was not known is
+  named once more where it is found to be high or critical. Only `medium` and `low` wait for the whole list. It takes
+  from the doctor what is old or wrong, the reviews, and of the machine what is unknown too: the rest is `status`'s to
+  say.
+- **The settings of a host**, the warnings of vulnerable dependencies among them, are turned on by no command here and by no
+  session: `projects add` names `honsha host`, whose line the person runs, and the skill `start` gives it to them for the
+  home and for each project.
 - **The scheduled runs** are offered by the skill `start`, and made by the session with the app's tool: no command writes
   one. The module `schedule` reads the words of the app's tasks in Claude Code's user folder, and has `status` say in one
   line which run none of them names. That a task is paused, or was deleted, does not show there, so nothing is said of a run
@@ -120,9 +124,9 @@ speak yet; `dev/plugin-output.windows.test.ts` holds what a project of its own c
 - of its lines on the machine, `git`, `gh`, `gitleaks` and `osv-scanner` with a version after them, or with a colon where
   the tool is missing, and the openings `the plugin: ` and `whether a newer version of the plugin `;
 - the text of a `hole`: `<package> <version>, <vulnerability> (<severity>): `; what opens with `dependencies` where the
-  scan read nothing; or `<vulnerability> in <package>: the scan does not find it any more, `;
+  scan read nothing, also in a line `unknown`; or `<vulnerability> in <package>: the scan does not find it any more, `;
 - the `ok` line of a scan that found none, which opens with `no dependency has a known vulnerability`: with neither it nor
-  a `hole`, the vulnerabilities are not known.
+  a `hole` nor such an `unknown`, the vulnerabilities are not known.
 
 A line in a form that is not known is said, and taken for no state.
 

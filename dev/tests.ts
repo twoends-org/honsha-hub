@@ -114,7 +114,8 @@ async function container(root: string, { run }: Machine): Promise<{ why: string 
   const asking = ["info", "--format", "{{.OSType}} {{.NCPU}} {{.MemTotal}}"];
   const info = await run("docker", asking, { most: ANSWER_MS });
   const [system = "", processors = "", memory = ""] = info.stdout.trim().split(" ");
-  if (info.status !== 0 || system !== "linux") return { why: "Docker does not run here, or runs no Linux" };
+  if (info.status !== 0 || system !== "linux")
+    return { why: `Docker does not run here, or runs no Linux: ${info.stderr.trim() || system}` };
 
   const file = readFileSync(join(PLUGIN_ROOT, "dev", "linux.Dockerfile"), "utf8").replaceAll("\r\n", "\n");
   // It is built each time, by docker's cache in a second or two, and run by the number that this build gives: whatever
@@ -189,7 +190,7 @@ export async function runTests(root: string, machine: Machine): Promise<number> 
       ];
       return statuses.find((status) => status !== 0) ?? 0;
     }
-    why = `Docker did not start the container: ${linux.stderr.trim()}`;
+    why = `Docker did not run the container to its end: ${linux.stderr.trim()}`;
   }
   say(`${why}\nAll the tests run on this machine, which takes many times as long.`);
   return allHere("All the tests, on this machine and not in Linux, since Docker did not do its part");

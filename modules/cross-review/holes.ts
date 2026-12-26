@@ -1,4 +1,5 @@
-// The known vulnerabilities of the dependencies, by the lines that `honsha upkeep` opens with `hole`; and which of them
+// The known vulnerabilities of the dependencies, by the lines that `honsha upkeep` opens with `hole`, or with
+// `unknown` where it speaks of the scan; and which of them
 // are not to wait for the whole list and were not named before, by a file in the user's home directory that holds what was.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -35,6 +36,8 @@ function urgencyOf(name: string, gravity: string): string | null {
 }
 /** What opens the line of a scan that did not read the dependencies, or found what it does not name. */
 const SCAN = /^dependencies[,:] /;
+/** Whether the plugin says so that the scan did not read the dependencies: it is said among the vulnerabilities. */
+export const isOfScan = ({ text }: Item): boolean => SCAN.test(text);
 /** A vulnerability that the person took and that is gone: there is none, and an entry of the profile to take away. */
 const GONE = /^\S+ in \S+: the scan does not find it any more, /;
 
@@ -45,6 +48,7 @@ const NONE = /^no dependency has a known vulnerability\b/;
 function read(items: Item[]): { holes: Hole[]; gone: string[]; unknown: string[] } {
   const said = { holes: [] as Hole[], gone: [] as string[], unknown: [] as string[] };
   for (const { word, text } of items) {
+    if (word === "unknown" && SCAN.test(text)) said.unknown.push(text);
     if (word !== "hole") continue;
     const [, name, id, gravity] = HOLE.exec(text) ?? [];
     if (name !== undefined && id !== undefined && gravity !== undefined)
@@ -54,8 +58,13 @@ function read(items: Item[]): { holes: Hole[]; gone: string[]; unknown: string[]
     // A form of another time.
     else said.unknown.push(`a line of \`honsha upkeep\` is in no form that is known here: ${text}`);
   }
-  // The plugin says one or the other wherever it looks: with neither, no scan ran, and nothing is known.
-  if (!items.some(({ word, text }) => word === "hole" || (word === "ok" && NONE.test(text))))
+  // The plugin says one of the three wherever it looks: with none, no scan ran, and nothing is known.
+  if (
+    !items.some(
+      ({ word, text }) =>
+        word === "hole" || (word === "ok" && NONE.test(text)) || (word === "unknown" && SCAN.test(text)),
+    )
+  )
     said.unknown.push(
       "`honsha upkeep` says nothing of them there, as where the project turned the plugin's `security` off",
     );

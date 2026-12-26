@@ -20,7 +20,7 @@ the list of a project's updates has up to 165.
 | `honsha-hub projects`                                      | `projects`     | Names the projects, each with its folder                                         |
 | `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine. Also `--beside`        |
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
-| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project and on the machine, whether a newer version is published, and which scheduled run no task there names |
+| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, and which scheduled run no task there names |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole                                                            |
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the home is private; `--intent`, `--priority` and `--after` say more |
@@ -44,7 +44,7 @@ A session follows a skill, and stops where the skill waits for you.
 
 | Skill                     | When it acts                                         | What it may do                                                                                      |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `honsha-hub:start`        | When you ask to begin, to have a machine know it, or for the scheduled runs. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. |
+| `honsha-hub:start`        | When you ask to begin, to have a machine know it, for the scheduled runs, or for who watches your repositories. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. Give you the line that turns on what the host of a repository can watch. |
 | `honsha-hub:dispatch`     | When you ask to work on the backlog.                 | Start one session in a project for the entry that you chose, and close the entry once it is merged. |
 | `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes.                                               |
 | `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Read you the list of `honsha-hub due`, whole; with the word `vulnerabilities`, that of `honsha-hub due --vulnerabilities`. It changes nothing. |
