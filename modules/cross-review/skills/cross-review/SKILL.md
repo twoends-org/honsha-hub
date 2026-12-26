@@ -8,7 +8,7 @@ description: The review across all the projects that the person follows from the
 The home is the folder of the person's that holds what their projects have in common.
 
 It looks at what happened since the last one, and asks first what can go. It blocks nothing, and until the person answers
-it changes nothing.
+it changes nothing. The plain list that a schedule of theirs reads out is the skill `honsha-hub:due`, and no part of this.
 
 1. **Gather.** Run these, each with a wait of several minutes, and read all that they print:
    - `honsha-hub status`: what the projects and the machine lack;

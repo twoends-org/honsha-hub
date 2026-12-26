@@ -1,8 +1,9 @@
-// The module of the review across the projects: what comes back from one to the other. The review of one project's upkeep
-// is the plugin Honsha's, and is made in that project.
+// The module of the review across the projects: what comes back from one to the other, and what is out of date or due in
+// any. The review of one project's upkeep is the plugin Honsha's, and is made in that project.
 
 import type { Module } from "../../base/module.ts";
 import { crossReview } from "./cross-review.ts";
+import { due, newVulnerabilities } from "./due.ts";
 
 const module: Module = {
   name: "cross-review",
@@ -11,8 +12,10 @@ const module: Module = {
     "What `honsha upkeep` finds in each project, side by side",
     "The topics on which more projects than one learnt a lesson",
     "The one proposal of a review: what to correct, what to take away, what to turn from text into a script",
+    "The whole list of what is out of date or due, in every project and on the machine, for a schedule of the person's",
   ],
-  without: "what comes back in several projects is seen by nobody",
+  without:
+    "what comes back in several projects is seen by nobody, and what is out of date is seen one project at a time",
   commands: [
     {
       name: "cross-review",
@@ -23,6 +26,20 @@ const module: Module = {
       takes: { says: "one project at most", words: [0, 1] },
       run({ words: [project] }, { root, log }) {
         crossReview(root, project, log);
+      },
+    },
+    {
+      name: "due",
+      usage: "due [--vulnerabilities]",
+      summary:
+        "List all that is out of date or due, in each project, in the home and on the machine: the dependencies that can " +
+        "be updated, the known vulnerabilities, the assessments and the reviews, what is left over, the tools and the " +
+        "set-up. With --vulnerabilities, only those of severity high or critical that it did not name before. It " +
+        "changes no file of a project, and gives no judgement.",
+      takes: { says: "nothing after it but --vulnerabilities", words: [0, 0], flags: ["--vulnerabilities"] },
+      run({ options }, { root, log }) {
+        if (options.has("--vulnerabilities")) newVulnerabilities(root, log);
+        else due(root, log);
       },
     },
   ],

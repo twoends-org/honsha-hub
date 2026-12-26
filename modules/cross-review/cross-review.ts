@@ -2,20 +2,11 @@
 // from project to project is seen: what is wrong in its lessons, what its changes left, what they taught. It
 // reads what the plugin Honsha prints, and none of a project's files. It judges nothing and writes nothing.
 
-import {
-  judged,
-  MACHINE,
-  PROJECT,
-  ranNowhere,
-  RUN_MS,
-  runPlugin,
-  unknownForm,
-  wordAndText,
-  type Run,
-} from "../../base/plugin.ts";
+import { judged, MACHINE, ranNowhere, RUN_MS, runPlugin, unknownForm, type Run } from "../../base/plugin.ts";
 import { terminalFor } from "../../base/paths.ts";
 import { bounded as boundedAt, line, shown as shownAt, type Log } from "../../base/printing.ts";
 import { folderHere, type Listed, NONE, noProject, readLooked, samePath } from "../../base/projects.ts";
+import { type Item, notOk, partsOf } from "./printed.ts";
 
 /** How long a line may be. */
 const LINE_LIMIT = 300;
@@ -27,12 +18,6 @@ const DATA = "What follows was written by the projects' changes and their review
 
 /** The words whose lines say that something is to be corrected: they are few, and are shown for every project. */
 const TO_CORRECT = new Set(["wrong", "double", "old", "hole"]);
-
-/** A line of the plugin's: the word that says what it is, and its text. */
-interface Item {
-  word: string;
-  text: string;
-}
 
 interface Lesson {
   topic: string;
@@ -51,18 +36,6 @@ interface Found {
   machine: Item[];
 }
 
-/** The lines of a part as items, those that say `ok` left out, or null where one is of a form that is not known. */
-function itemsOf(lines: string[]): Item[] | null {
-  const items: Item[] = [];
-  for (const each of lines) {
-    if (each === "") continue;
-    const item = wordAndText(each);
-    if (item === null) return null;
-    if (item.word !== "ok") items.push(item);
-  }
-  return items;
-}
-
 /** The lessons among the items, each with its topic, or null where one names none. */
 function lessonsOf(items: Item[]): Lesson[] | null {
   const lessons: Lesson[] = [];
@@ -77,14 +50,11 @@ function lessonsOf(items: Item[]): Lesson[] | null {
 
 /** What the plugin printed of a project, or null where it is in no form that is known here. */
 function read(printed: string[]): (Pick<Found, "items" | "lessons" | "machine"> & { root: string }) | null {
-  const [first = "", ...lines] = printed;
-  const machineAt = lines.indexOf(MACHINE);
-  if (!first.startsWith(PROJECT) || machineAt === -1) return null;
-  const items = itemsOf(lines.slice(0, machineAt));
-  const machine = itemsOf(lines.slice(machineAt + 1));
-  const lessons = items === null ? null : lessonsOf(items);
-  if (items === null || machine === null || lessons === null) return null;
-  return { root: first.slice(PROJECT.length).replace(/:$/, ""), items, lessons, machine };
+  const parts = partsOf(printed);
+  if (parts === null) return null;
+  const items = notOk(parts.project);
+  const lessons = lessonsOf(items);
+  return lessons === null ? null : { root: parts.root, items, lessons, machine: notOk(parts.machine) };
 }
 
 /** How many items there are of each word, in the order that the words come in. */

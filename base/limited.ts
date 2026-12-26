@@ -11,13 +11,13 @@ const [command = "", folder = "", most = ""] = process.argv.slice(2);
 const windows = process.platform === "win32";
 
 // On the other systems the shell leads a group of its own, which is stopped as one.
-const shell = spawn(command, { cwd: folder, shell: true, stdio: "inherit", detached: !windows });
+const shell = spawn(command, { cwd: folder, shell: true, stdio: "inherit", detached: !windows, windowsHide: true });
 
 const limit = setTimeout(() => {
   if (shell.pid === undefined) return;
   if (windows) {
     const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    spawnSync(taskkill, ["/T", "/F", "/PID", String(shell.pid)], { stdio: "ignore" });
+    spawnSync(taskkill, ["/T", "/F", "/PID", String(shell.pid)], { stdio: "ignore", windowsHide: true });
   } else {
     process.kill(-shell.pid, "SIGKILL");
   }

@@ -55,6 +55,7 @@ function run(folder: string, args: string[], command: Gh, input?: string, left =
     cwd: folder,
     encoding: "utf8",
     timeout: NETWORK_MS,
+    windowsHide: true,
     maxBuffer: ANSWER_LIMIT,
     input,
     env: { ...process.env, ...TOLD },

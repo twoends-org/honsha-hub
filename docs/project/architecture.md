@@ -2,11 +2,11 @@
 
 ## Key facts
 
-- **Kind**: a plugin of Claude Code: a command line, three skills and one hook. It has no agent.
+- **Kind**: a plugin of Claude Code: a command line, four skills and one hook. It has no agent.
 - **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what only
   checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch` and `cross-review`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a
+  `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which says something in a
   person's home alone, the folder that **State** speaks of.
 - **Newer versions**: each commit of the default branch is one. That hook asks the repository that the manifest names for its
   last commit, once a day and for six seconds at most, and `status` whenever it runs (`base/newer.ts`). They only say it: the
@@ -24,7 +24,7 @@
   `start.mjs` and `cli.ts` run the command that the words name, and `words.ts` reads what follows it. `hub.ts` says
   where the home is and reads its settings, `projects.ts` reads and writes the list, `tracker.ts` finds the module that
   keeps the things to do. `plugin.ts` and `limited.ts` run a command of Honsha within a time and judge what came of it,
-  `printing.ts` holds the lines, the escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what
+  `together.ts` runs several side by side, `copies.ts` copies what was merged into projects, for a while, `printing.ts` holds the lines, the escapes and the cuts, `git.ts` runs git, `origin.ts` asks a folder's `origin` what
   it holds now, `newer.ts` and `hook-start.ts` say that a newer version is published, `files.ts` reads files.
   `testing.ts` and `tracker-testing.ts` are what the tests share.
 - `modules/<name>/`: one competence each, with its code, its tests, its skills and `module.ts`, which declares its title,
@@ -58,6 +58,18 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 - **`cross-review`** runs `honsha upkeep` in each in the same way, counts its lines by their word, and shows those that
   say `wrong`, `double`, `old` or `hole`; then the topics on which more than one holds lessons. With a name, every line of that
   one.
+- **`due`** runs `honsha upkeep` and `honsha doctor` in each and in the home, and `honsha outdated` in a copy of what was
+  merged into each, six at once at most, and lists by folder and by kind what is out of date or due, whole, always in the
+  same order. The copy is a clone in the user's home directory, which borrows the objects of the folder's repository
+  and is taken away at the end: the updates are those of the published project, whatever branch the folder is on.
+  Nothing is installed there: pnpm takes the version in use from the lockfile, and another package manager may say that
+  each package is missing. Of a list of pnpm's it asks pnpm the day of each new version, in the copy, and leaves out one of
+  seven days or fewer: the last older one that is still newer than the one in use is then named. Another package manager's
+  list is shown as it was printed. The tools of the machine are held against the tags of their repositories. What failed
+  is `not known`, and `none` is said only of what was read: where a project turned off Honsha's part that would say its
+  vulnerabilities, an assessment or the review, or the home its module `machine`, it is not known; where it turned off one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities` it runs `honsha upkeep` alone, and
+  names those of severity high or critical that it did not name before. It takes from the doctor what is old or wrong, the
+  reviews, and of the machine what is unknown too: the rest is `status`'s to say.
 - **`baseline`** compares the files of the baseline that a project follows with those at the same paths in its folder,
   line ends aside. It prints names, and no text. A path that runs through a symbolic link holds no file.
 - **`machine apply`** asks `origin` for its default branch, at every run, and compares the files of `machine/claude/` there
@@ -83,10 +95,23 @@ the module that has a `tracker`; `status` of `projects` asks each module what it
 
 ## What is read of the plugin Honsha
 
-`honsha doctor`, `honsha upkeep`, `honsha levels` and `honsha lesson share .` are run as fixed strings, with nothing of a
-project in them, and the text of the first three is read. The `docs/project/architecture.md` of Honsha lists the forms,
-under "What other programs read". They change in both together. A line in a form that is not known is said, and taken for
-no state.
+`honsha doctor`, `honsha upkeep`, `honsha outdated`, `honsha levels` and `honsha lesson share .` are run as fixed strings,
+with nothing of a project in them, and the text of the first four is read. The `docs/project/architecture.md` of Honsha
+lists the forms, under "What other programs read". They change in both together. Of these, which `due` reads, it does not
+speak yet; `dev/plugin-output.test.ts` holds what a project of its own can show of them:
+
+- the lines of `honsha outdated`, and the file that it names for each command, which holds all that the command printed;
+- of the doctor's lines on a project, the openings `the security assessment`, `the quality assessment` and `the review of
+  the upkeep`, one line for each: with none, that one is not known; and ``the module `flow` ``
+  of a line `off`, and the same of `lessons`, `quality` and `security`;
+- of its lines on the machine, `git`, `gh`, `gitleaks` and `osv-scanner` with a version after them, or with a colon where
+  the tool is missing, and the openings `the plugin: ` and `whether a newer version of the plugin `;
+- the text of a `hole`: `<package> <version>, <vulnerability> (<severity>): `; what opens with `dependencies` where the
+  scan read nothing; or `<vulnerability> in <package>: the scan does not find it any more, `;
+- the `ok` line of a scan that found none, which opens with `no dependency has a known vulnerability`: with neither it nor
+  a `hole`, the vulnerabilities are not known.
+
+A line in a form that is not known is said, and taken for no state.
 
 Six facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
 default branch holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that
@@ -126,11 +151,20 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   cut as it is printed, whoever wrote the words in it.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
-- **The programs that are started**, git, gh, gitleaks and `honsha`, are never one that a project's folder holds, ask
-  nobody for anything, and end within a time. git takes no repository that lies among a folder's own files, and
+- **The programs that are started**, git, gh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask
+  nobody for anything, open no window, and end within a time. git takes no repository that lies among a folder's own files, and
   runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
   command is started by a git that was given it.
+- **`honsha outdated` runs what a project's `honsha.json` names**, and `due` runs it for every project of the list, with
+  nobody looking where a schedule starts it. So it never runs in the project's folder, which may stand on a branch that
+  someone pushed and the person only took to read: it runs in a copy of the commit that the default branch of `origin`,
+  asked then, stands on. What the clone remembers of `origin` decides nothing. Of a repository with no remote the copy is
+  of the last commit there, on whatever branch. A package manager looks for its settings in the folders above
+  too: so the copy is in the user's home directory, and not among the system's temporary files, where any user of the machine may write. The same holds for `pnpm view`, which runs as the project's files have pnpm run. Whoever can
+  merge into a project can still have a program run, as with its `verify`.
+- **The name of a package reaches a shell** only where it is letters, digits and the few signs of a registry's names, and
+  opens with no hyphen. Nothing else that a project or a registry wrote does.
 - **The folder `.git` of a clone is the person's**, with its configuration, but for the hooks: it says where `origin` is, and git starts what it names to reach a remote, as
   `core.sshCommand` or a credential helper, and to read a file, as a `clean` filter. A person may set these for one client
   alone, and no clone or fetch brings them. A folder that someone hands over with its `.git` inside does: it is cloned

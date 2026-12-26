@@ -78,6 +78,7 @@ export function holdsSecret(
       input: text,
       encoding: "utf8",
       timeout: most,
+      windowsHide: true,
       // What it prints is read by nobody: it goes nowhere.
       stdio: ["pipe", "ignore", "ignore"],
     });

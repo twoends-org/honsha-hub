@@ -37,6 +37,15 @@ test("the base imports no module, and a module imports the base and its own file
   }
 });
 
+test("every program is started with no window of its own, which Windows opens where whoever starts it has none", () => {
+  const starting = scripts.filter((file) => /\bspawn(?:Sync)?\(/.test(read(file)));
+  assert.ok(starting.length > 3);
+  for (const file of starting) {
+    const text = read(file);
+    assert.equal(text.split("windowsHide: true").length, text.split(/\bspawn(?:Sync)?\(/).length, file);
+  }
+});
+
 test("every script opens with a comment that says what it is for", () => {
   const all = ["base", "bin", "dev", "hooks", "modules"].flatMap((folder) =>
     readdirSync(join(PLUGIN_ROOT, folder), { recursive: true, encoding: "utf8" })

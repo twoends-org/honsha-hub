@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
-import { failure, judged, levelsIn, runPlugin, wordAndText, type Ran } from "./plugin.ts";
+import { failure, judged, levelsIn, pluginJob, runPlugin, runTogether, wordAndText, type Ran } from "./plugin.ts";
 import { honshaThat, temporaryFolder } from "./testing.ts";
 
 test("a `honsha` that a project holds in its own folder is not run in the plugin's place", () => {
@@ -254,5 +254,85 @@ test("the sentence that says why a project's levels were not read is cut at 300 
     assert.deepEqual(levelsOf({ status: 1, stdout: "", stderr: stderr(`${whole}y`) }), {
       unknown: `${opening}${whole}…`,
     });
+  }
+});
+
+test("commands that run together each run in their folder, and what they came to is given back in their order", () => {
+  const folders = [1, 2, 3, 4, 5, 6, 7, 8].map(() => realpathSync.native(temporaryFolder()));
+  // The first ones end last, and one fails: neither changes the order, nor stops another.
+  const script =
+    "setTimeout(() => { console.log(process.cwd()); " +
+    "if (process.argv[2] === 'doctor') { console.error('honsha: it broke'); process.exitCode = 1; } }, " +
+    "process.argv[2] === 'doctor' ? 600 : 0);";
+  const path = process.env.PATH;
+  process.env.PATH = `${honshaThat(script)}${delimiter}${path}`;
+  try {
+    const ran = runTogether(
+      folders.map((folder, index) => pluginJob(index === 0 ? "doctor" : "upkeep", folder, 60_000)),
+    );
+    assert.deepEqual(
+      ran,
+      folders.map((folder, index) => ({
+        status: index === 0 ? 1 : 0,
+        stdout: `${folder}\n`,
+        stderr: index === 0 ? "honsha: it broke\n" : "",
+      })),
+    );
+  } finally {
+    process.env.PATH = path;
+  }
+  assert.deepEqual(runTogether([]), []);
+});
+
+test("a command that does not end is stopped, and the ones beside it are given back", () => {
+  const folder = temporaryFolder();
+  const path = process.env.PATH;
+  process.env.PATH = `${honshaThat("if (process.argv[2] === 'doctor') setTimeout(() => {}, 30_000);")}${delimiter}${path}`;
+  try {
+    const [stuck, other] = runTogether([pluginJob("doctor", folder, 3_000), pluginJob("upkeep", folder, 60_000)]);
+    assert.equal(failure(stuck?.stderr ?? ""), "it was stopped, since it had not ended in 3 seconds");
+    assert.deepEqual(other, { status: 0, stdout: "", stderr: "" });
+  } finally {
+    process.env.PATH = path;
+  }
+});
+
+test("where the program that runs the commands fails itself, each command is one that failed, and nothing is thrown", () => {
+  const before = process.env.NODE_OPTIONS;
+  process.env.NODE_OPTIONS = "--no-such-option";
+  try {
+    const folder = temporaryFolder();
+    const ran = runTogether([pluginJob("doctor", folder, 1_000), pluginJob("upkeep", folder, 1_000)]);
+    assert.equal(ran.length, 2);
+    for (const { status, stdout, stderr } of ran) {
+      assert.deepEqual([status, stdout], [null, ""]);
+      assert.match(stderr, /^the commands were not run side by side: .*--no-such-option/);
+    }
+  } finally {
+    if (before === undefined) delete process.env.NODE_OPTIONS;
+    else process.env.NODE_OPTIONS = before;
+  }
+});
+
+test("one command alone that leaves a process holding its output, or prints without end, is said, and nothing is thrown", () => {
+  const folder = temporaryFolder();
+  const script = `
+    import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os";
+    if (process.argv[2] === "doctor") {
+      const wait = ["-e", "setTimeout(() => {}, 60_000)"];
+      const left = spawn(process.execPath, wait, { stdio: "inherit", detached: true, cwd: os.tmpdir() });
+      fs.writeFileSync("pid", String(left.pid)); left.unref();
+    } else for (let at = 0; at < 9; at += 1) fs.writeSync(1, "x".repeat(1024 * 1024));
+  `;
+  const path = process.env.PATH;
+  process.env.PATH = `${honshaThat(script)}${delimiter}${path}`;
+  try {
+    const [held] = runTogether([pluginJob("doctor", folder, 1_000)]);
+    assert.match(failure(held?.stderr ?? ""), /^it had not let go of its output in 16 seconds, and was left: /);
+    const [flood] = runTogether([pluginJob("upkeep", folder, 60_000)]);
+    assert.deepEqual(flood, { status: null, stdout: "", stderr: "honsha: it printed more than 8 MB, and was stopped" });
+  } finally {
+    process.env.PATH = path;
+    stopWritten(join(folder, "pid"));
   }
 });

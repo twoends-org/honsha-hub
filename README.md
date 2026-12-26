@@ -41,13 +41,14 @@ You open a session in your home, and ask in your own words:
 | "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off |
 | "Take in this new project"                     | It adds it to the list                                                                                        |
 | "Let's look at everything together"            | It looks for what comes back in several projects, and makes you one proposal                                  |
+| "What is out of date?"                         | It reads you the whole list, of every project and of this computer, and corrects nothing                      |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.
 
-The home's session changes nothing in a project, with two exceptions: it puts Honsha's git hooks in order where they are
-missing or old, and it fetches from the project's remote to see whether a change is merged. The work itself is done by a
-session in that project.
+The home's session changes nothing in a project, with two exceptions, both inside its `.git` folder: it puts Honsha's git
+hooks in order where they are missing or old, and it fetches from the project's remote what was merged. The work itself is
+done by a session in that project.
 
 ## Start
 
@@ -95,7 +96,7 @@ Your home keeps the ones that you want. The first two are always on.
 | `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                        | They drift apart, and nobody notices                  |
 | `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                             | What one project learnt stays there                   |
 | `machine`       | Keeps a copy of Claude Code's settings and instructions, and says where a computer differs. Only you apply it    | You set each computer up from memory                  |
-| `cross-review`  | Looks at all the projects together, for what comes back in several                                               | Nobody sees it                                        |
+| `cross-review`  | Looks at all the projects together, for what comes back in several, and lists what is out of date or due         | Nobody sees it                                        |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -113,6 +114,13 @@ Your home keeps the ones that you want. The first two are always on.
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
   Where the files of your home take a new form, the session tells you: ask it to run `honsha-hub upgrade`, which prepares
   the change.
+- **To hear what is out of date without asking**: make a scheduled task in the Claude desktop app, on your home's folder,
+  whose words are `/honsha-hub:due`, for the whole list, as each Monday. One with `/honsha-hub:due vulnerabilities`, each
+  day, tells you only of a grave vulnerability that it did not name before. The plugin makes no schedule by itself. The
+  whole list runs the commands that each project's `honsha.json` names for the updates, with you not there: it runs them
+  in a copy that it makes and takes away, of what was merged into the default branch of the project's remote. Whoever can
+  merge there can so have a command run on your computer. Of a project with no remote it copies the last commit
+  of the branch that its folder is on, whoever wrote it.
 - **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 

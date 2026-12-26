@@ -4,6 +4,7 @@
     "base/cli.ts",
     "base/start.mjs",
     "base/hook-start.ts",
+    "base/{limited,together}.ts",
     "modules/*/{module,testing}.ts",
     "{base,modules,dev}/**/*.test.ts"
   ],

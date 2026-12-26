@@ -2,6 +2,7 @@
 // whatever runs git in the folder can write it.
 
 import { originOf, runGit } from "./git.ts";
+import { slashes } from "./printing.ts";
 
 /** A branch as `origin` has it now: its name and the commit that it stands on. */
 export interface Tip {
@@ -57,6 +58,37 @@ export function defaultOnOrigin(folder: string): Tip {
 export function bring(folder: string, { commit }: Tip): void {
   if (runGit(folder, ["cat-file", "-e", `${commit}^{commit}`]).ok) return;
   askOrigin(folder, ["fetch", "--quiet", "--no-tags", ...FETCH, "origin", commit]);
+}
+
+/** The commit that was merged last: the default branch's that `origin` has now, or in a repository with no remote its own. */
+function mergedIn(folder: string): string {
+  const remotes = runGit(folder, ["remote"]);
+  if (!remotes.ok) throw new Error(`git cannot work in ${folder}: ${remotes.said}`);
+  if (remotes.out === "") {
+    const own = runGit(folder, ["rev-parse", "--verify", "HEAD^{commit}"]);
+    if (!own.ok) throw new Error(`the repository of ${folder} holds no commit`);
+    return own.out;
+  }
+  const branch = defaultOnOrigin(folder);
+  bring(folder, branch);
+  return branch.commit;
+}
+
+/**
+ * Copies what was merged into the repository of a folder to another folder, as a clone of its own that takes the objects
+ * from there. The files of the folder decide nothing, nor does the branch that it is on where there is a remote; and
+ * nothing of them changes.
+ */
+export function copyMerged(folder: string, to: string): void {
+  const commit = mergedIn(folder);
+  const clone = ["clone", "--quiet", "--shared", "--no-checkout", "--no-tags", "--config", "core.longPaths=true"];
+  for (const [at, args] of [
+    [folder, [...clone, "--", slashes(folder), slashes(to)]],
+    [to, ["checkout", "--quiet", "--detach", commit]],
+  ] as const) {
+    const ran = runGit(at, [...args]);
+    if (!ran.ok) throw new Error(`git could not copy what was merged in ${folder}: ${ran.said}`);
+  }
 }
 
 /** The clone's own fetch, which moves what it remembers of `origin`: whether it went well. */

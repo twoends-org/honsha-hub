@@ -140,18 +140,21 @@ export const quiet: Log = () => {};
 /** A word as a shell of the other systems reads it whole: between single quotes, with each of its own written apart. */
 const quoted = (word: string): string => `'${word.replaceAll("'", "'\\''")}'`;
 
+/** A folder as `programThat` makes one, whose program is `honsha`. */
+export const honshaThat = (script: string, bin?: string): string => programThat("honsha", script, bin);
+
 /**
- * A folder to put first on the PATH, a temporary one where none is given, whose `honsha` runs this script of Node.js.
+ * A folder to put first on the PATH, a temporary one where none is given, whose program of this name runs this script of Node.js.
  * The launcher needs no program of the PATH: the one of the other systems names Node.js and its own script by their
  * whole paths, and the one of Windows takes its folder from the shell itself. A test may give what it starts a PATH
  * that holds git alone.
  */
-export function honshaThat(script: string, bin = temporaryFolder()): string {
+export function programThat(name: string, script: string, bin = temporaryFolder()): string {
   mkdirSync(bin, { recursive: true });
-  const own = join(bin, "honsha.mjs");
+  const own = join(bin, `${name}.mjs`);
   writeFileSync(own, script);
-  writeFileSync(join(bin, "honsha.cmd"), `@"${process.execPath}" "%~dp0honsha.mjs" %*\r\n`);
+  writeFileSync(join(bin, `${name}.cmd`), `@"${process.execPath}" "%~dp0${name}.mjs" %*\r\n`);
   const sh = `#!/bin/sh\nexec ${quoted(process.execPath)} ${quoted(own)} "$@"\n`;
-  writeFileSync(join(bin, "honsha"), sh, { mode: 0o755 });
+  writeFileSync(join(bin, name), sh, { mode: 0o755 });
   return bin;
 }

@@ -7,8 +7,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { PLUGIN_ROOT } from "../base/paths.ts";
-import { allModules } from "../base/registry.ts";
-import { honshaThat, temporaryFolder } from "../base/testing.ts";
+import { allModules, foundOnMachine } from "../base/registry.ts";
+import { honshaThat, hubOf, temporaryFolder } from "../base/testing.ts";
 
 const ALL = allModules();
 const CAN = ALL.flatMap(({ name, always }) => (always === true ? [] : [name]));
@@ -18,6 +18,7 @@ const bin = honshaThat(`
   const [command] = process.argv.slice(2);
   const project = "In this project, " + process.cwd().replaceAll("\\\\", "/") + ":";
   if (command === "doctor") console.log(["On this machine:", "ok       git", "", project, "ok       fine"].join("\\n"));
+  if (command === "outdated") console.log("missing  the command that lists what can be updated");
   if (command === "upkeep") console.log([project, "ok       nothing", "", "On this machine:"].join("\\n"));
 `);
 
@@ -27,6 +28,8 @@ const USED: [string, string[]][] = [
   ["projects", ["status"]],
   ["baselines", ["baseline"]],
   ["cross-review", ["cross-review"]],
+  ["cross-review", ["due"]],
+  ["cross-review", ["due", "--vulnerabilities"]],
   ["start", ["modules"]],
   ["start", ["upgrade"]],
   ["start", ["help"]],
@@ -78,6 +81,11 @@ function pluginWithout(name: string): string {
   rmSync(join(plugin, "modules", name), { recursive: true });
   return plugin;
 }
+
+test("a home without the module of the machine knows nothing of it, which is not that all is in order", () => {
+  assert.equal(foundOnMachine(hubOf([], { modulesOff: ["machine"] })), null);
+  assert.ok(Array.isArray(foundOnMachine(hubOf([]))));
+});
 
 test("a home works with every module, and without all that can be off", () => {
   assert.ok(CAN.length > 4);

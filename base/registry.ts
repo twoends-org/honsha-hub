@@ -4,7 +4,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { HUB_FILE, type Settings } from "./hub.ts";
+import { HUB_FILE, readSettings, type Settings } from "./hub.ts";
 import type { Module } from "./module.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 
@@ -40,6 +40,15 @@ export function refuseNames(names: string[], modules: Module[], where: string): 
  */
 export function modulesOn({ modulesOff }: Pick<Settings, "modulesOff">, modules = allModules()): Module[] {
   return modules.filter(({ name, always }) => always === true || !modulesOff.includes(name));
+}
+
+/**
+ * What the modules that are on in a home find not in order on this machine, as lines: none where all is, and null where
+ * no module that is on looks at the machine.
+ */
+export function foundOnMachine(root: string): string[] | null {
+  const looking = modulesOn(readSettings(root)).flatMap(({ machine }) => (machine === undefined ? [] : [machine]));
+  return looking.length === 0 ? null : looking.flatMap((machine) => machine(root));
 }
 
 /** What a command of a module that is off is refused with. */

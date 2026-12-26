@@ -1,6 +1,6 @@
 // How a command of the plugin Honsha is run in a folder, and what is read and shown of any of them: `status` runs
-// `honsha doctor`, `cross-review` runs `honsha upkeep`, `backlog start` runs `honsha levels`, and the lessons are shared
-// with `honsha lesson share`.
+// `honsha doctor`, `cross-review` runs `honsha upkeep`, `due` runs both and `honsha outdated`, `backlog start` runs
+// `honsha levels`, and the lessons are shared with `honsha lesson share`.
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -18,7 +18,7 @@ export interface Ran {
 export type Run = (folder: string, most: number) => Ran;
 
 /** The commands that are run: each is a fixed word, since a shell reads it. */
-type PluginCommand = "doctor" | "upkeep" | "levels" | "lesson share .";
+type PluginCommand = "doctor" | "upkeep" | "outdated" | "levels" | "lesson share .";
 
 /** How long the plugin's command may take in a project, in milliseconds. */
 export const RUN_MS = 60_000;
@@ -39,20 +39,34 @@ const OWN_WORDS = "honsha: ";
 /** The program that runs a command with a limit of time. */
 const LIMITED = fileURLToPath(new URL("./limited.ts", import.meta.url));
 
+/** How much a run may print, in bytes: the dates of all the versions of a package are a few hundred thousand. */
+const OUTPUT_LIMIT = 8 * 1024 * 1024;
+
 /**
  * Runs the plugin's command in a folder. It is found on the PATH, which holds it in a Claude Code session with the
- * plugin: this one does not know where it is. The command is one fixed string, so a shell can find the
- * launcher of every system, and nothing of a project is part of it. Nothing of a project is run in its place
- * either: the shell of Windows looks in the folder it runs in before the PATH, where a project could hold a
- * `honsha` of its own, unless this variable tells it not to. A run that has not ended in `most` milliseconds is
+ * plugin: this one does not know where it is. The command is one fixed string, and nothing of a project is part of it.
+ */
+export const runPlugin = (command: PluginCommand, folder: string, most: number, grace = GRACE_MS): Ran =>
+  runShell(`honsha ${command}`, folder, most, grace);
+
+/**
+ * Runs a line in the system's shell, which finds the launcher of a program on every system. The shell reads all of the
+ * line: whoever calls this writes it, and puts nothing in it that it did not check. Nothing that the folder holds is run
+ * in the program's place: the shell of Windows looks in the folder it runs in before the PATH, where a project could
+ * hold a `honsha` of its own, unless this variable tells it not to. A run that has not ended in `most` milliseconds is
  * stopped by `limited.ts`, and said as the plugin says a failure of its own; one whose output is not given back in
  * `grace` milliseconds more is left, and said so in the same form.
  */
-export function runPlugin(command: PluginCommand, folder: string, most: number, grace = GRACE_MS): Ran {
-  const words = `honsha ${command}`;
+export function runShell(words: string, folder: string, most: number, grace = GRACE_MS): Ran {
   const env = { ...process.env, [PATH_ALONE]: "1" };
   const timeout = most + grace;
-  const ran = spawnSync(process.execPath, [LIMITED, words, folder, String(most)], { encoding: "utf8", env, timeout });
+  const ran = spawnSync(process.execPath, [LIMITED, words, folder, String(most)], {
+    encoding: "utf8",
+    env,
+    timeout,
+    maxBuffer: OUTPUT_LIMIT,
+    windowsHide: true,
+  });
   // At its own limit the call comes back with the status of a child that has ended, 0 too, beside the error.
   if ((ran.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") {
     // Either the stop failed, or the command ended and left a process that holds its output: what `limited.ts` said
@@ -62,9 +76,60 @@ export function runPlugin(command: PluginCommand, folder: string, most: number, 
       "started may still run";
     return { status: null, stdout: ran.stdout ?? "", stderr: late };
   }
+  if ((ran.error as NodeJS.ErrnoException | undefined)?.code === "ENOBUFS") {
+    // What it had printed ends anywhere, and is no answer.
+    const flood = `${OWN_WORDS}it printed more than ${OUTPUT_LIMIT / 1024 / 1024} MB, and was stopped`;
+    return { status: null, stdout: "", stderr: flood };
+  }
   const stderr = [ran.stderr ?? "", ran.error?.message ?? ""].filter((each) => each !== "").join("\n");
   return { status: ran.status, stdout: ran.stdout ?? "", stderr };
 }
+
+/** A line for the shell, the folder that it runs in, and for how many milliseconds at most. */
+export interface Job {
+  words: string;
+  folder: string;
+  most: number;
+}
+
+/** A copy to make of what was merged in the repository of one folder, in another, and how long is waited for it. */
+export interface Copy {
+  from: string;
+  folder: string;
+  most: number;
+}
+
+/** The program that runs several lines side by side. */
+const TOGETHER = fileURLToPath(new URL("./together.ts", import.meta.url));
+
+/**
+ * Runs several lines, each as `runShell` does, or makes several copies, some at once, and gives back how each ended, in their order. None may
+ * need what another does. It waits for no more than all of them could take one after the other, and the start of the
+ * program. Where that program itself fails, each line is one that failed so: whoever asked goes on with what it has.
+ */
+export function runTogether(jobs: Job[] | Copy[]): Ran[] {
+  if (jobs.length === 0) return [];
+  const ran = spawnSync(process.execPath, [TOGETHER], {
+    encoding: "utf8",
+    // Its threads start programs too, and what one sets in the environment is not the whole program's.
+    env: { ...process.env, [PATH_ALONE]: "1" },
+    input: JSON.stringify(jobs),
+    timeout: jobs.reduce((sum, { most }) => sum + most + GRACE_MS, GRACE_MS),
+    // Each run is held to its own limit, and JSON writes some signs in six.
+    maxBuffer: Infinity,
+    windowsHide: true,
+  });
+  if (ran.error === undefined && ran.status === 0) return JSON.parse(ran.stdout) as Ran[];
+  const why = ran.error?.message ?? failure(ran.stderr);
+  return jobs.map(() => ({ status: null, stdout: "", stderr: `the commands were not run side by side: ${why}` }));
+}
+
+/** A command of the plugin as a job. */
+export const pluginJob = (command: PluginCommand, folder: string, most: number): Job => ({
+  words: `honsha ${command}`,
+  folder,
+  most,
+});
 
 /** Whether what ran was the plugin: it prints something, or says why not in words of its own. */
 const answered = (ran: Ran): boolean => ran.status === 0 || ran.stdout !== "" || /^honsha: /m.test(ran.stderr);

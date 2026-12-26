@@ -9,7 +9,8 @@ The commands, the skills and the files of a home: the folder of yours that holds
 `honsha-hub help` prints them all. Outside a session, where the command is not on the PATH, it is started as
 `"<Node.js, by its whole path>" "<the plugin's folder>/base/start.mjs" <command>`, with `& ` before it in PowerShell:
 `honsha-hub status` prints that line where you need it. With several projects, `status` and `cross-review`
-take some minutes: each project has up to 75 seconds.
+take some minutes: each project has up to 75 seconds. `due` looks at several at once, and
+the list of a project's updates has up to 165.
 
 | Command                                                    | Module         | What it does                                                                     |
 | ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
@@ -32,6 +33,7 @@ take some minutes: each project has up to 75 seconds.
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
 | `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
+| `honsha-hub due [--vulnerabilities]`                       | `cross-review` | Lists all that is out of date or due, in each project, in your home and on the machine; or only the grave vulnerabilities that it did not name before |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
 and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
@@ -45,6 +47,7 @@ A session follows a skill, and stops where the skill waits for you.
 | `honsha-hub:start`        | When you ask to begin, or to have a machine know it. | Make your home and take projects in, once you said how.                                             |
 | `honsha-hub:dispatch`     | When you ask to work on the backlog.                 | Start one session in a project for the entry that you chose, and close the entry once it is merged. |
 | `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes.                                               |
+| `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Read you the list of `honsha-hub due`, whole; with the word `vulnerabilities`, that of `honsha-hub due --vulnerabilities`. It changes nothing. |
 
 The plugin has no agents: the ones that review a change are `honsha`'s.
 

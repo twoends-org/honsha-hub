@@ -1,5 +1,5 @@
-// What `honsha-hub` reads, against the plugin that runs: `status`, `cross-review` and the reading of the levels read what the
-// plugin's `doctor`, `upkeep` and `levels` print for a person, and the other tests hold them against samples written
+// What `honsha-hub` reads, against the plugin that runs: `status`, `cross-review`, `due` and the reading of the levels read
+// what the plugin's `doctor`, `upkeep`, `outdated` and `levels` print for a person, and the other tests hold them against samples written
 // here. Here the plugin's own commands run, started as this plugin starts them, in a project of the test's own: a
 // sentence that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the
 // plugin does not run, as in the pipeline, the tests are skipped and say why.
@@ -11,13 +11,18 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { PATH_ALONE } from "../base/git.ts";
+import { copiesOf } from "../base/copies.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
-import { judged, levelsIn, RUN_MS, runPlugin, wordAndText } from "../base/plugin.ts";
+import { judged, levelsIn, RUN_MS, runPlugin, runTogether, wordAndText } from "../base/plugin.ts";
 import { committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
 import { landedIn } from "../modules/backlog/project.ts";
 import { projectsAdd } from "../modules/projects/list.ts";
 import { status } from "../modules/projects/status.ts";
 import { crossReview } from "../modules/cross-review/cross-review.ts";
+import { partsOf } from "../modules/cross-review/printed.ts";
+import { isOfVersion } from "../modules/cross-review/tools.ts";
+import { updatesIn } from "../modules/cross-review/updates.ts";
+import { due } from "../modules/cross-review/due.ts";
 
 /** The states of a line of the doctor that `status` knows. */
 const STATES = new Set(["ok", "wrong", "missing", "old", "off", "unknown"]);
@@ -127,3 +132,91 @@ test(
     );
   },
 );
+
+test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, () => {
+  const none = { lines: [], unknown: [] };
+  const out = said((log) =>
+    due(hub, log, {
+      run: runTogether,
+      copy: copiesOf,
+      tools: () => none,
+      newer: () => [],
+      setUp: () => [],
+      now: new Date(),
+      home: temporaryFolder(),
+    }),
+  ).split("\n");
+  const at = out.indexOf(`shop, ${slashes(made)}:`);
+  assert.ok(at !== -1, out.join("\n"));
+  const shop = out.slice(at, out.indexOf("", at)).join("\n");
+  // The profile names no command that lists the updates, and the project was never assessed.
+  assert.match(shop, /\n {4}not known: `outdated` in its honsha\.json names no command that lists them\n/);
+  assert.match(shop, /\n {4}missing {2}the security assessment: /);
+  assert.match(shop, /\n {4}missing {2}the quality assessment: /);
+  assert.match(shop, /\n {4}missing {2}the review of the upkeep: /);
+  // The project holds no lockfile: whatever the scan says of that is in a form that is known.
+  const holes = /\n {2}Known vulnerabilities in the dependencies:(.*(?:\n {4}.+)*)/.exec(shop)?.[1] ?? "";
+  assert.match(holes, /^ none$|^\n {4}not known: dependencies[,:] /, shop);
+  assert.ok(!shop.includes("does not know how to read"), shop);
+  assert.ok(!shop.includes("another folder"), shop);
+});
+
+test(
+  "the versions of the tools are found in what the plugin's doctor prints of the machine",
+  { skip: NO_PLUGIN },
+  () => {
+    const ran = judged("doctor", runPlugin("doctor", made, RUN_MS));
+    assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
+    const machine = partsOf(ran.lines)?.machine ?? [];
+    for (const tool of ["git", "gh", "gitleaks", "osv-scanner"]) {
+      const lines = machine.filter(({ text }) => text.startsWith(`${tool} `) || text.startsWith(`${tool}:`));
+      assert.ok(
+        lines.some((each) => isOfVersion(each) || (each.word === "missing" && each.text.startsWith(`${tool}:`))),
+        ran.lines.join("\n"),
+      );
+    }
+  },
+);
+
+test(
+  "what the plugin prints of a list of updates is read, and what it cut from the file that it names",
+  { skip: NO_PLUGIN },
+  () => {
+    const lists = committed((folder) => {
+      const outdated = ["node list.mjs 101", "node list.mjs 0", "node list.mjs 1"];
+      const profile = {
+        language: "en",
+        defaultBranch: "main",
+        provider: "none",
+        verify: [],
+        sensitivePaths: [],
+        outdated,
+      };
+      writeFileSync(join(folder, "honsha.json"), `${JSON.stringify(profile, null, 2)}\n`);
+      const script = "for (let at = 1; at <= Number(process.argv[2]); at += 1) console.log('package', at);\n";
+      writeFileSync(join(folder, "list.mjs"), script);
+    });
+    const ran = judged("outdated", runPlugin("outdated", lists, RUN_MS));
+    assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
+    const found = updatesIn(ran.lines, lists, new Date(), () => assert.fail("a date was asked for"));
+    assert.ok(found !== null, ran.lines.join("\n"));
+    assert.deepEqual(found.unknown, []);
+    assert.equal(found.lines.length, 1 + 101 + 1 + 1);
+    assert.equal(found.lines[101], "  package 101");
+    assert.equal(found.lines.at(-1), "  package 1");
+  },
+);
+
+test("a module that a project turned off is found in what the plugin's doctor prints", { skip: NO_PLUGIN }, () => {
+  const without = committed((folder) => {
+    const profile = { language: "en", defaultBranch: "main", provider: "none", verify: [], sensitivePaths: [] };
+    writeFileSync(join(folder, "honsha.json"), `${JSON.stringify({ ...profile, modulesOff: ["flow"] }, null, 2)}\n`);
+  });
+  const ran = judged("doctor", runPlugin("doctor", without, RUN_MS));
+  assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
+  const off = partsOf(ran.lines)?.project.filter(({ word }) => word === "off") ?? [];
+  assert.ok(
+    off.some(({ text }) => text.startsWith("the module `flow` ")),
+    ran.lines.join("\n"),
+  );
+});

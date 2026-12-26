@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { test } from "node:test";
-import { originOf, runGit } from "./git.ts";
+import { originOf, publishedTags, runGit } from "./git.ts";
 import { git, refusal, repository, slashes, temporaryFolder } from "./testing.ts";
 
 /** What git prints in a folder, where it runs well. */
@@ -183,3 +183,14 @@ test(
     }
   },
 );
+
+test("the tags of a remote are named, and one that does not answer names none", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "commit", "--quiet", "--allow-empty", "--message", "chore: a commit");
+  assert.deepEqual(publishedTags(slashes(folder)), []);
+  git(folder, "tag", "v1.0.0");
+  git(folder, "tag", "--annotate", "--message", "two", "a/v2");
+  assert.deepEqual(publishedTags(slashes(folder)), ["a/v2", "v1.0.0"]);
+  assert.equal(publishedTags(slashes(join(folder, "gone"))), null);
+});
