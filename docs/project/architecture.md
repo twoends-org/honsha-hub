@@ -73,18 +73,23 @@ modules offer for a schedule (`runs`).
   newer than the one in use is then named. Another package manager's list is shown as it was printed. The tools of the
   machine are held against the tags of their repositories. What failed is `not known`, and `none` is said only of what
   was read: where a project turned off Honsha's part that would say its vulnerabilities, an assessment or the review,
-  or the home its module `machine`, it is not known, and so is what Honsha opens with `unknown`; where it turned off
-  one that names what is left, `flow`, `lessons`, `quality` or `security`, `none` names that. With `--vulnerabilities`
-  it runs `honsha upkeep` alone, and names each once, for as long as the project has it: the malicious packages, by the
-  `MAL-` that opens the name of their entry, and the vulnerabilities of severity high, critical or not known. One whose
-  severity was not known is named once more where it is found to be high or critical. Only `medium` and `low` wait for
-  the whole list. It takes from the doctor what is old or wrong, the reviews, and of the machine what is unknown too:
-  the rest is `status`'s to say.
+  or the home its module `machine`, it is not known, and so is what Honsha opens with `unknown`, as what the host of
+  the repository warns of where it did not say it; where it turned off one that names what is left, `flow`, `lessons`,
+  `quality` or `security`, `none` names that. With `--vulnerabilities` it runs `honsha upkeep` alone, and names each
+  once, for as long as the project has it: the malicious packages, by the `MAL-` that opens the name of their entry,
+  and the vulnerabilities of severity high, critical or not known. One whose severity was not known is named once more
+  where it is found to be high or critical. Only `medium` and `low` wait for the whole list. Which of the two saw it
+  first, the scan of the folder or the host, at which version, and with which capitals and signs it writes the package,
+  changes nothing: only one that they give another name is named again, as a package that the scan knows as malicious
+  and the host did not. On a day when one of the two did not answer, as where the scan reads nothing, what was named
+  stays so. That the host's warnings are off, or that Honsha does not know the host, it says once, for as long as that
+  stands, and that the host did not answer each day. It takes from the doctor what is old or wrong, the reviews, and of
+  the machine what is unknown too: the rest is `status`'s to say.
 - **The times** that `due` says are those that `honsha times` keeps in each project, the last seven days beside the
   weeks before. A run is held against those of the same key, commands and system alone, by the time in the middle, and
-  with fewer than three it is not known. A kind of which no run is kept is not known either. What was reused is no run,
-  and checks that failed give no time. They are figures: nothing is said of what they come to. How long the list itself
-  took is kept in the user's home directory, and is held against the lists of as many folders.
+  with fewer than three it is not known. A kind of which no run that can be read is kept is not known either. What was
+  reused is no run, and checks that failed give no time. They are figures: nothing is said of what they come to. How
+  long the list itself took is kept in the user's home directory, and is held against the lists of as many folders.
 - **The settings of a host**, the warnings of vulnerable dependencies among them, are turned on by no command here and by no
   session: `projects add` names `honsha host`, whose line the person runs, and the skill `start` gives it to them for the
   home and for each project.
@@ -120,20 +125,26 @@ modules offer for a schedule (`runs`).
 `honsha doctor`, `honsha doctor --read-only`, `honsha upkeep`, `honsha outdated`, `honsha times`, `honsha levels` and
 `honsha lesson share .` are run as fixed strings, with nothing of a project in them, and the text of the first six is
 read. The `docs/project/architecture.md` of Honsha lists the forms, under "What other programs read". They change in
-both together. Of these, which `due` reads, it does not speak yet, but for the first;
-`dev/plugin-output.windows.test.ts` holds what a project of its own can show of them:
+both together. Of these, which `due` reads, `dev/plugin-output.windows.test.ts` holds what a project of its own can
+show of them:
 
 - the lines of `honsha times`, one JSON object each; one of another `what` is passed over;
 - the lines of `honsha outdated`, and the file that it names for each command, which holds all that the command printed;
+  or its one line `ok`, which opens with `no file of dependencies `: there is nothing to update;
 - of the doctor's lines on a project, the openings `the security assessment`, `the quality assessment` and `the review of
   the upkeep`, one line for each: with none, that one is not known; and ``the module `flow` ``
   of a line `off`, and the same of `lessons`, `quality` and `security`;
 - of its lines on the machine, `git`, `gh`, `gitleaks` and `osv-scanner` with a version after them, or with a colon where
   the tool is missing, and the openings `the plugin: ` and `whether a newer version of the plugin `;
-- the text of a `hole`: `<package> <version>, <vulnerability> (<severity>): `; what opens with `dependencies` where the
-  scan read nothing, also in a line `unknown`; or `<vulnerability> in <package>: the scan does not find it any more, `;
-- the `ok` line of a scan that found none, which opens with `no dependency has a known vulnerability`: with neither it nor
-  a `hole` nor such an `unknown`, the vulnerabilities are not known.
+- the text of a `hole`: `<package> <version>, <vulnerability> (<severity>): `, the version `unknown` where the host
+  alone saw it, and who saw it at the end, which is shown and not read; what opens with `dependencies` where the scan
+  read nothing, also in a line `unknown`; or `<vulnerability> in <package>: the scan does not find it any more, `;
+- the line `unknown` of what the host did not say, which opens with `what ` and has ` warns of in the dependencies: ` and
+  why: `they are off there` opens the why of warnings that are off, and `the plugin does not know it` the one of a host
+  that it does not know;
+- the `ok` line of a scan that found none, which opens with `no dependency has a known vulnerability`: with neither it,
+  nor a `hole`, nor an `unknown` that opens with `dependencies`, the vulnerabilities are not known, whatever the host
+  said.
 
 A line in a form that is not known is said, and taken for no state.
 

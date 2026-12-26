@@ -19,8 +19,9 @@ repository answered that day to the copy at `asked`. Where it is not there or ca
 
 `~/.honsha-hub-named.json`: `{ "<name>": ["<package> <vulnerability>"] }`, the malicious packages and the
 vulnerabilities that `due --vulnerabilities` named and that the project of that name, or `the home`, still has, at
-whatever severity; ` ?` closes one that was named while its severity was not known. Where it is not there or cannot be
-read, none counts as named. It is written after they are said.
+whatever severity, the package in small letters and with `-` between its words; ` ?` closes one that was named while its
+severity was not known. What opens with `the host's warnings: ` is why the host does not warn there, where that was said
+and still stands. Where the file is not there or cannot be read, none counts as named. It is written after they are said.
 
 `~/.honsha-hub-times.json`: `[{ "at": "<ISO 8601>", "took": <milliseconds>, "folders": <how many> }]`, how long the last 52 lists
 of `due` took. Where it is not there or cannot be read, no list came before.

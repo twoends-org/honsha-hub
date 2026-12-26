@@ -146,7 +146,8 @@ const heldIn = (text: string): Record<string, unknown> => objectOf(JSON.parse(te
 
 /**
  * What the lines of `honsha times` come to: for each kind of run how long it took, how many found nothing, and how many
- * rounds the changes took, in the last week and before it; and of which kinds no run is kept. Null where a line is in no form that is known here.
+ * rounds the changes took, in the last week and before it; and of which kinds no run that can be read is kept. Null where
+ * a line is in no form that is known here.
  */
 export function timesIn(printed: string[], now: Date): Found | null {
   let held: Record<string, unknown>[];
@@ -162,7 +163,7 @@ export function timesIn(printed: string[], now: Date): Found | null {
   const none = Object.entries(KINDS).flatMap(([kind, name]) => (isKind(kind) && !kept.has(kind) ? [name] : []));
   const unknown = [
     ...(unread === 0 ? [] : [`${counted(unread, "line")} of what is kept there cannot be read`]),
-    ...none.map((name) => `${name}: no run is kept there`),
+    ...none.map((name) => `${name}: no run that can be read is kept there`),
   ];
   const both = bothFrom(now.getTime() - WEEK * DAY_MS);
   const kinds = Map.groupBy(runs, ({ like, commands }) => JSON.stringify([like, commands]));

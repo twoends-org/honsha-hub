@@ -182,6 +182,13 @@ test("a list that the plugin cut is read whole from the file that it names, or h
   });
 });
 
+test("a project that holds no file of dependencies has nothing to update, and that is known", () => {
+  const none =
+    "ok       no file of dependencies is in the repository, of those that the plugin knows by name: none names a package to update";
+  assert.deepEqual(updatesIn([none], temporaryFolder(), NOW, unasked), { lines: [], unknown: [] });
+  assert.equal(updatesIn(["ok       something else"], temporaryFolder(), NOW, unasked), null);
+});
+
 test("a command that was stopped, or that no profile names, is not known, and stops no other", () => {
   const lines = [
     "wrong    `pip list`: it had not ended after 120 s, and `sh` was stopped. What it had printed:",

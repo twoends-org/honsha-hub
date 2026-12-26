@@ -20,7 +20,7 @@ import {
 import { line, shown, type Log, wordsOf } from "../../base/printing.ts";
 import { folderHere, readWithHome, samePath } from "../../base/projects.ts";
 import { foundOnMachine } from "../../base/registry.ts";
-import { holesIn, isOfScan, newHoles, readNamed, writeNamed } from "./holes.ts";
+import { holesIn, isOfHoles, newHoles, readNamed, writeNamed } from "./holes.ts";
 import { type Item, notOk, type Parts, partsOf } from "./printed.ts";
 import { listTook, timesIn, WEEK } from "./times.ts";
 import { isOfVersion, toolsBehind } from "./tools.ts";
@@ -191,7 +191,7 @@ function leftIn(upkeep: Said<Parts>, doctor: Said<Parts>): Found & { off: string
     lines: [...leftBy(found), ...oldBy(looked)].map(said),
     unknown: [
       ...[upkeep, doctor].flatMap((each) => ("why" in each ? [each.why] : [])),
-      ...unknownBy(found.filter((each) => !isOfScan(each))),
+      ...unknownBy(found.filter((each) => !isOfHoles(each))),
     ],
     off: looked.flatMap(({ word, text }) => (word === "off" ? (OFF.exec(text)?.[1] ?? []) : [])),
   };
@@ -350,7 +350,8 @@ const NOTHING_NEW =
 
 /**
  * Says the malicious packages, and the known vulnerabilities of severity high, critical or not known, that it did not say
- * before, and what is not known; then keeps what it said. A line opens with `hole` or `unknown`, and where there is none it says so in one sentence.
+ * before, and what is not known, which it says once where it stands until somebody changes something; then keeps what it
+ * said. A line opens with `hole` or `unknown`, and where there is none it says so in one sentence.
  */
 export function newVulnerabilities(root: string, log: Log, asked: Asked = askedOf(root)): void {
   const places = placesOf(root);

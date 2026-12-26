@@ -40,8 +40,8 @@ const module: Module = {
         "List all that is out of date or due, in each project, in the home and on the machine: the dependencies that can " +
         "be updated, the known vulnerabilities, the assessments and the reviews, what is left over, the tools and the " +
         "set-up; and how long the checks, the reviews and the publications took. With --vulnerabilities, only the " +
-        "malicious packages and the vulnerabilities of severity high, critical or " +
-        "not known that it did not name before. It " +
+        "malicious packages and the vulnerabilities of severity high, critical or not known that it did not name " +
+        "before, and what could not be known of them: that the host's warnings are off, once. It " +
         "changes no file of a project, and gives no judgement.",
       takes: { says: "nothing after it but --vulnerabilities", words: [0, 0], flags: ["--vulnerabilities"] },
       run({ options }, { root, log }) {

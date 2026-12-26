@@ -152,22 +152,24 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   const at = out.indexOf(`shop, ${slashes(made)}:`);
   assert.ok(at !== -1, out.join("\n"));
   const shop = out.slice(at, out.indexOf("", at)).join("\n");
-  if (shop.includes("is older than `honsha doctor --read-only`")) {
-    context.skip("the plugin that runs here is of before `honsha doctor --read-only`");
+  const older = ["is older than `honsha doctor --read-only`", "names no command that lists them"];
+  if (older.some((words) => shop.includes(words))) {
+    context.skip("the plugin that runs here is of before the forms that are read");
     return;
   }
-  // The profile names no command that lists the updates, and the project was never assessed.
-  assert.match(shop, /\n {4}not known: `outdated` in its honsha\.json names no command that lists them\n/);
+  // The project holds no file of dependencies, and was never assessed.
+  assert.match(shop, /\n {2}Dependencies that can be updated, [^\n]+: none\n/);
   assert.match(shop, /\n {4}missing {2}the security assessment: /);
   assert.match(shop, /\n {4}missing {2}the quality assessment: /);
   assert.match(shop, /\n {4}missing {2}the review of the upkeep: /);
-  // The project holds no lockfile: whatever the scan says of that is in a form that is known.
+  // The project holds no lockfile, and is on no host: whatever is said of that is in a form that is known.
   const holes = /\n {2}Known vulnerabilities in the dependencies:(.*(?:\n {4}.+)*)/.exec(shop)?.[1] ?? "";
-  assert.match(holes, /^ none$|^\n {4}not known: dependencies[,:] /, shop);
+  assert.match(holes, /\n {4}not known: what \S.* warns of in the dependencies: /, shop);
+  assert.doesNotMatch(holes, /\n(?! {4}not known: (?:dependencies[,:] |what ))/, shop);
   // An older Honsha keeps no times, and nothing ran the checks of this project.
   assert.match(
     shop,
-    /, and before: the run in the middle:\n {4}not known: (?:the checks: no run is kept there\n|`honsha times` failed there: "times" is not a command\b)/,
+    /, and before: the run in the middle:\n {4}not known: (?:the checks: no run that can be read is kept there\n|`honsha times` failed there: "times" is not a command\b)/,
   );
   assert.ok(!shop.includes("does not know how to read"), shop);
   assert.ok(!shop.includes("another folder"), shop);
@@ -201,8 +203,8 @@ test(
       /^the checks `verify`, on \S+ \S+: not known \(1 run\), .+; found nothing 1 of 1, .+; they are `node --version`$/,
     );
     assert.deepEqual(found?.unknown, [
-      "the reviewers of a round: no run is kept there",
-      "a publication: no run is kept there",
+      "the reviewers of a round: no run that can be read is kept there",
+      "a publication: no run that can be read is kept there",
     ]);
   },
 );

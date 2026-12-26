@@ -30,8 +30,10 @@ const round = (days: number, change: string, number: number, high = 0, passed = 
 const publish = (days: number): string => time("publish", days, 9, { change: "main-1", rounds: 2 });
 const linesOf = (...printed: string[]): string[] | undefined => timesIn(printed, NOW)?.lines;
 
-/** What is said where no run of a kind is kept. */
-const NONE = ["the checks", "the reviewers of a round", "a publication"].map((kind) => `${kind}: no run is kept there`);
+/** What is said where no run of a kind that can be read is kept. */
+const NONE = ["the checks", "the reviewers of a round", "a publication"].map(
+  (kind) => `${kind}: no run that can be read is kept there`,
+);
 
 test("a time is the one in the middle of its runs, in the last seven days and before, and says how many they are", () => {
   const week = [68, 300, 61, 70].map((seconds) => checks(1, seconds));

@@ -51,8 +51,8 @@ const TIME = JSON.stringify({
 const TIMES = [
   "  How long the checks, the reviews and the publications took in the last 7 days, and before: the run in the middle:",
   "    a publication, on linux x64: not known (1 run), before not known (0 runs)",
-  "    not known: the checks: no run is kept there",
-  "    not known: the reviewers of a round: no run is kept there",
+  "    not known: the checks: no run that can be read is kept there",
+  "    not known: the reviewers of a round: no run that can be read is kept there",
 ];
 /** What closes the list of a home that looks at these folders, where none was made before. */
 const thisList = (folders: string): string[] => [
@@ -106,6 +106,11 @@ function homeOf(projects: Record<string, Says>, more: Partial<Asked> = {}): { hu
   };
   return { hub, asked };
 }
+
+/** The line of what the host warns of, where that is not known. */
+const warned = (why: string, host = "GitHub (Dependabot alerts)"): string =>
+  `what ${host} warns of in the dependencies: ${why}`;
+const WARNINGS_OFF = warned("they are off there, and the person turns them on: `honsha host` says how");
 
 const KINDS = [
   "  Dependencies that can be updated, to a version of more than 7 days ago:",
@@ -447,6 +452,24 @@ test("a file of what was named that cannot be read has every one named, and is w
   }
 });
 
+test("what an earlier version kept as named, with the package as it was printed, is not named again", () => {
+  const holes = [
+    "Socket.IO 1.0.0, GHSA-1 (high): corrected in 1.0.1",
+    "Odd_One 1.0.0, GHSA-2 (unrated): corrected in 1.0.1",
+  ];
+  const { hub, asked } = homeOf({ shop: { upkeep: holes.map((each) => `hole     ${each}`) } });
+  const file = join(asked.home, ".honsha-hub-named.json");
+  writeFileSync(file, JSON.stringify({ shop: ["Socket.IO GHSA-1", "Odd_One GHSA-2 ?"] }));
+  assert.equal(
+    said((log) => newVulnerabilities(hub, log, asked)),
+    NOTHING_NEW,
+  );
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
+    shop: ["socket-io GHSA-1", "odd-one GHSA-2 ?"],
+    "the home": [],
+  });
+});
+
 test("a home that stands in its own list is said once, by its name there", () => {
   const { hub, asked } = homeOf({});
   const folder = join(hub, "projects.json");
@@ -468,6 +491,17 @@ test("a project whose dependencies no scan reads is not known, and forgets nothi
   assert.equal(run(), `${DATA}\nunknown  shop: ${why}`);
   assert.ok(said((log) => due(hub, log, asked)).includes(`${KINDS[1]}\n    not known: ${why}\n`));
   Object.assign(shop, { upkeep: [HIGH], unscanned: false });
+  assert.equal(run(), NOTHING_NEW);
+});
+
+test("a day on which nobody asked the host has nothing forgotten of its warnings that are off", () => {
+  const shop: Says = { upkeep: [`unknown  ${WARNINGS_OFF}`] };
+  const { hub, asked } = homeOf({ shop });
+  const run = (): string => said((log) => newVulnerabilities(hub, log, asked));
+  assert.equal(run(), `${DATA}\nunknown  shop: ${WARNINGS_OFF}`);
+  Object.assign(shop, { upkeep: ["ok       nothing is left"], unscanned: true });
+  assert.match(run(), /says nothing of them there/);
+  Object.assign(shop, { upkeep: [`unknown  ${WARNINGS_OFF}`], unscanned: false });
   assert.equal(run(), NOTHING_NEW);
 });
 
@@ -586,6 +620,72 @@ test("a scan that the plugin says it does not know the end of is said among the 
     said((log) => newVulnerabilities(hub, log, asked)),
     `${DATA}\nunknown  shop: ${why}`,
   );
+});
+
+test("where the host does not say what it warns of, the list says so among the vulnerabilities, and never that there is none", () => {
+  for (const why of [
+    WARNINGS_OFF,
+    warned("the plugin does not know it", "the repository's host"),
+    warned("it did not answer"),
+  ]) {
+    const { hub, asked } = homeOf({ shop: { upkeep: [`unknown  ${why}`] } });
+    const out = said((log) => due(hub, log, asked));
+    assert.ok(out.includes(`\n${KINDS[1]}\n    not known: ${why}\n${KINDS[2]} none\n${KINDS[3]} none\n`), out);
+  }
+});
+
+test("each day it is said once that the host does not warn there, until that changes, and each time that it did not answer", () => {
+  const shop: Says = {};
+  const { hub, asked } = homeOf({ shop });
+  const by = (...upkeep: string[]): string => {
+    shop.upkeep = upkeep;
+    const [, ...told] = said((log) => newVulnerabilities(hub, log, asked)).split("\n");
+    return told.join("\n");
+  };
+  const turnedOff = `unknown  ${WARNINGS_OFF}`;
+  const strange = `unknown  ${warned("the plugin does not know it", "the repository's host")}`;
+  const silent = `unknown  ${warned("it did not answer")}`;
+  assert.equal(by(turnedOff), `unknown  shop: ${WARNINGS_OFF}`);
+  assert.equal(by(turnedOff), "");
+  // A day with no answer forgets nothing, and is said each time.
+  const unanswered = `unknown  shop: ${warned("it did not answer")}`;
+  assert.deepEqual([by(silent), by(silent)], [unanswered, unanswered]);
+  assert.equal(by(turnedOff), "");
+  assert.equal(by(strange), `unknown  shop: ${strange.slice(9)}`);
+  assert.equal(by(strange), "");
+  // Turned on, and off again.
+  assert.equal(by("ok       nothing is left"), "");
+  assert.equal(by(turnedOff), `unknown  shop: ${WARNINGS_OFF}`);
+  // The same where the scan reads nothing: the host answered.
+  const unread = "hole     dependencies: osv-scanner is not installed, so no dependency is read";
+  const unscanned = `unknown  shop: ${unread.slice(9)}`;
+  assert.deepEqual([by(unread, turnedOff), by(unread, silent)], [unscanned, `${unscanned}\n${unanswered}`]);
+  assert.deepEqual([by(unread, turnedOff), by(unread)], [unscanned, unscanned]);
+  assert.equal(by(unread, turnedOff), `${unscanned}\nunknown  shop: ${WARNINGS_OFF}`);
+  // It hides no vulnerability, and one that went and came back is named again.
+  assert.equal(by(turnedOff, HIGH), `hole     shop: ${HIGH.slice(9)}`);
+  assert.equal(by(turnedOff, HIGH), "");
+  assert.equal(by(turnedOff), "");
+  assert.equal(by(turnedOff, HIGH), `hole     shop: ${HIGH.slice(9)}`);
+});
+
+const seen = (what: string, by: string): string => `${what}, GHSA-1 (high): corrected in 1.0.1. ${by}`;
+
+test("a vulnerability that the scan and the host see on different days is named once, whichever saw it first", () => {
+  const byHost = seen("some-thing unknown", "GitHub (Dependabot alerts) warns of it on the default branch");
+  const byScan = seen("Some_Thing 1.0.0", "osv-scanner finds it in this folder");
+  for (const days of [
+    [byHost, byScan],
+    [byScan, byHost],
+  ]) {
+    const shop: Says = {};
+    const { hub, asked } = homeOf({ shop });
+    const told = days.map((hole) => {
+      shop.upkeep = [`hole     ${hole}`];
+      return said((log) => newVulnerabilities(hub, log, asked));
+    });
+    assert.deepEqual(told, [`${DATA}\nhole     shop: ${days[0]}`, NOTHING_NEW]);
+  }
 });
 
 test("a Honsha that is older than the doctor that only looks is never asked for the other, and is said to need an update", () => {

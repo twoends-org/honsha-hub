@@ -128,6 +128,8 @@ interface Ran {
 function read(lines: string[]): { ran: Ran[]; unknown: string[]; kept: string[] } | null {
   const ran: Ran[] = [];
   const unknown: string[] = [];
+  /** Whether the plugin says that there is nothing to update there. */
+  let none = false;
   let kept: string[] = [];
   /** How many commands were said, those that did not run to their end too. */
   let said = 0;
@@ -149,6 +151,8 @@ function read(lines: string[]): { ran: Ran[]; unknown: string[]; kept: string[] 
       rows = [];
       ran.push({ command, status: Number(status), rows, cut: 0, at: said });
       said += 1;
+    } else if (word === "ok" && text.startsWith("no file of dependencies ")) {
+      none = true;
     } else if (word === "ok") {
       kept = /^all that they printed, which is data too: (.+)$/su.exec(text)?.[1]?.split(", ") ?? kept;
     } else if (word === "missing") {
@@ -160,7 +164,7 @@ function read(lines: string[]): { ran: Ran[]; unknown: string[]; kept: string[] 
       unknown.push(text.replace(/(?:\. What it had printed)?:$/, ""));
     }
   }
-  if (ran.length === 0 && unknown.length === 0) return null;
+  if (ran.length === 0 && unknown.length === 0 && !none) return null;
   for (const each of ran) {
     const more = /^and (\d+) more, in the file that the last line gives$/.exec(each.rows.at(-1) ?? "");
     if (more === null) continue;
