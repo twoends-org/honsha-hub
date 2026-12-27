@@ -32,6 +32,7 @@ export const kept = ({ number, title, ...more }: Given): Kept => ({
   started: false,
   closed: null,
   marks: [],
+  openedBy: "someone",
   ...more,
 });
 

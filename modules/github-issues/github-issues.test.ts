@@ -19,6 +19,7 @@ const issueWith = (labels: string[], more: Partial<Issue> = {}): Issue => ({
   open: true,
   reason: null,
   closed: null,
+  author: "someone",
   ...more,
 });
 
@@ -32,6 +33,7 @@ test("a thing to do takes its project, its priority and its start from the label
     started: true,
     closed: null,
     marks: ["project:shop", "priority:high", "started", "bug"],
+    openedBy: "someone",
   } satisfies Kept);
   const read = (labels: string[]): unknown[] => {
     const { project, priority, started } = keptOf(issueWith(labels));

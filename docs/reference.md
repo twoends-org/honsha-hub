@@ -21,7 +21,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
-| `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole                                                            |
+| `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole, and who opened it                                         |
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the home is private; `--intent`, `--priority` and `--after` say more |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
@@ -45,8 +45,8 @@ A session follows a skill, and stops where the skill waits for you.
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `honsha-hub:start`        | When you ask to begin, to have a machine know it, for the scheduled runs, or for who watches your repositories. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. Give you the line that turns on what the host of a repository can watch. |
 | `honsha-hub:dispatch`     | When you ask to work on the backlog, or, in any folder, for a change that touches more than one repository. | Start one session in a project for the entry that you chose, and close the entry once it is merged. Start one session for each repository that your change touches, side by side, without asking again. |
-| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, start one session for each folder that stands beside your projects. |
-| `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Read you the list of `honsha-hub due`, whole; with the word `vulnerabilities`, that of `honsha-hub due --vulnerabilities`. It changes nothing. |
+| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, start one session for each folder that stands beside your projects, and write in the `accepted.md` of your home what you leave as it is. |
+| `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Read you the list of `honsha-hub due`, whole; with the word `vulnerabilities`, that of `honsha-hub due --vulnerabilities`. It changes nothing: while it answers, the session goes without the tools that write files, start something, or reach a page or a connector, and keeps the shell. |
 
 The plugin has no agents: the ones that review a change are `honsha`'s.
 
@@ -62,7 +62,8 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
 | `machine/needs.json` | `machine` | What else a machine needs, which `honsha-hub status` looks at: `programs`, each with why and where from; `git`, the `user.name` and `user.email` that it signs commits with; `gh`, its accounts, the one that the sessions work as first. Yours to write |
-| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change |
+| `accepted.md` | `start` | What was found and you left as it is: where, why, the day, and what opens it again. `honsha-hub init <folder>` makes it in a home that lacks it |
+| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. In a home that is there already, ask a session to bring into yours what `modules/start/documents/CLAUDE.md` of the plugin says more, as how "What is open?" is answered |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
@@ -74,4 +75,4 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
   terminal of your own. It asks the remote, says which one and what differs, and then writes only what your home's default branch holds there now: where your
   folder is behind, or holds something else, it writes nothing and says which files. What it replaces is kept beside it,
-  as `<name>.hub.bak`, with a number after it where one is there already.
+  as `<name>.hub.bak`, with a number after it where one is there already: it may hold a key, and is yours to delete.

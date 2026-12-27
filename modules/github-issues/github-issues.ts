@@ -38,7 +38,7 @@ function priorityLabels(priority: Priority): Label[] {
  * Of the labels of two priorities the sooner one counts, and an issue closed otherwise than as completed was given up.
  * The day of its close is the one at Greenwich, so that it is the same on every machine.
  */
-export function keptOf({ number, title, body, labels, open, reason, closed }: Issue): Kept {
+export function keptOf({ number, title, body, labels, open, reason, closed, author }: Issue): Kept {
   const [project, ...others] = labels.filter((label) => label.startsWith(PROJECT_LABEL));
   return {
     number,
@@ -50,6 +50,7 @@ export function keptOf({ number, title, body, labels, open, reason, closed }: Is
     closed:
       open || closed === null ? null : { day: closed.slice(0, "2026-01-31".length), done: reason === "completed" },
     marks: labels,
+    openedBy: author,
   };
 }
 

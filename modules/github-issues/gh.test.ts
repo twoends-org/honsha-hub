@@ -70,7 +70,7 @@ const DONE = anIssue(3, "Sell the first book", ["project:shop", "started"], {
 test("the issues of a repository are read page after page, the open ones or all, with no pull request among them", () => {
   const where = temporaryFolder();
   const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", ["project:honsha"], { body: null }), PULL, DONE] });
-  const first = { number: 1, title: "Publish the plugin", body: "", labels: ["project:honsha"] };
+  const first = { number: 1, title: "Publish the plugin", body: "", labels: ["project:honsha"], author: "someone" };
   assert.deepEqual(issues(where, HUB, "open", gh.command), [{ ...first, open: true, reason: null, closed: null }]);
   assert.deepEqual(issues(where, HUB, "all", gh.command), [
     { ...first, open: true, reason: null, closed: null },
@@ -82,6 +82,7 @@ test("the issues of a repository are read page after page, the open ones or all,
       open: false,
       reason: "completed",
       closed: "2026-12-11T11:00:00Z",
+      author: "someone",
     },
   ]);
   assert.deepEqual(gh.calls(), [
@@ -110,6 +111,8 @@ test("one issue is read by its number, and a number that GitHub gave to a pull r
     [issue(where, HUB, 1, again.command)?.open, issue(where, HUB, 1, again.command)?.reason],
     [true, null],
   );
+  const unnamed = ghThat({ issues: [anIssue(1, "Publish the plugin", [], { user: null })] });
+  assert.equal(issue(where, HUB, 1, unnamed.command)?.author, null);
   assert.throws(() => issue(where, HUB, 7, gh.command), { message: "gh ended with 1: gh: Not Found (HTTP 404)" });
   const asked = gh.calls().length;
   for (const number of [0, -1, 1.5, 1e21, Number.NaN]) {
@@ -134,6 +137,9 @@ test("an issue that gh answers in a form that is not known here is an error, and
     [{ ...closed, labels: "started" }, "an issue with no list of labels"],
     [{ ...closed, labels: [{ id: 1 }] }, "an issue with a label that has no name"],
     [{ ...closed, labels: ["started"] }, "an issue with a label that has no name"],
+    [{ ...closed, user: undefined }, "an issue that does not say who opened it"],
+    [{ ...closed, user: "someone" }, "an issue that does not say who opened it"],
+    [{ ...closed, user: { login: null } }, "an issue that does not say who opened it"],
     [{ ...closed, state: "CLOSED" }, "an issue whose `state` is none that honsha-hub knows"],
     [{ ...closed, state: undefined }, "an issue whose `state` is none that honsha-hub knows"],
     [{ ...closed, state_reason: 1 }, "an issue whose `state_reason` is neither a word nor null"],

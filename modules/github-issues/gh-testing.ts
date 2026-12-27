@@ -39,6 +39,7 @@ export function anIssue(number: number, title: string, labels: string[] = [], mo
     state: "open",
     state_reason: null,
     closed_at: null,
+    user: { login: "someone" },
     repository_url: "https://api.github.com/repos/an-owner/a-hub",
     ...more,
   };

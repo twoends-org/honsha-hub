@@ -109,7 +109,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   since two sessions on one branch would publish each other's commits.
 - **A copy of the machine's files is whole**, and not a part of their keys: a key outside the part would be forgotten.
 - **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
-  not change its own: it is refused inside one.
+  not change its own: it is refused inside one, by the variable that Claude Code sets there. That stops a mistake, and no
+  session that hides the variable and may run any command.
 - **A baseline is of a technology and its version.** The files that hold a project's own paths are no part of one.
 - **The form of the files is one number for the whole home**: a home is of one version of the plugin. The code that takes homes
   from one form to the next is written with the first change of it, and not before.
@@ -118,7 +119,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command says
   so before its words, and takes no step from them. `backlog show` keeps the line ends of a text, and says first that all that
-  follows, to the last line, is the entry's.
+  follows, to the last line, is the entry's. It names who opened the entry, which the session that carries it out says to
+  the person with its plan; who changed it since, the host alone shows.
 - **The first message of a session that `dispatch` starts for no entry** is the person's yes to the change that it
   describes, and to nothing else: a plugin is published on it. So it holds what they asked for or approved and the paths of
   files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
@@ -126,6 +128,13 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too: it is cut, and shown after a line that says so.
+- **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
+  start something, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
+  Some are named by a pattern, which an earlier version of Claude Code than the README names passes over. The end of a
+  command in the background begins another turn, with all of them: so the skill has the command waited for, and stopped
+  where it goes on there. The session keeps the shell, which runs the command: there the words of the skill hold it, and
+  the permission mode that the person gave the run. The home's answer to "What is open?" and the skill `cross-review` read the
+  same list with every tool, since the person is there, and are offered for no schedule.
 - **`honsha-hub` has no launcher for cmd**, which reads the arguments of a batch file a second time, whatever the file
   holds: an `&` in one, as in the title of an entry, could start a command.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The

@@ -1,0 +1,42 @@
+// Tests of what the skill `due` takes away from the session that reads the list, which quotes what others wrote.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { PLUGIN_ROOT } from "../../base/paths.ts";
+
+const skill = readFileSync(join(PLUGIN_ROOT, "modules/due/skills/due/SKILL.md"), "utf8").replaceAll("\r\n", "\n");
+const [, frontmatter = ""] = /^---\n(.*?)\n---\n/s.exec(skill) ?? [];
+const denied = /^disallowed-tools: (.+)$/m.exec(frontmatter)?.[1]?.split(" ") ?? [];
+
+const WRITE = ["Edit", "Write", "NotebookEdit"];
+const START = [
+  "Agent",
+  "Workflow",
+  "Skill",
+  "Monitor",
+  "SendMessage",
+  "CronCreate",
+  "RemoteTrigger",
+  "ScheduleWakeup",
+  "EnterWorktree",
+];
+const REACH_A_PAGE = ["Artifact*", "Web*"];
+/** Claude Code's own tools for what a connector holds, as `ReadMcpResourceTool`, and those that each connector gives. */
+const REACH_A_CONNECTOR = ["*Mcp*", "mcp__*"];
+
+/**
+ * Claude Code takes a pattern as the name of a tool since 2.1.166, and corrected `mcp__*` in a list of denied tools in
+ * 2.1.178. An earlier version passes over it without a word, so the README names the later of the two.
+ */
+const TAKES_PATTERNS_SINCE = "2.1.178";
+
+test("the README names the version of Claude Code from which the patterns of the list hold", () => {
+  const readme = readFileSync(join(PLUGIN_ROOT, "README.md"), "utf8").replaceAll(/\s+/g, " ");
+  assert.ok(readme.includes(`in Claude Code ${TAKES_PATTERNS_SINCE} or later`));
+});
+
+test("the session that reads the list has no tool to write, to start something, or to reach a page or a connector, and keeps the shells", () => {
+  assert.deepEqual(denied, [...WRITE, ...START, ...REACH_A_PAGE, ...REACH_A_CONNECTOR]);
+});

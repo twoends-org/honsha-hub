@@ -103,6 +103,8 @@ export interface Issue {
   reason: string | null;
   /** The moment of its close, as GitHub writes one: null of an open one alone. */
   closed: string | null;
+  /** The account that opened it, and null where GitHub names none. */
+  author: string | null;
 }
 
 const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
@@ -123,6 +125,13 @@ function label(name: string): string {
   return name;
 }
 
+/** Undefined where the form is not known here. */
+function loginOf(user: unknown): string | null | undefined {
+  if (user === null) return null;
+  const login = isRecord(user) ? user.login : undefined;
+  return typeof login === "string" ? login : undefined;
+}
+
 const labelled = (option: string, labels: string[]): string[] => labels.flatMap((each) => [option, label(each)]);
 
 /**
@@ -136,7 +145,17 @@ function issueOf(
   unreadable: (what: string) => Error,
 ): { read: Issue; pull: boolean } {
   if (!isRecord(value)) throw unreadable("no object where an issue is to be");
-  const { number, title, body, labels, state, state_reason: reason, closed_at: closed, repository_url: home } = value;
+  const {
+    number,
+    title,
+    body,
+    labels,
+    state,
+    state_reason: reason,
+    closed_at: closed,
+    user,
+    repository_url: home,
+  } = value;
   // GitHub writes a repository's name as its owner typed it: capital letters tell no two apart.
   const own = (address: unknown): boolean =>
     typeof address === "string" && address.toLowerCase().endsWith(`/repos/${repository.toLowerCase()}`);
@@ -148,6 +167,8 @@ function issueOf(
   if (!Array.isArray(labels)) throw unreadable("an issue with no list of labels");
   const names = (labels as unknown[]).map((each) => (isRecord(each) ? each.name : undefined));
   if (!names.every((name) => typeof name === "string")) throw unreadable("an issue with a label that has no name");
+  const author = loginOf(user);
+  if (author === undefined) throw unreadable("an issue that does not say who opened it");
   if (state !== "open" && state !== "closed") throw unreadable("an issue whose `state` is none that honsha-hub knows");
   if (reason !== null && typeof reason !== "string") {
     throw unreadable("an issue whose `state_reason` is neither a word nor null");
@@ -165,6 +186,7 @@ function issueOf(
       open,
       reason: open ? null : reason,
       closed: open ? null : (closed as string),
+      author,
     },
     pull: "pull_request" in value,
   };

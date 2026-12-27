@@ -18,6 +18,8 @@
 - What is here is in English, and names no person's project, no client, no machine and no technology of the projects.
 - The documents say what is true now, each fact once. How a thing came to be is no part of them.
 - Commits: Conventional Commits, `<type>(<scope>): <subject>`, imperative, lower case, no full stop.
+- What counts is what anybody who uses the plugin, alone or in a group, can meet. A weak point that they can meet is
+  corrected, or the README says it under "Limits", with what they can do about it, on the person's word.
 - Of two forms of a check, the simpler. No check decides by a number where a judgement is asked.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.

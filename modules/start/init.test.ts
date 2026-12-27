@@ -26,12 +26,13 @@ test("a folder becomes the home of the machine, a repository of its own, with wh
   const root = join(temporaryFolder(), "my home");
   assert.equal(refusal(() => hubFolder()).startsWith("no home is set up on this machine: "), true);
   const lines = make(root);
-  assert.deepEqual(lines.slice(0, 7), [
+  assert.deepEqual(lines.slice(0, 8), [
     "created  a repository of git, on the branch main",
     "created  honsha-hub.json",
     "created  .gitattributes",
     "created  CLAUDE.md",
     "created  README.md",
+    "created  accepted.md",
     "created  honsha.json",
     `ok       this machine's home is ${slashes(root)}`,
   ]);
@@ -49,8 +50,10 @@ test("a folder becomes the home of the machine, a repository of its own, with wh
   assert.match(readFileSync(shared, "utf8"), /^lesson share \. in .+lessons\n$/);
 
   writeFileSync(join(root, "README.md"), "mine\n");
+  rmSync(join(root, "accepted.md"));
   const again = make(root);
   assert.ok(again.includes("kept     README.md") && again.includes("kept     projects.json"), again.join("\n"));
+  assert.ok(again.includes("created  accepted.md"), again.join("\n"));
   assert.equal(readFileSync(join(root, "README.md"), "utf8"), "mine\n");
 });
 

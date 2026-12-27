@@ -81,6 +81,10 @@ nothing puts it right.
 | `git`      | object   | whom git signs commits as: under `user.name` and `user.email`, the value of each                                  |
 | `gh`       | string[] | the accounts that gh is signed in with on github.com, the one that the sessions work as first |
 
+`accepted.md`, which `init` makes with an empty table: what was found, in the projects, beside them, in the home or on a machine,
+and stays as it is on the person's word. A line holds where it is, what stays and why, the day, and what opens it again. No
+command reads it: a session writes and reads it, by the home's `CLAUDE.md` and the skill `cross-review`.
+
 A lesson, a `## ` heading of `lessons/<topic>.md` under the file's title `# Lessons: <topic>`, with three lines:
 `- Symptom: `, `- Cause: ` and `- Do: `. `honsha lesson add shared <topic>` writes it.
 
@@ -99,6 +103,7 @@ A thing to do, as `backlog` reads it from the tracker:
 | closed       | the day of the close at Greenwich (UTC), as 2026-01-31                                              |
 | depends on   | the first line `Depends on:` of the text: the entries to close before it, as `#12, #15`, or `none`  |
 | words        | the text after that line, as `backlog add` was given them                                           |
+| opened by    | whom the host names as having opened it, or nobody; not who changed it since                        |
 
 - An open one that names no one project, or a project that the home does not manage, is to sort.
 - A text with no line `Depends on:`, as one that a hand typed, waits for nothing. A line in another form makes the entry
@@ -113,6 +118,7 @@ As an issue on GitHub, by `github-issues`:
 | started      | the label `started`                                                                  |
 | status       | `done` where closed as completed, `dropped` where closed for another reason          |
 | text         | the issue's body                                                                     |
+| opened by    | the account that opened the issue; nobody where GitHub names none                    |
 
 - Every issue of the home's repository that is no pull request is read as an entry. A label counts by its exact name;
   any other is shown by `backlog show`, and nothing reads it.

@@ -51,6 +51,11 @@ export interface Kept {
   closed: { day: string; done: boolean } | null;
   /** The names of all its labels on the host, or of what it has in their place, those that say the above among them. */
   marks: string[];
+  /**
+   * The account that opened it, by the name that no other account can take, and null where the host names none. Others
+   * may have changed the thing since.
+   */
+  openedBy: string | null;
 }
 
 /** Where the things to do of one home are kept. Each call asks the host, and throws where that fails. */

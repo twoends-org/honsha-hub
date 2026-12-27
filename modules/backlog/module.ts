@@ -64,7 +64,7 @@ const module: Module = {
     {
       name: "backlog show",
       usage: "backlog show <number>",
-      summary: "Print a thing to do whole: its title, how it stands, its marks and its text.",
+      summary: "Print a thing to do whole: its title, how it stands, who opened it, its marks and its text.",
       takes: ONE_NUMBER,
       run({ words: [word] }, context) {
         backlogShow(kept(context)(), numberOf("backlog show", word), context.log);

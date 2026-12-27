@@ -24,7 +24,8 @@ machine.
 
 What you notice outside the change is one item (`- …`) in `docs/notes.md`, which the periodic review reads and empties. A hole
 in the security, or a weak point that nobody corrected, is none: anyone can read this repository. It is told to the person at
-once, and goes in no file, commit or issue before it is closed.
+once, and goes in no file, commit or issue before it is closed. One place takes a weak point, and never a hole: the README,
+under "Limits", for one that stays on the person's word, with what whoever uses the plugin can do about it.
 
 The command `honsha-hub` runs the installed version, which is the last one published, on the person's own home:
 `node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'

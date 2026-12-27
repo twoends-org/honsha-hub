@@ -233,6 +233,11 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   }
   // All of it before the first file is written: a run that is stopped halfway has said what it was to change.
   for (const each of standing.flatMap(setUpLines)) log(each);
+  if (standing.some(({ state }) => state !== "missing"))
+    log(
+      "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: " +
+        "delete it once nothing in it is needed.",
+    );
   for (const [file, text] of copies) {
     const found = standing.find((each) => each.file === file);
     if (found !== undefined) log(write(found, text));

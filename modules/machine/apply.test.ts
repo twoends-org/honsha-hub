@@ -357,6 +357,7 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
       `differs  ${at("settings.json")}, from the home's machine/claude/settings.json:`,
       '  permissions.deny lacks "Bash(git push *)"',
       "  voiceEnabled is the machine's alone",
+      "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
       `written  ${at("CLAUDE.md")}, from the home's machine/claude/CLAUDE.md, which the machine lacked`,
       `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
       "The sessions that start from now on take them; one that is open may take the rules of `settings.json` at once, and keeps the `CLAUDE.md` that it read at its start.",
@@ -390,14 +391,16 @@ test("all that differs is said before the first file is written", () => {
     '  permissions.deny lacks "Bash(gh pr merge *)"',
     '  permissions.deny lacks "Bash(git push *)"',
     "  language is the machine's alone",
+    "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
   ]);
 });
 
 test("a file of the machine that does not parse is written over, and why is said", () => {
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, { "settings.json": "{ broken" });
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n");
-  assert.deepEqual(out.slice(1, 3), [
+  assert.deepEqual(out.slice(1, 4), [
     `wrong    ${at("settings.json")}: the machine's file does not parse as JSON`,
+    "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
     `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
   ]);
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), "{ broken");
@@ -408,6 +411,7 @@ test("on a machine where Claude Code's folder is not there yet, it makes it", ()
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, null);
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
   assert.match(out, new RegExp(`^written  ${RegExp.escape(at("settings.json"))}, `, "m"));
+  assert.doesNotMatch(out, /\.bak/);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 

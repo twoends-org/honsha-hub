@@ -34,15 +34,16 @@ flowchart LR
 
 You open a session in your home, and ask in your own words:
 
-| You say                                        | What happens                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| "How are the projects?"                        | It says, for each one and for your home, only what is not as it should be                                     |
-| "Write down that the shop needs a search page" | It adds a thing to do, on that project                                                                        |
-| "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off |
-| "Put the new logo in the shop and in the blog" | It opens a session in each of the two, at the same time, and gives you a link to each                         |
-| "Take in this new project"                     | It adds it to the list                                                                                        |
-| "Let's look at everything together"            | It looks for what comes back in several projects and for the updates, and makes you one proposal              |
-| "What is out of date?"                         | It reads you what is due, in every project and on this computer, then what can wait, and corrects nothing     |
+| You say                                        | What happens                                                                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| "How are the projects?"                        | It says, for each one and for your home, only what is not as it should be                                         |
+| "Write down that the shop needs a search page" | It adds a thing to do, on that project                                                                            |
+| "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off     |
+| "Put the new logo in the shop and in the blog" | It opens a session in each of the two, at the same time, and gives you a link to each                             |
+| "Take in this new project"                     | It adds it to the list                                                                                            |
+| "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and writes down what you leave as it is |
+| "What is out of date?"                         | It reads you what is due, in every project and on this computer, then what can wait, and corrects nothing         |
+| "What is open?"                                | It tells you only what waits for you, for something to do or to decide, and how many things are planned           |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.
@@ -79,7 +80,7 @@ sent.
 Then it makes the folder, takes the projects in and says what is missing in each, and in your home. Where the warnings of
 vulnerable dependencies are off on GitHub, it gives you the line that turns them on: you run it, and no session does.
 
-**3. Check that the repository is private**, since it names your projects.
+**3. Check that the repository is private**, since it names your projects and says where they are weak.
 
 **From then on**, open a session in that folder when you want to talk about all the projects together.
 
@@ -113,7 +114,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
   first reads them for keys and passwords. Look at them yourself as well.
 - **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
   projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file
-  `<name>.hub.bak`, with a number after it where one is there already.
+  `<name>.hub.bak`, with a number after it where one is there already. That file holds all that was there, a key or a
+  password too: delete it once you do not need it.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
@@ -144,6 +146,27 @@ Your home keeps the ones that you want: the first two are always on, and all the
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 
 [docs/reference.md](docs/reference.md) lists the commands, the skills and the files of a home.
+
+## Limits
+
+What the plugin does not hold by itself, and what you can do about it:
+
+- **Whoever you let into your home's repository has a say in your work.** Whoever can open an issue there, which on GitHub is
+  anyone who can read it, can add a thing to do; whoever can edit one can change its words after you read it. The session
+  that carries it out takes those words as data, and tells you who added it: that they changed since, only its page on
+  GitHub shows. And whoever can write in the repository can change what your home holds, as the list of what you left as it
+  is, and the settings that you then apply to your computers. So let in only whom you trust with that.
+- **The list of what is out of date quotes what others wrote**, as projects, registries of packages and warnings. The session
+  that reads it to you goes without the tools that change files, open pages or use your connectors, as far as this plugin
+  knows them, in Claude Code 2.1.178 or later. It keeps the shell, which the command needs: so keep each scheduled task in a
+  permission mode that asks you, and allow always `honsha-hub due` alone. For "What is open?" and "Let's look at everything
+  together" a session reads the same list with all its tools: ask for those while you are there to follow it, and not on a
+  schedule.
+- **A session is told not to apply the settings of a computer, and is not locked out.** The command refuses to run where
+  Claude Code says that a session started it. That stops a mistake, and so do rules of yours under `permissions.deny` of
+  `settings.json`: `Edit(~/.claude/settings.json)`, `Edit(~/.claude/CLAUDE.md)`, `Bash(*machine apply*)` and
+  `PowerShell(*machine apply*)`. A session that is set on it, and may run any command, passes both: what stops that one is a
+  permission mode that asks you.
 
 ## Work on the plugin
 

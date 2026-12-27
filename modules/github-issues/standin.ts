@@ -47,6 +47,7 @@ function ofIssues(kind: string, input: string): GhAnswer | undefined {
       state: "open",
       state_reason: null,
       closed_at: null,
+      user: { login: "someone" },
       repository_url: `https://api.github.com/repos/${given("--repo")[0]}`,
     });
     return `https://github.com/${given("--repo")[0]}/issues/${number}\n`;

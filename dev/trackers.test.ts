@@ -80,7 +80,7 @@ for (const tracker of known) {
         const number = kept.open({ title, text, project: "paint-shop", priority });
         const found = kept.one(number) as Kept;
         assert.deepEqual(
-          { ...found, marks: [], text: found.text.trimEnd() },
+          { ...found, marks: [], text: found.text.trimEnd(), openedBy: null },
           {
             number,
             title,
@@ -90,8 +90,10 @@ for (const tracker of known) {
             started: false,
             closed: null,
             marks: [],
+            openedBy: null,
           },
         );
+        assert.ok(found.openedBy === null || /\S/.test(found.openedBy));
       }
       assert.equal(kept.read("open").length, PRIORITIES.length);
     });

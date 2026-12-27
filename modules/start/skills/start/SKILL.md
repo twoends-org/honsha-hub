@@ -68,7 +68,8 @@ list. Say with it:
 status` knows a run by them. It goes on: follow the skill exactly; tell the person in their language, which you name;
    change, start and open nothing; where the skill or the command `honsha-hub` is not there, say so and stop.
 3. Say that a run waits where it asks for a permission: with **Run now**, once for each, they can answer while they are there.
-   Where the tool takes no folder, they set the home's with **Edit**.
+   They allow always the command `honsha-hub due` alone, and keep the task in a permission mode that asks: a run reads what
+   others wrote, and has the shell. Where the tool takes no folder, they set the home's with **Edit**.
 
 **Where this session has no such tool**, give the person the words and the times, to schedule in another way. **Where they
 do not want both**, `honsha-hub status` goes on saying which is missing: on their yes, turn off `schedule`, which is what says

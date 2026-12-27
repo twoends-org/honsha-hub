@@ -12,7 +12,7 @@ const module: Module = {
   ],
   without: "there is no home",
   always: true,
-  keeps: ["honsha-hub.json", ".gitattributes", "CLAUDE.md", "README.md", "honsha.json"],
+  keeps: ["honsha-hub.json", ".gitattributes", "CLAUDE.md", "README.md", "accepted.md", "honsha.json"],
   commands: [
     {
       name: "init",

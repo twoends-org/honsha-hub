@@ -30,8 +30,10 @@ A folder `modules/<name>/`. Nothing else in the plugin names it.
 A tracker that is not where the home's repository is, as a tool that keeps tasks alone, answers false to `holds`, and
 the person names it in `honsha-hub.json`: `"tracker": "<name>"`. Its `EXAMPLES` give no address then.
 
-A thing to do is a `Kept`: number, title, text, project, priority, whether it is started, how it was closed. The host needs
-a place for each. The text is the plugin's: its first line is `Depends on: …`, and it goes and comes back as it was given.
+A thing to do is a `Kept`: number, title, text, project, priority, whether it is started, how it was closed, who opened it.
+The host needs a place for each, but for the last: that is the name of the account that no other can take, and not the one
+that it chose to show, and null where the host names none. The text is the plugin's: its first line is `Depends on: …`, and
+it goes and comes back as it was given.
 
 ## How to make one
 
