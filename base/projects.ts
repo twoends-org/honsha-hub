@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { isFolder, objectIn, objectOf, onlyKeys, refuseLink } from "./files.ts";
+import { trackedAs } from "./git.ts";
 import { slashes } from "./printing.ts";
 
 export const PROJECTS_FILE = "projects.json";
@@ -57,6 +58,17 @@ export function folderHere({ name, path }: Listed): { folder: string } | { none:
 function readFolders(root: string): Map<string, string> {
   const file = join(root, FOLDERS_FILE);
   if (!existsSync(file)) return new Map();
+  // git writes a commit's file over one that it ignores, without a word: whoever writes in the home's repository would
+  // say in which folder of this machine each project is worked on.
+  const tracked = trackedAs(root, FOLDERS_FILE);
+  if (tracked !== undefined) {
+    throw new Error(
+      `${FOLDERS_FILE} is in the repository of the home, and nothing is read from it: it says where the projects are on one ` +
+        "machine alone, and a commit may have written another's over this one's. The person takes it out, with " +
+        `\`git rm --force ${tracked}\` in ${slashes(root)} and a commit, and says where each project is here with ` +
+        "`honsha-hub projects add <folder> <name>`",
+    );
+  }
   try {
     return new Map(
       Object.entries(objectIn(readFileSync(file, "utf8"), FOLDERS_FILE)).map(([name, path]) => {

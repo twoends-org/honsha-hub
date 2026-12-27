@@ -30,7 +30,7 @@ import {
   backlogStart,
   backlogStop,
 } from "./commands.ts";
-import { gitleaksThat } from "./gitleaks-testing.ts";
+import { gitleaksThat } from "../../base/gitleaks-testing.ts";
 import module from "./module.ts";
 
 const PROJECTS = ["blog", "paint-shop", "shop"];

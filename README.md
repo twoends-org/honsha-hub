@@ -112,14 +112,18 @@ Your home keeps the ones that you want: the first two are always on, and all the
 
 - **Put no secret in your home.** Things to do are searched for secrets before they are sent. With the module `machine`,
   a copy of Claude Code's `settings.json` and `CLAUDE.md` goes in too: `/honsha-hub:start` makes it if you want it, and
-  first reads them for keys and passwords. Look at them yourself as well.
-- **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
-  projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file
+  first reads them for keys and passwords. "How are the projects?" has `gitleaks` read that copy again each time, and says
+  so where it finds one. Look at them yourself as well.
+- **You alone apply the settings of a computer**, in a terminal outside Claude Code and in two steps. Where they differ,
+  "How are the projects?" gives you the exact line to paste, on Windows in PowerShell: it shows you all that would change
+  and writes nothing. Its last line is the one that writes it, and works only while that is still what would change: read
+  first what you were shown. What it replaces is kept beside it, in a file
   `<name>.hub.bak`, with a number after it where one is there already. That file holds all that was there, a key or a
   password too: delete it once you do not need it.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
-  the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
+  the current folder holds. Claude Code can do it by itself too, by `/plugin`, **Marketplaces**, `honsha`, auto-update:
+  read first, under [Limits](#limits), what you then go without.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
   `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, and how long the checks and the
@@ -142,7 +146,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
   folder is on, whoever wrote it.
 - **A folder that someone handed you with its `.git` inside** may have git start programs of theirs: clone its repository
   anew before you add it. `honsha-hub` refuses one whose settings say how git reaches the remote, by a program, a proxy or a
-  sign-in, and names the setting. It does not look for the others, as the filters that git starts to read a file.
+  sign-in, and names the setting. It has git start no program that they name to watch the folder. It does not look for
+  the others, as the filters that git starts to read a file.
 - **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 
@@ -157,6 +162,15 @@ What the plugin does not hold by itself, and what you can do about it:
   that carries it out takes those words as data, and tells you who added it: that they changed since, only its page on
   GitHub shows. And whoever can write in the repository can change what your home holds, as the list of what you left as it
   is, and the settings that you then apply to your computers. So let in only whom you trust with that.
+- **Whoever can merge into a project of yours, or write in your home, can have programs run on your computer**, as you, once
+  you have pulled what they wrote. The `honsha.json` of each, your home's too, names commands that `honsha` runs: its checks,
+  and those that list the updates. The scheduled run of each Monday starts the second ones with you not there. So read what
+  changed before you pull it, the `honsha.json` above all; or go without that run, and ask "What is out of date?" while you
+  are there. The run of each day starts none of them.
+- **A new version of this plugin reaches you with no person having read it.** Its tests and a review by a model have to pass
+  before it is published, and nobody else looks at it; on your computer it runs as you. So leave the auto-update of the
+  marketplace `honsha` off, and read [what changed](https://github.com/twoends-org/honsha-hub/commits/main) before you take a
+  version.
 - **The list of what is out of date quotes what others wrote**, as projects, registries of packages and warnings. The session
   that reads it to you goes without the tools that change files, open pages or use your connectors, as far as this plugin
   knows them, in Claude Code 2.1.178 or later. It keeps the shell, which the command needs: so keep each scheduled task in a

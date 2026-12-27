@@ -5,10 +5,10 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { PLUGIN_ROOT } from "../../base/paths.ts";
-import { samePath } from "../../base/projects.ts";
+import { PLUGIN_ROOT } from "./paths.ts";
+import { samePath } from "./projects.ts";
 import { holdsSecret } from "./secrets.ts";
-import { temporaryFolder } from "../../base/testing.ts";
+import { temporaryFolder } from "./testing.ts";
 import { gitleaksThat } from "./gitleaks-testing.ts";
 
 const SECRET = "a-made-up-secret";

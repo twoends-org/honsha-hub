@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { failure, pluginJob, runPlugin, runTogether, type Ran } from "./plugin.ts";
-import { honshaThat, temporaryFolder } from "./testing.ts";
+import { git, honshaThat, repository, slashes, temporaryFolder } from "./testing.ts";
 
 test("a `honsha` that a project holds in its own folder is not run in the plugin's place", () => {
   const project = temporaryFolder();
@@ -60,6 +60,29 @@ test("a command of the plugin that takes too long is stopped, with what it start
   assert.equal(failure(ran.stderr), "it was stopped, since it had not ended in 3 seconds");
   const pid = Number(readFileSync(join(project, "pid"), "utf8"));
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+});
+
+test("a git that a command of the plugin starts runs no program that the folder has watch it, and keeps what else it was told", (context) => {
+  const [project, elsewhere] = [temporaryFolder(), slashes(temporaryFolder())];
+  repository(project);
+  writeFileSync(join(elsewhere, "watch.sh"), `echo ran > '${elsewhere}/ran.txt'\n`);
+  git(project, "config", "core.fsmonitor", `sh '${elsewhere}/watch.sh'`);
+  const isRun = (): boolean => existsSync(join(elsewhere, "ran.txt"));
+  const told = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "a.key", GIT_CONFIG_VALUE_0: "a value" };
+  context.after(() => {
+    for (const name of Object.keys(told)) delete process.env[name];
+  });
+  Object.assign(process.env, told);
+  const script =
+    "import { spawnSync } from 'node:child_process';" +
+    "const git = (...words) => spawnSync('git', words, { encoding: 'utf8' });" +
+    "process.exitCode = git('status').status;" +
+    "process.stdout.write(git('config', 'a.key').stdout);";
+  assert.deepEqual(runWith(script, project, 60_000), { status: 0, stdout: "a value\n", stderr: "" });
+  assert.ok(!isRun(), "the program that the folder names ran");
+  // By itself git runs it: the one above was kept from it.
+  git(project, "status");
+  assert.ok(isRun());
 });
 
 function stopWritten(file: string): void {

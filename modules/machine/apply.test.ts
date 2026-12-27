@@ -27,7 +27,7 @@ import {
   temporaryFolder,
 } from "../../base/testing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
-import { notPublished, OUTSIDE, refusal, RULES, SETTINGS, setUp } from "./apply-testing.ts";
+import { apply, notPublished, OUTSIDE, refusal, RULES, SETTINGS, setUp, shown } from "./apply-testing.ts";
 import { machineApply, plainAddressOf } from "./apply.ts";
 
 test("inside a Claude Code session it writes nothing, and says that the person runs it", () => {
@@ -77,7 +77,7 @@ test("where a file of the set-up is not the one that is published it writes noth
   again();
   writeFileSync(join(hub, "README.md"), "# A home\n");
   writeFileSync(copy("CLAUDE.md"), RULES.replaceAll("\n", "\r\n"));
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
   assert.equal(readFileSync(join(claude, "CLAUDE.md"), "utf8"), RULES);
 });
@@ -108,7 +108,7 @@ test("`origin` says what is published, and neither the folder's commits nor what
   git(hub, "checkout", "--quiet", "--detach", "HEAD~1");
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
   git(hub, "checkout", "--quiet", "--detach", "main");
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), "{}\n");
 });
 
@@ -149,7 +149,7 @@ test("a list of the published files that git cannot read is an error that repeat
   const clone = join(temporaryFolder(), "hub");
   git(hub, "clone", "--quiet", "--filter=tree:0", `file:///${slashes(from).replace(/^\//, "")}`, clone);
   const whole = temporaryFolder();
-  machineApply(clone, whole, OUTSIDE, () => {});
+  apply(clone, whole);
   assert.equal(readFileSync(join(whole, "settings.json"), "utf8"), SETTINGS);
   // `origin` answers which branches it has and gives the commit, and then no more: the store lacks the list.
   const asked = join(temporaryFolder(), "asked.sh");
@@ -158,20 +158,20 @@ test("a list of the published files that git cannot read is an error that repeat
   assert.equal(refusal(clone, claude), "nothing was written: git could not list machine/claude/ on origin/main");
 });
 
-test("which repository was asked is said before anything is written, and no token that signs in there", (context) => {
+test("which repository was asked is said first, before anything is written, and no token that signs in there", (context) => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   const origin = git(hub, "remote", "get-url", "origin");
   const asked = (address: string): string => {
     git(hub, "remote", "set-url", "origin", address);
     configured(context, `url.${origin}.insteadOf`, address);
-    return said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n")[0] ?? "";
+    return shown(hub, claude).lines[0] ?? "";
   };
   // The person's own configuration may have git write an address in another form: the one that git asks is said.
   assert.equal(
     asked("https://example.invalid/a-hub.git"),
     `read     ${origin}, whose default branch says what is published`,
   );
-  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
+  assert.deepEqual(readdirSync(claude), []);
   for (const [address, where] of [
     ["https://a-name:a-token@example.invalid/a-hub.git", "https://example.invalid/a-hub.git"],
     ["ssh://a-name@example.invalid:22/a-hub.git", "ssh://a-name@example.invalid:22/a-hub.git"],
@@ -248,7 +248,7 @@ test("the store that it reads what is published from is gone after it, whether i
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
   });
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.deepEqual(readdirSync(folder), []);
   git(hub, "remote", "set-url", "origin", join(hub, "nowhere"));
   assert.throws(() => machineApply(hub, claude, OUTSIDE, () => {}), /^Error: nothing was written: git got no answer /);
@@ -268,7 +268,7 @@ test("it asks as the person's own configuration has the home's folder ask", (con
   git(hub, "remote", "set-url", "origin", slashes(empty));
   assert.match(refusal(hub, claude), /names no default branch/);
   configured(context, `includeIf.gitdir:${slashes(realpathSync.native(hub))}/.git.path`, slashes(mine));
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 
@@ -276,7 +276,7 @@ test("an address that is a path counts from the home's folder", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   cpSync(git(hub, "remote", "get-url", "origin"), join(hub, "beside.git"), { recursive: true });
   git(hub, "remote", "set-url", "origin", "./beside.git");
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 
@@ -290,7 +290,7 @@ test("it reads what is published in a home with other worktrees, whatever these 
     git(folder, "commit", "--quiet", "--message", "feat: more");
   }
   for (const folder of [hub, other]) {
-    machineApply(folder, claude, OUTSIDE, () => {});
+    apply(folder, claude);
     assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
     rmSync(join(claude, "settings.json"));
   }
@@ -299,7 +299,7 @@ test("it reads what is published in a home with other worktrees, whatever these 
 test("a home whose repository numbers its objects in the longer way is read as any other, whatever way is usual", (context) => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   configured(context, "init.defaultObjectFormat", "sha256");
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   rmSync(join(claude, "settings.json"));
   rmSync(join(hub, ".git"), { recursive: true, force: true });
   const origin = temporaryFolder();
@@ -310,7 +310,7 @@ test("a home whose repository numbers its objects in the longer way is read as a
   git(hub, "remote", "add", "origin", slashes(origin));
   published(hub);
   assert.equal(git(hub, "rev-parse", "--show-object-format"), "sha256");
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 
@@ -348,15 +348,11 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
     { "settings.json": SETTINGS, "CLAUDE.md": RULES, "keybindings.json": "[]\n" },
     { "settings.json": before, "keybindings.json": "[]", "history.jsonl": "{}\n" },
   );
-  const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
+  const out = said((log) => apply(hub, claude, log));
   assert.equal(
     out,
     [
       `read     ${git(hub, "remote", "get-url", "origin")}, whose default branch says what is published`,
-      `missing  ${at("CLAUDE.md")}, which the home keeps as machine/claude/CLAUDE.md`,
-      `differs  ${at("settings.json")}, from the home's machine/claude/settings.json:`,
-      '  permissions.deny lacks "Bash(git push *)"',
-      "  voiceEnabled is the machine's alone",
       "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
       `written  ${at("CLAUDE.md")}, from the home's machine/claude/CLAUDE.md, which the machine lacked`,
       `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
@@ -377,29 +373,101 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
   assert.deepEqual(setUpStanding(copiesIn(hub), claude), []);
 });
 
-test("all that differs is said before the first file is written", () => {
-  const before = `${JSON.stringify({ language: "Italian" })}\n`;
-  const { hub, claude, at } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES }, { "settings.json": before });
-  const early: string[] = [];
-  machineApply(hub, claude, OUTSIDE, (line) => {
-    const isUntouched = !existsSync(join(claude, "CLAUDE.md"));
-    if (isUntouched && readFileSync(join(claude, "settings.json"), "utf8") === before) early.push(line);
-  });
-  assert.deepEqual(early.slice(1), [
+const toRead = (lines: number, files: string): string =>
+  `The ${lines} lines above say all that would change, in ${files}: read them up to the first, which opens with \`read\`. ` +
+  "Where all of it is wanted, this line writes it, and nothing that changes meanwhile:";
+
+test("without a sign it writes nothing, and says all that would be written and the line that does it", () => {
+  const held = {
+    "settings.json": `${JSON.stringify({ language: "Italian" })}\n`,
+    "one.md": "# One\n\n- Mine, a-secret.\n- Mine too.\n- Alike.\n",
+    "two.md": "- Alike.",
+  };
+  const { hub, claude, at } = setUp(
+    {
+      "settings.json": SETTINGS,
+      "CLAUDE.md": RULES,
+      "keybindings.json": '{ "a": ["b"], "c": 1 }\n',
+      "list.json": '["a"]\n',
+      "one.md": "# One\n\n- Theirs.\u202e\n- Alike.\n- The last.\n",
+      "two.md": "- Alike.\n",
+    },
+    held,
+  );
+  const { lines, sign } = shown(hub, claude);
+  assert.deepEqual(lines.slice(1), [
     `missing  ${at("CLAUDE.md")}, which the home keeps as machine/claude/CLAUDE.md`,
+    "  + # This machine",
+    "  + ",
+    "  + - A rule.",
+    `missing  ${at("keybindings.json")}, which the home keeps as machine/claude/keybindings.json`,
+    '  a lacks "b"',
+    "  c is missing: the home holds 1",
+    `missing  ${at("list.json")}, which the home keeps as machine/claude/list.json`,
+    '  the file lacks "a"',
+    `differs  ${at("one.md")}, from the home's machine/claude/one.md`,
+    "  - 2 lines that the machine's file alone holds",
+    String.raw`  + - Theirs.\u202e`,
+    "  + - The last.",
     `differs  ${at("settings.json")}, from the home's machine/claude/settings.json:`,
     '  permissions.deny lacks "Bash(gh pr merge *)"',
     '  permissions.deny lacks "Bash(git push *)"',
     "  language is the machine's alone",
-    "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
+    `differs  ${at("two.md")}, from the home's machine/claude/two.md`,
+    "  only how its last line ends differs",
+    `Nothing is written yet. ${toRead(lines.length - 2, "6 files")}`,
+    typedAs(`machine apply ${sign}`),
   ]);
+  assert.deepEqual(readdirSync(claude).toSorted(), Object.keys(held).toSorted());
+  for (const [file, text] of Object.entries(held)) assert.equal(readFileSync(join(claude, file), "utf8"), text);
+});
+
+test("a sign writes what it was given for alone, and not what was published or changed on the machine since", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  const first = shown(hub, claude).sign;
+  const again = (sign: string | undefined): string => {
+    const lines: string[] = [];
+    const why = refusalOf(() => machineApply(hub, claude, OUTSIDE, (line) => lines.push(line), sign));
+    const now = shown(hub, claude);
+    assert.equal(
+      why,
+      "nothing was written: what stands now is not what that sign was given for. " +
+        `${toRead(now.lines.length - 2, "1 file")} ${typedAs(`machine apply ${now.sign}`)}`,
+    );
+    assert.deepEqual(lines, now.lines.slice(0, -2));
+    return now.sign ?? "";
+  };
+  assert.equal(again("now"), first);
+
+  // Another published a hook, and the person brought the folder level with it.
+  writeFileSync(join(hub, "machine", "claude", "settings.json"), '{ "hooks": {} }\n');
+  git(hub, "commit", "--quiet", "--all", "--message", "feat: a hook");
+  published(hub);
+  const second = again(first);
+  assert.notEqual(second, first);
+  assert.deepEqual(readdirSync(claude), []);
+
+  writeFileSync(join(claude, "settings.json"), '{ "language": "Italian" }\n');
+  const third = again(second);
+  // The same text from another repository is another thing to say yes to.
+  const other = temporaryFolder();
+  cpSync(git(hub, "remote", "get-url", "origin"), other, { recursive: true });
+  git(hub, "remote", "set-url", "origin", slashes(other));
+  const fourth = again(third);
+  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), '{ "language": "Italian" }\n');
+  machineApply(hub, claude, OUTSIDE, () => {}, fourth);
+  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), '{ "hooks": {} }\n');
 });
 
 test("a file of the machine that does not parse is written over, and why is said", () => {
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, { "settings.json": "{ broken" });
-  const out = said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n");
-  assert.deepEqual(out.slice(1, 4), [
+  assert.deepEqual(shown(hub, claude).lines.slice(1, 4), [
     `wrong    ${at("settings.json")}: the machine's file does not parse as JSON`,
+    '  permissions.deny lacks "Bash(gh pr merge *)"',
+    '  permissions.deny lacks "Bash(git push *)"',
+  ]);
+  const out = said((log) => apply(hub, claude, log)).split("\n");
+  assert.deepEqual(out.slice(1, 3), [
     "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: delete it once nothing in it is needed.",
     `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
   ]);
@@ -409,7 +477,7 @@ test("a file of the machine that does not parse is written over, and why is said
 
 test("on a machine where Claude Code's folder is not there yet, it makes it", () => {
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, null);
-  const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
+  const out = said((log) => apply(hub, claude, log));
   assert.match(out, new RegExp(`^written  ${RegExp.escape(at("settings.json"))}, `, "m"));
   assert.doesNotMatch(out, /\.bak/);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
@@ -445,12 +513,12 @@ test("a home that holds no set-up has nothing to write, and says so", () => {
 test("an apply after another keeps each file that it replaced, the first included", () => {
   const first = `${JSON.stringify({ language: "English" })}\n`;
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, { "settings.json": first });
-  machineApply(hub, claude, OUTSIDE, () => {});
+  apply(hub, claude);
   const next = `${JSON.stringify({ language: "Italian" })}\n`;
   writeFileSync(join(hub, "machine", "claude", "settings.json"), next);
   git(hub, "commit", "--quiet", "--all", "--message", "chore: another language");
   published(hub);
-  const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
+  const out = said((log) => apply(hub, claude, log));
   assert.match(out, new RegExp(`the one before kept as ${RegExp.escape(at("settings.json"))}\\.hub\\.2\\.bak$`, "m"));
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), first);
   assert.equal(readFileSync(join(claude, "settings.json.hub.2.bak"), "utf8"), SETTINGS);
@@ -459,9 +527,9 @@ test("an apply after another keeps each file that it replaced, the first include
 
 test("what it says of a file's name says nothing to a terminal", () => {
   const { hub, claude } = setUp({ "odd\u007f.md": RULES });
-  const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
+  const out = shown(hub, claude).lines.join("\n") + said((log) => apply(hub, claude, log));
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(out.replaceAll("\n", "")), "a control character reached the terminal as it is");
-  assert.ok(out.includes(String.raw`odd\u007f.md`), out);
+  assert.equal(out.split(String.raw`odd\u007f.md`).length, 5, out);
   assert.equal(readFileSync(join(claude, "odd\u007f.md"), "utf8"), RULES);
 });
 

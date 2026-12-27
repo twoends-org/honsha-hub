@@ -1,15 +1,15 @@
-// `machine apply`: writes the machine's files of Claude Code as the home keeps them in `machine/claude/`. The person
-// runs it, in a terminal of their own: the files may hold the rules that keep the merge the person's, and a session of
-// Claude Code does not change its own.
+// `machine apply`: writes the machine's files of Claude Code as the home keeps them in `machine/claude/`, once the person
+// saw what would change. They run it, in a terminal of their own: the files may hold the rules that keep the merge the
+// person's, and a session of Claude Code does not change its own.
 
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { isFolder, statOf } from "../../base/files.ts";
+import { isFolder, statOf, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
-import { copiesIn, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
+import { copiesIn, linesToWrite, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
 
@@ -161,8 +161,11 @@ function publishedOn(root: string): Published {
  * The published texts, taken from the home's folder: it throws where that holds others, line ends aside, since a text
  * that nobody approved would reach the machine, or an older one that lacks a rule added since. The texts themselves are
  * compared: what git says of the folder's changes is in the hands of whatever writes there.
+ * `from` is a line that says which repository was asked: which one `origin` is, too, is in the hands of whatever writes in
+ * the folder. It leaves the name of the branch out: the repository chooses it, and could write there the address of
+ * another.
  */
-function publishedCopies(root: string, log: Log): Map<string, Buffer> {
+function publishedCopies(root: string): { texts: Map<string, Buffer>; from: string } {
   let here: Map<string, Buffer>;
   let published: Published;
   try {
@@ -189,10 +192,7 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
   const ofOrigin = shown(`origin/${branch.name}`, NAME_LIMIT);
   const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${namesForError(files)}`);
   if (said.length === 0) {
-    // Said before anything is written: which repository `origin` is, too, is in the hands of whatever writes in the
-    // folder. Without the name of the branch: the repository chooses it, and could write there the address of another.
-    log(line("read", `${plainAddress}, whose default branch says what is published`));
-    return texts;
+    return { texts, from: line("read", `${plainAddress}, whose default branch says what is published`) };
   }
   throw new Error(
     `nothing was written: ${COPIES}/ in this folder is not what ${ofOrigin} holds now ` +
@@ -202,10 +202,27 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
 }
 
 /**
+ * The digest of all that the person is told and of the texts that would be written: whole, since whoever publishes the
+ * texts could look for two that share a part of it.
+ */
+function signOf(told: string[], texts: Map<string, Buffer>): string {
+  const all = [told, [...texts].map(([file, text]) => [file, text.toString("base64")])];
+  return createHash("sha256").update(JSON.stringify(all)).digest("hex");
+}
+
+/**
+ * Without the `sign` of what stands now it says all that would change, and the line that writes it, and writes nothing:
+ * so a yes holds for what the person was told, and not where that has changed since, by who published or on the machine.
  * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, and
  * where the folder's set-up is not the published one.
  */
-export function machineApply(root: string, claude: string, env: Record<string, string | undefined>, log: Log): void {
+export function machineApply(
+  root: string,
+  claude: string,
+  env: Record<string, string | undefined>,
+  log: Log,
+  sign?: string,
+): void {
   if ((env.CLAUDECODE ?? "") !== "") {
     throw new Error(
       "`machine apply` writes Claude Code's own settings, the rules of its sessions among them, and a session does not " +
@@ -215,7 +232,8 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   if (!isFolder(setUpFolder(root))) {
     throw new Error("the home holds no set-up of the machine: machine/claude/ is not there");
   }
-  const copies = publishedCopies(root, log);
+  const { texts: copies, from } = publishedCopies(root);
+  log(from);
   const standing = setUpStanding(copies, claude);
   const broken = standing.filter((found) => found.ofHub);
   if (broken.length > 0) {
@@ -231,8 +249,25 @@ export function machineApply(root: string, claude: string, env: Record<string, s
     );
     return;
   }
-  // All of it before the first file is written: a run that is stopped halfway has said what it was to change.
-  for (const each of standing.flatMap(setUpLines)) log(each);
+  const told = standing.flatMap((each) => [
+    ...setUpLines(each),
+    ...linesToWrite(each, textIn(copies.get(each.file) ?? Buffer.alloc(0))),
+  ]);
+  const wanted = signOf([from, ...told], copies);
+  if (sign !== wanted) {
+    told.forEach((each) => log(each));
+    const typed = typedAs(`machine apply ${wanted}`);
+    const files = `${standing.length} ${standing.length === 1 ? "file" : "files"}`;
+    // Whoever publishes a long text could have a terminal let go of what stands before it.
+    const toRead =
+      `The ${told.length + 1} lines above say all that would change, in ${files}: read them up to the first, which opens with ` +
+      "`read`. Where all of it is wanted, this line writes it, and nothing that changes meanwhile:";
+    if (sign !== undefined)
+      throw new Error(`nothing was written: what stands now is not what that sign was given for. ${toRead} ${typed}`);
+    log(`Nothing is written yet. ${toRead}`);
+    log(typed);
+    return;
+  }
   if (standing.some(({ state }) => state !== "missing"))
     log(
       "A file that is replaced is kept beside the new one, as `.bak`, with all that it held, a key or a password too: " +

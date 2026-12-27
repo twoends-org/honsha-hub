@@ -254,6 +254,49 @@ test("on another machine the projects are the same, and each says once where it 
   );
 });
 
+test("a `folders.json` that is in the repository of the home is read by nothing, in other capitals too", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop");
+  repository(hub);
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  const listed = `shop  ${path("shop")}`;
+  assert.equal(
+    said((log) => projects(hub, log)),
+    listed,
+  );
+  const refused = (name: string): { message: string } => ({
+    message:
+      "folders.json is in the repository of the home, and nothing is read from it: it says where the projects are on one " +
+      "machine alone, and a commit may have written another's over this one's. The person takes it out, with " +
+      `\`git rm --force ${name}\` in ${slashes(hub)} and a commit, and says where each project is here with ` +
+      "`honsha-hub projects add <folder> <name>`",
+  });
+  const text = git(hub, "hash-object", "-w", join(hub, "folders.json"));
+  // The last one opens as `folders.json` on a Mac, which knows the capitals of all of Unicode.
+  for (const name of ["folders.json", "Folders.JSON", "folder\u017f.json"]) {
+    git(hub, "update-index", "--add", "--cacheinfo", `100644,${text},${name}`);
+    assert.throws(() => projects(hub, quiet), refused(name));
+    assert.throws(() => projectsAdd(hub, from, { folder: "shop" }, quiet), refused(name));
+    git(hub, "update-index", "--force-remove", name);
+    assert.equal(
+      said((log) => projects(hub, log)),
+      listed,
+    );
+  }
+});
+
+test("where git cannot say whether the home's repository holds `folders.json`, the file is not read", () => {
+  const hub = temporaryFolder();
+  const { from } = folders("shop");
+  repository(hub);
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  writeFileSync(join(hub, ".git", "config"), "[core\n");
+  assert.throws(
+    () => projects(hub, quiet),
+    /^Error: git did not say whether folders\.json is in the repository of \S+: fatal: bad config line 1 /,
+  );
+});
+
 test("the folders of a machine are in no commit of the home: a line of `.gitignore` leaves them out", () => {
   const hub = temporaryFolder();
   repository(hub);
@@ -276,7 +319,7 @@ test("the list, also of a project that is added, and the line of `.gitignore` ar
     const refused = {
       message:
         `${name} in the home, ${slashes(hub)}, is a symbolic link, and nothing is written through one: the person looks ` +
-        "at where it leads, and deletes it or puts a file in its place",
+        "at where it leads, and deletes it or puts a file or a folder in its place",
     };
     assert.throws(() => module.begins?.(hub), refused);
     if (name === ".gitignore") continue;

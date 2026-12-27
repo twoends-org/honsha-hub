@@ -19,5 +19,10 @@ PowerShell.
 The plugin's scripts run on the machine of whoever uses it, as that person. What counts is anything that lets a project's
 files, a thing to do that someone typed on the host, or an answer of a program make those scripts do what the person did not
 ask: run a command, write outside the home, send what the home holds elsewhere, or show a secret.
+
+Anyone may install the plugin, so what counts is what any of them can meet, alone or in a group, with changes that others
+wrote among their own. That whoever maintains it would not meet it is no reason to leave it. A hole is always corrected; a
+weak point is corrected, or is said in the [README](README.md#limits), under "Limits", with what you can do about it.
+
 The home is the one folder of the person's that holds what their projects have in common, and not the user's home
 directory.

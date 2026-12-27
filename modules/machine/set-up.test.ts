@@ -7,7 +7,8 @@ import { test } from "node:test";
 import { terminalFor } from "../../base/paths.ts";
 import { BY_HAND } from "./apply.ts";
 import ofMachine from "./module.ts";
-import { copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
+import { copiesIn, copyLines, setUpLines, setUpStanding } from "./set-up.ts";
+import { gitleaksThat } from "../../base/gitleaks-testing.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
 function setUp(hub: Record<string, string>, claude: Record<string, string> = {}): { root: string; folder: string } {
@@ -169,18 +170,58 @@ test("a file's name says nothing to a terminal either", () => {
   assert.ok(lines[0]?.includes(String.raw`machine/claude/odd\u007f.md`), lines[0]);
 });
 
-test("what differs on the machine is said with the line that the person types, and nothing is where all is the same", () => {
+const holdsOne = (file: string): string =>
+  `wrong    machine/claude/${file}: gitleaks finds a secret in it, and nothing that it holds is said here. The person ` +
+  "takes it out of the home, and has a new one made where it is used, since the home's history keeps this one";
+
+test("a copy in which gitleaks finds a secret is said, and nothing that it holds is", () => {
+  const secret = "a-made-up-secret";
+  const { root, folder } = setUp(
+    {
+      "CLAUDE.md": "# This machine\n",
+      "broken.json": `{ "key": ${secret} }`,
+      "settings.json": JSON.stringify({ env: { TOKEN: secret } }),
+    },
+    { "broken.json": "{}", "settings.json": "{}" },
+  );
+  const gitleaks = gitleaksThat({ secret });
+  const { secrets, differs } = copyLines(root, folder, gitleaks.command);
+  assert.deepEqual(secrets, [holdsOne("broken.json"), holdsOne("settings.json")]);
+  assert.deepEqual(differs, [
+    `missing  ${slashes(join(folder, "CLAUDE.md"))}, which the home keeps as machine/claude/CLAUDE.md`,
+    "wrong    machine/claude/broken.json: the home's copy does not parse as JSON",
+    `differs  ${slashes(join(folder, "settings.json"))}, from the home's machine/claude/settings.json`,
+  ]);
+  assert.equal(gitleaks.reads().length, 3);
+});
+
+const NOT_READ =
+  "unknown  whether machine/claude/ holds a secret: the text was not read for secrets, since gitleaks is not on the PATH";
+
+test("where gitleaks does not read the copies that is said once, and what differs is said all the same", () => {
+  const { root, folder } = setUp({ "CLAUDE.md": "# This machine\n", "settings.json": SETTINGS });
+  const { secrets, differs } = copyLines(root, folder, [join(temporaryFolder(), "no-such-program")]);
+  assert.deepEqual(secrets, [NOT_READ]);
+  assert.equal(differs.length, 2);
+});
+
+test("what differs on the machine is said with the line that the person types, and what is not known where all is the same too", () => {
   const { root, folder } = setUp({ "CLAUDE.md": "# This machine\n" });
-  const before = process.env.CLAUDE_CONFIG_DIR;
-  process.env.CLAUDE_CONFIG_DIR = folder;
+  const { CLAUDE_CONFIG_DIR: before, PATH: path } = process.env;
+  // Without gitleaks, which this machine may have.
+  Object.assign(process.env, { CLAUDE_CONFIG_DIR: folder, PATH: temporaryFolder() });
   try {
     const lines = ofMachine.machine?.(root) ?? [];
-    assert.equal(lines.length, 2);
-    assert.match(lines[0] ?? "", /^missing {2}/);
-    assert.equal(lines[1], `waiting  the person brings them here, in ${terminalFor()}: ${BY_HAND}`);
+    assert.equal(lines.length, 3);
+    assert.equal(lines[0], NOT_READ);
+    assert.match(lines[1] ?? "", /^missing {2}/);
+    assert.equal(
+      lines[2],
+      `waiting  the person brings them here, in ${terminalFor()}, with this line and then the one that it prints: ${BY_HAND}`,
+    );
     writeFileSync(join(folder, "CLAUDE.md"), "# This machine\n");
-    assert.deepEqual(ofMachine.machine?.(root), []);
+    assert.deepEqual(ofMachine.machine?.(root), [NOT_READ]);
   } finally {
-    process.env.CLAUDE_CONFIG_DIR = before;
+    Object.assign(process.env, { CLAUDE_CONFIG_DIR: before, PATH: path });
   }
 });

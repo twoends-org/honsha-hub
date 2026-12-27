@@ -1,8 +1,8 @@
-// What the tests of the backlog share: the program that stands in for gitleaks.
+// What the tests share of gitleaks: the program that stands in for it.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { temporaryFolder } from "../../base/testing.ts";
+import { temporaryFolder } from "./testing.ts";
 
 const GITLEAKS_STAND_IN = `
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";

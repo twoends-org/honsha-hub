@@ -55,14 +55,14 @@ export function plainFileIn(folder: string, path: string): Stats | undefined {
 export const isLink = (path: string): boolean => thereOf(() => lstatSync(path))?.isSymbolicLink() === true;
 
 /**
- * Refuses a file of the home whose name is a link: whoever writes in the home's repository may have put it there, and
+ * Refuses a file or a folder of the home whose name is a link: whoever writes in the home's repository may have put it there, and
  * what is written at that name would be written where the link leads, anywhere on the machine.
  */
 export function refuseLink(root: string, name: string): void {
   if (!isLink(join(root, name))) return;
   throw new Error(
     `${name} in the home, ${slashes(root)}, is a symbolic link, and nothing is written through one: the person looks at ` +
-      "where it leads, and deletes it or puts a file in its place",
+      "where it leads, and deletes it or puts a file or a folder in its place",
   );
 }
 

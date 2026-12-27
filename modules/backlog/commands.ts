@@ -26,9 +26,9 @@ import { THE_HOME } from "../../base/hub.ts";
 import type { Tracker } from "../../base/module.ts";
 import { line, printable, printed, shown, type Log } from "../../base/printing.ts";
 import { type Listed, nameProblem, noProject, readLists, readProjects } from "../../base/projects.ts";
+import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 import { levelsIn } from "./levels.ts";
 import { type Join, joinOf, landedIn } from "./project.ts";
-import { holdsSecret, type Gitleaks } from "./secrets.ts";
 
 export interface Place {
   tracker: Tracker;

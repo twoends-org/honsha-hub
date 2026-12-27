@@ -5,6 +5,10 @@ issues or pull requests: a gap that they meet elsewhere is closed here at once, 
 nothing of any person's home, the folder that holds what their projects have in common: no project, no client, no
 machine.
 
+Anyone may install it. So what counts, for a defect as for its security, is what any of them can meet, alone or in a group,
+with changes that others wrote among their own: that the person who maintains it does not meet it settles nothing. A weak
+point is corrected, or declared under "Limits" of the README, on their word; a hole is always corrected.
+
 1. **Ask what is missing.** Say in a few lines what you understood, where it belongs (one module, or the base) and what you
    would change. A module that would have to know another one is a sign that the cut is wrong.
 2. **Change it with its test**, on `main`. Read `docs/project/architecture.md` and `docs/project/conventions.md` first.

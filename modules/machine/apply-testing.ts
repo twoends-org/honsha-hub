@@ -1,10 +1,11 @@
 // What the tests of `machine apply` share: a home whose set-up is published, a folder of Claude Code, and how an apply is
-// refused.
+// made, in its two steps, and refused.
 
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { committed, published, slashes, temporaryFolder } from "../../base/testing.ts";
+import type { Log } from "../../base/printing.ts";
+import { committed, published, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { machineApply } from "./apply.ts";
 
 export const SETTINGS = `${JSON.stringify({ permissions: { deny: ["Bash(gh pr merge *)", "Bash(git push *)"] } }, null, 2)}\n`;
@@ -33,6 +34,19 @@ export function setUp(
 }
 
 export const OUTSIDE = {};
+
+/** What the first step says, and the sign that its last line ends with: undefined where there is nothing to write. */
+export function shown(hub: string, claude: string): { lines: string[]; sign: string | undefined } {
+  const lines = said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n");
+  return { lines, sign: / machine apply ([0-9a-f]{64})$/.exec(lines.at(-1) ?? "")?.[1] };
+}
+
+/** Both steps, as a person who says yes to what they saw: `log` is given what the second one says. */
+export function apply(hub: string, claude: string, log: Log = quiet): void {
+  const { sign } = shown(hub, claude);
+  assert.ok(sign !== undefined, "the first step gave no line that writes");
+  machineApply(hub, claude, OUTSIDE, log, sign);
+}
 
 /** Claude Code's folder has to be empty before the apply. */
 const wroteNothing = (claude: string): boolean => readdirSync(claude).length === 0;

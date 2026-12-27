@@ -30,7 +30,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
 | `honsha-hub baseline`                                      | `baselines`    | Says which shared files each project lacks or holds otherwise                    |
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
-| `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
+| `honsha-hub machine apply [sign]`                          | `machine`      | Says all that would change to have the machine's files of Claude Code as your home keeps them, and gives the line that writes it, with the sign of what it said: both are yours to run |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
 | `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is due, in each project, in your home and on the machine, the open alerts of the host's scan of the code and the tools whose newer version has been out for more than 30 days among it, and after it, for information, what else can be updated and how long the checks and the reviews took there; or only the malicious packages, and the vulnerabilities and the alerts on the code that are grave, or of a severity not known, that it did not name before, and what could not be known of them: each time, but once, until that changes, where the host answers that somebody has to change something first, as to turn its warnings or its scan of the code on, or where `honsha` does not know that host |
 
@@ -57,7 +57,7 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `honsha-hub.json` | `start`     | That the folder is a home, the form of its files, the modules that are off       |
 | `honsha.json`     | `start`     | That your home uses `honsha` too, for its lessons and the review of its changes  |
 | `projects.json`   | `projects`  | The projects, by name; and what stands beside them                               |
-| `folders.json`    | `projects`  | Where each is on this machine: it is in no commit                                |
+| `folders.json`    | `projects`  | Where each is on this machine: it is in no commit, and is not read where a commit holds it |
 | `baselines/`      | `baselines` | A folder for each technology and version, with the files that its projects share |
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
@@ -67,12 +67,16 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
-  way `honsha doctor` says. Without gitleaks no entry is opened.
+  way `honsha doctor` says. Without gitleaks no entry is opened. It reads the copies in `machine/claude/` too, whenever
+  `honsha-hub status` or `honsha-hub due` holds the machine against them: of one with a secret, these say so and nothing that it
+  holds, and without gitleaks that they do not know.
 - **It follows the plugin.** `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell, takes a
   newer version.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
-  terminal of your own. It asks the remote, says which one and what differs, and then writes only what your home's default branch holds there now: where your
-  folder is behind, or holds something else, it writes nothing and says which files. What it replaces is kept beside it,
+  terminal of your own, in two steps. The first asks the remote, says which one and all that would change, with every line that
+  would come into a `CLAUDE.md`, and ends with the line of the second, which holds the sign of what was said. That one asks and
+  compares again, and writes only where the sign is still the same. Both take only what your home's default branch holds there
+  now: where your folder is behind, or holds something else, nothing is written and the files are named. What it replaces is kept beside it,
   as `<name>.hub.bak`, with a number after it where one is there already: it may hold a key, and is yours to delete.

@@ -1,11 +1,11 @@
-// Whether a text that is to go to a host holds a secret, as gitleaks finds it. Nothing that gitleaks prints is said or
-// kept: it may quote what it found.
+// Whether a text that others than the person may read holds a secret, as gitleaks finds it. Nothing that gitleaks prints is
+// said or kept: it may quote what it found.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { onThePathAlone } from "../../base/git.ts";
+import { onThePathAlone } from "./git.ts";
 
 /** The program, and the words that come before its own. */
 export type Gitleaks = readonly string[];

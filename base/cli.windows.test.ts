@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { gitleaksThat } from "../modules/backlog/gitleaks-testing.ts";
+import { gitleaksThat } from "./gitleaks-testing.ts";
 import {
   environmentWithGitAlone,
   folderOfGitAlone,
@@ -40,7 +40,7 @@ test("the PATH of these tests holds git and no gh or gitleaks, also where one fo
   }
 });
 
-test("`machine apply` is refused inside a Claude Code session, and outside one writes the set-up in Claude Code's folder", () => {
+test("`machine apply` is refused inside a Claude Code session, and outside one says what it would write, and writes it at the line that it gives", () => {
   const { hub: own, home, env } = machine();
   const settings = '{ "language": "Italian" }\n';
   git(own, "remote", "remove", "origin");
@@ -49,8 +49,8 @@ test("`machine apply` is refused inside a Claude Code session, and outside one w
   const outside = Object.fromEntries(
     Object.entries(env).filter(([name]) => !["CLAUDECODE", "CLAUDE_CONFIG_DIR"].includes(name.toUpperCase())),
   );
-  const apply = (more: Record<string, string>): ReturnType<typeof spawnSync> =>
-    spawnSync(process.execPath, [START, "machine", "apply"], {
+  const apply = (more: Record<string, string>, ...sign: string[]): ReturnType<typeof spawnSync> =>
+    spawnSync(process.execPath, [START, "machine", "apply", ...sign], {
       cwd: own,
       encoding: "utf8",
       // The whole PATH: git needs a shell there to ask an `origin` that is a folder.
@@ -72,7 +72,13 @@ test("`machine apply` is refused inside a Claude Code session, and outside one w
   git(own, "add", "--all");
   git(own, "commit", "--quiet", "--message", "feat: the set-up");
   published(own);
-  const ran = apply({});
+  const told = apply({});
+  assert.equal(told.status, 0, String(told.stderr));
+  assert.ok(!existsSync(join(home, ".claude")), "it wrote before the person saw what would change");
+  const [, sign = ""] = / machine apply (\S+)\s*$/.exec(String(told.stdout)) ?? [];
+  assert.equal(apply({ CLAUDECODE: "1" }, sign).status, 1);
+  assert.ok(!existsSync(join(home, ".claude")), "it wrote inside a session");
+  const ran = apply({}, sign);
   assert.equal(ran.status, 0, String(ran.stderr));
   assert.equal(readFileSync(join(home, ".claude", "settings.json"), "utf8"), settings);
 });

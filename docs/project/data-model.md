@@ -60,7 +60,7 @@ A project, one of the list under `projects` in `projects.json`, which is alike o
 
 `folders.json` holds where each is on this machine: an object with the name of a project, or of what stands beside them,
 and its folder, whole and with forward slashes. It is in no commit, by a line of the home's `.gitignore` that `init`
-writes: on another machine `projects add <folder> [name]` says where a project of the list is there. It is of no form, since the
+writes, and where the home's repository holds it all the same, or git cannot say, it is refused at every read: on another machine `projects add <folder> [name]` says where a project of the list is there. It is of no form, since the
 number of the form reaches a machine with the home's commits, and this file does not.
 
 The same file, `projects.json`, holds under `beside`, in the same form, what is looked at with the projects and is none: the tools of the
@@ -147,4 +147,5 @@ As an issue on GitHub, by `github-issues`:
   place.
 - Only an open entry is closed, started, stopped or given another priority; one is started once, and only where its
   project's folder is there.
-- `machine apply` reads every copy before it writes, and writes nothing where one is broken.
+- `machine apply` reads every copy before it writes, and writes nothing where one is broken, nor without the sign of what
+  stands at that moment.

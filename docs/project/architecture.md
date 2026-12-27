@@ -41,7 +41,7 @@ Each script says how it does its part; what binds several is here.
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
   in the user's home directory or a folder that holds it. In the home it writes at no name that is a symbolic link, also one
   that leads nowhere, which seems not to be there, and nor does what writes the list of the projects (`refuseLink` in
-  `base/files.ts`): whoever writes in the home's repository may have put it there, and it may lead anywhere on the machine.
+  `base/files.ts`), nor is Honsha told of a `lessons/` that is one: whoever writes in the home's repository may have put it there, and it may lead anywhere on the machine.
 - **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
   home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command
@@ -70,8 +70,10 @@ Each script says how it does its part; what binds several is here.
   writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a
   copy does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
   in one of the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else
-  it says which one it asked and all that differs, and then writes each file that the machine lacks or holds otherwise,
-  whole at every moment, and keeps the one that it replaces.
+  it says which one it asked and all that would change, each line that would come into a text among it, and gives the line that
+  writes it: the same command with a sign, the digest of what it said and of the texts. Given that sign it does all of this
+  again, and only where the digest is the same writes each file that the machine lacks or holds otherwise, whole at every
+  moment, and keeps the one that it replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
@@ -159,20 +161,27 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   What the person has pulled can still have a program run, as with its `verify`.
 - **The name of a package reaches a shell** only where it is letters, digits and the few signs of a registry's names, and
   opens with no hyphen. Nothing else that a project or a registry wrote does.
-- **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin runs
-  no git in a folder whose own names a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`,
+- **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin, but
+  for a look at the index of the home that asks no remote, runs no git in a folder whose own names a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`,
   `http.proxy` or a credential helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or
   fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. Honsha's own commands run git in
-  every folder of the lists with no such look, and may start what its configuration names, a `clean` filter too.
+  every folder of the lists with no such look: `runShell` in `base/plugin.ts` turns `core.fsmonitor` off for them, by the
+  environment, and what else the configuration names they may start, a `clean` filter too.
+- **Where the projects are on a machine** is that machine's alone to say. git writes a `folders.json` that a commit brings over
+  the one that it was told to ignore, and whoever writes in the home's repository would then say in which folders the commands
+  run and the sessions start: where the home's repository holds one, in whatever capitals, or git does not say whether it
+  does, it is not read (`base/projects.ts`).
 - **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
   entry. An entry that was closed too early is opened again on the host.
-- **The machine's own values are never said**, nor the address of a remote: they may hold a secret. The home's are, since
-  they hold none, and are read through no symbolic link. Words of git that hold an `@` are not repeated: who signs in
+- **The machine's own values are never said**, nor the address of a remote: they may hold a secret. The home's are, read
+  through no symbolic link, since they are to hold none: gitleaks reads each copy before a value of it is said where a
+  session reads, and nothing is said of what one with a secret holds (`copyLines` in `modules/machine/set-up.ts`). Where
+  gitleaks does not run, that is said beside them. Words of git that hold an `@` are not repeated: who signs in
   at an address stands before one. `machine apply` alone says the address of the home's `origin`, without
   the name, the password or the token that signs in over http.
 - **What `machine apply` takes** is what the home's default branch holds on its remote at that moment. The clone is not
   believed: git reads what its store holds without a look at whether it was altered, and checks all that a remote gives it.
   Which repository `origin` is stays in the hands of whatever writes in the folder: so it is said. Who can push
   there can change the settings that the person then applies: the protection of that branch, or who can write in the
-  repository, is what counts.
+  repository, is what counts. What they pushed after the person looked is not written: the sign is of what was seen.

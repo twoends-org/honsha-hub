@@ -2,6 +2,7 @@
 // no shell, so none reads a word given to it.
 
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { anythingAt } from "./files.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
@@ -124,19 +125,26 @@ function hookIn(key: string): string[] {
 /** The names of the hooks by folder, asked for once: a command lives a few seconds. */
 const hooksIn = new Map<string, string[]>();
 
-/**
- * git takes hooks from its configuration too from 2.54 on, a version with no switch for all those of an event: each is
- * turned off by its own name. The names go by the environment, since a `=` in one would cut a word of the command line.
- */
-function environmentWithoutHooks(hooks: string[]): NodeJS.ProcessEnv {
+/** Turns settings off for every git that a program given this environment starts, whatever a folder's own configuration says. */
+function environmentWithout(keys: string[]): NodeJS.ProcessEnv {
   const first = Number(process.env.GIT_CONFIG_COUNT ?? 0);
-  const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + hooks.length) };
-  for (const [at, name] of hooks.entries()) {
-    env[`GIT_CONFIG_KEY_${first + at}`] = `hook.${name}.enabled`;
+  const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + keys.length) };
+  for (const [at, key] of keys.entries()) {
+    env[`GIT_CONFIG_KEY_${first + at}`] = key;
     env[`GIT_CONFIG_VALUE_${first + at}`] = "false";
   }
   return env;
 }
+
+/**
+ * git takes hooks from its configuration too from 2.54 on, a version with no switch for all those of an event: each is
+ * turned off by its own name. The names go by the environment, since a `=` in one would cut a word of the command line.
+ */
+const environmentWithoutHooks = (hooks: string[]): NodeJS.ProcessEnv =>
+  environmentWithout(hooks.map((name) => `hook.${name}.enabled`));
+
+/** For a program that starts a git of its own in a folder of the lists, as Honsha: `core.fsmonitor` may name a program. */
+export const environmentWithoutWatcher = (): NodeJS.ProcessEnv => environmentWithout(["core.fsmonitor"]);
 
 /**
  * In a clone made without some of its objects, any command of git would otherwise ask the remote for a missing one, and
@@ -211,6 +219,20 @@ export function holderOfGit(folder: string): string | null {
   if (anythingAt(join(folder, ".git"))) return folder;
   const above = dirname(folder);
   return above === folder ? null : holderOfGit(above);
+}
+
+/**
+ * The name by which the repository of `folder` holds, in that folder itself, a file that some system opens by `name`: some
+ * tell no two names apart by their capitals, of all of Unicode, where git knows those of ASCII alone.
+ * git reads its index for this, with no hook, no program that watches and no remote: so it is asked where `runGit` refuses
+ * to run too. Throws where git does not answer.
+ */
+export function trackedAs(folder: string, name: string): string | undefined {
+  if (holderOfGit(realpathSync(folder)) === null) return undefined;
+  const asked = started(folder, ["ls-files", "-z"], NOT_FROM_THE_REMOTE);
+  if (!asked.ok)
+    throw new Error(`git did not say whether ${name} is in the repository of ${slashes(folder)}: ${asked.said}`);
+  return asked.whole.split("\0").find((each) => each.toUpperCase() === name.toUpperCase());
 }
 
 /**

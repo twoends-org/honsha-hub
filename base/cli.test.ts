@@ -95,7 +95,10 @@ test("what is no command, and a command with the wrong words after it, end in an
     [["cross-review", "shop", "blog"], 'honsha-hub: `cross-review` takes one project at most: "shop blog"'],
     [["cross-review", "--all"], "honsha-hub: `cross-review` does not know --all"],
     [["baseline", "now"], 'honsha-hub: `baseline` takes nothing after it but follow: "now"'],
-    [["machine", "apply", "now"], 'honsha-hub: `machine apply` takes nothing after it: "now"'],
+    [
+      ["machine", "apply", "one", "two"],
+      'honsha-hub: `machine apply` takes nothing, or the sign that it gave: "one two"',
+    ],
     [["backlog", "add", "shop"], 'honsha-hub: `backlog add` takes one project and one title, in quotes: "shop"'],
     [
       ["backlog", "add", "shop", "A title", "--after", "soon"],

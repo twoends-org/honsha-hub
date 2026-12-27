@@ -3,7 +3,7 @@
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { isFolder } from "../../base/files.ts";
+import { isFolder, refuseLink } from "../../base/files.ts";
 import type { Module } from "../../base/module.ts";
 import { judged, RUN_MS, runPlugin } from "../../base/plugin.ts";
 import { line } from "../../base/printing.ts";
@@ -20,6 +20,8 @@ const module: Module = {
   without: "what one project learnt is found in that project alone",
   keeps: [`${FOLDER}/`],
   begins(root) {
+    // Every project's session would write its shared lessons where the link leads.
+    refuseLink(root, FOLDER);
     const folder = join(root, FOLDER);
     const made = !isFolder(folder);
     // git keeps no empty folder: on another machine it may lack until its first lesson.

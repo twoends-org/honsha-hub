@@ -3,9 +3,10 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
+import { diff, isDeepStrictEqual } from "node:util";
 import { isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
-import { line, printable, slashes } from "../../base/printing.ts";
+import { line, printable, slashes, wordsOf } from "../../base/printing.ts";
+import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 
 export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
@@ -20,10 +21,7 @@ function below(folder: string, from = ""): string[] {
   });
 }
 
-/**
- * Null where they can be read. What the copies hold is said, since the home holds no secret, and what is behind a link
- * is none of the home's.
- */
+/** Null where they can be read. What the copies hold is said, and what is behind a link is none of the home's. */
 export function unreadCopies(root: string): string | null {
   const link = ["machine", "machine/claude"].find((path) => isLink(join(root, path)));
   return link === undefined ? null : `the home's ${link}/ is a symbolic link, and no copy is read through one`;
@@ -48,8 +46,8 @@ export interface Standing {
 }
 
 /**
- * The parser's words may quote a part of the text: they are said of the home's copy, which holds no secret, and not of
- * the machine's file. A mark of the encoding is wrong here, and not in the home's own files: what an apply writes,
+ * The parser's words may quote a part of the text: they are given of the home's copy, for `copyLines` to leave out where it
+ * holds a secret, and not of the machine's file. A mark of the encoding is wrong here, and not in the home's own files: what an apply writes,
  * Claude Code reads.
  */
 function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
@@ -83,15 +81,16 @@ function pathOf(at: string, key: string): string {
  * in `env`.
  */
 function alone(value: unknown, path: string, side: "hub" | "machine"): string[] {
+  const named = path === "" ? "the file" : path;
   if (isRecord(value) && Object.keys(value).length > 0) {
     return Object.entries(value).flatMap(([key, each]) => alone(each, pathOf(path, key), side));
   }
   if (isStrings(value) && value.length > 0) {
     if (side === "machine") return beyond(path, value);
-    return value.map((each) => `${path} lacks ${JSON.stringify(each)}`);
+    return value.map((each) => `${named} lacks ${JSON.stringify(each)}`);
   }
   return [
-    side === "hub" ? `${path} is missing: the home holds ${JSON.stringify(value)}` : `${path} is the machine's alone`,
+    side === "hub" ? `${named} is missing: the home holds ${JSON.stringify(value)}` : `${named} is the machine's alone`,
   ];
 }
 
@@ -163,6 +162,69 @@ export function setUpLines(found: Standing): string[] {
   if (found.state === "wrong") return [line("wrong", `${machinePath}: ${found.what.join(" ")}`)];
   const said = line("differs", `${machinePath}, from the home's ${copy}`);
   return found.what.length === 0 ? [said] : [`${said}:`, ...found.what.map((each) => `  ${each}`)];
+}
+
+const linesIn = (text: string): string[] => text.replace(/\n$/, "").split("\n");
+
+/**
+ * What an apply would write of the home's copy and `setUpLines` does not say, for whoever is about to say yes to it: every
+ * line that the machine's file lacks, where it would stand. Of the machine's own lines only how many go is said.
+ */
+export function linesToWrite({ file, machinePath, state }: Standing, copy: string): string[] {
+  if (file.endsWith(".json")) return state === "differs" ? [] : alone(JSON.parse(copy), "", "hub").map(said);
+  if (state === "missing") return linesIn(copy).map((each) => said(`+ ${each}`));
+  const lines: string[] = [];
+  let gone = 0;
+  const sayGone = (): void => {
+    if (gone > 0) lines.push(said(`- ${gone} ${gone === 1 ? "line" : "lines"} that the machine's file alone holds`));
+    gone = 0;
+  };
+  for (const [side, each] of diff(linesIn(textOf(machinePath)), linesIn(copy))) {
+    if (side === 1) gone += 1;
+    else sayGone();
+    if (side === -1) lines.push(said(`+ ${each}`));
+  }
+  sayGone();
+  // One that ends its last line, and one that does not, hold the same lines.
+  return lines.length === 0 ? [said("only how its last line ends differs")] : lines;
+}
+
+const said = (text: string): string => `  ${printable(text)}`;
+
+/**
+ * How the machine's files stand against the home's copies, as lines, and what gitleaks finds in these: they are in the
+ * history of the home's repository, and a session reads the lines. Of a copy that holds a secret nothing that it holds
+ * is said.
+ */
+export function copyLines(root: string, claude: string, gitleaks?: Gitleaks): { secrets: string[]; differs: string[] } {
+  const copies = copiesIn(root);
+  const secrets: string[] = [];
+  const secret = new Set<string>();
+  const unread = new Set<string>();
+  for (const [file, held] of copies) {
+    try {
+      if (!holdsSecret(textIn(held), gitleaks)) continue;
+      secret.add(file);
+      secrets.push(
+        line(
+          "wrong",
+          `${printable(`machine/claude/${file}`)}: gitleaks finds a secret in it, and nothing that it holds is said here. The person takes it out of the ` +
+            "home, and has a new one made where it is used, since the home's history keeps this one",
+        ),
+      );
+    } catch (error) {
+      unread.add(printable(wordsOf(error)));
+    }
+  }
+  // Where gitleaks is not there, each copy would say the same.
+  for (const why of unread) secrets.push(line("unknown", `whether machine/claude/ holds a secret: ${why}`));
+  const differs = setUpStanding(copies, claude).map((found) => (secret.has(found.file) ? withoutValues(found) : found));
+  return { secrets, differs: differs.flatMap(setUpLines) };
+}
+
+function withoutValues(found: Standing): Standing {
+  if (found.ofHub) return { ...found, what: ["the home's copy does not parse as JSON"] };
+  return found.state === "differs" ? { ...found, what: [] } : found;
 }
 
 /**

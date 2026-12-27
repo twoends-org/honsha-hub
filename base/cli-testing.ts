@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { gitleaksThat } from "../modules/backlog/gitleaks-testing.ts";
+import { gitleaksThat } from "./gitleaks-testing.ts";
 import { type Settings, writePlace } from "./hub.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { git, hubOf, temporaryFolder } from "./testing.ts";

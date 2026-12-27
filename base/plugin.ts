@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { objectIn } from "./files.ts";
-import { PATH_ALONE } from "./git.ts";
+import { environmentWithoutWatcher, PATH_ALONE } from "./git.ts";
 import { terminalFor } from "./paths.ts";
 
 export interface Ran {
@@ -50,10 +50,10 @@ export const runPlugin = (command: PluginCommand, folder: string, limitMs: numbe
  * A shell finds the launcher of a program on every system, and reads all of `words`: put nothing in them that you did
  * not check. The one of Windows would run a `honsha` that the folder holds before the PATH's, but for `PATH_ALONE`.
  * A run is stopped after `limitMs`, and left where its output is not given back `graceMs` later:
- * both are said as failures of the plugin's own.
+ * both are said as failures of the plugin's own. A git that `words` starts runs no program that watches the folder.
  */
 export function runShell(words: string, folder: string, limitMs: number, graceMs = GRACE_MS): Ran {
-  const env = { ...process.env, [PATH_ALONE]: "1" };
+  const env = { ...process.env, ...environmentWithoutWatcher(), [PATH_ALONE]: "1" };
   const timeout = limitMs + graceMs;
   const ran = spawnSync(process.execPath, [LIMITED, words, folder, String(limitMs)], {
     encoding: "utf8",
