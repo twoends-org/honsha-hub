@@ -81,7 +81,20 @@ test("a session in a worktree of the home is told its rules, wherever the worktr
   }
 });
 
-test("where the machine's word on its home is broken, a session in one is told why, and one elsewhere nothing", () => {
+test("where git does not answer in the home, a session in a worktree of it is told nothing, and the person why", () => {
+  const hub = namedHub();
+  git(hub, "add", "--all");
+  git(hub, "commit", "--quiet", "--message", "chore: a home");
+  const folder = join(temporaryFolder(), "worktree");
+  git(hub, "worktree", "add", "--quiet", "--detach", folder);
+  writeFileSync(join(hub, ".git", "config"), "[core\n");
+  const { status, stdout, stderr } = startIn(folder);
+  assert.deepEqual([status, stdout], [1, ""]);
+  assert.match(stderr, /^honsha-hub: git did not say which worktrees \S+ has: fatal: bad config line 1 [^\n]+\n$/);
+  assert.equal(toldIn(hub), RULES);
+});
+
+test("where the machine's word on its home is broken, a session in one is told nothing, and the person why", () => {
   const hub = hubOf([]);
   writeFileSync(placeFile(), "{}");
   const { status, stdout, stderr } = startIn(hub);

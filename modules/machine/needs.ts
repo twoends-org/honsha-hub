@@ -4,7 +4,7 @@
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
-import { anythingAt, objectIn, objectOf, onlyKeys, plainFileIn } from "../../base/files.ts";
+import { anythingAt, linkIn, objectIn, objectOf, onlyKeys, plainFileIn } from "../../base/files.ts";
 import { onThePathAlone, runGit } from "../../base/git.ts";
 import { line, printable, wordsOf } from "../../base/printing.ts";
 
@@ -31,9 +31,9 @@ function textsIn(held: unknown, part: string, name: RegExp): [string, string][] 
 
 function needsIn(root: string): Needs {
   const file = join(root, NEEDS_FILE);
-  if (!anythingAt(file)) return { programs: [], git: [], gh: [] };
   // What the list holds is said, since the home holds no secret: what is behind a link is none of the home's.
   if (plainFileIn(root, NEEDS_FILE) === undefined) {
+    if (linkIn(root, NEEDS_FILE) === undefined && !anythingAt(file)) return { programs: [], git: [], gh: [] };
     throw new Error(`${NEEDS_FILE} is no plain file, or stands behind a symbolic link, and is not read`);
   }
   const held = objectIn(readFileSync(file, "utf8"), NEEDS_FILE);

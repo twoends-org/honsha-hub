@@ -61,21 +61,28 @@ export function plainFileIn(folder: string, path: string): Stats | undefined {
 /** Whether a path is a symbolic link, wherever it leads, or a junction of Windows. */
 export const isLink = (path: string): boolean => thereOf(() => lstatSync(path))?.isSymbolicLink() === true;
 
+/** The first part of a path in a folder that is a link: what comes after it is looked for where that one leads. */
+export function linkIn(folder: string, path: string): string | undefined {
+  const parts = path.split("/");
+  return parts.map((_, at) => parts.slice(0, at + 1).join("/")).find((part) => isLink(join(folder, part)));
+}
+
 /**
- * Refuses a file or a folder of the home whose name is a link: whoever writes in the home's repository may have put it there, and
- * what is written at that name, or read from it, would be so where the link leads, anywhere on the machine.
+ * Refuses a path in the home that is a link, or runs through one: whoever writes in the home's repository may have put it
+ * there, and what is written at that path, or read from it, would be so where the link leads, anywhere on the machine.
  */
-export function refuseLink(root: string, name: string): void {
-  if (!isLink(join(root, name))) return;
+export function refuseLink(root: string, path: string): void {
+  const link = linkIn(root, path);
+  if (link === undefined) return;
   throw new Error(
-    `${name} in the home, ${slashes(root)}, is a symbolic link, and nothing is read or written through one: the person ` +
+    `${link} in the home, ${slashes(root)}, is a symbolic link, and nothing is read or written through one: the person ` +
       "looks at where it leads, and deletes it or puts a file or a folder in its place",
   );
 }
 
-export function textInHome(root: string, name: string): string | undefined {
-  refuseLink(root, name);
-  const file = join(root, name);
+export function textInHome(root: string, path: string): string | undefined {
+  refuseLink(root, path);
+  const file = join(root, path);
   return existsSync(file) ? readFileSync(file, "utf8") : undefined;
 }
 

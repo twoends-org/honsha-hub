@@ -1,8 +1,8 @@
 // The module of the projects: which ones the home manages, and how each stands.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { refuseLink } from "../../base/files.ts";
+import { textInHome } from "../../base/files.ts";
 import type { Module } from "../../base/module.ts";
 import { line } from "../../base/printing.ts";
 import { FOLDERS_FILE, PROJECTS_FILE, writeLists } from "../../base/projects.ts";
@@ -12,12 +12,10 @@ import { status } from "./status.ts";
 /** The folders of the projects are this machine's alone: git leaves them out. */
 function ignoreFolders(root: string): string {
   // Refused also where the line is behind it: git reads no `.gitignore` through a link.
-  refuseLink(root, ".gitignore");
-  const file = join(root, ".gitignore");
-  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const text = textInHome(root, ".gitignore") ?? "";
   const wanted = `/${FOLDERS_FILE}`;
   if (text.split(/\r?\n/).includes(wanted)) return line("kept", ".gitignore");
-  writeFileSync(file, `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${wanted}\n`);
+  writeFileSync(join(root, ".gitignore"), `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${wanted}\n`);
   return line(text === "" ? "created" : "changed", `.gitignore, which leaves out ${FOLDERS_FILE}`);
 }
 
@@ -35,7 +33,7 @@ const module: Module = {
   keeps: [PROJECTS_FILE, FOLDERS_FILE, ".gitignore"],
   begins(root) {
     const ignored = ignoreFolders(root);
-    if (existsSync(join(root, PROJECTS_FILE))) return [ignored, line("kept", PROJECTS_FILE)];
+    if (textInHome(root, PROJECTS_FILE) !== undefined) return [ignored, line("kept", PROJECTS_FILE)];
     writeLists(root, { projects: [], beside: [] });
     return [ignored, line("created", PROJECTS_FILE)];
   },

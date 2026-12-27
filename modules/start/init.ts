@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { anythingAt, isFolder, refuseLink } from "../../base/files.ts";
+import { anythingAt, isFolder, isLink } from "../../base/files.ts";
 import { holderOfGit, runGit } from "../../base/git.ts";
 import {
   FORMAT,
@@ -29,20 +29,13 @@ function begin(root: string, settings: Settings, modules: Module[], log: Log): v
   for (const { begins } of modulesOn(settings, modules)) begins?.(root).forEach((each) => log(each));
 }
 
-/**
- * A document that is there is kept, a link that leads to something too: only at a name that is written is one refused. Of
- * the settings, which are read, `readSettings` refuses any.
- */
-function refuseLinks(root: string): void {
-  for (const name of [HUB_FILE, ...readdirSync(DOCUMENTS)]) if (!existsSync(join(root, name))) refuseLink(root, name);
-}
-
 function placeDocuments(root: string, log: Log): void {
   for (const name of readdirSync(DOCUMENTS).toSorted()) {
     const file = join(root, name);
-    const there = existsSync(file);
+    const there = anythingAt(file);
     if (!there) writeFileSync(file, readFileSync(join(DOCUMENTS, name), "utf8"));
-    log(line(there ? "kept" : "created", name));
+    const link = isLink(file) ? ", a symbolic link: whether it leads to anything was not looked at" : "";
+    log(line(there ? "kept" : "created", `${name}${link}`));
   }
 }
 
@@ -99,7 +92,7 @@ export function init(from: string, folder: string, without: string[], log: Log):
         `place, they delete ${slashes(placeFile())}, and run this again: the folder of the first stays as it is`,
     );
   }
-  const isHub = existsSync(join(root, HUB_FILE));
+  const isHub = anythingAt(join(root, HUB_FILE));
   if (isHub && without.length > 0) {
     throw new Error(
       `--without is of a new home, and this one is there: its \`modulesOff\` in ${HUB_FILE} is changed there`,
@@ -107,7 +100,6 @@ export function init(from: string, folder: string, without: string[], log: Log):
   }
   // Read before anything is written: a home in a form that this version does not know is left as it is.
   if (isHub) readSettings(root);
-  refuseLinks(root);
   ownRepository(root, log);
   if (isHub) log(line("kept", HUB_FILE));
   else {

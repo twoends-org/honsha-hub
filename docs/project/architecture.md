@@ -41,11 +41,13 @@ Each script says how it does its part; what binds several is here.
 - **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is, and how a
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
-  in the user's home directory or a folder that holds it. In the home it writes at no name that is a symbolic link, also one
-  that leads nowhere, which seems not to be there, and nor does what writes the list of the projects (`refuseLink` in
-  `base/files.ts`), nor are `honsha-hub.json`, `projects.json` and `folders.json` read through one, nor is Honsha told of
-  a `lessons/` that is one: whoever writes in the home's repository may have put it there, and it may lead anywhere on the
-  machine. `status` says of a `lessons/` that became one since, which Honsha was told of.
+  in the user's home directory or a folder that holds it. A document of the home that is a
+  symbolic link it keeps, and says that it is one.
+- **No command of this plugin follows a link in the home**: whoever writes in the home's repository may have put it there,
+  and it may lead anywhere, on the machine or to another one. Nothing is read or written through one, nor does a command ask
+  whether it leads to anything: what each says is the same in either case. What it has to read or write behind one it
+  refuses, and says so (`refuseLink` and `plainFileIn` in `base/files.ts`), and Honsha is told of no `lessons/` that is one.
+  `status` says of a `lessons/` that became one since, which Honsha was told of.
 - **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
   home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command

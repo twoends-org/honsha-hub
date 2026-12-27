@@ -9,7 +9,15 @@ import { dirname, join } from "node:path";
 import { anythingAt, isFolder, opensAs, statOf, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
-import { copiesIn, linesToWrite, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
+import {
+  copiesIn,
+  linesToWrite,
+  setUpFolder,
+  setUpLines,
+  setUpStanding,
+  type Standing,
+  unreadCopies,
+} from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
 
@@ -258,7 +266,8 @@ export function machineApply(
         `change its own. The person runs it in ${terminalFor()}, outside Claude Code: ${BY_HAND}`,
     );
   }
-  if (!isFolder(setUpFolder(root))) {
+  // Of a link, `publishedCopies` says that no copy is read through one.
+  if (unreadCopies(root) === null && !isFolder(setUpFolder(root))) {
     throw new Error("the home holds no set-up of the machine: machine/claude/ is not there");
   }
   const { texts: copies, from } = publishedCopies(root);

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { diff, isDeepStrictEqual } from "node:util";
-import { filesOf, isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
+import { filesOf, isFolder, linkIn, statOf, textIn, textOf } from "../../base/files.ts";
 import { line, printable, slashes, wordsOf } from "../../base/printing.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 
@@ -14,7 +14,7 @@ export function setUpFolder(root: string): string {
 
 /** Null where they can be read. What the copies hold is said, and what is behind a link is none of the home's. */
 export function unreadCopies(root: string): string | null {
-  const link = ["machine", "machine/claude"].find((path) => isLink(join(root, path)));
+  const link = linkIn(root, "machine/claude");
   return link === undefined ? null : `the home's ${link}/ is a symbolic link, and no copy is read through one`;
 }
 

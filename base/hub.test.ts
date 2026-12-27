@@ -1,9 +1,10 @@
 // What a home is by its files, and where a file of the user's home directory says that it is.
 
 import assert from "node:assert/strict";
-import { existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { textInHome } from "./files.ts";
 import { FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace, writeSettings } from "./hub.ts";
 import { allModules, modulesOn } from "./registry.ts";
 import { refusal, slashes, temporaryFolder } from "./testing.ts";
@@ -22,6 +23,20 @@ test("the settings of a home are read and written through no link", () => {
     refused,
   );
   assert.ok(!existsSync(elsewhere));
+});
+
+test("a path in the home is read through no link at any part of it, and the one that is a link is named", () => {
+  const [hub, elsewhere] = [temporaryFolder(), temporaryFolder()];
+  mkdirSync(join(hub, "machine"));
+  assert.equal(textInHome(hub, "machine/a-file"), undefined);
+  writeFileSync(join(hub, "machine", "a-file"), "of the home");
+  assert.equal(textInHome(hub, "machine/a-file"), "of the home");
+  renameSync(join(hub, "machine"), join(elsewhere, "machine"));
+  symlinkSync(join(elsewhere, "machine"), join(hub, "machine"), "junction");
+  assert.match(
+    refusal(() => textInHome(hub, "machine/a-file")),
+    /^machine in the home, .+, is a symbolic link, /,
+  );
 });
 
 test("the user's home directory says where the home is, and what it says is a whole path of a folder that is there", () => {
