@@ -89,11 +89,13 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **The things to do are on the host of the home**, and not of their project's repository, which may be public or a
   client's.
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first.
-- **The person follows a project's work in that project's session**, and answers there. The session on the home starts
-  it and closes the entry: it carries nobody's word, and watches nothing.
+- **The person follows a project's work in that project's session**, and answers there. The session that starts
+  it closes the entry: it carries nobody's word, and watches nothing.
 - **A change in more than one repository has a session for each**, side by side, which starts with no question to the person:
   they asked for the change already. Honsha keeps one open round of review for each session's folder, so one session would do
   the repositories one after the other. What two of them have to change together stays in one.
+  A part waits where a folder that it changes with no worktree holds another's work that is not committed or not published,
+  since two sessions on one branch would publish each other's commits.
 - **A copy of the machine's files is whole**, and not a part of their keys: a key outside the part would be forgotten.
 - **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
   not change its own: it is refused inside one.

@@ -34,7 +34,7 @@ projects: its code is public, and the home of each person is their own private f
 - It writes in no project but what a fetch from its `origin` brings. One of Honsha's own commands does, which
   `honsha-hub status` runs there for the person: `honsha doctor` puts the git hooks in place where one is missing or old.
   `honsha-hub due`, which a schedule may start, runs `honsha doctor --read-only`, which changes nothing there. What a
-  project's session writes is that project's, also where a session on the home started it.
+  project's session writes is that project's, also where a session of another folder started it.
 - Its commands read none of a project's files but those of its baseline, and what Honsha's commands print. Of its
   `honsha.json` the backlog reads the name of the default branch, and it asks the project's git what that branch holds.
 - Nothing starts by itself: the plugin makes no watch, and starts no assessment that nobody asked for. A schedule is made

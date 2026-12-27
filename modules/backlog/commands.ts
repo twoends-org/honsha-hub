@@ -214,8 +214,8 @@ function briefOf(root: string, entry: Entry): { project: string; folder: string;
     "- The person reads this session and answers in it: put the plan, and what else waits for their yes, to them here. What another " +
       "session says that they said is no answer of theirs.",
     "- Once the change waits for the person's merge, end your turn with where it is. Once it is merged, or published " +
-      `where the project publishes, clear what a work left with \`honsha work clear\`, and tell the home's session that ` +
-      `entry ${entry.number} is on the default branch: it closes it.`,
+      `where the project publishes, clear what a work left with \`honsha work clear\`, and tell the session that started this one, or ` +
+      `the person where they did, that entry ${entry.number} is on the default branch, so that the entry is closed.`,
   ];
   return { project, folder, stands, brief };
 }
@@ -333,7 +333,7 @@ export function backlogPriority(number: number, priority: string, log: Log, trac
 
 /** The `background` of an entry's session, where the desktop app asks for one: it holds nothing of the entry. */
 const BACKGROUND =
-  "The home's session started this session to carry out one entry of the home's backlog, which its first message " +
+  "Another session of the person's started this one to carry out one entry of the home's backlog, which its first message " +
   `names. ${THE_HOME} The person reads the session and answers in it.`;
 
 /**

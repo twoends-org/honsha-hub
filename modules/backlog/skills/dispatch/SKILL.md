@@ -61,17 +61,24 @@ The person's request for the change, or their yes to a proposal of it, is enough
 Ask nobody whether to start them, and offer nothing.
 
 - Split the change by repository. What two of them have to change together is one part, which one session does in both.
-- The part of the repository that this session works in is done here, also where it is of two; but in the home, no part of a
-  project is.
-- What is of a project that `honsha-hub projects` names goes through the backlog: open its entry with
-  `honsha-hub backlog add`, and start it as the section 2 says. Of a part of two, the words of the entry name the other
-  repository. Where that module is off, the person opens the session.
-- For each other part, as one of the plugins `honsha` and `honsha-hub`, call `start_session` with the folder as `cwd`, or
-  either one where the part is of two and the message names both, no worktree, `user_asked` as its `initiation`, and the words below. Where this session has no `start_session`, or the
-  app starts none, give the person the folder and the first message: they open the session.
+- A part of a project that `honsha-hub projects` names, also where it is of two, goes through the backlog, unless this session
+  works in one of its projects: open its entry with `honsha-hub backlog add`, and start it as the section 2 says. The words
+  of the entry of a part of two name the other repository. Where that module is off, the person opens the session.
+- Any other part of the repository that this session works in is done here, also where it is of two.
+- For each part that is left, as of one of the plugins `honsha` and `honsha-hub`, call `start_session` with the folder as
+  `cwd`, no worktree, `user_asked` as its `initiation`, and the words below. Of a part of two, take either folder, and name
+  both in the message. Where this session has no `start_session`, or the app starts none, give the person the folder and the
+  first message: they open the session.
+- Before a part is begun, look at each folder that it changes with no worktree, of a part of two at both, and at this
+  session's own too: `git -c core.fsmonitor=false -C <folder> status --short` prints what is not committed there, and, where
+  it has an `origin`, `git -C <folder> log --oneline HEAD --not --remotes=origin` what is not published. Where either prints
+  what is not yours, another session may be at work there: the part waits, and you tell the person what you saw. Look again
+  once they say here that the folder is free; where they say to go on all the same, begin it.
+- Where `backlog start` says that an entry's session takes no worktree, look at that folder then, and while the part waits put
+  the entry back with `honsha-hub backlog stop <entry>`.
 - A part that another one needs is finished first: start the other once you have seen its change yourself on the default
   branch of its repository's `origin`.
-- Then tell the person which sessions run, each with a link, and which part waits for which. The app brings you what a
+- Then tell the person which sessions run, each with a link, and which part waits, and for what. The app brings you what a
   session that you started says at its end. Where a part that another one needs waits for the person's merge, or they opened
   its session, say that the other one starts once they tell you here that it landed.
 

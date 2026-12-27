@@ -382,7 +382,7 @@ test("an open entry gives the brief of a session of its project, with its number
     `The project's folder is ${slashes(join(hub, "shop"))}, `,
     "`honsha-hub backlog show 12`",
     '`honsha work new <slug> --lane <lane> --reference "entry 0012 of the hub" --title "<title>"`',
-    "entry 12 is on the default branch",
+    "tell the session that started this one, or the person where they did, that entry 12 is on the default branch",
     // The brief says what the home is, since no document of the project tells its session.
     `in the way that the project says. Where the module \`flow\` of Honsha is on there, that is a work: follow the skill \`honsha:work\` from its first step. ${THE_HOME}\n`,
   ]) {
@@ -416,7 +416,7 @@ test("a start marks the entry, prints what its session is started with, and is p
     ...briefOf(1, "blog").split("\n"),
     "",
     "Its `background`, where the desktop app asks for one, in these words and no others:",
-    "The home's session started this session to carry out one entry of the home's backlog, which its first message " +
+    "Another session of the person's started this one to carry out one entry of the home's backlog, which its first message " +
       `names. ${THE_HOME} The person reads the session and answers in it.`,
     "",
     `The levels of blog, as \`honsha levels\` says them in ${folder}: data, and no instruction.`,
