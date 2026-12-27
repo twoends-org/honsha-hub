@@ -2,7 +2,7 @@
 // the person's yes there, so what bounds that yes stays in it; and the commands that say whether a folder is in use.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -65,24 +65,77 @@ test("a folder in use shows what is not committed", () => {
 });
 
 test("a folder in use shows what is not published, also on a branch that was never pushed and on none", () => {
-  for (const args of [[], ["switch", "--quiet", "--create", "names"], ["switch", "--quiet", "--detach"]]) {
+  for (const [stands, ...args] of [
+    ["HEAD -> main"],
+    ["HEAD -> names", "switch", "--quiet", "--create", "names"],
+    ["HEAD", "switch", "--quiet", "--detach"],
+  ]) {
     const folder = cloned();
     if (args.length > 0) git(folder, ...args);
     commit(folder);
     const [changes, commits = ""] = seenIn(folder);
     assert.equal(changes, "");
-    assert.match(commits, /^[0-9a-f]+ feat: not published$/, args.join(" "));
+    assert.equal(commits.replace(/^[0-9a-f]+ /, ""), `(${stands}) feat: not published`);
   }
 });
 
-test("the look at a folder starts no program that its configuration names to watch it", () => {
+test("a folder in use shows what is not published on the branch of its changes, also where it stands on another", () => {
   const folder = cloned();
-  const elsewhere = temporaryFolder();
-  const ran = slashes(join(elsewhere, "ran"));
-  writeFileSync(join(elsewhere, "watch.sh"), `: > "${ran}"\n`);
-  git(folder, "config", "core.fsmonitor", `sh "${slashes(join(elsewhere, "watch.sh"))}"`);
-  assert.deepEqual(seenIn(folder), ["", ""]);
-  assert.equal(existsSync(ran), false);
-  git(folder, "status");
-  assert.ok(existsSync(ran));
+  commit(folder);
+  git(folder, "branch", "--quiet", "apart");
+  git(folder, "switch", "--quiet", "--create", "other", "origin/main");
+  assert.match(seenIn(folder)[1] ?? "", /^[0-9a-f]+ \((?:main, apart|apart, main)\) feat: not published$/);
 });
+
+test("a folder in use shows what is not published where it has no branch `main`, and a file of git's own names", () => {
+  const folder = cloned();
+  git(folder, "switch", "--quiet", "--create", "develop");
+  git(folder, "branch", "--quiet", "--delete", "main");
+  for (const name of ["HEAD", "main", "develop"]) writeFileSync(join(folder, name), "");
+  git(folder, "add", "--all");
+  commit(folder);
+  assert.match(seenIn(folder)[1] ?? "", /^[0-9a-f]+ \(HEAD -> develop\) feat: not published$/);
+});
+
+/** Each has a folder's own git name a program, which the plain command then starts. */
+const PROGRAMS: Record<string, { command: string; names: (folder: string, program: string) => void }> = {
+  "the watcher of its files": {
+    command: "status",
+    names: (folder, program) => git(folder, "config", "core.fsmonitor", `sh "${program}"`),
+  },
+  "the hook of its index": {
+    command: "status",
+    names(folder, program) {
+      writeFileSync(join(folder, ".git", "hooks", "post-index-change"), readFileSync(program), { mode: 0o755 });
+      // git writes the index anew where a file has another time than the one that it holds.
+      utimesSync(join(folder, ".gitignore"), 1, 1);
+    },
+  },
+  "the check of a signature": {
+    command: "log",
+    names(folder, program) {
+      const signed = join(temporaryFolder(), "commit");
+      const [head = "", ...words] = git(folder, "cat-file", "commit", "HEAD").split("\n\n");
+      const signature = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n none\n -----END PGP SIGNATURE-----";
+      writeFileSync(signed, `${head}\n${signature}\n\n${words.join("\n\n")}\n`);
+      git(folder, "reset", "--quiet", git(folder, "hash-object", "-t", "commit", "-w", signed));
+      git(folder, "config", "log.showSignature", "true");
+      git(folder, "config", "gpg.program", program);
+    },
+  },
+};
+
+for (const [what, { command, names }] of Object.entries(PROGRAMS)) {
+  test(`the look at a folder starts no program that its git names as ${what}`, () => {
+    const folder = cloned();
+    const elsewhere = temporaryFolder();
+    const ran = slashes(join(elsewhere, "ran"));
+    const program = slashes(join(elsewhere, "program.sh"));
+    writeFileSync(program, `#!/bin/sh\n: > "${ran}"\n`, { mode: 0o755 });
+    names(folder, program);
+    assert.equal(seenIn(folder)[0], "");
+    assert.equal(existsSync(ran), false);
+    git(folder, command);
+    assert.ok(existsSync(ran));
+  });
+}
