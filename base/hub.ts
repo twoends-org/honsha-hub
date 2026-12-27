@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { isFolder, objectIn, onlyKeys, refuseLink } from "./files.ts";
+import { isFolder, objectIn, onlyKeys, refuseLink, textInHome } from "./files.ts";
 import { terminalFor } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
@@ -54,9 +54,9 @@ export function hubFolder(home = homedir()): string {
 
 /** The form is checked before the keys, since a later one may hold some that are not known here. */
 export function readSettings(root: string): Settings {
-  const file = join(root, HUB_FILE);
-  if (!existsSync(file)) throw new Error(`${slashes(root)} holds no ${HUB_FILE}, and is no home`);
-  const held = objectIn(readFileSync(file, "utf8"), HUB_FILE);
+  const text = textInHome(root, HUB_FILE);
+  if (text === undefined) throw new Error(`${slashes(root)} holds no ${HUB_FILE}, and is no home`);
+  const held = objectIn(text, HUB_FILE);
   const { format, modulesOff = [], tracker } = held;
   if (typeof format !== "number" || !Number.isSafeInteger(format) || format < 1) {
     throw new Error(`${HUB_FILE}: \`format\` is no whole number from 1 on`);

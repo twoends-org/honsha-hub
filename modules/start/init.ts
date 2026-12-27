@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { isFolder, refuseLink } from "../../base/files.ts";
+import { anythingAt, isFolder, refuseLink } from "../../base/files.ts";
 import { holderOfGit, runGit } from "../../base/git.ts";
 import {
   FORMAT,
@@ -29,7 +29,10 @@ function begin(root: string, settings: Settings, modules: Module[], log: Log): v
   for (const { begins } of modulesOn(settings, modules)) begins?.(root).forEach((each) => log(each));
 }
 
-/** What is there is kept, a link that leads to something too: only at a name that is written is one refused. */
+/**
+ * A document that is there is kept, a link that leads to something too: only at a name that is written is one refused. Of
+ * the settings, which are read, `readSettings` refuses any.
+ */
 function refuseLinks(root: string): void {
   for (const name of [HUB_FILE, ...readdirSync(DOCUMENTS)]) if (!existsSync(join(root, name))) refuseLink(root, name);
 }
@@ -90,7 +93,7 @@ export function init(from: string, folder: string, without: string[], log: Log):
   const modules = allModules();
   refuseNames(without, modules, "--without");
   const known = placeOfHub();
-  if (known !== null && !samePath(known, root) && existsSync(join(known, HUB_FILE))) {
+  if (known !== null && !samePath(known, root) && anythingAt(join(known, HUB_FILE))) {
     throw new Error(
       `the home of this machine is ${slashes(known)}, and a machine has one. Where the person wants another in its ` +
         `place, they delete ${slashes(placeFile())}, and run this again: the folder of the first stays as it is`,

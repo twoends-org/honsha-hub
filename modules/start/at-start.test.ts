@@ -2,27 +2,36 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { HUB_FILE } from "../../base/hub.ts";
+import { HUB_FILE, placeFile, writePlace } from "../../base/hub.ts";
 import { PLUGIN_ROOT } from "../../base/paths.ts";
-import { committed, hubOf } from "../../base/testing.ts";
+import { committed, git, hubOf, temporaryFolder } from "../../base/testing.ts";
 
 const RULES = readFileSync(join(import.meta.dirname, "at-start.md"), "utf8");
 
-function toldIn(folder: string, source = "startup"): string {
-  const started = spawnSync(process.execPath, [join(PLUGIN_ROOT, "base", "start.mjs"), "hook-start"], {
+const startIn = (folder: string, source = "startup") =>
+  spawnSync(process.execPath, [join(PLUGIN_ROOT, "base", "start.mjs"), "hook-start"], {
     input: JSON.stringify({ cwd: folder, source }),
     encoding: "utf8",
   });
+
+function toldIn(folder: string, source?: string): string {
+  const started = startIn(folder, source);
   assert.equal(started.stderr, "");
   assert.equal(started.status, 0);
   return started.stdout;
 }
 
-test("a session in a home, or in a folder of it, is told its rules at each start, and one elsewhere nothing", () => {
+function namedHub(): string {
   const hub = hubOf([]);
+  writePlace(hub);
+  return hub;
+}
+
+test("a session in the home, or in a folder of it, is told its rules at each start, and one elsewhere nothing", () => {
+  const hub = namedHub();
   mkdirSync(join(hub, "lessons"));
   assert.match(RULES, /^ {2}- A point of `accepted\.md` is open once what opens it again came true/m);
   assert.equal(toldIn(hub), RULES);
@@ -30,8 +39,59 @@ test("a session in a home, or in a folder of it, is told its rules at each start
   assert.equal(toldIn(committed()), "");
 });
 
+test("a folder that holds the file of a home, and is not the one that the machine names, is told nothing", () => {
+  const other = hubOf([]);
+  rmSync(placeFile(), { force: true });
+  assert.equal(toldIn(other), "");
+  const hub = namedHub();
+  assert.equal(toldIn(other), "");
+  // git is asked in the home alone: here it would fail.
+  const broken = hubOf([]);
+  rmSync(join(broken, ".git"), { recursive: true });
+  writeFileSync(join(broken, ".git"), "gitdir: not-there\n");
+  assert.equal(toldIn(broken), "");
+  // A repository in the home is not the home either.
+  renameSync(other, join(hub, "other"));
+  assert.equal(toldIn(join(hub, "other")), "");
+  writePlace(join(hub, "gone"));
+  assert.equal(toldIn(hub), "");
+});
+
+test("what a session's folder holds is looked at through no link: one that leads nowhere counts as one that does", () => {
+  const nowhere = join(temporaryFolder(), "not-there");
+  const hub = namedHub();
+  rmSync(join(hub, HUB_FILE));
+  // Windows lets every user make a link of this kind.
+  symlinkSync(nowhere, join(hub, HUB_FILE), "junction");
+  assert.equal(toldIn(hub), RULES);
+  const inner = join(hub, "inner");
+  mkdirSync(inner);
+  assert.equal(toldIn(inner), RULES);
+  symlinkSync(nowhere, join(inner, ".git"), "junction");
+  assert.equal(toldIn(inner), "");
+});
+
+test("a session in a worktree of the home is told its rules, wherever the worktree is", () => {
+  const hub = namedHub();
+  git(hub, "add", "--all");
+  git(hub, "commit", "--quiet", "--message", "chore: a home");
+  for (const folder of [join(hub, ".claude", "worktrees", "one"), join(temporaryFolder(), "a worktree è")]) {
+    git(hub, "worktree", "add", "--quiet", "--detach", folder);
+    assert.equal(toldIn(folder), RULES, folder);
+  }
+});
+
+test("where the machine's word on its home is broken, a session in one is told why, and one elsewhere nothing", () => {
+  const hub = hubOf([]);
+  writeFileSync(placeFile(), "{}");
+  const { status, stdout, stderr } = startIn(hub);
+  assert.deepEqual([status, stdout], [1, ""]);
+  assert.match(stderr, /^honsha-hub: .+ holds no whole path under `hub`: [^\n]+\n$/);
+  assert.equal(toldIn(committed()), "");
+});
+
 test("a session whose context was made shorter is told them again, since that may have dropped them", () => {
-  assert.equal(toldIn(hubOf([]), "compact"), RULES);
+  assert.equal(toldIn(namedHub(), "compact"), RULES);
   const { hooks } = JSON.parse(readFileSync(join(PLUGIN_ROOT, "hooks", "hooks.json"), "utf8")) as {
     hooks: { SessionStart: { matcher: string }[] };
   };
@@ -42,7 +102,7 @@ test("a session whose context was made shorter is told them again, since that ma
 });
 
 test("a session is told them whatever the settings of the home hold, which the hook does not read", () => {
-  const hub = hubOf([]);
+  const hub = namedHub();
   writeFileSync(join(hub, HUB_FILE), "{");
   assert.equal(toldIn(hub), RULES);
   rmSync(join(hub, HUB_FILE));

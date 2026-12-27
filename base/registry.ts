@@ -71,8 +71,8 @@ export const lackingOnMachine = (root: string): string[] =>
   modulesOn(readSettings(root)).flatMap((module) => module.lacks?.(root) ?? []);
 
 /**
- * Of the modules that every home has, and of no other: so the hook reads nothing in a folder that only says that it is a
- * home, as one that somebody else made.
+ * Of the modules that every home has, and of no other: so the hook reads no settings of the home, and says this where they
+ * are broken too.
  */
 export const toldAtStart = (): string =>
   allModules()

@@ -7,9 +7,10 @@
   only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
   Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which speaks in a
-  person's home alone: it says the rules of the home's sessions, which the modules that are always on give
-  (`atStart`), and that a newer version is there. It reads nothing in the folder.
+  `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which speaks in the
+  home that the machine names, and in a worktree of it, alone: it says the rules of the home's sessions, which the modules
+  that are always on give (`atStart`), and that a newer version is there. It reads nothing in the
+  folder, and follows no link there.
 - **Newer versions**: each commit of the default branch is one. The hook asks for the last one once a day, and `status`
   whenever it runs (`base/newer.ts`). They only say it: the update is the person's to run.
 - **State**: none in the plugin. The **home** is a folder of the person's, a git repository, that holds what their
@@ -42,8 +43,9 @@ Each script says how it does its part; what binds several is here.
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
   in the user's home directory or a folder that holds it. In the home it writes at no name that is a symbolic link, also one
   that leads nowhere, which seems not to be there, and nor does what writes the list of the projects (`refuseLink` in
-  `base/files.ts`), nor is Honsha told of a `lessons/` that is one: whoever writes in the home's repository may have put it there,
-  and it may lead anywhere on the machine. `status` says of a `lessons/` that became one since, which Honsha was told of.
+  `base/files.ts`), nor are `honsha-hub.json`, `projects.json` and `folders.json` read through one, nor is Honsha told of
+  a `lessons/` that is one: whoever writes in the home's repository may have put it there, and it may lead anywhere on the
+  machine. `status` says of a `lessons/` that became one since, which Honsha was told of.
 - **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
   home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command
@@ -171,9 +173,9 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **The name of a package reaches a shell** only where it is letters, digits and the few signs of a registry's names, and
   opens with no hyphen. Nothing else that a project or a registry wrote does.
 - **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin, but
-  for a look at the index of the home that asks no remote, runs no git in a folder whose own names a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`,
-  `http.proxy` or a credential helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or
-  fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
+  for a look at the index of the home and one at its worktrees, which ask no remote, runs no git in a folder whose own names
+  a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
+  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. Honsha's own commands run git in
   every folder of the lists with no such look: `runShell` in `base/plugin.ts` turns `core.fsmonitor` off for them, by the
   environment, and what else the configuration names they may start, a `clean` filter too.

@@ -15,7 +15,7 @@ import {
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { FORMAT, HUB_FILE, readSettings } from "../../base/hub.ts";
-import { NONE, readLooked } from "../../base/projects.ts";
+import { NONE, readLists, readLooked } from "../../base/projects.ts";
 import { emptyHub, git, quiet, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import module from "./module.ts";
@@ -402,7 +402,7 @@ test("the list, also of a project that is added, and the line of `.gitignore` ar
     symlinkSync(join(elsewhere, "not-there"), join(hub, name), "junction");
     const refused = {
       message:
-        `${name} in the home, ${slashes(hub)}, is a symbolic link, and nothing is written through one: the person looks ` +
+        `${name} in the home, ${slashes(hub)}, is a symbolic link, and nothing is read or written through one: the person looks ` +
         "at where it leads, and deletes it or puts a file or a folder in its place",
     };
     assert.throws(() => module.begins?.(hub), refused);
@@ -413,6 +413,37 @@ test("the list, also of a project that is added, and the line of `.gitignore` ar
   }
   assert.deepEqual(readdirSync(elsewhere), []);
 });
+
+test("the list and the folders are read through no link, and not taken for empty where the link leads nowhere", () => {
+  for (const name of ["projects.json", "folders.json"]) {
+    const hub = emptyHub();
+    if (name === "folders.json") writeFileSync(join(hub, "projects.json"), '{"projects": []}');
+    symlinkSync(join(temporaryFolder(), "not-there"), join(hub, name), "junction");
+    const why = refusal(() => readLists(hub));
+    assert.ok(why.startsWith(`${name} in the home, `) && why.includes(" and nothing is read or written "), why);
+  }
+});
+
+test(
+  "a file of the home that is a link to a file is refused, and nothing of what that one holds is said",
+  // Windows lets only some users make one.
+  { skip: process.platform === "win32" },
+  () => {
+    const elsewhere = join(temporaryFolder(), "a-file");
+    writeFileSync(elsewhere, "of-another-folder");
+    for (const [name, read] of [
+      ["projects.json", readLists],
+      ["folders.json", readLists],
+      [HUB_FILE, readSettings],
+    ] as const) {
+      const hub = temporaryFolder();
+      if (name === "folders.json") writeFileSync(join(hub, "projects.json"), '{"projects": []}');
+      symlinkSync(elsewhere, join(hub, name));
+      const why = refusal(() => read(hub));
+      assert.ok(why.startsWith(`${name} in the home, `) && !why.includes("of-a"), why);
+    }
+  },
+);
 
 test(
   "a `.gitignore` that is a link to a file is refused, with the line in that file too, and the file stays as it is",

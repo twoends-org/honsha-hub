@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { publishedHead } from "./git.ts";
+import { writePlace } from "./hub.ts";
 import { newerAtStart, newerLines } from "./newer.ts";
 import { PLUGIN_ROOT, terminalFor } from "./paths.ts";
 import { committed, git, temporaryFolder } from "./testing.ts";
@@ -101,7 +102,7 @@ test("what is published is the head of the repository's default branch, and null
   }
 });
 
-test("an installed copy says it when a session starts in a home, and there alone", () => {
+test("an installed copy says it when a session starts in the home, and there alone", () => {
   const plugin = copyAt(RUNS, committed());
   cpSync(join(PLUGIN_ROOT, "base"), join(plugin, "base"), { recursive: true });
   const startIn = (folder: string, source = "startup"): string => {
@@ -119,6 +120,8 @@ test("an installed copy says it when a session starts in a home, and there alone
     writeFileSync(join(folder, "honsha-hub.json"), '{"format": 1, "modulesOff": []}\n');
     mkdirSync(join(folder, "lessons"));
   });
+  assert.equal(startIn(hub), "");
+  writePlace(hub);
   assert.match(startIn(join(hub, "lessons")), /^A newer version of the plugin honsha-hub is published\. .+\n$/);
   // One that goes on after its context was made shorter said it with its first answer.
   assert.equal(startIn(hub, "compact"), "");

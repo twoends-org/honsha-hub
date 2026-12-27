@@ -244,6 +244,17 @@ export function trackedAs(folder: string, name: string): string | undefined {
 }
 
 /**
+ * The folders that hold a working tree of a folder's repository, its own among them. git reads its own files for this, with
+ * no hook and no remote, so it is asked where `runGit` refuses to run too.
+ */
+export function worktreesOf(folder: string): string[] {
+  const asked = started(folder, ["worktree", "list", "--porcelain", "-z"], NOT_FROM_THE_REMOTE);
+  if (!asked.ok) throw new Error(`git did not say which worktrees ${slashes(folder)} has: ${asked.said}`);
+  const opens = "worktree ";
+  return asked.whole.split("\0").flatMap((each) => (each.startsWith(opens) ? [each.slice(opens.length)] : []));
+}
+
+/**
  * Null where the configuration gives none: git would then take the word `origin` for a path in the folder. The address
  * may hold a token: whoever says it takes out first all that may sign in there.
  */

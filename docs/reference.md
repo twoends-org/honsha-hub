@@ -54,7 +54,7 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 
 | In it             | Module      | What it is                                                                       |
 | ----------------- | ----------- | -------------------------------------------------------------------------------- |
-| `honsha-hub.json` | `start`     | That the folder is a home, the form of its files, the modules that are off       |
+| `honsha-hub.json` | `start`     | The form of the home's files, the modules that are off                           |
 | `honsha.json`     | `start`     | That your home uses `honsha` too, for its lessons and the review of its changes  |
 | `projects.json`   | `projects`  | The projects, by name, each with the baselines that it follows; and what stands beside them |
 | `folders.json`    | `projects`  | Where each is on this machine: it is in no commit, and is not read where a commit holds it |
@@ -63,7 +63,7 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
 | `machine/needs.json` | `machine` | What else a machine needs, which `honsha-hub status` looks at: `programs`, each with why and where from; `git`, the `user.name` and `user.email` that it signs commits with; `gh`, its accounts, the one that the sessions work as first. Yours to write |
 | `accepted.md` | `start` | What was found and you left as it is: where, why it was not corrected, the day, and what opens it again. `honsha-hub init <folder>` makes it in a home that lacks it |
-| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. How "What is open?" is answered, and what becomes of a point of `accepted.md`, is in neither: the plugin says it to each session in your home at its start. Where your `CLAUDE.md` says it too, ask a session to take it out, since that copy stays as it was |
+| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. How "What is open?" is answered, and what becomes of a point of `accepted.md`, is in neither: the plugin says it to each session in your home at its start, once `honsha-hub init <folder>` had the machine know it. Where your `CLAUDE.md` says it too, ask a session to take it out, since that copy stays as it was |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the

@@ -33,7 +33,7 @@ test("a `lessons/` that is a link is refused, and Honsha is not told of the fold
     symlinkSync(where, join(root, "lessons"), "junction");
     assert.match(
       refusal(() => lessons.begins?.(root)),
-      /^lessons in the home, .+, is a symbolic link, and nothing is written /,
+      /^lessons in the home, .+, is a symbolic link, and nothing is read or written /,
     );
   }
   assert.deepEqual(readdirSync(elsewhere), []);

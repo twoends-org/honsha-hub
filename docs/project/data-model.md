@@ -13,7 +13,8 @@
 
 ## On a machine
 
-`~/.honsha-hub.json`: `{ "hub": "<the whole path of the home's folder>" }`. `init` writes it.
+`~/.honsha-hub.json`: `{ "hub": "<the whole path of the home's folder>" }`. `init` writes it. It alone says which folder is the
+home on this machine: another that holds the files of one is none.
 
 `~/.honsha-hub-published.json`: `{ "day": "<day>", "asked": "<commit>", "published": "<commit>" or null }`, what the plugin's
 repository answered that day to the copy at `asked`. Where it is not there or cannot be read, it is asked again.
@@ -40,7 +41,7 @@ file where the task is deleted.
 
 ## In a home
 
-`honsha-hub.json`, which makes a folder a home:
+`honsha-hub.json`, which every home holds:
 
 | Key          | Type     | Note                                                                                       |
 | ------------ | -------- | ------------------------------------------------------------------------------------------ |

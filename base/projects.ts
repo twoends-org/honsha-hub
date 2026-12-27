@@ -1,9 +1,9 @@
 // The projects that the home manages: their names in `projects.json`, alike on every machine, and where each is on this
 // one in `folders.json`, which git ignores.
 
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { isFolder, objectIn, objectOf, onlyKeys, refuseLink } from "./files.ts";
+import { isFolder, objectIn, objectOf, onlyKeys, refuseLink, textInHome } from "./files.ts";
 import { trackedAs } from "./git.ts";
 import { FORMAT, HUB_FILE, readSettings, writeSettings } from "./hub.ts";
 import { slashes } from "./printing.ts";
@@ -65,8 +65,8 @@ const patternOf = (name: string): string =>
   [...name].map((sign) => (/[\w.-]/.test(sign) ? sign : "?".repeat(Buffer.byteLength(sign)))).join("");
 
 function readFolders(root: string): Map<string, string> {
-  const file = join(root, FOLDERS_FILE);
-  if (!existsSync(file)) return new Map();
+  const text = textInHome(root, FOLDERS_FILE);
+  if (text === undefined) return new Map();
   // git writes a commit's file over one that it ignores, without a word: whoever writes in the home's repository would
   // say in which folder of this machine each project is worked on.
   const tracked = trackedAs(root, FOLDERS_FILE);
@@ -80,7 +80,7 @@ function readFolders(root: string): Map<string, string> {
   }
   try {
     return new Map(
-      Object.entries(objectIn(readFileSync(file, "utf8"), FOLDERS_FILE)).map(([name, path]) => {
+      Object.entries(objectIn(text, FOLDERS_FILE)).map(([name, path]) => {
         // A path that is not whole would be another folder from each place that a command runs in.
         if (typeof path !== "string" || !isAbsolute(path))
           throw new Error(`${FOLDERS_FILE} holds what is no whole path`);
@@ -132,9 +132,9 @@ export interface Lists {
 
 /** Empty where the file is not there yet. Throws where a hand broke it: no command guesses at a list. */
 export function readLists(root: string): Lists {
-  const file = join(root, PROJECTS_FILE);
-  if (!existsSync(file)) return { projects: [], beside: [] };
-  const held = objectIn(readFileSync(file, "utf8"), PROJECTS_FILE);
+  const text = textInHome(root, PROJECTS_FILE);
+  if (text === undefined) return { projects: [], beside: [] };
+  const held = objectIn(text, PROJECTS_FILE);
   const { projects: managed, beside = [] } = held;
   if (!Array.isArray(managed)) throw new Error(`${PROJECTS_FILE} holds no list under \`projects\``);
   if (!Array.isArray(beside)) throw new Error(`${PROJECTS_FILE} holds something else than a list under \`beside\``);

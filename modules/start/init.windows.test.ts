@@ -73,7 +73,7 @@ test("a file of the home that is a link to nothing is refused before anything is
   const refused = (root: string, name: string): void =>
     assert.equal(
       refusal(() => make(root)),
-      `${name} in the home, ${slashes(root)}, is a symbolic link, and nothing is written through one: the person looks ` +
+      `${name} in the home, ${slashes(root)}, is a symbolic link, and nothing is read or written through one: the person looks ` +
         "at where it leads, and deletes it or puts a file or a folder in its place",
     );
   for (const name of [HUB_FILE, "CLAUDE.md", "accepted.md"]) {

@@ -1,7 +1,7 @@
 // Tests of how a folder becomes a home. The user's home directory is the tests' own.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { FORMAT, HUB_FILE, hubFolder, placeFile, readSettings } from "../../base/hub.ts";
@@ -87,11 +87,18 @@ test("another machine learns where the home is that is there already, and one ha
   assert.deepEqual(lines.slice(0, 1), ["kept     honsha-hub.json"]);
   assert.deepEqual(readSettings(root).modulesOff, ["lessons"]);
   const other = join(temporaryFolder(), "other");
-  assert.match(
-    refusal(() => make(other)),
-    /^the home of this machine is .+, and a machine has one\. /,
-  );
-  assert.ok(!existsSync(other));
+  const refused = (): void => {
+    assert.match(
+      refusal(() => make(other)),
+      /^the home of this machine is .+, and a machine has one\. /,
+    );
+    assert.ok(!existsSync(other));
+  };
+  refused();
+  rmSync(join(root, HUB_FILE));
+  // A link that leads nowhere is broken, and not gone.
+  symlinkSync(join(temporaryFolder(), "not-there"), join(root, HUB_FILE), "junction");
+  refused();
   rmSync(join(root, HUB_FILE));
   make(other);
   assert.ok(samePath(hubFolder(), other));

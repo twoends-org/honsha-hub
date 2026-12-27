@@ -8,13 +8,18 @@ import { FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, write
 import { allModules, modulesOn } from "./registry.ts";
 import { refusal, slashes, temporaryFolder } from "./testing.ts";
 
-test("the settings of a home are written through no link", () => {
+test("the settings of a home are read and written through no link", () => {
   const [hub, elsewhere] = [temporaryFolder(), join(temporaryFolder(), "not-there")];
   // Windows lets every user make a link of this kind.
   symlinkSync(elsewhere, join(hub, HUB_FILE), "junction");
+  const refused = /^honsha-hub\.json in the home, .+, is a symbolic link, and nothing is read or written through one: /;
   assert.match(
     refusal(() => writeSettings(hub, { format: FORMAT, modulesOff: [] })),
-    /^honsha-hub\.json in the home, .+, is a symbolic link, and nothing is written through one: /,
+    refused,
+  );
+  assert.match(
+    refusal(() => readSettings(hub)),
+    refused,
   );
   assert.ok(!existsSync(elsewhere));
 });
