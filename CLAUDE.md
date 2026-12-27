@@ -22,8 +22,9 @@ machine.
    hook. A version that turns out wrong is corrected by publishing another.
 6. **Tell the person** what changed, and that their open sessions take it with `/reload-plugins`.
 
-What you notice outside the change, and is no hole in the security, is one item (`- …`) in `docs/notes.md`, which the periodic
-review reads and empties. A hole in the security is told to the person at once, and goes in no file.
+What you notice outside the change is one item (`- …`) in `docs/notes.md`, which the periodic review reads and empties. A hole
+in the security, or a weak point that nobody corrected, is none: anyone can read this repository. It is told to the person at
+once, and goes in no file, commit or issue before it is closed.
 
 The command `honsha-hub` runs the installed version, which is the last one published, on the person's own home:
 `node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'

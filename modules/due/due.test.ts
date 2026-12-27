@@ -24,6 +24,8 @@ interface Says {
   outdated?: Ran;
   times?: string[] | Ran;
   machine?: string[];
+  /** What the doctor alone says of the machine, as it does of the tools. */
+  machineByDoctor?: string[];
   /** As where the project turned the scan off: the plugin then says nothing of the dependencies. */
   unscanned?: boolean;
 }
@@ -74,7 +76,7 @@ function answerOf(says: Says, { words, folder }: Job): Ran {
   if (words === "honsha doctor --read-only --json") {
     const { doctor = CURRENT } = says;
     if (typeof doctor === "function") return doctor(folder);
-    return Array.isArray(doctor) ? saying(folder, doctor, machine) : doctor;
+    return Array.isArray(doctor) ? saying(folder, doctor, [...machine, ...(says.machineByDoctor ?? [])]) : doctor;
   }
   if (words === "honsha times") {
     const { times = [TIME] } = says;
@@ -111,16 +113,22 @@ const warned = (why: string, host = "GitHub (Dependabot alerts)"): string =>
   `what ${host} warns of in the dependencies: ${why}`;
 const WARNINGS_OFF = warned("they are off there, and the person turns them on: `honsha host` says how");
 
-const KINDS = [
-  "  Dependencies that can be updated, to a version of more than 7 days ago:",
-  "  Known vulnerabilities in the dependencies:",
-  "  Assessments and reviews that are due, or were never made:",
-  "  What is old, double, wrong, left open or left over, and the checks put off that are due:",
-];
-const MACHINE_KINDS = ["  Tools with a newer version:", "  Set-up that differs from the home's:", KINDS[3] ?? ""];
-const none = (kinds: string[]): string[] => kinds.map((kind) => `${kind} none`);
+const HOLES = "  Known vulnerabilities in the dependencies:";
+const REVIEWS = "  Assessments and reviews that are due, or were never made:";
+const LEFT = "  What is old, double, wrong, left open or left over, and the checks put off that are due:";
+const INFORMATION =
+  "  For information, and not due. An update waits for the next periodic review, unless something above asks for it:";
+const UPDATES = "  Dependencies that can be updated, to a version of more than 7 days ago:";
+const NOTHING = [`${HOLES} none`, `${REVIEWS} none`, `${LEFT} none`, INFORMATION, `${UPDATES} none`];
 
-test("each folder says each kind, and each kind that holds nothing says so", () => {
+const SET_UP = "  Set-up that differs from the home's:";
+const LEFT_HERE = "  What is missing, old, double, wrong, left open or left over:";
+const INFORMATION_HERE =
+  "  For information, and not due. An update waits for the next periodic review, unless something above asks for it. Whether one of a tool closes a vulnerability is not looked at:";
+const TOOLS = "  Tools with a newer version:";
+const NOTHING_HERE = [`${SET_UP} none`, `${LEFT_HERE} none`, INFORMATION_HERE, `${TOOLS} none`];
+
+test("each folder says each kind, what is due before what is for information, and each that holds nothing says so", () => {
   const { hub, asked } = homeOf({ shop: {}, blog: {} });
   assert.equal(
     said((log) => due(hub, log, asked)),
@@ -128,19 +136,19 @@ test("each folder says each kind, and each kind that holds nothing says so", () 
       DATA,
       "",
       `shop, ${slashes(join(hub, "shop"))}:`,
-      ...none(KINDS),
+      ...NOTHING,
       ...TIMES,
       "",
       `blog, ${slashes(join(hub, "blog"))}:`,
-      ...none(KINDS),
+      ...NOTHING,
       ...TIMES,
       "",
       `the home, ${slashes(hub)}:`,
-      ...none(KINDS),
+      ...NOTHING,
       ...TIMES,
       "",
       "On this machine:",
-      ...none(MACHINE_KINDS),
+      ...NOTHING_HERE,
       ...thisList("3 folders"),
     ].join("\n"),
   );
@@ -175,15 +183,21 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
         ],
         machine: [
           "old      git is 2.56.1 here, and a lesson names another",
+          "wrong    the shared lessons of C:/home/lessons: one cannot be read",
+        ],
+        machineByDoctor: [
           "old      gitleaks 8.18.2: the plugin needs a later one",
+          "missing  gh: the plugin reads a project's pull requests with it",
+          "missing  shared lessons: C:/other/lessons is not there",
+          "old      the plugin: a newer version is published",
           "unknown  whether a newer version of the plugin is published: its repository did not answer",
           "unknown  which commit of the plugin runs",
-          "wrong    the shared lessons of C:/home/lessons: one cannot be read",
+          "unknown  whether the lessons of the machine are in order: they cannot be read",
         ],
       },
     },
     {
-      tools: () => ({ lines: ["gh 2.0.0, and 2.1.0 is published"], unknown: ["pnpm: it was stopped"] }),
+      tools: () => ({ lines: ["git 2.56.1, and 2.57.0 is published"], unknown: ["pnpm: it was stopped"] }),
       newer: () => ["old      the plugin honsha-hub: a newer version is published"],
       setUp: () => ["differs  C:/settings.json, from the home's machine/claude/settings.json"],
       dates: () => [new Map([["6.57.0", new Date("2026-12-01T00:00:00Z")]])],
@@ -192,33 +206,39 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
   const out = said((log) => due(hub, log, asked)).split("\n");
   const shop = out.slice(out.indexOf(`shop, ${slashes(join(hub, "shop"))}:`) + 1);
   assert.deepEqual(shop.slice(0, shop.indexOf("")), [
-    KINDS[0],
-    "    knip (dev) 6.56.2, to 6.57.0 of 2026-12-01",
-    KINDS[1],
+    HOLES,
     "    ip 1.0.0, GHSA-1 (high): corrected in 1.0.1",
     "    tar 6.0.0, GHSA-2 (low): no version corrects it",
-    KINDS[2],
+    REVIEWS,
     `    ${missing}`,
     `    ${old}`,
-    KINDS[3],
+    LEFT,
     ...many.map((each) => `    ${each}`),
     "    double   docs/a.md says twice: x",
     `    ${check}`,
     "    not known: whether the host warns of dependencies: it did not say",
+    INFORMATION,
+    UPDATES,
+    "    knip (dev) 6.56.2, to 6.57.0 of 2026-12-01",
     ...TIMES,
   ]);
   assert.deepEqual(out.slice(out.indexOf("On this machine:") + 1), [
-    MACHINE_KINDS[0],
-    "    gh 2.0.0, and 2.1.0 is published",
+    SET_UP,
+    "    differs  C:/settings.json, from the home's machine/claude/settings.json",
+    LEFT_HERE,
+    "    old      git is 2.56.1 here, and a lesson names another",
+    "    wrong    the shared lessons of C:/home/lessons: one cannot be read",
+    "    missing  gh: the plugin reads a project's pull requests with it",
+    "    missing  shared lessons: C:/other/lessons is not there",
     "    old      gitleaks 8.18.2: the plugin needs a later one",
+    "    not known: whether the lessons of the machine are in order: they cannot be read",
+    INFORMATION_HERE,
+    TOOLS,
+    "    git 2.56.1, and 2.57.0 is published",
+    "    old      the plugin: a newer version is published",
     "    old      the plugin honsha-hub: a newer version is published",
     "    not known: pnpm: it was stopped",
     "    not known: whether a newer version of the plugin is published: its repository did not answer",
-    MACHINE_KINDS[1],
-    "    differs  C:/settings.json, from the home's machine/claude/settings.json",
-    MACHINE_KINDS[2],
-    "    old      git is 2.56.1 here, and a lesson names another",
-    "    wrong    the shared lessons of C:/home/lessons: one cannot be read",
     "    not known: which commit of the plugin runs",
     ...thisList("2 folders"),
   ]);
@@ -257,52 +277,54 @@ test("what fails, does not answer or is in another form is not known, is never n
   assert.ok(out.includes(`gone: not known: the folder ${slashes(join(hub, "gone"))} is not there`), out.join("\n"));
   const stopped = "    not known: `honsha upkeep` failed there: it was stopped, since it had not ended in 60 seconds";
   assert.deepEqual(of("stuck"), [
-    KINDS[0],
+    HOLES,
+    stopped,
+    REVIEWS,
+    form("doctor --read-only"),
+    LEFT,
+    stopped,
+    form("doctor --read-only"),
+    INFORMATION,
+    UPDATES,
     form("outdated"),
-    KINDS[1],
-    stopped,
-    KINDS[2],
-    form("doctor --read-only"),
-    KINDS[3],
-    stopped,
-    form("doctor --read-only"),
     TIMES[0],
     form("times"),
   ]);
   const bare = "    not known: `honsha upkeep` failed there: no honsha.json at or above it";
   const noProject = "    not known: it has not joined the plugin";
   assert.deepEqual(of("bare"), [
-    KINDS[0],
+    HOLES,
+    bare,
+    REVIEWS,
+    noProject,
+    LEFT,
+    bare,
+    noProject,
+    INFORMATION,
+    UPDATES,
     bare.replace("upkeep", "outdated"),
-    KINDS[1],
-    bare,
-    KINDS[2],
-    noProject,
-    KINDS[3],
-    bare,
-    noProject,
     TIMES[0],
     `    not known: ${OLDER}`,
   ]);
   const above = "    not known: `honsha upkeep` read another folder from there, C:/another";
-  assert.deepEqual(of("above").slice(1), [
-    KINDS[1],
+  assert.deepEqual(of("above"), [
+    HOLES,
     above,
-    KINDS[2],
+    REVIEWS,
     unsaid("the security assessment"),
     unsaid("the quality assessment"),
     unsaid("the review of the upkeep"),
-    KINDS[3],
+    LEFT,
     above,
+    INFORMATION,
+    `${UPDATES} none`,
     TIMES[0],
     above,
   ]);
   assert.deepEqual(of("shop"), [
-    `${KINDS[0]} none`,
-    KINDS[1],
+    HOLES,
     "    not known: dependencies, osv-scanner: it did not run to its end, so nothing is known",
-    `${KINDS[2]} none`,
-    `${KINDS[3]} none`,
+    ...NOTHING.slice(1),
     ...TIMES,
   ]);
 });
@@ -313,7 +335,7 @@ test("a kind of vulnerability that a newer plugin names is said as not known, an
     printing({ root: slashes(folder), looked: null, project: [itemOf(SCANNED), later], machine: [] });
   const { hub, asked } = homeOf({ shop: { upkeep } });
   const out = said((log) => due(hub, log, asked));
-  assert.ok(out.includes(`${KINDS[1]}\n    not known: a package that was taken over\n`), out);
+  assert.ok(out.includes(`${HOLES}\n    not known: a package that was taken over\n`), out);
 });
 
 test("where the plugin runs nowhere, the list says so of each folder and ends in an error", () => {
@@ -339,15 +361,15 @@ const withNoDoctor = (jobs: Job[]): Ran[] =>
 test("where the doctor alone was read in no folder, the tools and what is left on the machine are not known", () => {
   const { hub, asked } = homeOf({}, { run: withNoDoctor });
   const out = said((log) => due(hub, log, asked));
-  const [tools = "", setUp = "", left = ""] = MACHINE_KINDS;
-  const why = "\n    not known: `honsha doctor --read-only` was read in no folder";
-  assert.ok(out.endsWith(`\n${tools}${why}\n${setUp} none\n${left}${why}\n${thisList("1 folder").join("\n")}`), out);
+  const why = "    not known: `honsha doctor --read-only` was read in no folder";
+  const machine = [`${SET_UP} none`, LEFT_HERE, why, INFORMATION_HERE, TOOLS, why, ...thisList("1 folder")];
+  assert.ok(out.endsWith(`\n${machine.join("\n")}`), out);
 });
 
 test("an assessment that the project turned off is not known, whatever is said of the others", () => {
   const { hub, asked } = homeOf({ shop: { doctor: ["ok       the quality assessment is 1 day old", REVIEW] } });
   const out = said((log) => due(hub, log, asked));
-  assert.ok(out.includes(`\n${KINDS[2]}\n${unsaid("the security assessment")}\n${KINDS[3]} none\n`), out);
+  assert.ok(out.includes(`\n${REVIEWS}\n${unsaid("the security assessment")}\n${LEFT} none\n`), out);
 });
 
 test("no text of a project opens a line of its own", () => {
@@ -398,7 +420,7 @@ test("a malicious package is named at once whatever its severity, and so is what
   ]);
   assert.equal(run(), NOTHING_NEW);
   const out = said((log) => due(hub, log, asked));
-  assert.ok(out.includes(`${KINDS[1]}\n${holes.map((each) => `    ${each}`).join("\n")}\n`), out);
+  assert.ok(out.includes(`${HOLES}\n${holes.map((each) => `    ${each}`).join("\n")}\n`), out);
 });
 
 const oddRated = (severity: string): string => `odd 1.0.0, GHSA-3 (${severity}): corrected in 1.0.1`;
@@ -471,7 +493,7 @@ test("a project whose dependencies no scan reads is not known, and forgets nothi
   Object.assign(shop, { upkeep: ["ok       nothing is left"], unscanned: true });
   const why = "`honsha upkeep` says nothing of them there, as where the project turned the plugin's `security` off";
   assert.equal(run(), `${DATA}\nunknown  shop: ${why}`);
-  assert.ok(said((log) => due(hub, log, asked)).includes(`${KINDS[1]}\n    not known: ${why}\n`));
+  assert.ok(said((log) => due(hub, log, asked)).includes(`${HOLES}\n    not known: ${why}\n`));
   Object.assign(shop, { upkeep: [HIGH], unscanned: false });
   assert.equal(run(), NOTHING_NEW);
 });
@@ -498,20 +520,22 @@ test("a project whose folder is not there for a while is not known, and forgets 
   assert.equal(run(), NOTHING_NEW);
 });
 
+const afterSetUp = (why: string): string =>
+  `\n${SET_UP}\n    not known: ${why}\n${LEFT_HERE} none\n${INFORMATION_HERE}\n`;
+
 test("a set-up that nothing compares, or that cannot be read, is not known, and what comes after it is still said", () => {
   const off = homeOf({}, { setUp: () => null });
   const out = said((log) => due(off.hub, log, off.asked));
-  const [tools = "", setUp = "", left = ""] = MACHINE_KINDS;
-  const after = (why: string): string =>
-    `\n${setUp}\n    not known: ${why}\n${left} none\n${thisList("1 folder").join("\n")}`;
-  assert.ok(out.endsWith(after("the module that compares it is off in this home")), out);
+  assert.ok(out.includes(afterSetUp("the module that compares it is off in this home")), out);
   const broken = homeOf(
     {},
     { setUp: () => assert.fail("it cannot be opened"), tools: () => assert.fail("git's configuration is odd") },
   );
   const other = said((log) => due(broken.hub, log, broken.asked));
-  assert.ok(other.includes(`\n${tools}\n    not known: git's configuration is odd\n`), other);
-  assert.ok(other.endsWith(after("it cannot be opened")), other);
+  assert.ok(other.includes(afterSetUp("it cannot be opened")), other);
+  assert.ok(
+    other.endsWith(`\n${TOOLS}\n    not known: git's configuration is odd\n${thisList("1 folder").join("\n")}`),
+  );
 });
 
 test("the commands of a project's profile run in a copy of what was merged, and in none where there is no copy", () => {
@@ -545,10 +569,7 @@ test("the commands of a project's profile run in a copy of what was merged, and 
     return names.map(() => null);
   };
   const out = said((log) => due(hub, log, { ...asked, run: withRows, copy, dates }));
-  assert.ok(
-    out.includes(`shop, ${slashes(join(hub, "shop"))}:\n${KINDS[0]}\n    not known: its \`origin\` is silent\n`),
-    out,
-  );
+  assert.ok(out.includes(`\n${UPDATES}\n    not known: its \`origin\` is silent\n`), out);
   assert.ok(out.includes("\n    knip 1.0.0, to 2.0.0, whose age is not known"), out);
   assert.deepEqual(ranIn, [`${slashes(join(hub, "blog"))}/copy`, `${slashes(hub)}/copy`]);
   assert.equal(datedIn, `${slashes(join(hub, "blog"))}/copy`);
@@ -578,7 +599,7 @@ test("where a project turned off what keeps things that are left, that nothing i
   const out = said((log) => due(hub, log, asked));
   assert.ok(
     out.includes(
-      `\n${KINDS[3]} none, but for what is off there: \`flow\`, \`lessons\`, \`quality\`, \`review\`, \`security\`\n`,
+      `\n${LEFT} none, but for what is off there: \`flow\`, \`lessons\`, \`quality\`, \`review\`, \`security\`\n`,
     ),
     out,
   );
@@ -589,14 +610,14 @@ const heldCopies: Asked["copy"] = (folders) => ({ made: folders.map((at) => ({ a
 test("copies that cannot be taken away are said after the list, and are no error of it", () => {
   const { hub, asked } = homeOf({});
   const out = said((log) => due(hub, log, { ...asked, copy: heldCopies }));
-  assert.ok(out.endsWith(`${KINDS[3]} none\n${thisList("1 folder").join("\n")}\n\nNot in order: they are held`), out);
+  assert.ok(out.endsWith(`${TOOLS} none\n${thisList("1 folder").join("\n")}\n\nNot in order: they are held`), out);
 });
 
 test("a scan that the plugin says it does not know the end of is said among the vulnerabilities alone, by both lists", () => {
   const why = "dependencies, osv-scanner: it did not run to its end, so nothing is known";
   const { hub, asked } = homeOf({ shop: { upkeep: [`unknown  ${why}`], unscanned: true } });
   const out = said((log) => due(hub, log, asked));
-  assert.ok(out.includes(`\n${KINDS[1]}\n    not known: ${why}\n${KINDS[2]} none\n${KINDS[3]} none\n`), out);
+  assert.ok(out.includes(`\n${HOLES}\n    not known: ${why}\n${REVIEWS} none\n${LEFT} none\n`), out);
   assert.equal(
     said((log) => newVulnerabilities(hub, log, asked)),
     `${DATA}\nunknown  shop: ${why}`,
@@ -611,7 +632,7 @@ test("where the host does not say what it warns of, the list says so among the v
   ]) {
     const { hub, asked } = homeOf({ shop: { upkeep: [`unknown  ${why}`] } });
     const out = said((log) => due(hub, log, asked));
-    assert.ok(out.includes(`\n${KINDS[1]}\n    not known: ${why}\n${KINDS[2]} none\n${KINDS[3]} none\n`), out);
+    assert.ok(out.includes(`\n${HOLES}\n    not known: ${why}\n${REVIEWS} none\n${LEFT} none\n`), out);
   }
 });
 
@@ -681,11 +702,10 @@ test("a Honsha that is older than what is asked of it is never asked in another 
     });
   const out = said((log) => due(hub, log, { ...asked, run }));
   const why = `    not known: ${OLDER}`;
-  const [dependencies = "", holes = "", reviews = "", left = ""] = KINDS;
-  const [tools = "", setUp = ""] = MACHINE_KINDS;
-  const folder = [...none([dependencies, holes]), reviews, why, left, why, ...TIMES].join("\n");
+  const folder = [`${HOLES} none`, REVIEWS, why, LEFT, why, INFORMATION, `${UPDATES} none`, ...TIMES].join("\n");
   assert.equal(out.split(`:\n${folder}\n`).length, 3, out);
-  assert.ok(out.includes(`\nOn this machine:\n${[tools, why, ...none([setUp]), left, why].join("\n")}\n`), out);
+  const machine = [`${SET_UP} none`, LEFT_HERE, why, INFORMATION_HERE, TOOLS, why].join("\n");
+  assert.ok(out.includes(`\nOn this machine:\n${machine}\n`), out);
   assert.deepEqual([...ran].toSorted(), [
     "honsha doctor --read-only --json",
     "honsha outdated --json",

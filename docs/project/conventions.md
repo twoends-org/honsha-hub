@@ -5,7 +5,7 @@
 - **Naming**: files in small letters, a file's tests beside it as `<name>.test.ts`, or `<name>.windows.test.ts` where
   they run on Windows too, what tests share in `testing.ts` or `<name>-testing.ts`, functions and types in plain
   English words. Every file opens with a comment that says what it is for, which a test holds of the scripts.
-- **Boundaries**: the base imports no module; a module imports the base and its own files alone.
+- **Boundaries**: what a part may import is in `docs/project/architecture.md`, under "The parts".
 - **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
   `takes`, and what it means is checked by the module's command; what a hand wrote in a home, the
   folder that holds what a person's projects have in common, by `readSettings`, `readLists` and, of what a machine needs, `needsIn`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is

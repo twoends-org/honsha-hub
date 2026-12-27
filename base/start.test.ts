@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { PLUGIN_ROOT } from "./paths.ts";
@@ -31,9 +31,9 @@ test("the Node.js that the plugin asks for is one, wherever it is written", () =
   assert.deepEqual([...new Set(named)], [asked]);
 });
 
-test("the three launchers start that one file, and hand it what they were given", () => {
+test("the two launchers start that one file and hand it what they were given, and cmd has none", () => {
+  assert.deepEqual(readdirSync(join(PLUGIN_ROOT, "bin")).toSorted(), ["honsha-hub", "honsha-hub.ps1"]);
   assert.match(read("bin/honsha-hub"), /base\/start\.mjs" "\$@"/);
-  assert.match(read("bin/honsha-hub.cmd"), /base\\start\.mjs" %\*/);
   const ofPowerShell = read("bin/honsha-hub.ps1");
   assert.equal(ofPowerShell.match(/& node \$start @given/g)?.length, 2);
   // Windows PowerShell 5.1 reads a file with no mark as the system's own code page: ASCII reads alike in each.

@@ -5,7 +5,8 @@ The commands, the skills and the files of a home: the folder of yours that holds
 
 ## Commands
 
-`honsha-hub` is a command of the session's shell, and acts on your home from whatever folder it runs in.
+`honsha-hub` is a command of the session's shell, Bash or PowerShell and not cmd, and acts on your home from whatever
+folder it runs in.
 `honsha-hub help` prints them all. Outside a session, where the command is not on the PATH, it is started as
 `"<Node.js, by its whole path>" "<the plugin's folder>/base/start.mjs" <command>`, with `& ` before it in PowerShell:
 `honsha-hub status` prints that line where you need it. `status`, `cross-review` and `due` look at six projects at once: each has
@@ -31,7 +32,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
 | `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
-| `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is out of date or due, in each project, in your home and on the machine, and how long the checks and the reviews took there; or only the malicious packages and the vulnerabilities that are grave, or of a severity not known, that it did not name before, and what could not be known of them: that the host's warnings are off, once |
+| `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is due, in each project, in your home and on the machine, and after it, for information, what can be updated and how long the checks and the reviews took there; or only the malicious packages and the vulnerabilities that are grave, or of a severity not known, that it did not name before, and what could not be known of them: that the host's warnings are off, once |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
 and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
@@ -71,6 +72,6 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
-  terminal of your own. It asks the remote, says which one, and writes only what your home's default branch holds there now: where your
+  terminal of your own. It asks the remote, says which one and what differs, and then writes only what your home's default branch holds there now: where your
   folder is behind, or holds something else, it writes nothing and says which files. What it replaces is kept beside it,
   as `<name>.hub.bak`, with a number after it where one is there already.

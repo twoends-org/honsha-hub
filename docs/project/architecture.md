@@ -45,21 +45,27 @@ Each script says how it does its part; what binds several is here.
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command
   ran nowhere, `cross-review` ends in an error at once, and the other two after the rest. What a project lacks of Honsha's standard `status` says in one line:
   nothing asks for it.
-- **`due`** says `none` only of what was read, and `not known`, with why, of what failed and of what a part
-  of Honsha that is off there would have said; where that is of what is left over, it says `none` and names those parts. It lists the updates in a copy of what was merged into each project and the person has brought to their clone, says no
-  version of a package that is seven days old or younger, and holds the tools of the machine against the tags of their
-  repositories. With `--vulnerabilities` it names each malicious package and each vulnerability that is high, critical or of
-  no known severity once, for as long as the project has it, and once more where one of no known severity is found to be
-  grave (`modules/due/holes.ts`). The times that it says are held against runs of the same key, commands and system alone.
+- **`due`** says first what is due, and after it, for information, the updates and how long things took: there is always
+  something to update, and named among what is due it would hide the rest. An update waits for the next periodic review,
+  which `honsha:upkeep` makes of one project and the skill `cross-review` of them all; one that something due asks for,
+  a known vulnerability or a tool that is too old for Honsha, is due with it. Nothing looks for the vulnerabilities of
+  the machine's tools, and the list says so. It says `none` only of what was read, and `not known`, with why, of what
+  failed and of what a part of Honsha that is off there would have said; where that is of what is left over, it says
+  `none` and names those parts. It lists the updates in a copy of what was merged into each project and the person has
+  brought to their clone, says no version of a package that is seven days old or younger, and holds the tools of the
+  machine against the tags of their repositories. With `--vulnerabilities` it names each malicious package and each
+  vulnerability that is high, critical or of no known severity once, for as long as the project has it, and once more
+  where one of no known severity is found to be grave (`modules/due/holes.ts`). The times that it says are held against
+  runs of the same key, commands and system alone.
 - **What a person has to do by hand** is said, and done by no command: the settings of a host (`honsha host`), the scheduled runs,
   which a session makes with the app's tool, and the update of a plugin. The module `schedule` reads the words of the app's
   tasks, and says which run none of them names; whether a task is paused does not show there.
 - **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
-  writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a copy
-  does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not in one of
-  the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else it says which one it
-  asked, and writes each file that the machine lacks or holds otherwise, whole at every moment, and keeps the one that it
-  replaces.
+  writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a
+  copy does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
+  in one of the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else
+  it says which one it asked and all that differs, and then writes each file that the machine lacks or holds otherwise,
+  whole at every moment, and keeps the one that it replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that the home's repository is private.
@@ -69,10 +75,11 @@ Each script says how it does its part; what binds several is here.
 
 ## What is read of the plugin Honsha
 
-`honsha doctor`, `honsha upkeep`, `honsha outdated`, `honsha levels`, each with `--json`, and `honsha times` are run as fixed
-strings, with nothing of a project in them. Honsha's `docs/programs.md` holds what they print: a change of a key is made in both
-repositories, and a key that is not known here is passed over. `dev/plugin-output.windows.test.ts` runs the Honsha that is
-installed and holds the readers to what it prints. `honsha lesson share .` is run for what it does.
+`honsha doctor`, `honsha upkeep`, `honsha outdated`, `honsha levels`, each with `--json`, and `honsha times` are run as
+fixed strings, with nothing of a project in them. What they print is in Honsha's
+[What other programs read](https://github.com/twoends-org/honsha/blob/main/docs/programs.md): a change of a key is made
+in both repositories, and a key that is not known here is passed over. `dev/plugin-output.windows.test.ts` runs the
+Honsha that is installed and holds the readers to what it prints. `honsha lesson share .` is run for what it does.
 
 Six facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
 default branch holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that
@@ -115,6 +122,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too: it is cut, and shown after a line that says so.
+- **`honsha-hub` has no launcher for cmd**, which reads the arguments of a batch file a second time, whatever the file
+  holds: an `&` in one, as in the title of an entry, could start a command.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
 - **The programs that are started**, git, gh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask

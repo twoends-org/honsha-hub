@@ -45,6 +45,6 @@ test("the stand-in for `honsha` runs where the PATH holds no program, in a folde
       : spawnSync(join(bin, "honsha"), ["doctor", "now"], { encoding: "utf8", env });
   assert.equal(ran.error, undefined);
   assert.deepEqual([ran.stderr, ran.stdout.trim(), ran.status], ["", "doctor now", 0]);
-  const own = join(bin, "honsha.mjs").replace("'", "'\\''");
+  const own = join(bin, "honsha.mjs").replaceAll("'", "'\\''");
   assert.equal(readFileSync(join(bin, "honsha"), "utf8"), `#!/bin/sh\nexec '${process.execPath}' '${own}' "$@"\n`);
 });

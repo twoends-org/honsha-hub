@@ -41,8 +41,8 @@ You open a session in your home, and ask in your own words:
 | "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off |
 | "Put the new logo in the shop and in the blog" | It opens a session in each of the two, at the same time, and gives you a link to each                         |
 | "Take in this new project"                     | It adds it to the list                                                                                        |
-| "Let's look at everything together"            | It looks for what comes back in several projects, and makes you one proposal                                  |
-| "What is out of date?"                         | It reads you the whole list, of every project and of this computer, and corrects nothing                      |
+| "Let's look at everything together"            | It looks for what comes back in several projects and for the updates, and makes you one proposal              |
+| "What is out of date?"                         | It reads you what is due, in every project and on this computer, then what can wait, and corrects nothing     |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.
@@ -101,7 +101,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
 | `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                                                                    |
 | `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
 | `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                                                                          |
-| `due`           | Lists all that is out of date or due, in every project and on the computer                                                                        | You look at one project at a time                                                                       |
+| `due`           | Lists all that is due, in every project and on the computer, and apart from it the updates that can wait                                          | You look at one project at a time                                                                       |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -119,7 +119,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
-  `/honsha-hub:due`, the whole list, with how long the checks and the reviews took in the last week and before. The
+  `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, which can wait until you look at
+  everything together, and how long the checks and the reviews took in the last week and before. The
   other, each day, is `/honsha-hub:due vulnerabilities`, and tells you only of what it did not name before: a malicious
   package, a grave vulnerability, or one that nobody says how grave it is; and of what it could not know, once where
   the warnings of the host are off. They run while the app is open and the computer awake. Where no task of the app

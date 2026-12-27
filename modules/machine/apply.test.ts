@@ -353,10 +353,12 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
     out,
     [
       `read     ${git(hub, "remote", "get-url", "origin")}, whose default branch says what is published`,
-      `written  ${at("CLAUDE.md")}, from the home's machine/claude/CLAUDE.md, which the machine lacked`,
-      `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak:`,
+      `missing  ${at("CLAUDE.md")}, which the home keeps as machine/claude/CLAUDE.md`,
+      `differs  ${at("settings.json")}, from the home's machine/claude/settings.json:`,
       '  permissions.deny lacks "Bash(git push *)"',
       "  voiceEnabled is the machine's alone",
+      `written  ${at("CLAUDE.md")}, from the home's machine/claude/CLAUDE.md, which the machine lacked`,
+      `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
       "The sessions that start from now on take them; one that is open may take the rules of `settings.json` at once, and keeps the `CLAUDE.md` that it read at its start.",
     ].join("\n"),
   );
@@ -374,14 +376,30 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
   assert.deepEqual(setUpStanding(copiesIn(hub), claude), []);
 });
 
+test("all that differs is said before the first file is written", () => {
+  const before = `${JSON.stringify({ language: "Italian" })}\n`;
+  const { hub, claude, at } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES }, { "settings.json": before });
+  const early: string[] = [];
+  machineApply(hub, claude, OUTSIDE, (line) => {
+    const isUntouched = !existsSync(join(claude, "CLAUDE.md"));
+    if (isUntouched && readFileSync(join(claude, "settings.json"), "utf8") === before) early.push(line);
+  });
+  assert.deepEqual(early.slice(1), [
+    `missing  ${at("CLAUDE.md")}, which the home keeps as machine/claude/CLAUDE.md`,
+    `differs  ${at("settings.json")}, from the home's machine/claude/settings.json:`,
+    '  permissions.deny lacks "Bash(gh pr merge *)"',
+    '  permissions.deny lacks "Bash(git push *)"',
+    "  language is the machine's alone",
+  ]);
+});
+
 test("a file of the machine that does not parse is written over, and why is said", () => {
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, { "settings.json": "{ broken" });
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log)).split("\n");
-  assert.equal(
-    out[1],
-    `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak:`,
-  );
-  assert.equal(out[2], "  the machine's file does not parse as JSON");
+  assert.deepEqual(out.slice(1, 3), [
+    `wrong    ${at("settings.json")}: the machine's file does not parse as JSON`,
+    `written  ${at("settings.json")}, from the home's machine/claude/settings.json, the one before kept as ${at("settings.json")}.hub.bak`,
+  ]);
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), "{ broken");
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
@@ -429,7 +447,7 @@ test("an apply after another keeps each file that it replaced, the first include
   git(hub, "commit", "--quiet", "--all", "--message", "chore: another language");
   published(hub);
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log));
-  assert.match(out, new RegExp(`the one before kept as ${RegExp.escape(at("settings.json"))}\\.hub\\.2\\.bak:`));
+  assert.match(out, new RegExp(`the one before kept as ${RegExp.escape(at("settings.json"))}\\.hub\\.2\\.bak$`, "m"));
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), first);
   assert.equal(readFileSync(join(claude, "settings.json.hub.2.bak"), "utf8"), SETTINGS);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), next);

@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { isFolder, statOf } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
-import { copiesIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
+import { copiesIn, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
 
@@ -231,12 +231,11 @@ export function machineApply(root: string, claude: string, env: Record<string, s
     );
     return;
   }
+  // All of it before the first file is written: a run that is stopped halfway has said what it was to change.
+  for (const each of standing.flatMap(setUpLines)) log(each);
   for (const [file, text] of copies) {
     const found = standing.find((each) => each.file === file);
-    if (found === undefined) continue;
-    const said = write(found, text);
-    log(found.what.length === 0 ? said : `${said}:`);
-    for (const each of found.what) log(`  ${each}`);
+    if (found !== undefined) log(write(found, text));
   }
   log(
     "The sessions that start from now on take them; one that is open may take the rules of `settings.json` at once, and keeps the `CLAUDE.md` that it read at its start.",

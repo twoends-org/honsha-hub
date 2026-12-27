@@ -1,5 +1,6 @@
-// `due`: all that is out of date or due, in each project, in the home and on the machine, by what the plugin Honsha,
-// the package managers and the hosts of the tools say. It judges nothing and leaves nothing out.
+// `due`: all that is due, in each project, in the home and on the machine, and after it, for information, what can be
+// updated and how long things took, by what the plugin Honsha, the package managers and the hosts of the tools say. It
+// judges nothing and leaves nothing out.
 
 import { homedir } from "node:os";
 import { newerLines } from "../../base/newer.ts";
@@ -32,7 +33,7 @@ import {
 import { type Copies, copiesOf } from "./copies.ts";
 import { holesIn, isOfHoles, newHoles, readNamed, writeNamed } from "./holes.ts";
 import { listTook, timesIn, WEEK } from "./times.ts";
-import { isOfVersion, toolsBehind } from "./tools.ts";
+import { toolsBehind } from "./tools.ts";
 import { type AskDates, DAYS, type Found, OUTDATED_MS, updatesIn } from "./updates.ts";
 
 /** What others wrote reaches a session: the words that keep it from being read as a request. */
@@ -48,8 +49,14 @@ const REVIEWS = "Assessments and reviews that are due, or were never made";
 const LEFT = "What is old, double, wrong, left open or left over, and the checks put off that are due";
 const TIMES = `How long the checks, the reviews and the publications took in the last ${WEEK} days, and before: the run in the middle`;
 const TOOLS = "Tools with a newer version";
+const LEFT_HERE = "What is missing, old, double, wrong, left open or left over";
 const SET_UP = "Set-up that differs from the home's";
 const THIS_LIST = "How long this list took to make";
+
+/** There is always something to update: named among what is due, it would have the list never say that nothing is. */
+const INFORMATION =
+  "For information, and not due. An update waits for the next periodic review, unless something above asks for it";
+const OF_MACHINE = `${INFORMATION}. Whether one of a tool closes a vulnerability is not looked at`;
 
 /**
  * What the commands ask of the plugin, the package managers, the machine and the hosts, which the tests answer in their
@@ -225,35 +232,39 @@ function onMachine(command: ReportCommand, all: Said[]): OnMachine {
   return { items: [], unread: [isOlder ? OLDER : `\`honsha ${command}\` was read in no folder`] };
 }
 
+const isOfPlugin = ({ about }: Item): boolean => about === "plugin";
+
+const isOfVersion = (item: Item): boolean => item.about === "tool" || isOfPlugin(item);
+
 function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log): void {
-  // What the doctor finds missing is `honsha-hub status`'s to say, but a missing tool, which `asked.tools` says.
-  const own = oldBy(doctor.items);
+  const own = [...doctor.items.filter(({ word }) => word === "missing"), ...oldBy(doctor.items)];
   const unsaid = [...upkeep.items, ...doctor.items];
-  const version = own.filter(isOfVersion).map(lineOf);
-  const others = own.filter((each) => !isOfVersion(each)).map(lineOf);
+  // An `old` tool is none of them: it is too old for the plugin Honsha, which is due.
+  const updates = own.filter(isOfPlugin).map(lineOf);
   log(MACHINE);
   const tools = asking(() => asked.tools(doctor.items));
   const plugin = asking(() => ({ lines: asked.newer(), unknown: [] }));
-  sayKind(
-    TOOLS,
-    {
-      lines: [...tools.lines, ...version, ...plugin.lines],
-      unknown: [...tools.unknown, ...unknownBy(unsaid.filter(isOfVersion)), ...plugin.unknown, ...doctor.unread],
-    },
-    log,
-  );
   const setUp = asking(() => {
     const lines = asked.setUp();
     return lines === null ? unknown("the module that compares it is off in this home") : { lines, unknown: [] };
   });
   sayKind(SET_UP, setUp, log);
-  // Both commands say much of the same: each thing is said once, and not again where the tools have it.
-  const left = new Set([...leftBy(upkeep.items).map(lineOf), ...others]);
+  // Both commands say much of the same: each thing is said once, and not again where it is an update.
+  const left = new Set([...leftBy(upkeep.items).map(lineOf), ...own.map(lineOf)]);
   sayKind(
-    LEFT,
+    LEFT_HERE,
     {
-      lines: [...left].filter((each) => !version.includes(each)),
+      lines: [...left].filter((each) => !updates.includes(each)),
       unknown: [...upkeep.unread, ...doctor.unread, ...unknownBy(unsaid.filter((each) => !isOfVersion(each)))],
+    },
+    log,
+  );
+  log(`  ${OF_MACHINE}:`);
+  sayKind(
+    TOOLS,
+    {
+      lines: [...tools.lines, ...updates, ...plugin.lines],
+      unknown: [...tools.unknown, ...unknownBy(unsaid.filter(isOfVersion)), ...plugin.unknown, ...doctor.unread],
     },
     log,
   );
@@ -297,14 +308,15 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
     upkeeps.push(upkeep);
     doctors.push(doctor);
     log(`${name}, ${folder}:`);
+    sayKind(HOLES, "why" in upkeep ? unknown(upkeep.why) : holesIn(upkeep.project), log);
+    sayKind(REVIEWS, reviewsIn(doctor), log);
+    sayKind(LEFT, leftIn(upkeep, doctor), log);
+    log(`  ${INFORMATION}:`);
     sayKind(
       DEPENDENCIES,
       asking(() => dependenciesIn(ran, asked)),
       log,
     );
-    sayKind(HOLES, "why" in upkeep ? unknown(upkeep.why) : holesIn(upkeep.project), log);
-    sayKind(REVIEWS, reviewsIn(doctor), log);
-    sayKind(LEFT, leftIn(upkeep, doctor), log);
     sayKind(TIMES, timesOf(ran.times, [upkeep, doctor], asked.now), log);
   }
   log("");

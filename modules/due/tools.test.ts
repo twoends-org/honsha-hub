@@ -57,14 +57,14 @@ test("git for Windows is held against its own versions, and any other git agains
   assert.deepEqual(toolsBehind(DOCTOR, other).lines, ["git 2.50.1, and 2.57.0 is published"]);
 });
 
-test("what did not answer is not known, and a tool that is not there is said, and neither stops the others", () => {
+test("what did not answer is not known, a tool that is not there has no newer version, and neither stops the others", () => {
   const doctor = [tool("gh", null, "missing"), tool("gitleaks", "8.30.1")];
   const ask = asking(
     { "gitleaks/gitleaks": null, "nodejs/node": ["main"] },
     { pnpm: () => ({ unknown: "it was stopped" }), git: () => ({ version: "git" }) },
   );
   assert.deepEqual(toolsBehind(doctor, ask), {
-    lines: ["gh is not on this machine: `honsha doctor` says how it is installed"],
+    lines: [],
     unknown: [
       "git: it printed no version",
       "pnpm: it was stopped",

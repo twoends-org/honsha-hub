@@ -26,7 +26,10 @@ const KNOWN: [is: RegExp, facts: (found: string[]) => object][] = [
     /^\w+ +(git|gh|gitleaks|osv-scanner) (\d[\d.]*\d)(?::|$)/,
     ([, name, version]) => ({ about: "tool", name, version }),
   ],
-  [/^\w+ +whether a newer version of the plugin\b/, () => ({ about: "plugin" })],
+  [
+    /^\w+ +(?:whether a newer version of the plugin\b|which commit of the plugin\b|the plugin: )/,
+    () => ({ about: "plugin" }),
+  ],
 ];
 
 export function itemOf(line: string): object {

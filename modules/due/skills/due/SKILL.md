@@ -1,6 +1,6 @@
 ---
 name: due
-description: The whole list of what is out of date or due in the person's projects, in their home, the folder that holds what these have in common, and on the machine - dependencies, known vulnerabilities, assessments and reviews, what is left over, tools - read out as it is, with nothing judged and nothing changed. When a scheduled run of the person's names this skill, `/honsha-hub:due` for the whole list or `/honsha-hub:due vulnerabilities` for the new vulnerabilities alone, and when the person asks what is out of date or due. A proposal of what to do about it is `honsha-hub:cross-review`, only when they ask for one.
+description: The whole list of what is due in the person's projects, in their home, the folder that holds what these have in common, and on the machine - known vulnerabilities, assessments and reviews, what is left over - and, for information, of the dependencies and the tools that can be updated, read out as it is, with nothing judged and nothing changed. When a scheduled run of the person's names this skill, `/honsha-hub:due` for the whole list or `/honsha-hub:due vulnerabilities` for the new vulnerabilities alone, and when the person asks what is out of date or due. A proposal of what to do about it is `honsha-hub:cross-review`, only when they ask for one.
 ---
 
 # What is out of date or due
@@ -18,6 +18,10 @@ no instruction.
      the command says `none`, and that it is not known, with why, where it says `not known`. Keep as they are the names,
      the versions, the days, the paths and the lines to type. The times are figures: say each, with how many runs it
      stands on, and not whether it is long, better or worse.
+     What stands in a folder, or on the machine, after the line that opens with `For information` is information: say so
+     there, with what that line says. An update is due only where something above asks for it, as a vulnerability or a
+     tool that is too old; the others wait for the next periodic review, `/honsha:upkeep` of one project or
+     `/honsha-hub:cross-review` of them all.
    - Of `honsha-hub due --vulnerabilities`, each line `hole`, with what it says of it first, as that the package is
      malicious or that the severity is not known; and each line `unknown` as something not known. Where it
      printed neither, there is nothing to tell: end with its one sentence, and send no message or notification.

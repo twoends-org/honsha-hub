@@ -1,5 +1,5 @@
 // The tools of the machine that have a newer version, by the tags of the repository that each is published from. A
-// trial version counts for none.
+// trial version counts for none, and a tool that is not there is the doctor's to say.
 // The tags of one repository are asked by a run of this file: `node tools.ts <address>`
 
 import { homedir } from "node:os";
@@ -83,8 +83,6 @@ function byDoctor(name: string, doctor: Item[]): Here | "missing" {
   return said.version === null ? "missing" : { version: said.version };
 }
 
-export const isOfVersion = ({ about }: Item): boolean => about === "tool" || about === "plugin";
-
 export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
   const found: Found = { lines: [], unknown: [] };
   const git = ask.git();
@@ -98,10 +96,7 @@ export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
     ["osv-scanner", byDoctor("osv-scanner", doctor), "google/osv-scanner"],
   ];
   const behind = tools.flatMap(([name, here, repository]) => {
-    if (here === "missing") {
-      found.lines.push(`${name} is not on this machine: \`honsha doctor\` says how it is installed`);
-      return [];
-    }
+    if (here === "missing") return [];
     const version = "version" in here ? versionIn(here.version, false) : null;
     if (version !== null) return [{ name, version, address: `https://github.com/${repository}` }];
     found.unknown.push(`${name}: ${"unknown" in here ? here.unknown : "it printed no version"}`);

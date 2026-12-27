@@ -1,6 +1,6 @@
-# Starts `honsha-hub` in PowerShell, which finds this file before honsha-hub.cmd: cmd then reads nothing of the line,
-# and each argument arrives as it was written. Keep the file ASCII: Windows PowerShell 5.1 reads one with no mark in the
-# system's code page.
+# Starts `honsha-hub` in PowerShell, and each argument arrives as it was written. cmd has no launcher of its own, since
+# it would read the arguments twice. Keep the file ASCII: Windows PowerShell 5.1 reads one with no mark in the system's
+# code page.
 
 # Piped input goes on in UTF-8, as Node.js reads it, with no mark before the text. The encoding is made by .NET's own
 # call: one that a cmdlet gives comes wrapped, and Windows PowerShell 5.1 then writes ASCII.
