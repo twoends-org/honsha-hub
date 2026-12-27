@@ -38,9 +38,11 @@ test("the background has no place to fill in, and is as long as the desktop app 
   assert.deepEqual(more, []);
 });
 
-/** What each command that looks at a folder prints of it, typed as the skill has it. */
+/** What each command that looks at a folder prints of it, typed as the skill has it: a shell takes the quotes away. */
 function seenIn(folder: string): string[] {
-  const commands = [...skill.matchAll(/`git ([^`]*-C <folder> [^`]*)`/g)].map(([, words = ""]) => words.split(/\s+/));
+  const commands = [...skill.matchAll(/`git ([^`]*-C <folder> [^`]*)`/g)].map(([, words = ""]) =>
+    words.split(/\s+/).map((word) => word.replace(/^'(.*)'$/, "$1")),
+  );
   assert.equal(commands.length, 2);
   return commands.map((words) => git(folder, ...words.map((word) => (word === "<folder>" ? folder : word))));
 }
@@ -95,6 +97,15 @@ test("a folder in use shows what is not published where it has no branch `main`,
   git(folder, "add", "--all");
   commit(folder);
   assert.match(seenIn(folder)[1] ?? "", /^[0-9a-f]+ \(HEAD -> develop\) feat: not published$/);
+});
+
+test("a folder in use shows what waits on origin for the pipeline, or failed there, and is not published", () => {
+  const folder = cloned();
+  commit(folder);
+  git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/publish/0a1b2c");
+  assert.match(seenIn(folder)[1] ?? "", /^[0-9a-f]+ \(HEAD -> main, origin\/publish\/0a1b2c\) feat: not published$/);
+  git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/published");
+  assert.equal(seenIn(folder)[1], "");
 });
 
 /** Each has a folder's own git name a program, which the plain command then starts. */

@@ -19,9 +19,9 @@ machine.
    patch.
 5. **Publish it** with `honsha publish`, without asking, in the background, since it takes minutes: only where the checks
    and the review passed, it sends the change as one commit to a branch `publish/…`, waits there for the pipeline, moves
-   `main` to that commit once it passed, and updates the installed plugin. Where it stops before that, `main` did not move,
-   and it says why and what to do. Never push by hand, rewrite what is published or skip a hook. A version that turns out
-   wrong is corrected by publishing another.
+   `main` to that commit once it passed, and updates the installed plugin. Where it stops before `main` moves, nothing is
+   published, and it says why and what to do. Never push by hand, rewrite what is published or skip a hook. A version that
+   turns out wrong is corrected by publishing another.
 6. **Tell the person** what changed, and that their open sessions take it with `/reload-plugins`.
 
 What you notice outside the change is one item (`- …`) in `docs/notes.md`, which the periodic review reads and empties. A hole
