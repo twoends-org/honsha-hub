@@ -131,7 +131,7 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
       newer: () => [],
       setUp: () => [],
       now: new Date(),
-      clock: () => 0,
+      clockMs: () => 0,
       home: temporaryFolder(),
     }),
   ).split("\n");

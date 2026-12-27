@@ -26,7 +26,7 @@ const ended = (status: number | null, stdout = "", stderr = ""): Ended => ({ sta
  */
 async function on(platform: NodeJS.Platform, docker: Record<string, Ended> = {}, folder = committed(ignoring)) {
   const said: string[] = [];
-  const ran: { what: string; args: string[]; input: string | undefined; most: number | undefined }[] = [];
+  const ran: { what: string; args: string[]; input: string | undefined; limitMs: number | undefined }[] = [];
   const answers: Record<string, Ended> = {
     info: ended(0, "linux 33 1000\n"),
     build: ended(0, `${IMAGE}\n`),
@@ -38,10 +38,10 @@ async function on(platform: NodeJS.Platform, docker: Record<string, Ended> = {},
   const status = await runTests(folder, {
     platform,
     say: (line) => said.push(line),
-    run(program, args, { input, most } = {}) {
+    run(program, args, { input, limitMs } = {}) {
       const here = args.at(-1) === "**/*.windows.test.ts" ? "of Windows" : "all";
       const what = program === "docker" ? (args[0] ?? "") : here;
-      ran.push({ what, args, input, most });
+      ran.push({ what, args, input, limitMs });
       return Promise.resolve(answers[what] ?? ended(1));
     },
   });
@@ -93,14 +93,14 @@ test("the image is built from its file alone, and run by the number of that buil
     IMAGE,
   );
   // A docker that does not answer keeps nobody waiting: each call of it has an end.
-  assert.ok(ran.every(({ what, most }) => what === "of Windows" || (most ?? 0) > 0));
+  assert.ok(ran.every(({ what, limitMs }) => what === "of Windows" || (limitMs ?? 0) > 0));
 });
 
 test("a program that is not there, or that does not end in time, gives no status, and one that ends all that it says", async () => {
   const none = await started("no-such-program-of-honsha-hub", []);
   assert.deepEqual([none.status, none.stdout], [null, ""]);
   assert.match(none.stderr, /ENOENT/);
-  const slow = await started(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], { most: 500 });
+  const slow = await started(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], { limitMs: 500 });
   assert.equal(slow.status, null);
   assert.match(slow.stderr, / had not ended in 0\.5 seconds, and was stopped\n$/);
   // Nor is what it started waited for, where that outlives it and holds its output.
@@ -108,7 +108,7 @@ test("a program that is not there, or that does not end in time, gives no status
     "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20_000)'], { stdio: 'inherit', detached: true, windowsHide: true });";
   const began = Date.now();
   assert.equal(
-    (await started(process.execPath, ["-e", `${holds} setTimeout(() => {}, 60_000)`], { most: 1000 })).status,
+    (await started(process.execPath, ["-e", `${holds} setTimeout(() => {}, 60_000)`], { limitMs: 1000 })).status,
     null,
   );
   assert.ok(Date.now() - began < 15_000);

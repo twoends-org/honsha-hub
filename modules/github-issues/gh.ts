@@ -20,8 +20,8 @@ const TOLD = { GH_PROMPT_DISABLED: "1", GH_HOST: "github.com" };
 
 const SAID_LIMIT = 300;
 
-/** In bytes: the issues of a repository, each with its text, are more than Node.js takes by default. */
-const ANSWER_LIMIT = 64 * 1024 * 1024;
+/** The issues of a repository, each with its text, are more than Node.js takes by default. */
+const ANSWER_LIMIT_BYTES = 64 * 1024 * 1024;
 
 /**
  * As `owner/name`, or null where the address names none on GitHub. The address may hold a token: no message says it.
@@ -48,7 +48,7 @@ function run(folder: string, args: string[], command: Gh, input?: string, left =
     encoding: "utf8",
     timeout: NETWORK_MS,
     windowsHide: true,
-    maxBuffer: ANSWER_LIMIT,
+    maxBuffer: ANSWER_LIMIT_BYTES,
     input,
     env: { ...process.env, ...TOLD },
   });

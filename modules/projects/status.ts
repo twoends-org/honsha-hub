@@ -16,8 +16,7 @@ const LINE_LIMIT = 600;
 const PLACE = "`honsha doctor` in the project's folder";
 const MACHINE_PLACE = "`honsha doctor` in a project's folder";
 
-/** The worst first. */
-const WORST = ["wrong", "missing", "old", "off", "unknown"];
+const WORST_FIRST = ["wrong", "missing", "old", "off", "unknown"];
 
 /** Nothing asks a project for a point of the standard that it lacks. */
 const isProposed = ({ word, about }: Item): boolean => about === "standard" && word === "missing";
@@ -33,9 +32,9 @@ const isShown = (item: Item): boolean =>
 function worst(items: Item[]): string {
   if (items.length === 0) return "ok";
   // A word that is not known here is taken for the gravest: a project is not shown as better than it may be.
-  return items.some(({ word }) => !WORST.includes(word))
+  return items.some(({ word }) => !WORST_FIRST.includes(word))
     ? "wrong"
-    : (WORST.find((state) => items.some(({ word }) => word === state)) ?? "wrong");
+    : (WORST_FIRST.find((state) => items.some(({ word }) => word === state)) ?? "wrong");
 }
 
 function proposed(items: Item[]): string[] {

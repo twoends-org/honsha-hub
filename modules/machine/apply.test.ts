@@ -28,7 +28,7 @@ import {
 } from "../../base/testing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
 import { notPublished, OUTSIDE, refusal, RULES, SETTINGS, setUp } from "./apply-testing.ts";
-import { machineApply, placeOf } from "./apply.ts";
+import { machineApply, plainAddressOf } from "./apply.ts";
 
 test("inside a Claude Code session it writes nothing, and says that the person runs it", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS, "CLAUDE.md": RULES });
@@ -189,7 +189,7 @@ test("which repository was asked is said before anything is written, and no toke
     ["file:///a/hub", "file:///a/hub"],
     ["../a-hub.git", "../a-hub.git"],
   ] as const) {
-    assert.equal(placeOf(address), where);
+    assert.equal(plainAddressOf(address), where);
   }
 });
 
@@ -226,7 +226,7 @@ test("an address that does not show which host git asks is not asked, and nothin
     "https::https://a-name:a-token@github.com/a-hub.git",
     "ext::a-program",
   ])
-    assert.equal(placeOf(address), null, address);
+    assert.equal(plainAddressOf(address), null, address);
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   git(hub, "remote", "set-url", "origin", "https://a-token?@github.com/an-owner/a-hub.git");
   const refused = refusal(hub, claude);

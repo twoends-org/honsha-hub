@@ -9,7 +9,7 @@ import { failure, runShell, runTogether } from "../../base/plugin.ts";
 import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
-const VERSION_MS = 20_000;
+const PNPM_VERSION_MS = 20_000;
 
 type Here = { version: string } | { unknown: string };
 
@@ -23,8 +23,8 @@ export interface AskTools {
 
 const TAGS_MS = 30_000;
 
-function publishedTags(address: string, most = TAGS_MS): string[] | null {
-  const said = askedRemote(["--tags", "--refs"], address, [], most);
+function publishedTags(address: string, limitMs = TAGS_MS): string[] | null {
+  const said = askedRemote(["--tags", "--refs"], address, [], limitMs);
   return said === null ? null : [...said.matchAll(/^[0-9a-f]+\trefs\/tags\/(.+)$/gm)].map(([, name = ""]) => name);
 }
 
@@ -36,11 +36,11 @@ export const askTools: AskTools = {
   },
   pnpm() {
     // In a folder that is of no project: pnpm runs as the version that a project names.
-    const ran = runShell("pnpm --version", homedir(), VERSION_MS);
+    const ran = runShell("pnpm --version", homedir(), PNPM_VERSION_MS);
     return ran.status === 0 ? { version: ran.stdout } : { unknown: failure(ran.stderr) };
   },
   tags: (addresses) =>
-    runTogether(addresses.map((address) => ({ script: import.meta.filename, given: [address], most: TAGS_MS }))).map(
+    runTogether(addresses.map((address) => ({ script: import.meta.filename, given: [address], limitMs: TAGS_MS }))).map(
       ({ status, stdout }) => (status === 0 ? (JSON.parse(stdout) as string[] | null) : null),
     ),
 };

@@ -10,7 +10,7 @@ import { PLUGIN_ROOT } from "../base/paths.ts";
 
 const PROGRAM = "exe.linux-x64";
 
-const TAKEN_MS = 120_000;
+const DOWNLOAD_MS = 120_000;
 
 interface Wanted {
   address: string;
@@ -30,7 +30,7 @@ export function wantedPnpm(packageManager: unknown, lockfile: string): Wanted {
 
 type Taker = (address: string) => Promise<Response>;
 
-const fromRegistry: Taker = (address) => fetch(address, { signal: AbortSignal.timeout(TAKEN_MS) });
+const fromRegistry: Taker = (address) => fetch(address, { signal: AbortSignal.timeout(DOWNLOAD_MS) });
 
 export async function takePnpm(file: string, { address, digest }: Wanted, take = fromRegistry): Promise<void> {
   const answer = await take(address);

@@ -46,16 +46,16 @@ function datesIn(printed: string): Dates {
 
 /** pnpm is asked in the copy of the project: its configuration there says which registry a package comes from. */
 export const datesByPnpm: AskDates = (names, folder) =>
-  runTogether(names.map((name) => ({ words: `pnpm view ${name} time versions --json`, folder, most: PACKAGE_MS }))).map(
-    (ran) => {
-      if (ran.status !== 0) return null;
-      try {
-        return datesIn(ran.stdout);
-      } catch {
-        return null;
-      }
-    },
-  );
+  runTogether(
+    names.map((name) => ({ words: `pnpm view ${name} time versions --json`, folder, limitMs: PACKAGE_MS })),
+  ).map((ran) => {
+    if (ran.status !== 0) return null;
+    try {
+      return datesIn(ran.stdout);
+    } catch {
+      return null;
+    }
+  });
 
 /** Null where it is no semantic version; `trial` is empty where it is no trial one. */
 function partsOf(version: string): { numbers: number[]; trial: string[] } | null {

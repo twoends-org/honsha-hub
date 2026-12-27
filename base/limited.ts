@@ -7,7 +7,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-const [command = "", folder = "", most = ""] = process.argv.slice(2);
+const [command = "", folder = "", limitMs = ""] = process.argv.slice(2);
 const windows = process.platform === "win32";
 
 // On the other systems the shell leads a group of its own, which is stopped as one.
@@ -22,8 +22,8 @@ const limit = setTimeout(() => {
     process.kill(-shell.pid, "SIGKILL");
   }
   // `plugin.ts` knows the plugin's own words by this beginning.
-  console.error(`honsha: it was stopped, since it had not ended in ${Number(most) / 1000} seconds`);
-}, Number(most));
+  console.error(`honsha: it was stopped, since it had not ended in ${Number(limitMs) / 1000} seconds`);
+}, Number(limitMs));
 
 shell.on("error", (error) => {
   clearTimeout(limit);

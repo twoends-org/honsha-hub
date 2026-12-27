@@ -20,7 +20,8 @@ function inThread(job: Job | Script): Promise<Ran> {
   });
 }
 
-const done = (job: Job | Script): Ran => ("words" in job ? runShell(job.words, job.folder, job.most) : runScript(job));
+const done = (job: Job | Script): Ran =>
+  "words" in job ? runShell(job.words, job.folder, job.limitMs) : runScript(job);
 
 async function runAll(jobs: (Job | Script)[]): Promise<Ran[]> {
   const ended: Ran[] = [];

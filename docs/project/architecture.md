@@ -57,7 +57,7 @@ Each script says how it does its part; what binds several is here.
 - **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
   writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a copy
   does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not in one of
-  the plain forms that show which repository git asks (`placeOf` in `modules/machine/apply.ts`). Else it says which one it
+  the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else it says which one it
   asked, and writes each file that the machine lacks or holds otherwise, whole at every moment, and keeps the one that it
   replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the

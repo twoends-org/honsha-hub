@@ -33,7 +33,7 @@ const LONGEST_SECONDS = 600;
 const ANSWER_MS = 30_000;
 const BUILD_MS = 300_000;
 
-/** How long what a program printed is waited for once it ended, in milliseconds: what it started may hold its output. */
+/** How long what a program printed is waited for once it ended: what it started may hold its output. */
 const LEFT_MS = 3000;
 
 /**
@@ -74,14 +74,14 @@ export interface Ended {
   stderr: string;
 }
 
-/** `most` is in milliseconds, and where it is not given there is no limit. */
+/** Without `limitMs` there is no limit. */
 export const started = (
   program: string,
   args: string[],
-  { input = "", most }: { input?: string; most?: number } = {},
+  { input = "", limitMs }: { input?: string; limitMs?: number } = {},
 ): Promise<Ended> =>
   new Promise((resolve) => {
-    const child = spawn(program, args, { cwd: PLUGIN_ROOT, windowsHide: true, timeout: most });
+    const child = spawn(program, args, { cwd: PLUGIN_ROOT, windowsHide: true, timeout: limitMs });
     const printed = { stdout: "", stderr: "" };
     for (const name of ["stdout", "stderr"] as const) {
       child[name].setEncoding("utf8").on("data", (text: string) => {
@@ -98,7 +98,7 @@ export const started = (
     });
     child.on("close", (status) => {
       if (child.killed)
-        printed.stderr += `${program} had not ended in ${(most ?? 0) / 1000} seconds, and was stopped\n`;
+        printed.stderr += `${program} had not ended in ${(limitMs ?? 0) / 1000} seconds, and was stopped\n`;
       resolve({ status, ...printed });
     });
     // A program that is not there, or that ends before it read all of it, is said by how it ended.
@@ -121,7 +121,7 @@ function asked(root: string, ...args: string[]): string {
 
 async function container(root: string, { run }: Machine): Promise<{ why: string } | { words: string[] }> {
   const asking = ["info", "--format", "{{.OSType}} {{.NCPU}} {{.MemTotal}}"];
-  const info = await run("docker", asking, { most: ANSWER_MS });
+  const info = await run("docker", asking, { limitMs: ANSWER_MS });
   const [system = "", processors = "", memory = ""] = info.stdout.trim().split(" ");
   if (info.status !== 0 || system !== "linux")
     return { why: `Docker does not run here, or runs no Linux: ${info.stderr.trim() || system}` };
@@ -130,7 +130,7 @@ async function container(root: string, { run }: Machine): Promise<{ why: string 
   // It is built each time, in a second or two by docker's cache, and run by the number that this build gives: another
   // image may bear its name here. The file is given alone, on stdin: nothing of the repository goes in.
   const building = ["build", "--quiet", "--provenance=false", "--tag", "honsha-hub-tests", "-"];
-  const built = await run("docker", building, { input: file, most: BUILD_MS });
+  const built = await run("docker", building, { input: file, limitMs: BUILD_MS });
   const image = built.stdout.trim();
   if (built.status !== 0 || !/^sha256:[0-9a-f]{64}$/.test(image)) {
     const why = built.stderr.trim() || "docker gave no number of an image, and said nothing of why";
@@ -187,7 +187,7 @@ export async function runTests(root: string, machine: Machine): Promise<number> 
   if ("why" in made) ({ why } = made);
   else {
     const [linux, windows] = await Promise.all([
-      run("docker", made.words, { most: (LONGEST_SECONDS + 60) * 1000 }),
+      run("docker", made.words, { limitMs: (LONGEST_SECONDS + 60) * 1000 }),
       platform === "win32" ? run(process.execPath, [...TESTS, OF_WINDOWS]) : null,
     ]);
     if (linux.status !== null && linux.status !== DOCKER_FAILED) {

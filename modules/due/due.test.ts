@@ -100,7 +100,7 @@ function homeOf(projects: Record<string, Says>, more: Partial<Asked> = {}): { hu
     newer: () => [],
     setUp: () => [],
     now: new Date("2026-12-26T12:00:00Z"),
-    clock: () => (ticks += 65_000),
+    clockMs: () => (ticks += 65_000),
     home: temporaryFolder(),
     ...more,
   };

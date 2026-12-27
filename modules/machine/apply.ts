@@ -28,25 +28,25 @@ function keptAs(path: string): string {
 
 function write(found: Standing, text: Buffer): string {
   const copy = `${COPIES}/${found.file}`;
-  mkdirSync(dirname(found.path), { recursive: true });
+  mkdirSync(dirname(found.machinePath), { recursive: true });
   let kept = "which the machine lacked";
   if (found.state !== "missing") {
-    const backup = keptAs(found.path);
-    copyFileSync(found.path, backup);
+    const backup = keptAs(found.machinePath);
+    copyFileSync(found.machinePath, backup);
     kept = `the one before kept as ${backup}`;
   }
   // A session that reads the file meanwhile finds the old one or the new one, never a part of either.
-  const written = `${found.path}.hub.tmp`;
+  const written = `${found.machinePath}.hub.tmp`;
   writeFileSync(written, text);
-  renameSync(written, found.path);
-  return printable(line("written", `${found.path}, from the home's ${copy}, ${kept}`));
+  renameSync(written, found.machinePath);
+  return printable(line("written", `${found.machinePath}, from the home's ${copy}, ${kept}`));
 }
 
 /** How many names of files an error holds, and how much of each. */
 const NAMES_LIMIT = 20;
 const NAME_LIMIT = 200;
 
-function some(files: string[]): string {
+function namesForError(files: string[]): string {
   const names = files.toSorted().map((file) => shown(file, NAME_LIMIT));
   const more = names.length - NAMES_LIMIT;
   return more > 0 ? `${names.slice(0, NAMES_LIMIT).join(", ")} and ${more} more` : names.join(", ");
@@ -119,18 +119,17 @@ const PLAIN = [
  * The address of a repository without the token that may sign in there, or null where it is in none of the plain forms, or
  * too long to be said whole.
  */
-export function placeOf(address: string): string | null {
+export function plainAddressOf(address: string): string | null {
   const [, ...kept] = PLAIN.map((form) => form.exec(address)).find((found) => found !== null) ?? [];
-  const place = kept.join("");
-  return place === "" || place.length > NAME_LIMIT ? null : place;
+  const plain = kept.join("");
+  return plain === "" || plain.length > NAME_LIMIT ? null : plain;
 }
 
 interface Published {
   branch: Tip;
   /** As `copiesOn` gives them. */
   files: Map<string, string>;
-  /** Which repository was asked. */
-  place: string;
+  plainAddress: string;
 }
 
 /**
@@ -140,8 +139,8 @@ interface Published {
 function publishedOn(root: string): Published {
   const address = originOf(root);
   if (address === null) throw new Error(`${slashes(root)} has no remote \`origin\``);
-  const place = placeOf(address);
-  if (place === null) {
+  const plainAddress = plainAddressOf(address);
+  if (plainAddress === null) {
     throw new Error(
       `the address of \`origin\` in ${slashes(root)} does not say plainly which repository it is. The person gives it as ` +
         `\`https://<host>/<path>\` or \`<host>:<path>\`, of letters, digits and \`.\`, \`_\`, \`~\`, \`+\` and \`-\`, with no part that is \`..\`, and of ${NAME_LIMIT} ` +
@@ -152,7 +151,7 @@ function publishedOn(root: string): Published {
   try {
     const branch = defaultOnOrigin(root);
     bring(root, branch, store);
-    return { branch, files: copiesOn(root, branch, store), place };
+    return { branch, files: copiesOn(root, branch, store), plainAddress };
   } finally {
     rmSync(store, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
@@ -172,7 +171,7 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
   } catch (error) {
     throw new Error(`nothing was written: ${(error as Error).message}`, { cause: error });
   }
-  const { branch, files: there, place } = published;
+  const { branch, files: there, plainAddress } = published;
   const texts = new Map<string, Buffer>();
   const changed: string[] = [];
   for (const [file, number] of there) {
@@ -188,11 +187,11 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
     ["there alone", [...there.keys()].filter((file) => !here.has(file))],
   ];
   const ofOrigin = shown(`origin/${branch.name}`, NAME_LIMIT);
-  const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${some(files)}`);
+  const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${namesForError(files)}`);
   if (said.length === 0) {
     // Said before anything is written: which repository `origin` is, too, is in the hands of whatever writes in the
     // folder. Without the name of the branch: the repository chooses it, and could write there the address of another.
-    log(line("read", `${place}, whose default branch says what is published`));
+    log(line("read", `${plainAddress}, whose default branch says what is published`));
     return texts;
   }
   throw new Error(

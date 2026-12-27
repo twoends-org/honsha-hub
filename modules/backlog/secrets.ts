@@ -43,7 +43,7 @@ const NOT_READ = "the text was not read for secrets, since";
  * gitleaks takes a `.gitleaks.toml` and a `.gitleaksignore` from the folder that it runs in, so it runs in an empty
  * one.
  */
-export function holdsSecret(text: string, command: Gitleaks = GITLEAKS, most = READ_MS): boolean {
+export function holdsSecret(text: string, command: Gitleaks = GITLEAKS, limitMs = READ_MS): boolean {
   const [program = "gitleaks", ...before] = command;
   onThePathAlone();
   const folder = mkdtempSync(join(tmpdir(), "honsha-hub-gitleaks-"));
@@ -54,7 +54,7 @@ export function holdsSecret(text: string, command: Gitleaks = GITLEAKS, most = R
       env: withoutItsOwn(),
       input: text,
       encoding: "utf8",
-      timeout: most,
+      timeout: limitMs,
       windowsHide: true,
       stdio: ["pipe", "ignore", "ignore"],
     });

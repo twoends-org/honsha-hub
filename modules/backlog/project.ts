@@ -10,8 +10,8 @@ import { TITLE_LIMIT } from "./entries.ts";
 
 const PROFILE = "honsha.json";
 
-/** In bytes: a profile that Honsha wrote holds a few hundred. */
-const PROFILE_LIMIT = 1_000_000;
+/** A profile that Honsha wrote holds a few hundred bytes. */
+const PROFILE_LIMIT_BYTES = 1_000_000;
 
 /** `begun`: the folder holds the profile, and the default branch does not. */
 export type Join = "joined" | "begun" | "none";
@@ -46,7 +46,7 @@ function namedIn(profile: string): Named {
 function branchIn(folder: string): Named | null {
   const there = plainFileIn(folder, PROFILE);
   if (there === undefined) return null;
-  return there.size > PROFILE_LIMIT ? "wrong" : namedIn(textOf(join(folder, PROFILE)));
+  return there.size > PROFILE_LIMIT_BYTES ? "wrong" : namedIn(textOf(join(folder, PROFILE)));
 }
 
 /** `names` are whole, as `refs/heads/main`: a tag can take the place of a short one. */
@@ -88,7 +88,7 @@ export interface Landed {
   commits: string[];
 }
 
-const LAST = 10;
+const COMMITS_LIMIT = 10;
 
 /**
  * Goes neither by what the clone remembers, since `origin` may have moved or deleted its branches, nor by the folder,
@@ -142,7 +142,14 @@ export function landedIn(folder: string, reference: string, stale: () => void): 
     return { branch, works: found.out.split("\n").map((file) => file.slice(commit.length + 1)), commits: [] };
   }
   if (found.status !== 1) throw new Error(`git could not look for the works of \`origin\` in ${folder}`);
-  const last = runGit(folder, ["log", `--max-count=${LAST}`, "--no-show-signature", "--format=%h %s", commit, "--"]);
+  const last = runGit(folder, [
+    "log",
+    `--max-count=${COMMITS_LIMIT}`,
+    "--no-show-signature",
+    "--format=%h %s",
+    commit,
+    "--",
+  ]);
   if (!last.ok) throw new Error(`git could not read the commits of \`origin\` in ${folder}`);
   return { branch, works: [], commits: last.out.split("\n") };
 }

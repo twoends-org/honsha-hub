@@ -83,24 +83,25 @@ function usual(times: number[]): string {
   return `${time === null ? "not known" : inWords(time)} (${counted(times.length, "run")})`;
 }
 
-type Both = <Each extends Run>(
+type LastAndBefore = <Each extends Run>(
   runs: Each[],
   last: (some: Each[]) => string,
   before?: (some: Each[]) => string,
 ) => string;
 
-const bothFrom =
-  (since: number): Both =>
+const lastAndBeforeFrom =
+  (since: number): LastAndBefore =>
   (runs, last, before = last) =>
     `${last(runs.filter(({ at }) => at >= since))}, before ${before(runs.filter(({ at }) => at < since))}`;
 
-function sayKindOfRun(alike: Run[], both: Both): string {
+function sayKindOfRun(alike: Run[], lastAndBefore: LastAndBefore): string {
   const [{ like, commands } = { like: "" }] = alike;
-  const timed = (runs: Run[]): string => `${like}: ${both(runs, (some) => usual(some.map(({ took }) => took)))}`;
+  const timed = (runs: Run[]): string =>
+    `${like}: ${lastAndBefore(runs, (some) => usual(some.map(({ took }) => took)))}`;
   if (commands === undefined) return timed(alike);
   // Checks that fail end where they fail: how long those took is no time of all of them.
   const words = commands.map((each) => `\`${each}\``).join(", ");
-  return `${timed(alike.filter(({ clean }) => clean))}; found nothing ${both(alike, foundNothing)}; they are ${words}`;
+  return `${timed(alike.filter(({ clean }) => clean))}; found nothing ${lastAndBefore(alike, foundNothing)}; they are ${words}`;
 }
 
 const foundNothing = (runs: Run[]): string => `${runs.filter(({ clean }) => clean).length} of ${runs.length}`;
@@ -117,7 +118,7 @@ function lastRounds(rounds: Round[]): Round[] {
   return [...last.values()];
 }
 
-function sayRounds(rounds: Round[], both: Both): string[] {
+function sayRounds(rounds: Round[], lastAndBefore: LastAndBefore): string[] {
   if (rounds.length === 0) return [];
   const numbers = (changes: Round[]): number[] => changes.map(({ number }) => number);
   const each = (changes: Round[]): string =>
@@ -128,8 +129,10 @@ function sayRounds(rounds: Round[], both: Both): string[] {
   };
   const byNumber = [...Map.groupBy(rounds, ({ number }) => number)].toSorted(([one], [other]) => one - other);
   return [
-    `the rounds that each change took: ${both(lastRounds(rounds), each, together)}`,
-    ...byNumber.map(([number, same]) => `round ${number} of a change: found nothing ${both(same, foundNothing)}`),
+    `the rounds that each change took: ${lastAndBefore(lastRounds(rounds), each, together)}`,
+    ...byNumber.map(
+      ([number, same]) => `round ${number} of a change: found nothing ${lastAndBefore(same, foundNothing)}`,
+    ),
   ];
 }
 
@@ -152,14 +155,14 @@ export function timesIn(printed: string[], now: Date): Found | null {
     ...(unread === 0 ? [] : [`${counted(unread, "line")} of what is kept there cannot be read`]),
     ...none.map((name) => `${name}: no run that can be read is kept there`),
   ];
-  const both = bothFrom(now.getTime() - WEEK * DAY_MS);
+  const lastAndBefore = lastAndBeforeFrom(now.getTime() - WEEK * DAY_MS);
   const kinds = Map.groupBy(runs, ({ like, commands }) => JSON.stringify([like, commands]));
   return {
     lines: [
-      ...[...kinds.values()].map((alike) => sayKindOfRun(alike, both)),
+      ...[...kinds.values()].map((alike) => sayKindOfRun(alike, lastAndBefore)),
       ...sayRounds(
         runs.filter((run) => "change" in run),
-        both,
+        lastAndBefore,
       ),
     ],
     unknown,

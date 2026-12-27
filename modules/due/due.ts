@@ -66,8 +66,7 @@ export interface Asked {
   /** What differs from the home's set-up: null where the module that compares them is off. */
   setUp: () => string[] | null;
   now: Date;
-  /** In milliseconds. */
-  clock: () => number;
+  clockMs: () => number;
   /** The user's home directory. */
   home: string;
 }
@@ -79,7 +78,7 @@ const askedOf = (root: string): Asked => ({
   newer: newerLines,
   setUp: () => foundOnMachine(root),
   now: new Date(),
-  clock: Date.now,
+  clockMs: Date.now,
   home: homedir(),
 });
 
@@ -265,14 +264,14 @@ function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log
  * is said.
  */
 export function due(root: string, log: Log, asked: Asked = askedOf(root)): void {
-  const began = asked.clock();
+  const began = asked.clockMs();
   const places = placesOf(root);
   const folders = places.flatMap((each) => ("none" in each ? [] : [each.folder]));
   const { made, remove } = asked.copy(folders);
   try {
     sayAll(places, endedIn(folders, made, asked), asked, log);
     // Only now: a list that looked nowhere ended in an error, and is none to hold the next ones against.
-    const list = { at: asked.now.toISOString(), took: asked.clock() - began, folders: folders.length };
+    const list = { at: asked.now.toISOString(), took: asked.clockMs() - began, folders: folders.length };
     sayKind(THIS_LIST, listTook(asked.home, list), log);
   } finally {
     // Said, and no error: the list is whole, or has an error of its own.

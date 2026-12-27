@@ -166,18 +166,18 @@ test("an answer of gh that is longer than Node.js takes from a program by defaul
   assert.equal(issues(temporaryFolder(), HUB, "open", gh.command)[0]?.body.length, long.length);
 });
 
-const from = (repository: string | number): HeldIssue => ({
+const ofRepository = (repository: string | number): HeldIssue => ({
   repository_url: typeof repository === "number" ? repository : `https://api.github.com/repos/${repository}`,
 });
 
 test("an issue that GitHub answers from another repository, as one that was moved there, is refused", () => {
   const where = temporaryFolder();
   // GitHub writes a repository's name as its owner typed it: capital letters tell no two apart.
-  const own = ghThat({ issues: [anIssue(1, "Publish the plugin", [], from("An-Owner/A-Hub"))] });
+  const own = ghThat({ issues: [anIssue(1, "Publish the plugin", [], ofRepository("An-Owner/A-Hub"))] });
   assert.equal(issue(where, HUB, 1, own.command)?.number, 1);
   assert.equal(issues(where, HUB, "open", own.command).length, 1);
   for (const other of ["an-owner/another", "another/an-owner/a-hub", "an-owner/a-hub/issues", 7]) {
-    const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", [], from(other))] });
+    const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", [], ofRepository(other))] });
     assert.throws(() => issue(where, HUB, 1, gh.command), {
       message: "gh answered what honsha-hub cannot read as issue 1 of an-owner/a-hub: an issue of another repository",
     });

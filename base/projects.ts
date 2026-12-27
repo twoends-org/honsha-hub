@@ -20,14 +20,13 @@ export interface Listed {
   baseline?: string;
 }
 
-/** A path as the system itself names it, so that two ways to write one folder are one. */
-function real(path: string): string {
+function canonicalPath(path: string): string {
   const whole = existsSync(path) ? realpathSync.native(path) : resolve(path);
   return process.platform === "win32" ? whole.toLowerCase() : whole;
 }
 
 export function samePath(one: string, other: string): boolean {
-  return real(one) === real(other);
+  return canonicalPath(one) === canonicalPath(other);
 }
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;

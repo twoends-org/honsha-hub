@@ -12,8 +12,8 @@ import { failure, runTogether } from "../../base/plugin.ts";
 import { shown, slashes, wordsOf } from "../../base/printing.ts";
 
 /**
- * In milliseconds. No copy is stopped at it: all of them together are waited for as long as it adds up to, and each of
- * git's steps has a limit of its own.
+ * No copy is stopped at it: all of them together are waited for as long as it adds up to, and each of git's steps has a
+ * limit of its own.
  */
 const COPY_MS = 300_000;
 
@@ -77,7 +77,7 @@ export function copiesOf(folders: string[]): Copies {
     return { made: folders.map(() => ({ why })), remove: () => null };
   }
   const script = import.meta.filename;
-  const jobs = folders.map((from, index) => ({ script, given: [from, join(parent, String(index))], most: COPY_MS }));
+  const jobs = folders.map((from, index) => ({ script, given: [from, join(parent, String(index))], limitMs: COPY_MS }));
   const made = runTogether(jobs).map((ran, index) =>
     ran.status === 0 ? { at: join(parent, String(index)) } : { why: failure(ran.stderr) },
   );

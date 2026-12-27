@@ -51,8 +51,14 @@ test("a file that the machine lacks, or holds with another text, is said", () =>
     { "CLAUDE.md": "# This machine\n\n- Another rule.\n" },
   );
   assert.deepEqual(setUpStanding(copiesIn(root), folder), [
-    { file: "CLAUDE.md", path: slashes(join(folder, "CLAUDE.md")), state: "differs", what: [], ofHub: false },
-    { file: "settings.json", path: slashes(join(folder, "settings.json")), state: "missing", what: [], ofHub: false },
+    { file: "CLAUDE.md", machinePath: slashes(join(folder, "CLAUDE.md")), state: "differs", what: [], ofHub: false },
+    {
+      file: "settings.json",
+      machinePath: slashes(join(folder, "settings.json")),
+      state: "missing",
+      what: [],
+      ofHub: false,
+    },
   ]);
   assert.deepEqual(setUpStanding(copiesIn(root), folder).flatMap(setUpLines), [
     `differs  ${slashes(join(folder, "CLAUDE.md"))}, from the home's machine/claude/CLAUDE.md`,

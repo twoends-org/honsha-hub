@@ -89,14 +89,14 @@ interface Failed {
 const REACHES =
   /^(?:core\.(?:askpass|sshcommand|gitproxy|alternaterefscommand)|(?:alias|credential|http|protocol)\..*|remote\..*\.(?:uploadpack|receivepack|vcs|proxy|proxyauthmethod))$/is;
 
-const FOLDERS = new Set(["local", "worktree"]);
+const FOLDER_SCOPES = new Set(["local", "worktree"]);
 
 /**
  * A `.git` that someone handed over, unlike a clone, may start a program of theirs, or send the person's sign-in to
  * their proxy. Commands that only read are refused too: they reach a remote where the clone lacks what they read.
  */
 function refuseReach(folder: string, keys: { whose: string; key: string }[]): void {
-  const found = keys.find(({ whose, key }) => FOLDERS.has(whose) && REACHES.test(key));
+  const found = keys.find(({ whose, key }) => FOLDER_SCOPES.has(whose) && REACHES.test(key));
   if (found === undefined) return;
   throw new Error(
     `git is not run in ${slashes(folder)}: the configuration in its .git sets ${JSON.stringify(found.key)}, which says how git reaches a remote. ` +
@@ -120,7 +120,7 @@ const hooksIn = new Map<string, string[]>();
  * git takes hooks from its configuration too from 2.54 on, a version with no switch for all those of an event: each is
  * turned off by its own name. The names go by the environment, since a `=` in one would cut a word of the command line.
  */
-function without(hooks: string[]): NodeJS.ProcessEnv {
+function environmentWithoutHooks(hooks: string[]): NodeJS.ProcessEnv {
   const first = Number(process.env.GIT_CONFIG_COUNT ?? 0);
   const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + hooks.length) };
   for (const [at, name] of hooks.entries()) {
@@ -164,7 +164,7 @@ export function runGit(folder: string, args: string[], more: NodeJS.ProcessEnv =
     }
     hooksIn.set(folder, hooks);
   }
-  const ran = started(folder, args, { ...without(hooks), ...more });
+  const ran = started(folder, args, { ...environmentWithoutHooks(hooks), ...more });
   // A folder that is a repository from now on may have a configuration of its own.
   if (args[0] === "init") hooksIn.delete(folder);
   return ran;
@@ -200,7 +200,7 @@ export function holderOfGit(folder: string): string | null {
 
 /**
  * Null where the configuration gives none: git would then take the word `origin` for a path in the folder. The address
- * may hold a token: say it nowhere before `placeOf` of `modules/machine/apply.ts` took that out.
+ * may hold a token: say it nowhere before `plainAddressOf` of `modules/machine/apply.ts` took that out.
  */
 export function originOf(folder: string): string | null {
   // Asked first: where git refuses the repository, as one of another user, `git config` answers for the person's
@@ -225,20 +225,20 @@ export function originOf(folder: string): string | null {
 /** A session waits for this before it starts. */
 const PUBLISHED_MS = 6000;
 
-/** In bytes: a repository of many years holds some thousand tags. */
-const REFS_LIMIT = 32 * 1024 * 1024;
+/** A repository of many years holds some thousand tags. */
+const REFS_LIMIT_BYTES = 32 * 1024 * 1024;
 
 /**
  * Null where the repository gives no answer, or not in time. It is asked from the plugin's own folder, since the git of
  * a project may send an address elsewhere.
  */
-export function askedRemote(options: string[], address: string, refs: string[], most: number): string | null {
+export function askedRemote(options: string[], address: string, refs: string[], limitMs: number): string | null {
   onThePathAlone();
   const ran = spawnSync("git", ["ls-remote", "--quiet", ...options, "--", address, ...refs], {
     cwd: PLUGIN_ROOT,
     encoding: "utf8",
-    timeout: most,
-    maxBuffer: REFS_LIMIT,
+    timeout: limitMs,
+    maxBuffer: REFS_LIMIT_BYTES,
     windowsHide: true,
     stdio: ["ignore", "pipe", "ignore"],
     env: { ...process.env, ...QUIET, ...ELSEWHERE },
@@ -246,6 +246,6 @@ export function askedRemote(options: string[], address: string, refs: string[], 
   return ran.status === 0 ? ran.stdout : null;
 }
 
-export function publishedHead(address: string, most = PUBLISHED_MS): string | null {
-  return /^[0-9a-f]+(?=\tHEAD$)/m.exec(askedRemote([], address, ["HEAD"], most) ?? "")?.[0] ?? null;
+export function publishedHead(address: string, limitMs = PUBLISHED_MS): string | null {
+  return /^[0-9a-f]+(?=\tHEAD$)/m.exec(askedRemote([], address, ["HEAD"], limitMs) ?? "")?.[0] ?? null;
 }

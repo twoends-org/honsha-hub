@@ -39,8 +39,7 @@ export function copiesIn(root: string): Map<string, Buffer> {
 export interface Standing {
   /** The file's path in the home's set-up, and in Claude Code's folder, with forward slashes. */
   file: string;
-  /** The machine's file. */
-  path: string;
+  machinePath: string;
   state: "missing" | "differs" | "wrong";
   /** Of a settings file that differs, what differs; where a file does not parse, why: as `printable` writes them. */
   what: string[];
@@ -139,7 +138,7 @@ function differences(hub: unknown, machine: unknown, at = ""): string[] {
 }
 
 function standingOf(copy: string, file: string, path: string): Standing | undefined {
-  const at = { file, path: slashes(path) };
+  const at = { file, machinePath: slashes(path) };
   // The home's copy is read first: a copy that does not parse is never to be written, where the machine lacks it too.
   const hub = file.endsWith(".json") ? parsed(copy, "hub") : undefined;
   if (hub !== undefined && "problem" in hub) {
@@ -158,11 +157,11 @@ function standingOf(copy: string, file: string, path: string): Standing | undefi
 
 export function setUpLines(found: Standing): string[] {
   const copy = printable(`machine/claude/${found.file}`);
-  const path = printable(found.path);
+  const machinePath = printable(found.machinePath);
   if (found.ofHub) return [line(found.state, `${copy}: ${found.what.join(" ")}`)];
-  if (found.state === "missing") return [line("missing", `${path}, which the home keeps as ${copy}`)];
-  if (found.state === "wrong") return [line("wrong", `${path}: ${found.what.join(" ")}`)];
-  const said = line("differs", `${path}, from the home's ${copy}`);
+  if (found.state === "missing") return [line("missing", `${machinePath}, which the home keeps as ${copy}`)];
+  if (found.state === "wrong") return [line("wrong", `${machinePath}: ${found.what.join(" ")}`)];
+  const said = line("differs", `${machinePath}, from the home's ${copy}`);
   return found.what.length === 0 ? [said] : [`${said}:`, ...found.what.map((each) => `  ${each}`)];
 }
 

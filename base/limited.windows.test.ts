@@ -30,11 +30,11 @@ test("a `honsha` that a project holds in its own folder is not run in the plugin
   }
 });
 
-function runWith(script: string, folder: string, most: number, grace?: number): Ran {
+function runWith(script: string, folder: string, limitMs: number, graceMs?: number): Ran {
   const path = process.env.PATH;
   process.env.PATH = `${honshaThat(script)}${delimiter}${path}`;
   try {
-    return runPlugin("upkeep", folder, most, grace);
+    return runPlugin("upkeep", folder, limitMs, graceMs);
   } finally {
     process.env.PATH = path;
   }

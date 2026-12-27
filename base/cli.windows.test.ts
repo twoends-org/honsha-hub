@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { gitleaksThat } from "../modules/backlog/gitleaks-testing.ts";
 import {
-  bare,
+  environmentWithGitAlone,
   folderOfGitAlone,
   holds,
   machine,
@@ -195,7 +195,11 @@ test("the commands run from the command line, on the home that the user's home d
 
 test("a folder becomes a home from the command line, and the commands act on it from any other", () => {
   const home = temporaryFolder();
-  const one = { hub: join(temporaryFolder(), "hub"), home, env: { ...bare, HOME: home, USERPROFILE: home } };
+  const one = {
+    hub: join(temporaryFolder(), "hub"),
+    home,
+    env: { ...environmentWithGitAlone, HOME: home, USERPROFILE: home },
+  };
   const made = run(["init", one.hub, "--without", "lessons", "--without", "machine"], one);
   assert.equal(made.status, 0, made.err);
   assert.match(made.out, /^created {2}a repository of git, on the branch main\n/);

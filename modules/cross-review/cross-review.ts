@@ -19,8 +19,7 @@ type Lesson = Extract<Item, { about: "lesson" }>;
 
 interface Found {
   name: string;
-  /** The line that says how it stands. */
-  says: string;
+  standingLine: string;
   /** What is not ok in it: nothing where the project could not be read. */
   items: Item[];
   machine: Item[];
@@ -36,12 +35,14 @@ function counted(items: Item[]): string {
 
 function foundIn(looked: Looked): Found {
   const { name } = looked;
-  if ("none" in looked) return { name, says: line("missing", `${name}: ${looked.none}`), items: [], machine: [] };
+  if ("none" in looked)
+    return { name, standingLine: line("missing", `${name}: ${looked.none}`), items: [], machine: [] };
   const at = `${name}, ${looked.folder}`;
   const machine = notOk(looked.said.machine);
-  if ("why" in looked.said) return { name, says: line("wrong", `${at}: ${looked.said.why}`), items: [], machine };
+  if ("why" in looked.said)
+    return { name, standingLine: line("wrong", `${at}: ${looked.said.why}`), items: [], machine };
   const items = notOk(looked.said.project);
-  return { name, says: line("read", `${at}: ${counted(items)}`), items, machine };
+  return { name, standingLine: line("read", `${at}: ${counted(items)}`), items, machine };
 }
 
 const shown = (text: string): string => shownAt(text, LINE_LIMIT);
@@ -97,8 +98,8 @@ export function crossReview(root: string, name: string | undefined, log: Log, as
   const found = looked.map(foundIn);
   log(DATA);
   log("");
-  for (const { says, items } of found) {
-    log(shown(says));
+  for (const { standingLine, items } of found) {
+    log(shown(standingLine));
     const some = name === undefined ? items.filter(({ word }) => TO_CORRECT.has(word)) : items;
     for (const each of itemLines(some)) log(`  ${each}`);
   }

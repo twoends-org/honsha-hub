@@ -32,34 +32,34 @@ export const RUN_MS = 60_000;
 const GRACE_MS = 15_000;
 
 /** Honsha opens the words of a failure of its own with this. */
-const OWN_WORDS = "honsha: ";
+const FAILURE_PREFIX = "honsha: ";
 
 const LIMITED = fileURLToPath(new URL("./limited.ts", import.meta.url));
 
-/** In bytes: the dates of all the versions of a package are a few hundred thousand. */
-const OUTPUT_LIMIT = 8 * 1024 * 1024;
+/** The dates of all the versions of a package are a few hundred thousand bytes. */
+const OUTPUT_LIMIT_BYTES = 8 * 1024 * 1024;
 
 /**
  * `honsha` is found on the PATH, which holds it in a session of Claude Code with that plugin: nothing here knows where
  * it is.
  */
-export const runPlugin = (command: PluginCommand, folder: string, most: number, grace = GRACE_MS): Ran =>
-  runShell(wordsFor(command), folder, most, grace);
+export const runPlugin = (command: PluginCommand, folder: string, limitMs: number, graceMs = GRACE_MS): Ran =>
+  runShell(wordsFor(command), folder, limitMs, graceMs);
 
 /**
  * A shell finds the launcher of a program on every system, and reads all of `words`: put nothing in them that you did
  * not check. The one of Windows would run a `honsha` that the folder holds before the PATH's, but for `PATH_ALONE`.
- * A run is stopped after `most` milliseconds, and left where its output is not given back `grace` milliseconds later:
+ * A run is stopped after `limitMs`, and left where its output is not given back `graceMs` later:
  * both are said as failures of the plugin's own.
  */
-export function runShell(words: string, folder: string, most: number, grace = GRACE_MS): Ran {
+export function runShell(words: string, folder: string, limitMs: number, graceMs = GRACE_MS): Ran {
   const env = { ...process.env, [PATH_ALONE]: "1" };
-  const timeout = most + grace;
-  const ran = spawnSync(process.execPath, [LIMITED, words, folder, String(most)], {
+  const timeout = limitMs + graceMs;
+  const ran = spawnSync(process.execPath, [LIMITED, words, folder, String(limitMs)], {
     encoding: "utf8",
     env,
     timeout,
-    maxBuffer: OUTPUT_LIMIT,
+    maxBuffer: OUTPUT_LIMIT_BYTES,
     windowsHide: true,
   });
   // After a timeout `status` may be the one of a child that has ended, 0 too.
@@ -67,34 +67,33 @@ export function runShell(words: string, folder: string, most: number, grace = GR
     // Either the stop failed, or the command ended and left a process that holds its output. This is true of both, so
     // what `limited.ts` said is left out.
     const late =
-      `${OWN_WORDS}it had not let go of its output in ${timeout / 1000} seconds, and was left: something that it ` +
+      `${FAILURE_PREFIX}it had not let go of its output in ${timeout / 1000} seconds, and was left: something that it ` +
       "started may still run";
     return { status: null, stdout: ran.stdout ?? "", stderr: late };
   }
   if ((ran.error as NodeJS.ErrnoException | undefined)?.code === "ENOBUFS") {
     // What it had printed ends anywhere, and is no answer.
-    const flood = `${OWN_WORDS}it printed more than ${OUTPUT_LIMIT / 1024 / 1024} MB, and was stopped`;
+    const flood = `${FAILURE_PREFIX}it printed more than ${OUTPUT_LIMIT_BYTES / 1024 / 1024} MB, and was stopped`;
     return { status: null, stdout: "", stderr: flood };
   }
   const stderr = [ran.stderr ?? "", ran.error?.message ?? ""].filter((each) => each !== "").join("\n");
   return { status: ran.status, stdout: ran.stdout ?? "", stderr };
 }
 
-/** `words` is a line for the shell, and `most` is in milliseconds. */
+/** `words` is a line for the shell. */
 export interface Job {
   words: string;
   folder: string;
-  most: number;
+  limitMs: number;
 }
 
 export interface Script {
   script: string;
   given: string[];
   /**
-   * How long `runTogether` waits for it, in milliseconds. The script is not stopped then: each of its steps has a limit
-   * of its own.
+   * How long `runTogether` waits for it. The script is not stopped then: each of its steps has a limit of its own.
    */
-  most: number;
+  limitMs: number;
 }
 
 export function runScript({ script, given }: Script): Ran {
@@ -125,7 +124,7 @@ export function runTogether(jobs: (Job | Script)[]): Ran[] {
     // Its threads start programs too, and what one sets in its environment is not the whole program's.
     env: { ...process.env, [PATH_ALONE]: "1" },
     input: JSON.stringify(jobs),
-    timeout: jobs.reduce((sum, { most }) => sum + most + GRACE_MS, GRACE_MS),
+    timeout: jobs.reduce((sum, { limitMs }) => sum + limitMs + GRACE_MS, GRACE_MS),
     // Each run has a limit of its own, and JSON writes some characters in six.
     maxBuffer: Infinity,
     windowsHide: true,
@@ -135,10 +134,10 @@ export function runTogether(jobs: (Job | Script)[]): Ran[] {
   return jobs.map(() => ({ status: null, stdout: "", stderr: `the commands were not run side by side: ${why}` }));
 }
 
-export const pluginJob = (command: PluginCommand, folder: string, most: number): Job => ({
+export const pluginJob = (command: PluginCommand, folder: string, limitMs: number): Job => ({
   words: wordsFor(command),
   folder,
-  most,
+  limitMs,
 });
 
 /** Whether what ran was the plugin: it prints something, or says why not in words of its own. */
@@ -184,8 +183,8 @@ export function objectFrom(command: ObjectCommand, ran: Ran): { held: Record<str
 /** The plugin's own words, which may run over several lines, or the last line where it said nothing itself. */
 export function failure(stderr: string): string {
   const lines = stderr.trim().split(/\r?\n/);
-  const own = lines.findIndex((each) => each.startsWith(OWN_WORDS));
-  const said = own === -1 ? (lines.at(-1) ?? "") : lines.slice(own).join(" ").slice(OWN_WORDS.length);
+  const own = lines.findIndex((each) => each.startsWith(FAILURE_PREFIX));
+  const said = own === -1 ? (lines.at(-1) ?? "") : lines.slice(own).join(" ").slice(FAILURE_PREFIX.length);
   return said.trim() === "" ? "it said nothing of why" : said.replaceAll(/\s+/g, " ").trim();
 }
 

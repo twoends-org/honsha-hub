@@ -14,7 +14,7 @@ const isName = (value: unknown): value is string =>
 
 export function levelsIn(
   folder: string,
-  run: (folder: string, most: number) => Ran = (at, most) => runPlugin("levels", at, most),
+  run: (folder: string, limitMs: number) => Ran = (at, limitMs) => runPlugin("levels", at, limitMs),
 ): { lines: string[] } | { unknown: string } {
   const ran = objectFrom("levels", run(folder, RUN_MS));
   if ("why" in ran) return { unknown: ran.why };

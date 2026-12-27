@@ -43,8 +43,11 @@ export const NO_PATH_WITHOUT_GH =
     ? "no folder of the PATH holds git without gh or gitleaks, and none can be made to on this system"
     : false;
 
-export const bare = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
-bare.PATH = gitAlone ?? onThePath.find((folder) => holds(folder, "git")) ?? temporaryFolder();
+/** Its PATH may hold gh or gitleaks too where `NO_PATH_WITHOUT_GH` says so. */
+export const environmentWithGitAlone = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"),
+);
+environmentWithGitAlone.PATH = gitAlone ?? onThePath.find((folder) => holds(folder, "git")) ?? temporaryFolder();
 
 /** `hub` is the person's home, and `home` the user's home directory, which says where the hub is. */
 export interface Machine {
@@ -59,7 +62,7 @@ export function machine(settings: Partial<Settings> = {}): Machine {
   git(hub, "add", "--all");
   git(hub, "commit", "--quiet", "--message", "chore: a home");
   writePlace(hub, home);
-  return { hub, home, env: { ...bare, HOME: home, USERPROFILE: home } };
+  return { hub, home, env: { ...environmentWithGitAlone, HOME: home, USERPROFILE: home } };
 }
 
 export interface Ran {

@@ -129,7 +129,7 @@ export function said(run: (log: Log) => void): string {
 
 export const quiet: Log = () => {};
 
-const quoted = (word: string): string => `'${word.replaceAll("'", "'\\''")}'`;
+const quotedForSh = (word: string): string => `'${word.replaceAll("'", "'\\''")}'`;
 
 export const honshaThat = (script: string, bin?: string): string => programThat("honsha", script, bin);
 
@@ -142,7 +142,7 @@ export function programThat(name: string, script: string, bin = temporaryFolder(
   const own = join(bin, `${name}.mjs`);
   writeFileSync(own, script);
   writeFileSync(join(bin, `${name}.cmd`), `@"${process.execPath}" "%~dp0${name}.mjs" %*\r\n`);
-  const sh = `#!/bin/sh\nexec ${quoted(process.execPath)} ${quoted(own)} "$@"\n`;
+  const sh = `#!/bin/sh\nexec ${quotedForSh(process.execPath)} ${quotedForSh(own)} "$@"\n`;
   writeFileSync(join(bin, name), sh, { mode: 0o755 });
   return bin;
 }

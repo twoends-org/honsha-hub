@@ -9,8 +9,8 @@ const HIGH = { model: null, effort: "high" };
 
 test("a project's levels are a line for the plan and one for the code, a name in them as a project's text is shown", () => {
   const asked: [string, number][] = [];
-  const found = levelsIn("a/folder", (folder, most) => {
-    asked.push([folder, most]);
+  const found = levelsIn("a/folder", (folder, limitMs) => {
+    asked.push([folder, limitMs]);
     return printing({ root: "a/folder", plan: HIGH, code: { model: "a\u0007model", effort: "low" }, review: HIGH });
   });
   assert.deepEqual(found, {
