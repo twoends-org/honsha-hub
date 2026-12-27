@@ -1,11 +1,12 @@
-# The plugin's checks on a clean machine, at every push to main: the commands of `verify` in honsha.json. It says how
-# what was published stands. It reads, and holds no secret.
+# The plugin's checks on a clean machine: the commands of `verify` in honsha.json. A branch `publish/…` holds a commit
+# that `honsha publish` moves `main` to once this passed, since `publishChecks` in honsha.json names it.
+# It runs on `main` too, where a push may come by another way. It reads, and holds no secret.
 
 name: check
 
 on:
   push:
-    branches: [main]
+    branches: [main, "publish/**"]
 
 permissions:
   contents: read

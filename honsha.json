@@ -21,5 +21,6 @@
     "modules/start"
   ],
   "outdated": ["pnpm outdated"],
+  "publishChecks": ["check"],
   "publish": ["claude plugin update honsha-hub@honsha"]
 }

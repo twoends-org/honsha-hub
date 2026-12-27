@@ -23,6 +23,9 @@
 - Of two forms of a check, the simpler. No check decides by a number where a judgement is asked.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.
+- Whoever installs the plugin receives `main`, so it moves only to a commit that the pipeline passed: `publishChecks` in
+  `honsha.json` names the pipeline's job, and `honsha host` says whether the host's rule on `main` asks for it too. A check is
+  taken away in the order that Honsha's [reference](https://github.com/twoends-org/honsha/blob/main/docs/reference.md) gives.
 - pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
   and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
 
