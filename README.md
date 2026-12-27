@@ -87,20 +87,20 @@ home is and where your projects are on that computer. The scheduled runs are of 
 
 ## The modules
 
-Your home keeps the ones that you want. The first two are always on.
+Your home keeps the ones that you want: the first two are always on, and all the others are optional.
 
-| Module          | What it does                                                                                                                                      | Without it                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `start`         | Makes your home, and has another computer know it                                                                                                 | It is always on                                       |
-| `projects`      | Keeps the list of your projects, and says how each one stands                                                                                     | It is always on                                       |
-| `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it                                  | You keep your own list, and open each session by hand |
-| `github-issues` | Writes the things to do as issues of your home's repository on GitHub                                                                             | `backlog` has nowhere to write them on GitHub         |
-| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                                                         | They drift apart, and nobody notices                  |
-| `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                                                              | What one project learnt stays there                   |
-| `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                  |
-| `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                    |
-| `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                        |
-| `due`           | Lists all that is out of date or due, in every project and on the computer                                                                        | You look at one project at a time                     |
+| Module          | What it does                                                                                                                                      | Without it                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `start`         | Makes your home, and has another computer know it                                                                                                 | It is always on                                                                                         |
+| `projects`      | Keeps the list of your projects, and says how each one stands                                                                                     | It is always on                                                                                         |
+| `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it                                  | You keep your own list, and open each session by hand                                                   |
+| `github-issues` | Writes the things to do as issues of your home's repository, where that is on GitHub                                                              | `backlog` has nowhere to write them. On another host, leave `backlog` off or add a module for that host |
+| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                                                         | They drift apart, and nobody notices                                                                    |
+| `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                                                              | What one project learnt stays there                                                                     |
+| `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                                                                    |
+| `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
+| `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                                                                          |
+| `due`           | Lists all that is out of date or due, in every project and on the computer                                                                        | You look at one project at a time                                                                       |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
