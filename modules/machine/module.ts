@@ -6,7 +6,7 @@ import { line } from "../../base/printing.ts";
 import { claudeFolder, terminalFor } from "../../base/paths.ts";
 import { BY_HAND, machineApply } from "./apply.ts";
 import { NEEDS_FILE, needsLines } from "./needs.ts";
-import { copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
+import { copiesIn, setUpLines, setUpStanding, unreadCopies } from "./set-up.ts";
 
 const module: Module = {
   name: "machine",
@@ -32,8 +32,10 @@ const module: Module = {
     },
   ],
   machine(root) {
-    const differs = setUpStanding(copiesIn(root), claudeFolder(process.env, homedir())).flatMap(setUpLines);
     const needs = needsLines(root);
+    const unread = unreadCopies(root);
+    if (unread !== null) return [...needs, line("wrong", unread)];
+    const differs = setUpStanding(copiesIn(root), claudeFolder(process.env, homedir())).flatMap(setUpLines);
     if (differs.length === 0) return needs;
     return [...needs, ...differs, line("waiting", `the person brings them here, in ${terminalFor()}: ${BY_HAND}`)];
   },

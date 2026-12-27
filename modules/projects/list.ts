@@ -1,8 +1,10 @@
 // `projects`, `projects add` and `projects remove`: the list of the projects that the home manages. They write the
 // home's list and nothing of a project.
 
+import { realpathSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { isFolder } from "../../base/files.ts";
+import { holderOfGit, runGit } from "../../base/git.ts";
 import { line, slashes, type Log } from "../../base/printing.ts";
 import {
   folderHere,
@@ -53,6 +55,14 @@ export function projectsAdd(
   const whole = resolve(from, folder);
   const path = slashes(whole);
   if (!isFolder(whole)) throw new Error(`${path} is no folder`);
+  // An error of its own where the folder's configuration says how a remote is reached. Where git cannot work in a repository
+  // that is there, as one of another user of the machine, nothing says what its configuration holds.
+  const there = runGit(path, ["rev-parse", "--git-dir"]);
+  if (!there.ok && holderOfGit(realpathSync(whole)) !== null)
+    throw new Error(
+      `git cannot work in ${path}, so what its configuration has git do is not known. Where someone handed the folder ` +
+        `over, or it is another user's, clone its repository anew. git says: ${there.said}`,
+    );
 
   const given = name ?? basename(whole);
   const problem = nameProblem(given);

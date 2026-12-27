@@ -72,7 +72,7 @@ export interface TrackerModule {
   label: string;
   /** How a person says on the host which project a thing is of, as "the label `project:<name>`". */
   byHand: string;
-  /** Whether the address of a remote is of the host. The address is said nowhere: it may hold a token. */
+  /** Whether the address of a remote is of the host. A tracker says the address nowhere: it may hold a token. */
   holds(address: string): boolean;
   /** The tracker of the home at `root`. `program` stands in for the host's own in a test. */
   at(root: string, program?: StandIn): Tracker;

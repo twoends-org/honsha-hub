@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { isFolder, statOf, textIn, textOf } from "../../base/files.ts";
+import { isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
 import { line, printable, slashes } from "../../base/printing.ts";
 
 /** Where the home keeps its copies, by their paths in Claude Code's user folder. */
@@ -22,8 +22,19 @@ function below(folder: string, from = ""): string[] {
   });
 }
 
+/**
+ * Why the home's copies are not read, or null: the way to them is a symbolic link. The values of the copies are said, since
+ * the home holds no secret, and what is behind a link is none of the home's.
+ */
+export function unreadCopies(root: string): string | null {
+  const link = ["machine", "machine/claude"].find((path) => isLink(join(root, path)));
+  return link === undefined ? null : `the home's ${link}/ is a symbolic link, and no copy is read through one`;
+}
+
 /** The home's copies, by their paths there, in order: none where there is no set-up. */
 export function copiesIn(root: string): Map<string, Buffer> {
+  const unread = unreadCopies(root);
+  if (unread !== null) throw new Error(unread);
   const files = isFolder(setUpFolder(root)) ? below(setUpFolder(root)) : [];
   return new Map(files.toSorted().map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
 }

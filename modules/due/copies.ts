@@ -1,22 +1,25 @@
-// Copies, for a while, of what was merged into the repositories of some folders: what a project's own files have run is
-// run there with nobody looking, and never what the folder itself holds, which may be a branch that someone pushed and
-// the person only took to read, or a merge of it that stopped half way. Each copy is made by a run of this file:
+// Copies, for a while, of what was merged into the repositories of some folders and the person has there already: what a
+// project's own files have run is run there with nobody looking, and never what the folder itself holds, which may be a branch
+// that someone pushed and the person only took to read, or a merge of it that stopped half way. Each copy is made by a run of this file:
 //
 //   node copies.ts <folder> <where the copy goes>
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { runGit } from "../../base/git.ts";
-import { bring, defaultOnOrigin } from "../../base/origin.ts";
+import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
+import { defaultOnOrigin } from "../../base/origin.ts";
 import { failure, runTogether } from "../../base/plugin.ts";
-import { slashes, wordsOf } from "../../base/printing.ts";
+import { shown, slashes, wordsOf } from "../../base/printing.ts";
 
 /**
  * How long is waited for each copy, in milliseconds, all of them added up. No copy is stopped at it: what bounds one is
  * the limit that each of git's steps has.
  */
 const COPY_MS = 300_000;
+
+/** How much of a branch's name is said: it comes from `origin`. */
+const NAME_LIMIT = 200;
 
 export interface Copies {
   /** Of each folder, in their order, where its copy is, or why there is none. */
@@ -25,7 +28,11 @@ export interface Copies {
   remove: () => string | null;
 }
 
-/** The commit that was merged last: the default branch's that `origin` has now, or in a repository with no remote its own. */
+/**
+ * The commit that was merged last: the default branch's that `origin` has now, or in a repository with no remote its own.
+ * What was merged runs here only once the person has it on that branch of their own clone: until then whoever can merge
+ * into the project would have a program run on this machine with nobody there.
+ */
 function mergedIn(folder: string): string {
   const remotes = runGit(folder, ["remote"]);
   if (!remotes.ok) throw new Error(`git cannot work in ${folder}: ${remotes.said}`);
@@ -34,9 +41,16 @@ function mergedIn(folder: string): string {
     if (!own.ok) throw new Error(`the repository of ${folder} holds no commit`);
     return own.out;
   }
-  const branch = defaultOnOrigin(folder);
-  bring(folder, branch);
-  return branch.commit;
+  const { name, commit } = defaultOnOrigin(folder);
+  // By its whole name, which `--verify` takes for nothing else: the name of a branch comes from `origin`.
+  const own = runGit(folder, ["show-ref", "--verify", "--hash", `refs/heads/${name}`]);
+  const holds = ["merge-base", "--is-ancestor", commit];
+  if (own.ok && runGit(folder, [...holds, own.out], NOT_FROM_THE_REMOTE).ok) return commit;
+  const branch = shown(name, NAME_LIMIT);
+  throw new Error(
+    `${branch} in ${folder} lacks the last commit of ${branch} on \`origin\`, and what a project names is run only once ` +
+      `the person has it there: bring ${branch} level, with \`git pull --ff-only\` on it`,
+  );
 }
 
 /**

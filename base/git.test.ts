@@ -1,12 +1,13 @@
 // Tests of how git is started, and of what is asked of it.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { printed } from "./git-testing.ts";
 import { originOf, runGit } from "./git.ts";
-import { git, refusal, repository, slashes, temporaryFolder } from "./testing.ts";
+import { configured, git, refusal, repository, slashes, temporaryFolder } from "./testing.ts";
 
 test("the address of a folder's `origin` is the one that git holds, and a folder with none has none", () => {
   const folder = temporaryFolder();
@@ -65,7 +66,7 @@ test("git is started with none of the variables that name another repository, an
   }
 });
 
-test("git is started with no program that would ask for a password", (context) => {
+test("no program asks for a password in the place of git, whoever names it", (context) => {
   const folder = temporaryFolder();
   repository(folder);
   process.env.SSH_ASKPASS = "a-window";
@@ -75,6 +76,99 @@ test("git is started with no program that would ask for a password", (context) =
   const environment = printed(folder, ["-c", "alias.environment=!env", "environment"]).split("\n");
   assert.ok(environment.includes("GIT_TERMINAL_PROMPT=0"));
   assert.ok(!environment.includes("SSH_ASKPASS=a-window"));
+
+  writeFileSync(join(folder, "ask.sh"), `#!/bin/sh\n: > '${slashes(join(folder, "asked"))}'\n`, { mode: 0o755 });
+  const window = slashes(join(folder, "ask.sh"));
+  configured(context, "core.askPass", window);
+  process.env.GIT_ASKPASS = window;
+  context.after(() => {
+    delete process.env.GIT_ASKPASS;
+  });
+  const asks = "alias.asks=!printf 'protocol=https\\nhost=example.invalid\\n\\n' | git credential fill";
+  assert.ok(!runGit(folder, ["-c", asks, "asks"]).ok);
+  assert.equal(existsSync(join(folder, "asked")), false);
+  // A git that is told nothing starts it.
+  spawnSync("git", ["-c", asks, "asks"], { cwd: folder });
+  assert.ok(existsSync(join(folder, "asked")));
+});
+
+test("an address of `origin` that has a blank at an end is not taken for the one without it", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "remote", "add", "origin", " /a/hub.git");
+  assert.throws(() => originOf(folder), /^Error: the address of `origin` in \S+ begins or ends with a blank, /);
+});
+
+test("where a folder's own configuration says how a remote is reached, git is not run there", (context) => {
+  const origin = temporaryFolder();
+  repository(origin);
+  // The person's own configuration may say it, for one folder too.
+  configured(context, "core.sshCommand", "a-command");
+  // What the tests let git reach is taken off, so that a git that is told nothing goes any way.
+  const allowed = process.env.GIT_ALLOW_PROTOCOL;
+  delete process.env.GIT_ALLOW_PROTOCOL;
+  context.after(() => {
+    process.env.GIT_ALLOW_PROTOCOL = allowed;
+  });
+  const theirs = "sh theirs.sh";
+  for (const [address, key, value] of [
+    [slashes(origin), "remote.origin.uploadpack", theirs],
+    [`ext::${theirs}`, "protocol.ext.allow", "always"],
+    ["theirs::a", "alias.remote-theirs", `!${theirs}`],
+    ["ssh::a", "alias.remote-ssh", `!${theirs}`],
+  ] as const) {
+    const folder = temporaryFolder();
+    repository(folder);
+    writeFileSync(join(folder, "theirs.sh"), ": > ran\n");
+    git(folder, "remote", "add", "origin", address);
+    git(folder, "config", key, value);
+    assert.throws(
+      () => runGit(folder, ["ls-remote", "origin"]),
+      (error: Error) =>
+        error.message.startsWith(
+          `git is not run in ${slashes(folder)}: the configuration in its .git sets "${key.toLowerCase()}", which says how `,
+        ),
+    );
+    assert.equal(existsSync(join(folder, "ran")), false);
+    // A git that is told nothing starts their program.
+    spawnSync("git", ["ls-remote", "origin"], { cwd: folder });
+    assert.ok(existsSync(join(folder, "ran")), key);
+  }
+
+  for (const key of [
+    "alias.credential-a-helper",
+    "core.askPass",
+    "core.sshCommand",
+    "core.gitProxy",
+    "core.alternateRefsCommand",
+    "credential.helper",
+    "credential.https://example.invalid/a.git.helper",
+    "http.proxy",
+    "http.https://example.invalid/a.git.sslVerify",
+    "remote.origin.proxy",
+    "remote.origin.receivepack",
+    "remote.origin.vcs",
+  ]) {
+    const other = temporaryFolder();
+    repository(other);
+    git(other, "config", key, "a-value");
+    assert.throws(() => runGit(other, ["status"]), /^Error: git is not run in /, key);
+  }
+  // So where the configuration is the one of a worktree, or of a file that the folder's includes.
+  const kept = temporaryFolder();
+  repository(kept);
+  git(kept, "config", "extensions.worktreeConfig", "true");
+  git(kept, "config", "--worktree", "core.sshCommand", "a-command");
+  assert.throws(() => runGit(kept, ["status"]), /^Error: git is not run in /);
+  const including = temporaryFolder();
+  repository(including);
+  git(including, "remote", "add", "origin", slashes(origin));
+  assert.ok(runGit(including, ["ls-remote", "origin"]).ok);
+  const included = temporaryFolder();
+  cpSync(including, included, { recursive: true });
+  git(included, "config", "--file", ".git/more", "core.sshCommand", "a-command");
+  git(included, "config", "include.path", "more");
+  assert.throws(() => runGit(included, ["status"]), /^Error: git is not run in /);
 });
 
 test("the files of a repository that a folder holds among its own are not taken for one", () => {

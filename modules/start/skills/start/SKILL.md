@@ -54,8 +54,8 @@ they want none: make the offer only where they ask.
 grave; each Monday `/honsha-hub:due`, the whole list. Say with it:
 
 - the whole list runs the commands that each project's `honsha.json` names for the updates, with nobody looking, in a copy
-  of what was merged into the default branch of its remote: whoever can merge there can have a command run on this
-  machine. Of a project with no remote it is the last commit of the branch that its folder is on, whoever wrote it. The run of
+  of what was merged into the default branch of its remote, once the person has pulled it: until then it says that the
+  updates of that project are not known. Of a project with no remote it is the last commit of the branch that its folder is on, whoever wrote it. The run of
   each day runs none of them;
 - a task runs only while the app is open and the computer awake.
 

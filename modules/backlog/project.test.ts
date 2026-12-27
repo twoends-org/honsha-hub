@@ -3,9 +3,18 @@
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
-import { asMerged, committed, git, refusal, repository, slashes, temporaryFolder } from "../../base/testing.ts";
+import {
+  asMerged,
+  committed,
+  configured,
+  git,
+  refusal,
+  repository,
+  slashes,
+  temporaryFolder,
+} from "../../base/testing.ts";
 import { joinOf, landedIn, type Landed } from "./project.ts";
 
 /** The folder of a project: a repository with one commit on `main`. */
@@ -166,12 +175,15 @@ test("a project in whose folder git cannot work is not said to have joined nothi
   assert.ok(refused.includes(wrong), refused);
 });
 
-/** Has the `origin` of a clone answer as many times as it is then told, and no more. */
-function answering(shop: string): (times: number) => void {
+/**
+ * Has every `origin` answer as many times as it is then told, and no more, until the test ends. The program that does it is
+ * named by the person's configuration: one that the clone's own names is not started.
+ */
+function answering(context: TestContext): (times: number) => void {
   const some = join(temporaryFolder(), "some.sh");
   const take = 'sed 1d "$0.left" > "$0.next"\nmv "$0.next" "$0.left"';
   writeFileSync(some, `[ -s "$0.left" ] || exit 1\n${take}\nexec git-upload-pack "$@"\n`);
-  git(shop, "config", "remote.origin.uploadpack", `sh '${slashes(some)}'`);
+  configured(context, "remote.origin.uploadpack", `sh '${slashes(some)}'`);
   return (times) => writeFileSync(`${some}.left`, "once more\n".repeat(times));
 }
 
@@ -221,7 +233,7 @@ test("a default branch that the clone's own fetch does not bring, or cannot, is 
   assert.equal(failed, 1);
 });
 
-test("the name that `origin` gives its default branch is no order to git, whatever it holds", () => {
+test("the name that `origin` gives its default branch is no order to git, whatever it holds", (context) => {
   const { from, shop } = withOrigin();
   git(from, "branch", "--quiet", "--move", "main-refs-heads-planted");
   git(from, "commit", "--quiet", "--allow-empty", "--message", "feat: sell the first book");
@@ -237,7 +249,7 @@ test("the name that `origin` gives its default branch is no order to git, whatev
       'pack.stdout.on("data", (sent) => process.stdout.write(Buffer.from(planted(sent), "latin1")));',
     ].join("\n"),
   );
-  git(shop, "config", "remote.origin.uploadpack", `'${slashes(process.execPath)}' '${slashes(answer)}'`);
+  configured(context, "remote.origin.uploadpack", `'${slashes(process.execPath)}' '${slashes(answer)}'`);
   git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
   const before = git(shop, "for-each-ref");
   // An older git gives such a name back, and a recent one passes over it: `main` is a usual name.
@@ -302,12 +314,12 @@ test("the default branch that is asked for an entry is the one that the profile 
   );
 });
 
-test("an `origin` that stops to answer is an error, at each thing that it is asked", () => {
+test("an `origin` that stops to answer is an error, at each thing that it is asked", (context) => {
   const { from, shop } = withOrigin();
   git(from, "branch", "--quiet", "develop");
   writeFileSync(join(from, "honsha.json"), '{ "defaultBranch": "develop" }');
   commitAll(from);
-  const answers = answering(shop);
+  const answers = answering(context);
   for (const times of [0, 1, 2]) {
     answers(times);
     const refused = refusal(() => landed(shop, () => {}));
@@ -317,7 +329,7 @@ test("an `origin` that stops to answer is an error, at each thing that it is ask
   assert.deepEqual(worksOf(shop), on("develop"));
 });
 
-test("a default branch whose files git cannot list is an error, and is not one without a profile", () => {
+test("a default branch whose files git cannot list is an error, and is not one without a profile", (context) => {
   const from = aProject();
   git(from, "config", "uploadpack.allowFilter", "true");
   const shop = join(temporaryFolder(), "shop");
@@ -325,7 +337,7 @@ test("a default branch whose files git cannot list is an error, and is not one w
   writeFileSync(join(from, "honsha.json"), "{}");
   commitAll(from);
   // It names its branches and gives the commit, and then no list of the files.
-  answering(shop)(2);
+  answering(context)(2);
   assert.equal(
     refusal(() => landed(shop)),
     `git could not read whether \`origin\` of ${slashes(shop)} holds a honsha.json, or what it says`,

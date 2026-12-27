@@ -56,7 +56,7 @@ const THIS_LIST = "How long this list took to make";
 export interface Asked {
   /** Runs commands of the plugin, none of which needs another, and gives back how each ended, in their order. */
   run: (jobs: Job[]) => Ran[];
-  /** Copies what was merged into the projects of these folders, for the commands that their own files name. */
+  /** Copies what was merged into the projects of these folders and is there already, for the commands that their own files name. */
   copy: (folders: string[]) => Copies;
   dates?: AskDates;
   tools: (doctor: Item[]) => Found;

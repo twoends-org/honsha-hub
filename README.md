@@ -127,8 +127,12 @@ Your home keeps the ones that you want. The first two are always on.
   is yours to ask for all the same.
 - **What the whole list runs**: the commands that each project's `honsha.json` names for the updates, with you not there
   where a schedule starts it. It runs them in a copy that it makes and takes away, of what was merged into the default
-  branch of the project's remote. Whoever can merge there can so have a command run on your computer. Of a project with no
-  remote it copies the last commit of the branch that its folder is on, whoever wrote it.
+  branch of the project's remote, and only once you have pulled it: until then the list says that the updates of that project
+  are not known, and how to bring your branch level. Of a project with no remote it copies the last commit of the branch that its
+  folder is on, whoever wrote it.
+- **A folder that someone handed you with its `.git` inside** may have git start programs of theirs: clone its repository
+  anew before you add it. `honsha-hub` refuses one whose settings say how git reaches the remote, by a program, a proxy or a
+  sign-in, and names the setting. It does not look for the others, as the filters that git starts to read a file.
 - **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 

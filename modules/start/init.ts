@@ -4,8 +4,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { anythingAt, isFolder } from "../../base/files.ts";
-import { runGit } from "../../base/git.ts";
+import { isFolder } from "../../base/files.ts";
+import { holderOfGit, runGit } from "../../base/git.ts";
 import {
   FORMAT,
   HUB_FILE,
@@ -38,13 +38,6 @@ function placeDocuments(root: string, log: Log): void {
     if (!there) writeFileSync(file, readFileSync(join(DOCUMENTS, name), "utf8"));
     log(line(there ? "kept" : "created", name));
   }
-}
-
-/** The nearest folder that holds a `.git`, from this one up, or null where none does. git goes up from where a link leads. */
-function holderOfGit(folder: string): string | null {
-  if (anythingAt(join(folder, ".git"))) return folder;
-  const above = dirname(folder);
-  return above === folder ? null : holderOfGit(above);
 }
 
 /** Whether a folder is the one given, or one above it, however each is written. */

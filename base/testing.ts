@@ -66,6 +66,17 @@ export function git(folder: string, ...args: string[]): string {
   return ran.stdout.trim();
 }
 
+/** Has the person's own configuration of git, which the tests leave empty, hold this alone until a test ends. */
+export function configured(context: { after: (then: () => void) => void }, key: string, value: string): void {
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  const file = join(temporaryFolder(), "gitconfig");
+  git(temporaryFolder(), "config", "--file", file, key, value);
+  process.env.GIT_CONFIG_GLOBAL = file;
+  context.after(() => {
+    process.env.GIT_CONFIG_GLOBAL = before;
+  });
+}
+
 /** Makes a folder a repository whose default branch is `main`. */
 export function repository(folder: string): void {
   git(folder, "init", "--quiet", "--initial-branch=main");

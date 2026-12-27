@@ -31,7 +31,7 @@ const ANSWER_LIMIT = 64 * 1024 * 1024;
 
 /**
  * The repository on GitHub that a remote's address names, as `owner/name`, or null where it names none there. The
- * address itself is said nowhere: it may hold a token.
+ * address itself is not said here: it may hold a token.
  */
 export function repositoryOf(address: string): string | null {
   const found =

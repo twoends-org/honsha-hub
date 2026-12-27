@@ -3,10 +3,11 @@
 // the files may hold the rules that keep the merge the person's, and a session of Claude Code does not change its own.
 
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { isFolder, statOf } from "../../base/files.ts";
-import { runGit } from "../../base/git.ts";
+import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
 import { copiesIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
@@ -70,18 +71,18 @@ function numberOf(text: Buffer, like: string): string {
  * The text that git knows by a number, where a file holds it: as it is, or with the line ends that a system's git gave it
  * made those of git again. None where the file holds another one.
  */
-function published(held: Buffer, number: string): Buffer | undefined {
+function heldAs(held: Buffer, number: string): Buffer | undefined {
   const plain = Buffer.from(held.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
   return [held, plain].find((text) => numberOf(text, number) === number);
 }
 
 /**
  * The plain files that a branch of `origin` holds under `machine/claude/`, by their paths from there, each with git's
- * number of its text. git's words are not said: a clone that lacks the list asks `origin` for it, and they may then hold
- * the address.
+ * number of its text. `store` is what has git read them there and not in the clone. git's words are not said: where the store
+ * lacks the list git asks `origin` for it, and they may then hold the address.
  */
-function copiesOn(root: string, { name, commit }: Tip): Map<string, string> {
-  const asked = runGit(root, ["ls-tree", "-r", "-z", commit, "--", COPIES]);
+function copiesOn(root: string, { name, commit }: Tip, store: string): Map<string, string> {
+  const asked = runGit(root, ["ls-tree", "-r", "-z", commit, "--", COPIES], withStore(store));
   const on = shown(`origin/${name}`, NAME_LIMIT);
   if (!asked.ok) throw new Error(`git could not list ${COPIES}/ on ${on}`);
   const held = asked.out.split("\0").filter((each) => each !== "");
@@ -95,30 +96,99 @@ function copiesOn(root: string, { name, commit }: Tip): Map<string, string> {
   return new Map(files);
 }
 
+/** A part of a path, of signs that every way takes as they are written: no `.` or `..`, which some take out of an address. */
+const PART = String.raw`(?!\.\.?(?:/|$))(?:[\w.~+-]|%20)+`;
+
+/**
+ * A part of a path of this machine: words of letters, of any script, and of a few signs, with one blank between them. git on
+ * Windows takes a path that Windows does not allow, as one that ends with a point or names a device, for a host called `C`.
+ */
+const WORD = String.raw`(?:(?!\p{DI})[\p{L}\p{M}\p{N}_.~+()&',-])+`;
+const LOCAL = String.raw`(?!(?:\.\.?|(?:aux|con|nul|prn|com\p{N}|lpt\p{N}) *(?:\.[^/\\]*)?)(?:[/\\]|$))${WORD}(?: ${WORD})*(?<!\.)`;
+
+/**
+ * The forms of an address in which it is plain what git asks: a way, the host and the path; the short one of ssh,
+ * `host:path`; and a path of this machine. git, and what it starts, read an address by other rules for each way, and may take
+ * its host from the middle of it. So nothing here follows those rules: an address holds the signs that no way gives a
+ * meaning, or it is in none of these forms. What a form keeps is said: all of it, but who signs in over http, which may be a
+ * token. Over ssh the name is no secret, and says whose repository a server answers with.
+ */
+const PLAIN = [
+  new RegExp(String.raw`^((?:https?|git)://)(?:[\w.~+-]+(?::[\w.~+-]*)?@)?([\w.-]+(?::\d+)?(?:/${PART})+/?)$`, "i"),
+  new RegExp(String.raw`^(ssh://(?:[\w.+-]+@)?[\w.-]+(?::\d+)?(?:/${PART})+/?)$`, "i"),
+  new RegExp(String.raw`^(?![a-zA-Z]:)((?:[\w.+-]+@)?[\w.-]+:/?${PART}(?:/${PART})*/?)$`),
+  new RegExp(String.raw`^(file://(?:/[a-z]:)?(?:/${PART})+/?)$`, "i"),
+  new RegExp(String.raw`^((?:[a-z]:[/\\]|[/\\]{1,2}|(?:\.\.?[/\\])+)${LOCAL}(?:[/\\]${LOCAL})*[/\\]?)$`, "iu"),
+];
+
+/**
+ * The address of a repository without the token that may sign in there, or null where it is in none of the plain forms, or
+ * too long to be said whole.
+ */
+export function placeOf(address: string): string | null {
+  const [, ...kept] = PLAIN.map((form) => form.exec(address)).find((found) => found !== null) ?? [];
+  const place = kept.join("");
+  return place === "" || place.length > NAME_LIMIT ? null : place;
+}
+
+/** What the default branch of the home's `origin` holds now. */
+interface Published {
+  branch: Tip;
+  /** The files under `machine/claude/`, as `copiesOn` says them. */
+  files: Map<string, string>;
+  /** Which repository was asked. */
+  place: string;
+}
+
+/**
+ * Asks the home's `origin` for what is published, with a store of objects that is empty, made for this run and gone after it.
+ * Whatever writes in the home's folder could have the clone's own store say that another list of files is the published
+ * one. The address is the one that git asks, once the person's configuration wrote it in another form.
+ */
+function publishedOn(root: string): Published {
+  const address = originOf(root);
+  if (address === null) throw new Error(`${slashes(root)} has no remote \`origin\``);
+  const place = placeOf(address);
+  if (place === null) {
+    throw new Error(
+      `the address of \`origin\` in ${slashes(root)} does not say plainly which repository it is. The person gives it as ` +
+        `\`https://<host>/<path>\` or \`<host>:<path>\`, of letters, digits and \`.\`, \`_\`, \`~\`, \`+\` and \`-\`, with no part that is \`..\`, and of ${NAME_LIMIT} ` +
+        "signs at most: a sign-in that holds others goes in git's own store of them",
+    );
+  }
+  const store = mkdtempSync(join(tmpdir(), "honsha-hub-published-"));
+  try {
+    const branch = defaultOnOrigin(root);
+    bring(root, branch, store);
+    return { branch, files: copiesOn(root, branch, store), place };
+  } finally {
+    rmSync(store, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
 /**
  * The texts of the files under `machine/claude/` that the default branch of `origin` holds now, taken from the home's
  * folder, where it holds the same, line ends aside; an error where it does not. An apply writes every one of them, the
  * rules that keep the merge the person's among them: a text that nobody approved would reach the machine, and so would an
- * older one, which lacks a rule added since. `origin` is asked, and the texts themselves are compared: what the clone
- * remembers of `origin`, and what git says of the folder's changes, is in the hands of whatever writes there.
+ * older one, which lacks a rule added since. The texts themselves are compared: what git says of the folder's changes is
+ * in the hands of whatever writes there. So is which repository `origin` is: it is said before anything is written.
  */
-function publishedCopies(root: string): Map<string, Buffer> {
-  const here = copiesIn(root);
-  let branch: Tip;
-  let there: Map<string, string>;
+function publishedCopies(root: string, log: Log): Map<string, Buffer> {
+  let here: Map<string, Buffer>;
+  let published: Published;
   try {
-    branch = defaultOnOrigin(slashes(root));
-    bring(slashes(root), branch);
-    there = copiesOn(root, branch);
+    here = copiesIn(root);
+    published = publishedOn(root);
   } catch (error) {
     throw new Error(`nothing was written: ${(error as Error).message}`, { cause: error });
   }
+  const { branch, files: there, place } = published;
   const texts = new Map<string, Buffer>();
   const changed: string[] = [];
   for (const [file, number] of there) {
     const held = here.get(file);
     if (held === undefined) continue;
-    const text = published(held, number);
+    const text = heldAs(held, number);
     if (text === undefined) changed.push(file);
     else texts.set(file, text);
   }
@@ -129,7 +199,11 @@ function publishedCopies(root: string): Map<string, Buffer> {
   ];
   const ofOrigin = shown(`origin/${branch.name}`, NAME_LIMIT);
   const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${some(files)}`);
-  if (said.length === 0) return texts;
+  if (said.length === 0) {
+    // Without the name of the branch: the repository chooses it, and could write there the address of another.
+    log(line("read", `${place}, whose default branch says what is published`));
+    return texts;
+  }
   throw new Error(
     `nothing was written: ${COPIES}/ in this folder is not what ${ofOrigin} holds now ` +
       `(${said.join("; ")}). An apply writes what is published: publish the change of the home, or bring the folder level ` +
@@ -152,7 +226,7 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   if (!isFolder(setUpFolder(root))) {
     throw new Error("the home holds no set-up of the machine: machine/claude/ is not there");
   }
-  const copies = publishedCopies(root);
+  const copies = publishedCopies(root, log);
   const standing = setUpStanding(copies, claude);
   const broken = standing.filter((found) => found.ofHub);
   if (broken.length > 0) {

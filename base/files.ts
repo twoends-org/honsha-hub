@@ -54,6 +54,9 @@ export function plainFileIn(folder: string, path: string): Stats | undefined {
   return found?.isFile() === true ? found : undefined;
 }
 
+/** Whether a path is a symbolic link, wherever it leads, or a junction of Windows. */
+export const isLink = (path: string): boolean => thereOf(() => lstatSync(path))?.isSymbolicLink() === true;
+
 /** Whether anything is at a path, a symbolic link that leads nowhere included. */
 export const anythingAt = (path: string): boolean => thereOf(() => lstatSync(path)) !== undefined;
 

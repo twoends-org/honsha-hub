@@ -2,6 +2,8 @@
 // no shell, so no word given to it is read by one.
 
 import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { anythingAt } from "./files.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
@@ -16,10 +18,12 @@ export const PATH_ALONE = "NoDefaultCurrentDirectoryInExePath";
 
 /**
  * git asks nobody for a password, in the terminal or in a window of its own: a command that waits for an answer that
- * nobody gives would wait its time out. On Windows what git starts is not looked for in the folder.
+ * nobody gives would wait its time out. `GIT_ASKPASS` counts before `core.askPass`, and turns it off where it is empty.
+ * On Windows what git starts is not looked for in the folder.
  */
 const QUIET = {
   GIT_TERMINAL_PROMPT: "0",
+  GIT_ASKPASS: "",
   SSH_ASKPASS: "",
   GCM_INTERACTIVE: "never",
   [PATH_ALONE]: "1",
@@ -72,7 +76,15 @@ export function onThePathAlone(): void {
  * How a run of git ended. What it printed is there only where it ran well: a git that failed is not read as one that
  * found nothing.
  */
-type Ran = { ok: true; out: string } | Failed;
+type Ran =
+  | {
+      ok: true;
+      /** What git printed, without the blanks at its ends. */
+      out: string;
+      /** The same with them. */
+      whole: string;
+    }
+  | Failed;
 
 interface Failed {
   ok: false;
@@ -80,6 +92,33 @@ interface Failed {
   status: number | null;
   /** What git said, or why it did not run: never empty. */
   said: string;
+}
+
+/**
+ * The keys of git's configuration that say how a remote is reached: by which program, through which proxy, with whose
+ * certificates and sign-in, and by which ways. An alias is of them: git looks for the program of a way, and for the one that
+ * signs in, among its own commands, and an alias makes a new one. git writes the first and the last word of a key in small
+ * letters. Some commands that read a repository reach a remote too, where the clone lacks what they read.
+ */
+const REACHES =
+  /^(?:core\.(?:askpass|sshcommand|gitproxy|alternaterefscommand)|(?:alias|credential|http|protocol)\..*|remote\..*\.(?:uploadpack|receivepack|vcs|proxy|proxyauthmethod))$/is;
+
+/** Whose the configuration is that the folder of a repository holds, as git names it. */
+const FOLDERS = new Set(["local", "worktree"]);
+
+/**
+ * Refuses a folder whose own configuration says how a remote is reached: it could have a program of someone else's started,
+ * or the person's sign-in sent to a proxy of theirs. No clone brings one: it is there where someone handed the folder over
+ * with its `.git` inside, or where the person set it by hand.
+ */
+function refuseReach(folder: string, keys: { whose: string; key: string }[]): void {
+  const found = keys.find(({ whose, key }) => FOLDERS.has(whose) && REACHES.test(key));
+  if (found === undefined) return;
+  throw new Error(
+    `git is not run in ${slashes(folder)}: the configuration in its .git sets ${JSON.stringify(found.key)}, which says how git reaches a remote. ` +
+      "Where someone handed the folder over, clone its repository anew. Where the person set it, it goes in their own " +
+      "configuration of git, by an `includeIf` for that folder, and out of this one",
+  );
 }
 
 /** A key of git's configuration that defines a hook, with the name that the hook was given: 2.54.0 takes one with none too. */
@@ -110,17 +149,34 @@ function without(hooks: string[]): NodeJS.ProcessEnv {
 }
 
 /**
- * Runs git in a folder with the words given, within a time limit, and none of the hooks that it would run, but two that
- * are the person's own: one that their configuration brings to the folder of a `git init` once it is a repository, and
- * one that a `git -c` around the command keeps on, which counts before what is given here.
+ * What has git take what a clone lacks for lacking: in one that was made without some of its objects, git would else ask
+ * the remote for them, whatever command it runs, and write them in the clone. git takes the variable from its version 2.45 on.
  */
-export function runGit(folder: string, args: string[]): Ran {
+export const NOT_FROM_THE_REMOTE = { GIT_NO_LAZY_FETCH: "1" };
+
+/**
+ * What has git read a folder's repository with another store of objects, which it writes in too: with an empty one, what a
+ * remote gives is all that is there. git holds each thing that comes from a remote against its number, and reads what a
+ * clone's own store holds without that look.
+ */
+export const withStore = (folder: string): NodeJS.ProcessEnv => ({ GIT_OBJECT_DIRECTORY: folder });
+
+/**
+ * Runs git in a folder with the words given, within a time limit, where the folder's own configuration does not say how a
+ * remote is reached, and none of the hooks that it would run, but two that are the person's own: one that their
+ * configuration brings to the folder of a `git init` once it is a repository, and one that a `git -c` around the command
+ * keeps on, which counts before what is given here. `more` goes to its environment.
+ */
+export function runGit(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): Ran {
   let hooks = hooksIn.get(folder);
   if (hooks === undefined) {
     // Where git cannot say which hooks there are, nothing is run.
-    const asked = started(folder, ["config", "--null", "--name-only", "--list"]);
+    const asked = started(folder, ["config", "--null", "--show-scope", "--name-only", "--list"]);
     if (!asked.ok) return asked;
-    hooks = [...new Set(asked.out.split("\0").flatMap(hookIn))];
+    const words = asked.out.split("\0");
+    const keys = words.flatMap((key, at) => (at % 2 === 0 ? [] : [{ whose: words[at - 1] ?? "", key }]));
+    refuseReach(folder, keys);
+    hooks = [...new Set(keys.flatMap(({ key }) => hookIn(key)))];
     if (hooks.some((name) => name.includes("\uFFFD"))) {
       throw new Error(
         `git's configuration defines a hook whose name is no UTF-8 text, for ${folder}: git is not run, since the hook cannot be turned off`,
@@ -128,7 +184,7 @@ export function runGit(folder: string, args: string[]): Ran {
     }
     hooksIn.set(folder, hooks);
   }
-  const ran = started(folder, args, without(hooks));
+  const ran = started(folder, args, { ...without(hooks), ...more });
   // A folder that is a repository from now on may have a configuration of its own.
   if (args[0] === "init") hooksIn.delete(folder);
   return ran;
@@ -152,12 +208,20 @@ function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): 
   if (status !== 0) {
     return { ok: false, status, said: (ran.stderr ?? "").trim() || out || `git ${args[0]} ended with ${status}` };
   }
-  return { ok: true, out };
+  return { ok: true, out, whole: ran.stdout ?? "" };
+}
+
+/** The nearest folder that holds a `.git`, from this one up, or null where none does. git goes up from where a link leads. */
+export function holderOfGit(folder: string): string | null {
+  if (anythingAt(join(folder, ".git"))) return folder;
+  const above = dirname(folder);
+  return above === folder ? null : holderOfGit(above);
 }
 
 /**
  * The address of a folder's remote `origin`, or null where its configuration gives none: git would then take the word for
- * a path in the folder. The address is said nowhere: it may hold a token.
+ * a path in the folder. The address may hold a token: it is said nowhere, but by `machine apply`, which leaves that out
+ * (`placeOf` in `modules/machine/apply.ts`).
  */
 export function originOf(folder: string): string | null {
   // Where git refuses the repository, as one of another user of the machine, it answers for the person's configuration alone.
@@ -170,6 +234,11 @@ export function originOf(folder: string): string | null {
   // Asked for once more, since the person's configuration may have git write the address in another form.
   const asked = runGit(folder, ["remote", "get-url", "origin"]);
   if (!asked.ok) throw new Error(`git did not say what \`origin\` is in ${slashes(folder)}`);
+  // Without that blank it would be the address of something else, as of a path from the top of the disk.
+  if (asked.whole.replace(/\n$/, "") !== asked.out)
+    throw new Error(
+      `the address of \`origin\` in ${slashes(folder)} begins or ends with a blank, which git takes for a part of it`,
+    );
   return asked.out;
 }
 

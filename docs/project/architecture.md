@@ -46,7 +46,7 @@ Each script says how it does its part; what binds several is here.
   ran nowhere, `cross-review` ends in an error at once, and the other two after the rest. What a project lacks of Honsha's standard `status` says in one line:
   nothing asks for it.
 - **`due`** says `none` only of what was read, and `not known`, with why, of what failed and of what a part
-  of Honsha that is off there would have said; where that is of what is left over, it says `none` and names those parts. It lists the updates in a copy of what was merged into each project, says no
+  of Honsha that is off there would have said; where that is of what is left over, it says `none` and names those parts. It lists the updates in a copy of what was merged into each project and the person has brought to their clone, says no
   version of a package that is seven days old or younger, and holds the tools of the machine against the tags of their
   repositories. With `--vulnerabilities` it names each malicious package and each vulnerability that is high, critical or of
   no known severity once, for as long as the project has it, and once more where one of no known severity is found to be
@@ -54,9 +54,12 @@ Each script says how it does its part; what binds several is here.
 - **What a person has to do by hand** is said, and done by no command: the settings of a host (`honsha host`), the scheduled runs,
   which a session makes with the app's tool, and the update of a plugin. The module `schedule` reads the words of the app's
   tasks, and says which run none of them names; whether a task is paused does not show there.
-- **`machine apply`** asks `origin` for its default branch, at every run, and writes nothing where a file of
-  `machine/claude/` there differs from the home's folder or is on one side alone, or where a copy does not parse. Else it
-  writes each file that the machine lacks or holds otherwise, whole at every moment, and keeps the one that it replaces.
+- **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
+  writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a copy
+  does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not in one of
+  the plain forms that show which repository git asks (`placeOf` in `modules/machine/apply.ts`). Else it says which one it
+  asked, and writes each file that the machine lacks or holds otherwise, whole at every moment, and keeps the one that it
+  replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that the home's repository is private.
@@ -110,24 +113,31 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
   command is started by a git that was given it.
-- **What runs by itself writes nothing in a project** but what a fetch from its `origin` brings: `due` runs the doctor with
-  `--read-only`, which puts no git hook in place, and never the one that writes in its place.
+- **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook in
+  place, and never the one that writes in its place, and fetches nothing, but where git is older than 2.45 and the clone was
+  made without some of its objects: git then brings by itself the ones that it is asked about.
 - **`honsha outdated` runs what a project's `honsha.json` names**, and `due` runs it with nobody looking where a schedule
   starts it. So it never runs in the project's folder, which may stand on a branch that someone pushed: it runs in a copy
-  of the commit that the default branch of `origin`, asked then, stands on; of a repository with no remote, of the last
-  commit there. A package manager looks for its settings in the folders above too: so the copy is in the user's home
+  of the commit that the default branch of `origin`, asked then, stands on, and only where the person's own branch of that name
+  holds it already. Else whoever can merge into a project would have a program run on the person's machine with nobody there:
+  the list says `not known`, and how to bring the branch level. Of a repository with no remote the copy is of the last commit there. A package manager looks for its settings in the folders above too: so the copy is in the user's home
   directory, and not among the system's temporary files, where any user of the machine may write. `pnpm view` runs there too.
-  Whoever can merge into a project can still have a program run, as with its `verify`.
+  What the person has pulled can still have a program run, as with its `verify`.
 - **The name of a package reaches a shell** only where it is letters, digits and the few signs of a registry's names, and
   opens with no hyphen. Nothing else that a project or a registry wrote does.
-- **The folder `.git` of a clone is the person's**, with its configuration, but for the hooks: it says where `origin` is,
-  and git starts what it names to reach a remote, as `core.sshCommand` or a credential helper, and to read a file, as a
-  `clean` filter. No clone or fetch brings them. A folder that someone hands over with its `.git` inside does: it is
-  cloned anew before the home is told of it.
+- **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin runs
+  no git in a folder whose own names a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`,
+  `http.proxy` or a credential helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or
+  fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
+  it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. Honsha's own commands run git in
+  every folder of the lists with no such look, and may start what its configuration names, a `clean` filter too.
 - **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
   entry. An entry that was closed too early is opened again on the host.
 - **The machine's own values are never said**, nor the address of a remote: they may hold a secret. The home's are, since
-  they hold none.
-- **What `machine apply` takes** is what the home's default branch holds on its remote at that moment. Who can push
+  they hold none, and are read through no symbolic link. `machine apply` alone says the address of the home's `origin`, without
+  the name, the password or the token that signs in over http.
+- **What `machine apply` takes** is what the home's default branch holds on its remote at that moment. The clone is not
+  believed: git reads what its store holds without a look at whether it was altered, and checks all that a remote gives it.
+  Which repository `origin` is stays in the hands of whatever writes in the folder: so it is said. Who can push
   there can change the settings that the person then applies: the protection of that branch, or who can write in the
   repository, is what counts.

@@ -2,10 +2,10 @@
 // whom git signs commits as and the accounts of gh. The list holds names and reasons and no command: what it says
 // is looked at here, and put right by the person.
 
-import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
-import { objectIn, objectOf, onlyKeys } from "../../base/files.ts";
+import { anythingAt, objectIn, objectOf, onlyKeys, plainFileIn } from "../../base/files.ts";
 import { onThePathAlone, runGit } from "../../base/git.ts";
 import { line, printable, wordsOf } from "../../base/printing.ts";
 
@@ -36,7 +36,11 @@ function textsIn(held: unknown, part: string, name: RegExp): [string, string][] 
 /** The list of the home at `root`: empty where it keeps none. */
 function needsIn(root: string): Needs {
   const file = join(root, NEEDS_FILE);
-  if (!existsSync(file)) return { programs: [], git: [], gh: [] };
+  if (!anythingAt(file)) return { programs: [], git: [], gh: [] };
+  // What it holds is said, since the home holds no secret: what is behind a link is none of the home's.
+  if (plainFileIn(root, NEEDS_FILE) === undefined) {
+    throw new Error(`${NEEDS_FILE} is no plain file, or stands behind a symbolic link, and is not read`);
+  }
   const held = objectIn(readFileSync(file, "utf8"), NEEDS_FILE);
   onlyKeys(held, ["programs", "git", "gh"], NEEDS_FILE);
   const { gh = [] } = held;
@@ -71,11 +75,18 @@ function isOnThePath(program: string): boolean {
  * machine's, and no line to type holds the list's: a shell would read signs of its own in it.
  */
 function gitLine(root: string, key: string, value: string): string[] {
-  // Where one is there more than once git goes by the last, which `--get` gives.
-  const found = runGit(root, ["config", "--global", "--includes", "--get", key]);
+  const whether = `git: whether \`${key}\` is as the home has it`;
+  let found: ReturnType<typeof runGit>;
+  try {
+    // Where one is there more than once git goes by the last, which `--get` gives.
+    found = runGit(root, ["config", "--global", "--includes", "--get", key]);
+  } catch (error) {
+    // git is not run in the home's folder: the rest of the machine is still said.
+    return [line("unknown", `${whether}: ${wordsOf(error)}`)];
+  }
   if (found.ok && found.out === value) return [];
   // git ends with 1 where the key is not there, and otherwise where it cannot say.
-  if (!found.ok && found.status !== 1) return [line("unknown", `git: whether \`${key}\` is as the home has it`)];
+  if (!found.ok && found.status !== 1) return [line("unknown", whether)];
   const wanted = `the home has it as ${JSON.stringify(value)}. The person writes it in what \`git config --global --edit\` opens`;
   return [
     found.ok

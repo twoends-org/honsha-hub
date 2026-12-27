@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { temporaryFolder } from "../../base/testing.ts";
+import { git, repository, temporaryFolder } from "../../base/testing.ts";
 import ofMachine from "./module.ts";
 import { accountsOf, needsLines } from "./needs.ts";
 
@@ -145,4 +145,14 @@ test("a list that is not as it should be is said, and nothing is looked at by it
 test("the module says them of the machine, before the files that differ and with no word on how these are brought", () => {
   const root = homeThatNeeds({ programs: { "no-such-program": "It is of a test." } });
   assert.deepEqual(ofMachine.machine?.(root), ["missing  no-such-program, which is not on the PATH: It is of a test."]);
+});
+
+test("where git is not run in the home's folder, only what git would say is not known", () => {
+  const root = homeThatNeeds({ programs: { "no-such-program": "why" }, git: { "user.name": "a-name" } });
+  repository(root);
+  git(root, "config", "core.sshCommand", "a-command");
+  const [program = "", name = "", ...others] = needsLines(root);
+  assert.match(program, /^missing {2}no-such-program, /);
+  assert.match(name, /^unknown {2}git: whether `user\.name` is as the home has it: git is not run in \S+: /);
+  assert.deepEqual(others, []);
 });

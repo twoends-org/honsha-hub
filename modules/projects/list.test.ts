@@ -56,13 +56,37 @@ test("a folder is added by its whole path, under its own name or under the one g
   );
 });
 
-test("what cannot be a project of the list is refused, and the list stays what it was", () => {
+test("what cannot be a project of the list is refused, and the list stays what it was", (context) => {
   const hub = temporaryFolder();
-  const { from, path } = folders("shop", "Old Site", "other");
+  const { from, path } = folders("shop", "Old Site", "other", "handed");
   writeFileSync(join(from, "a-file"), "");
   projectsAdd(hub, from, { folder: "shop" }, quiet);
   const before = readFileSync(join(hub, "projects.json"), "utf8");
 
+  // A folder that someone handed over, whose configuration has git start a program of theirs.
+  repository(path("handed"));
+  git(path("handed"), "config", "core.sshCommand", "a-command");
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "handed" }, quiet),
+    /^Error: git is not run in \S+\/handed: the configuration in its \.git sets "core\.sshcommand", /,
+  );
+  // One whose configuration cannot be read is not taken in unseen.
+  writeFileSync(join(path("handed"), ".git", "config"), "[core\n");
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "handed" }, quiet),
+    /^Error: git cannot work in \S+\/handed, so what .+, clone its repository anew\. git says: fatal: bad config line 1 /,
+  );
+  // Nor one whose repository is another user's: git answers there for the person's configuration alone.
+  writeFileSync(join(path("handed"), ".git", "config"), "[core]\nsshCommand = a-command\n");
+  process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = "1";
+  context.after(() => {
+    delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER;
+  });
+  assert.throws(
+    () => projectsAdd(hub, from, { folder: "handed" }, quiet),
+    /^Error: git cannot work in \S+\/handed, so what .+, clone its repository anew\. git says: fatal: detected dubious ownership /,
+  );
+  delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER;
   // An empty path would be the folder that the command runs in.
   assert.throws(() => projectsAdd(hub, from, { folder: "" }, quiet), /what it was given is empty/);
   assert.throws(
