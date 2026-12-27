@@ -20,7 +20,6 @@ test("the words and the options of a command are read in any order, and a value 
   assert.deepEqual(given("list", []), { words: [], options: new Map() });
 });
 
-/** What a command is refused with, for the words given. */
 const said = (args: string[], takes?: Takes): string => refusal(() => given("add", args, takes));
 
 test("what a command does not take is an error that says what it takes, or what of it is not known", () => {

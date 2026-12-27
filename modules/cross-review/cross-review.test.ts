@@ -18,15 +18,11 @@ const OK_MACHINE = [
   "ok       no symptom is in two lessons of the machine and the hub",
 ];
 
-/** What `honsha upkeep` says in a project, with these lines of the project and of the machine. */
 const printed = (root: string, lines: string[], machine = OK_MACHINE): Ran => saying(root, lines, machine);
 
 const failed = (stderr: string): Ran => ({ status: 1, stdout: "", stderr });
 
-/**
- * A home that manages a folder for each of these names, and a plugin that answers in each as it is told to, and in the
- * home that nothing is to be looked at.
- */
+/** In the home itself, unless it is among the answers, the plugin says that nothing is to be looked at. */
 function hubOf(answers: Record<string, (folder: string) => Ran>): {
   hub: string;
   path: (name: string) => string;
@@ -48,7 +44,6 @@ function hubOf(answers: Record<string, (folder: string) => Ran>): {
   return { hub, path, run: (folders) => folders.map(answered) };
 }
 
-/** The line of the home, in which there is nothing to look at. */
 const ofHome = (hub: string): string => `read     the home, ${slashes(hub)}: nothing to look at`;
 
 test("a home with no project says so, and is looked at itself", () => {

@@ -16,7 +16,7 @@ import {
 } from "./commands.ts";
 import { numberOf, numbersOf, ONE_NUMBER, wordsOfFile } from "./words.ts";
 
-/** The tracker of the home, asked for when a command has checked what it was given. */
+/** A function, so that a command looks for the tracker only once it has checked what it was given. */
 const kept =
   ({ root, standIns }: Context) =>
   () =>

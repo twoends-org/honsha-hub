@@ -11,12 +11,11 @@ import { honshaThat, temporaryFolder } from "./testing.ts";
 test("a `honsha` that a project holds in its own folder is not run in the plugin's place", () => {
   const project = temporaryFolder();
   writeFileSync(join(project, "honsha.cmd"), '@echo ran> "%~dp0ran.txt"\r\n');
-  // The script of the other systems writes in the folder that it is run in, which is the project's, and asks no
-  // program of the PATH for it: this PATH holds none, and a script that did not find one would write no file and
+  // This script asks no program of the PATH, which is empty here: one that missed a program would write no file, and
   // pass for one that did not run.
   writeFileSync(join(project, "honsha"), "#!/bin/sh\necho ran > ran.txt\n", { mode: 0o755 });
-  // A PATH that holds no `honsha`: the plugin's own, on the machine of whoever runs the tests, must not run here.
-  // And a machine that does not itself tell the shell of Windows to leave the folder it runs in alone.
+  // This machine's PATH may hold the plugin's own `honsha`, which must not run here, and its environment the variable
+  // that `runShell` has to set.
   const { PATH: path, NoDefaultCurrentDirectoryInExePath: told } = process.env;
   process.env.PATH = temporaryFolder();
   delete process.env.NoDefaultCurrentDirectoryInExePath;
@@ -31,7 +30,6 @@ test("a `honsha` that a project holds in its own folder is not run in the plugin
   }
 });
 
-/** Runs the plugin's `upkeep` in a folder, where `honsha` is this script. */
 function runWith(script: string, folder: string, most: number, grace?: number): Ran {
   const path = process.env.PATH;
   process.env.PATH = `${honshaThat(script)}${delimiter}${path}`;
@@ -64,7 +62,6 @@ test("a command of the plugin that takes too long is stopped, with what it start
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });
 
-/** Stops the process whose pid a test's command wrote in this file. */
 function stopWritten(file: string): void {
   try {
     process.kill(Number(readFileSync(file, "utf8")));
@@ -76,8 +73,8 @@ function stopWritten(file: string): void {
 test("a command that is stopped but leaves a process holding its output is said, once, to have been left", () => {
   const project = temporaryFolder();
   const pidFile = join(project, "pid");
-  // A process between them starts the one that is left and ends, so that the left one is of no tree that the stop
-  // ends; the command itself runs past its limit.
+  // A process between them starts the one that is left and ends, which takes that one out of the tree that the stop
+  // ends.
   const between = [
     "const { spawn } = require('node:child_process');",
     "const left = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], { stdio: 'inherit', detached: true });",
@@ -101,18 +98,16 @@ test("a command that is stopped but leaves a process holding its output is said,
     );
   } finally {
     stopWritten(pidFile);
-    // Where the machine starts programs slowly, the call's own limit, a second after the command's, comes before the
-    // program that would stop the command has done so: the command then runs on in the test's folder, which the end
-    // of the tests could not take away while it does.
+    // On a slow machine the call's own limit may come before the command is stopped: it would run on in the test's
+    // folder, which could then not be taken away.
     stopWritten(join(project, "own"));
   }
 });
 
 test("a command that ends but leaves a process holding its output does not keep the call waiting, nor is taken to have ended well", () => {
   const project = temporaryFolder();
-  // The process that it leaves is no longer of the tree that the stop would end, and holds the pipe of the output, but
-  // no folder of the test. The command itself ends at once: its limit is long enough for a machine that starts
-  // programs slowly.
+  // The process left is out of the tree that the stop ends, and holds the output but no folder of the test. The limit
+  // leaves a slow machine the time to start the programs.
   const script =
     "import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os';" +
     "const left = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], " +
@@ -134,7 +129,7 @@ test("a command that ends but leaves a process holding its output does not keep 
 
 test("commands that run together each run in their folder, and what they came to is given back in their order", () => {
   const folders = [1, 2, 3, 4, 5, 6, 7, 8].map(() => realpathSync.native(temporaryFolder()));
-  // The first ones end last, and one fails: neither changes the order, nor stops another.
+  // The first one ends last, and fails: neither changes the order, nor stops another.
   const script =
     "setTimeout(() => { console.log(process.cwd()); " +
     "if (process.argv[2] === 'doctor') { console.error('honsha: it broke'); process.exitCode = 1; } }, " +

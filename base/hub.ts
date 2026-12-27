@@ -1,7 +1,5 @@
-// The home: a folder of the person's, which holds what their projects have in common. The code names it `hub`, as the
-// files do. The plugin holds the code and nothing of any home. A small file in the user's home directory says where the
-// home is on this machine, so that a command acts on
-// it from whatever folder it runs in, a project's among them.
+// The home, which the code calls `hub`: a folder of the person's that holds what their projects have in common. A small
+// file in the user's home directory says where it is on this machine, so that a command acts on it from any folder.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,32 +8,27 @@ import { isFolder, objectIn, onlyKeys } from "./files.ts";
 import { terminalFor } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
-/** What the home is, for whoever reads the usage, or the brief of an entry in a project, where no document says it. */
 export const THE_HOME =
   "The home is the folder, a repository of the person's, that holds what their projects have in common.";
 
-/** The file that makes a folder a home, at its root. */
 export const HUB_FILE = "honsha-hub.json";
 
 /**
- * The form that this version of the plugin reads and writes a home's files in. A change of the form counts one more, and
- * comes with the command that brings to it the homes that are there: there has been none.
+ * A change of the form of a home's files counts one more here, and comes with the command that brings the homes that
+ * are there to it.
  */
 export const FORMAT = 1;
 
 export interface Settings {
-  /** The form that the home's files are in. */
   format: number;
-  /** The modules that the person turned off. */
   modulesOff: string[];
-  /** The module that keeps the things to do, where the address of the home's `origin` does not tell it. */
+  /** The name of the module that keeps the things to do, where the address of the home's `origin` does not tell it. */
   tracker?: string;
 }
 
-/** The file of the user's home directory that says where the home is. */
 export const placeFile = (home = homedir()): string => join(home, ".honsha-hub.json");
 
-/** Where that file says that the home is, or null where it says nothing. The folder may be gone. */
+/** Null where no home is set up. The folder may be gone. */
 export function placeOfHub(home = homedir()): string | null {
   const file = placeFile(home);
   if (!existsSync(file)) return null;
@@ -50,7 +43,6 @@ export function writePlace(root: string, home = homedir()): void {
   writeFileSync(placeFile(home), `${JSON.stringify({ hub: slashes(root) }, null, 2)}\n`);
 }
 
-/** The folder of the person's home on this machine, or the error that says how one is set up. */
 export function hubFolder(home = homedir()): string {
   const root = placeOfHub(home);
   const how =
@@ -60,7 +52,7 @@ export function hubFolder(home = homedir()): string {
   return root;
 }
 
-/** The settings of the home at `root`: nothing else of it is read where its files are in a form that is not known here. */
+/** The form is checked before the keys, since a later one may hold some that are not known here. */
 export function readSettings(root: string): Settings {
   const file = join(root, HUB_FILE);
   if (!existsSync(file)) throw new Error(`${slashes(root)} holds no ${HUB_FILE}, and is no home`);

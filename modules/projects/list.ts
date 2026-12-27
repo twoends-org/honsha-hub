@@ -19,12 +19,11 @@ import {
 
 const NOT_SAID = "(its folder on this machine is not said: `honsha-hub projects add <folder> <name>` says it)";
 
-/** What is said of a folder that is taken in: who watches it is a setting of its host, which no command turns on here. */
+/** Who watches a repository is a setting of its host, which no command turns on here. */
 const WATCHED =
   "Once it has joined Honsha, `honsha host` in that folder says which settings of its host are still to turn on, as the " +
   "warnings of vulnerable dependencies.";
 
-/** Names each project and its folder, then what stands beside the projects. */
 export function projects(root: string, log: Log): void {
   const { projects: managed, beside } = readLists(root);
   if (managed.length === 0) log(NONE);
@@ -38,10 +37,8 @@ export function projects(root: string, log: Log): void {
 }
 
 /**
- * Has the home manage the project of a folder, read from `from` where its path is not whole, under the name given or
- * under the folder's own; or, with `beside`, look at a folder that is no project. A project that the home knows, and
- * whose folder this machine lacks or was not told, is said where it is, and stays what it was. Whether it has joined the plugin
- * Honsha is for `status` to say.
+ * A project that the home knows, and whose folder this machine lacks or was not told, is given this folder and stays
+ * what it was. Whether the folder has joined Honsha is for `status` to say.
  */
 export function projectsAdd(
   root: string,
@@ -55,8 +52,8 @@ export function projectsAdd(
   const whole = resolve(from, folder);
   const path = slashes(whole);
   if (!isFolder(whole)) throw new Error(`${path} is no folder`);
-  // An error of its own where the folder's configuration says how a remote is reached. Where git cannot work in a repository
-  // that is there, as one of another user of the machine, nothing says what its configuration holds.
+  // `runGit` throws where the folder's configuration says how a remote is reached. Where git cannot work in a
+  // repository that is there, as one of another user of the machine, nothing says what its configuration holds.
   const there = runGit(path, ["rev-parse", "--git-dir"]);
   if (!there.ok && holderOfGit(realpathSync(whole)) !== null)
     throw new Error(
@@ -93,7 +90,6 @@ export function projectsAdd(
   log(WATCHED);
 }
 
-/** Has the home look at a project, or at a folder beside them, no longer. The folder is not the home's to touch. */
 export function projectsRemove(root: string, name: string, log: Log): void {
   const { projects: managed, beside } = readLists(root);
   const looked = [...managed, ...beside];

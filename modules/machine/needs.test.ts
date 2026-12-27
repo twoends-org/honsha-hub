@@ -9,7 +9,6 @@ import { git, repository, temporaryFolder } from "../../base/testing.ts";
 import ofMachine from "./module.ts";
 import { accountsOf, needsLines } from "./needs.ts";
 
-/** A home whose list holds this, as an object or as it is written. */
 function homeThatNeeds(list: object | string): string {
   const root = temporaryFolder();
   mkdirSync(join(root, "machine"));
@@ -17,7 +16,6 @@ function homeThatNeeds(list: object | string): string {
   return root;
 }
 
-/** A gh that prints this, and ends so. */
 const ghThatSays = (printed: string, status = 0): string[] => [
   process.execPath,
   "-e",
@@ -30,7 +28,7 @@ const signedIn = (...accounts: [login: string, active: boolean, state?: string][
     hosts: { "github.com": accounts.map(([login, active, state = "success"]) => ({ login, active, state })) },
   });
 
-/** Sets a value in the configuration of git that the tests have in place of the user's. */
+/** In the configuration of git that the tests have in place of the user's. */
 const set = (key: string, value: string): unknown => spawnSync("git", ["config", "--global", key, value]);
 
 const notAsked = (): never => assert.fail("gh was asked");
@@ -103,7 +101,6 @@ test("an account that gh lacks, whose sign-in is not confirmed, or that is not t
     needsLines(root, () => accountsOf(ghThatSays('{"hosts":{}}'))).map((each) => each.startsWith(none)),
     [true, true],
   );
-  // gh is asked only where the list names an account.
   assert.deepEqual(needsLines(homeThatNeeds({ gh: [] }), notAsked), []);
 });
 

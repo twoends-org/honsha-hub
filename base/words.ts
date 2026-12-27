@@ -1,20 +1,16 @@
 // How the words of a command line are read: each command says what it takes after its name, and here alone it is read.
 
-/** What a command takes after its name. One that says nothing takes nothing. */
 export interface Takes {
   /** What its error says that it takes, as "one folder". */
   says: string;
-  /** How many plain words, at least and at most. */
   words: readonly [least: number, most: number];
-  /** The options with no value, as `--all`. */
   flags?: readonly string[];
-  /** The options that take the word after them, each given once. */
   valued?: readonly string[];
-  /** Those that take one too and may be given more than once: their values are joined by commas. */
+  /** May be given more than once: the values are joined by commas. */
   repeated?: readonly string[];
 }
 
-/** What was typed after a command's name: its plain words, and its options, each with its value or with an empty one. */
+/** An option that takes no value is there with an empty one. */
 export interface Given {
   words: string[];
   options: Map<string, string>;
@@ -25,7 +21,6 @@ const NOTHING: Takes = { says: "nothing after it", words: [0, 0] };
 /** What is meant as an option, and no plain word: `--all`, and `-h` too, by which nobody names a folder. */
 const OPTION = /^(?:--|-\w$)/;
 
-/** Reads what follows a command's name, or says what of it the command does not take. */
 export function given(command: string, args: string[], takes: Takes = NOTHING): Given {
   const {
     says,

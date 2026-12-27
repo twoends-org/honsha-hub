@@ -1,6 +1,5 @@
-// What the backlog asks of a project's folder: how the project stands with Honsha, and what its default branch holds of an
-// entry. git is asked, and of the project's own files the profile alone is read. Nothing is written in the project but what
-// a fetch brings.
+// What the backlog asks of a project's folder: how the project stands with Honsha, and what its default branch holds of
+// an entry. Of the project's own files it reads the profile alone, and it writes nothing there but what a fetch brings.
 
 import { join } from "node:path";
 import { objectIn, plainFileIn, textOf } from "../../base/files.ts";
@@ -9,16 +8,15 @@ import { branchOnOrigin, bring, defaultOnOrigin, refresh, type Tip } from "../..
 import { shown } from "../../base/printing.ts";
 import { TITLE_LIMIT } from "./entries.ts";
 
-/** The profile of the plugin Honsha, which a project that has joined holds in its folder. */
 const PROFILE = "honsha.json";
 
-/** How many bytes of a profile are read at most: one that Honsha wrote holds a few hundred. */
+/** In bytes: a profile that Honsha wrote holds a few hundred. */
 const PROFILE_LIMIT = 1_000_000;
 
-/** How a project stands with Honsha: a join that is `begun` wrote the profile, and the default branch does not hold it. */
+/** `begun`: the folder holds the profile, and the default branch does not. */
 export type Join = "joined" | "begun" | "none";
 
-/** Where the default branch is looked for, on `origin` and on this machine, when no profile says it: in Honsha's own order. */
+/** Where the default branch is looked for when no profile names it, in Honsha's own order. */
 const USUAL = [
   "refs/remotes/origin/HEAD",
   "refs/remotes/origin/main",
@@ -27,10 +25,9 @@ const USUAL = [
   "refs/heads/master",
 ];
 
-/** Where a branch of `origin` is kept, once it is fetched. */
 const ORIGIN = "refs/remotes/origin/";
 
-/** The branch that the person merges into, as a profile names it, or `wrong` where it is not to be read as one. */
+/** The default branch by a profile, or `wrong` where the profile or the name in it cannot be read. */
 type Named = { name: string } | "wrong";
 
 function namedIn(profile: string): Named {
@@ -44,8 +41,7 @@ function namedIn(profile: string): Named {
 }
 
 /**
- * What the profile in a folder names, or null where there is none. One that is no plain file, as a symbolic link, is
- * none: so Honsha takes it.
+ * Null where there is no profile. One that is no plain file, as a symbolic link, counts as none, as it does for Honsha.
  */
 function branchIn(folder: string): Named | null {
   const there = plainFileIn(folder, PROFILE);
@@ -53,7 +49,7 @@ function branchIn(folder: string): Named | null {
   return there.size > PROFILE_LIMIT ? "wrong" : namedIn(textOf(join(folder, PROFILE)));
 }
 
-/** Those of some branches that git knows, in their order, by their whole names, which no tag takes the place of. */
+/** `names` are whole, as `refs/heads/main`: a tag can take the place of a short one. */
 function knownOf(folder: string, names: string[]): string[] {
   const asked = runGit(folder, ["for-each-ref", "--format=%(refname)", ...names]);
   if (!asked.ok) throw new Error(`git cannot work in ${folder}: ${asked.said}`);
@@ -61,7 +57,7 @@ function knownOf(folder: string, names: string[]): string[] {
   return names.filter((name) => held.includes(name));
 }
 
-/** Whether a branch or a commit holds the profile, as a file, where the folder has it; null where git cannot read it. */
+/** Null where git cannot read the branch or the commit. A profile that is held as a symbolic link is none. */
 function holdsProfile(folder: string, name: string): boolean | null {
   // Asked from the folder, which may be one inside its repository.
   const asked = runGit(folder, ["ls-tree", name, "--", PROFILE]);
@@ -69,11 +65,9 @@ function holdsProfile(folder: string, name: string): boolean | null {
 }
 
 /**
- * How the project in a folder stands. With a profile there, by whether the branch that the profile names as the default
- * one holds it too, on `origin` as git knew it last or on this machine. Where nothing says it, a profile that cannot be
- * read or a branch that git does not know or cannot read, the project counts as joined: Honsha itself then tells its
- * session what is wrong. With none there, the folder may stand on a branch that lacks it: the first of the usual default
- * branches that git knows says whether the project has joined, and one that git cannot read counts as holding it, too.
+ * Where the profile cannot be read, or git does not know or cannot read the branch that it names, the project counts as
+ * joined: Honsha itself then tells its session what is wrong. A folder with no profile may stand on a branch that lacks
+ * it: then the first usual default branch that git knows decides.
  */
 export function joinOf(folder: string): Join {
   const branch = branchIn(folder);
@@ -86,22 +80,19 @@ export function joinOf(folder: string): Join {
   return known.length > 0 && known.every((name) => holdsProfile(folder, name) === false) ? "begun" : "joined";
 }
 
-/** What `origin`'s default branch holds of an entry: the files of the works that name it, or the last commits there. */
 export interface Landed {
-  /** The branch, as git calls it for short. */
+  /** As `origin/main`. */
   branch: string;
   works: string[];
-  /** Each as its number and its title: none is asked for where a work names the entry. */
+  /** The short hash and the title of each of the last ones: empty where a work names the entry. */
   commits: string[];
 }
 
-/** How many of the last commits are named, where no work names the entry. */
 const LAST = 10;
 
 /**
- * The default branch of `origin` as it has it now, with its commits. What the clone remembers of its branches is not
- * asked, since `origin` may have moved or deleted them, and neither is the folder, which may stand on a branch that nobody
- * merged: the branch that `origin` calls its default one holds the profile that may name another.
+ * Goes neither by what the clone remembers, since `origin` may have moved or deleted its branches, nor by the folder,
+ * which may stand on a branch that nobody merged. The profile on `origin`'s own default branch may name another one.
  */
 function mergedOn(folder: string, first: Tip): Tip {
   bring(folder, first);
@@ -125,10 +116,9 @@ function mergedOn(folder: string, first: Tip): Tip {
 }
 
 /**
- * Fetches from `origin` of the project in a folder, and says what its default branch holds of an entry, whose works were
- * begun with `reference`, plain words that Honsha writes on a line of their own: a work that only speaks of the entry is
- * none of them. `stale` is told where the clone's own fetch fails, by which `joinOf` knows later what was merged: nothing
- * here depends on it, since a branch that it does not take, or cannot, is brought by itself.
+ * Honsha writes `reference`, which holds plain words, on a line of its own: a work that only speaks of the entry does
+ * not count. `stale` is called where the clone's own fetch fails: `joinOf` goes by what that fetch brings, and nothing
+ * here does.
  */
 export function landedIn(folder: string, reference: string, stale: () => void): Landed {
   const first = defaultOnOrigin(folder);

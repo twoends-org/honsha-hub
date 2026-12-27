@@ -1,6 +1,5 @@
-// What a machine needs beside Claude Code's files, by the list of the home, `machine/needs.json`: programs on the PATH,
-// whom git signs commits as and the accounts of gh. The list holds names and reasons and no command: what it says
-// is looked at here, and put right by the person.
+// What a machine needs beside Claude Code's files, by the home's list, `machine/needs.json`: programs on the PATH, whom
+// git signs commits as and the accounts of gh. The list holds no command: the person puts right what is not as it says.
 
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -9,20 +8,17 @@ import { anythingAt, objectIn, objectOf, onlyKeys, plainFileIn } from "../../bas
 import { onThePathAlone, runGit } from "../../base/git.ts";
 import { line, printable, wordsOf } from "../../base/printing.ts";
 
-/** Where the home keeps the list. */
 export const NEEDS_FILE = "machine/needs.json";
 
-/** What the list holds, each kind by the name of the thing. */
 interface Needs {
   /** A program, and why it is needed and where it comes from. */
   programs: [string, string][];
   /** `user.name` and `user.email` of git's configuration of the user, each with its value. */
   git: [string, string][];
-  /** The accounts that gh is signed in with on github.com, the one that the sessions work as first. */
+  /** The first is the one that the sessions work as. */
   gh: string[];
 }
 
-/** The names and the texts of a part of the list, or the error that says what is wrong in it. */
 function textsIn(held: unknown, part: string, name: RegExp): [string, string][] {
   const entries = Object.entries(objectOf(held));
   const isWrong = ([key, text]: [string, unknown]): boolean =>
@@ -33,11 +29,10 @@ function textsIn(held: unknown, part: string, name: RegExp): [string, string][] 
   return entries as [string, string][];
 }
 
-/** The list of the home at `root`: empty where it keeps none. */
 function needsIn(root: string): Needs {
   const file = join(root, NEEDS_FILE);
   if (!anythingAt(file)) return { programs: [], git: [], gh: [] };
-  // What it holds is said, since the home holds no secret: what is behind a link is none of the home's.
+  // What the list holds is said, since the home holds no secret: what is behind a link is none of the home's.
   if (plainFileIn(root, NEEDS_FILE) === undefined) {
     throw new Error(`${NEEDS_FILE} is no plain file, or stands behind a symbolic link, and is not read`);
   }
@@ -63,7 +58,7 @@ function isProgram(path: string): boolean {
   }
 }
 
-/** Whether a folder of the PATH holds a program of this name: on Windows with an ending that it starts one by. */
+/** On Windows a program has one of the endings of PATHEXT, which elsewhere is not set. */
 function isOnThePath(program: string): boolean {
   const { PATH = "", PATHEXT = "" } = process.env;
   const folders = PATH.split(delimiter).filter((each) => each !== "");
@@ -71,8 +66,7 @@ function isOnThePath(program: string): boolean {
 }
 
 /**
- * What git's configuration of the user holds otherwise than the list. The machine's own value is not said, since it is the
- * machine's, and no line to type holds the list's: a shell would read signs of its own in it.
+ * The machine's own value is not said, and no line to type holds the list's: a shell would read signs of its own in it.
  */
 function gitLine(root: string, key: string, value: string): string[] {
   const whether = `git: whether \`${key}\` is as the home has it`;
@@ -98,16 +92,14 @@ function gitLine(root: string, key: string, value: string): string[] {
 /** How long gh may take: it asks GitHub whether each account is still signed in. */
 const GH_MS = 30_000;
 
-/** An account that gh was signed in with. */
 interface Account {
   login: string;
-  /** Whether gh works as this one. */
   active: boolean;
   /** `success` where GitHub confirmed its sign-in. Any other says that it did not, for whatever reason. */
   state: string;
 }
 
-/** The accounts that gh knows on github.com, or why they are not known. It prints no token. */
+/** What gh is asked here prints no token. */
 export function accountsOf(command = ["gh"]): Account[] | { why: string } {
   onThePathAlone();
   const [program = "gh", ...before] = command;
@@ -119,7 +111,7 @@ export function accountsOf(command = ["gh"]): Account[] | { why: string } {
   });
   if (ran.error !== undefined) return { why: ran.error.message };
   try {
-    // With no account at all it says that there is none.
+    // With no account at all gh names no host.
     const there = objectOf(objectIn(ran.stdout, "gh").hosts)["github.com"] ?? [];
     if (!Array.isArray(there)) throw new Error("it gave no list");
     return there
@@ -155,7 +147,6 @@ function ghLines(wanted: string[], ask: typeof accountsOf): string[] {
     : lines;
 }
 
-/** What this machine lacks, or holds otherwise, of the home's list, in lines: none where nothing does. */
 export function needsLines(root: string, ask = accountsOf): string[] {
   let needs: Needs;
   try {

@@ -1,5 +1,5 @@
-// The module of what is out of date or due, in every project, in the home and on the machine: a list, for a schedule of the
-// person's to read out. What to do about it is the review's, made when the person asks.
+// The module of what is out of date or due, in every project, in the home and on the machine: a list for a schedule of
+// the person's to read out.
 
 import type { Module } from "../../base/module.ts";
 import { due, newVulnerabilities } from "./due.ts";

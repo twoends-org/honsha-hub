@@ -7,7 +7,6 @@ import { objectIn } from "./files.ts";
 import { HUB_FILE } from "./hub.ts";
 import { newerAtStart } from "./newer.ts";
 
-/** Whether a folder is a home, or is inside the repository of one. */
 function inHub(start: string): boolean {
   let folder = resolve(start);
   for (;;) {
@@ -18,7 +17,6 @@ function inHub(start: string): boolean {
   }
 }
 
-/** The folder that the platform names in the hook's input, or the current one where it names none. */
 function sessionFolder(): string {
   try {
     const { cwd } = objectIn(readFileSync(0, "utf8"), "the input");

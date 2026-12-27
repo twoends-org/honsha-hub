@@ -9,7 +9,6 @@ import { listTook, timesIn } from "./times.ts";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
 
-/** A line of `honsha times`, of a run that ended so many days before now and took so many seconds. */
 const time = (what: string, days: number, seconds: number, more: Record<string, unknown> = {}): string =>
   JSON.stringify({
     at: new Date(NOW.getTime() - days * 86_400_000).toISOString(),
@@ -30,7 +29,6 @@ const round = (days: number, change: string, number: number, high = 0, passed = 
 const publish = (days: number): string => time("publish", days, 9, { change: "main-1", rounds: 2 });
 const linesOf = (...printed: string[]): string[] | undefined => timesIn(printed, NOW)?.lines;
 
-/** What is said where no run of a kind that can be read is kept. */
 const NONE = ["the checks", "the reviewers of a round", "a publication"].map(
   (kind) => `${kind}: no run that can be read is kept there`,
 );
@@ -133,14 +131,13 @@ test("a list says how long it took beside those before it of as many folders, an
   assert.deepEqual(list(50), [`${one} 45s (3 runs)`]);
   for (let count = 0; count < 60; count += 1) list(40);
   assert.equal((JSON.parse(readFileSync(file, "utf8")) as unknown[]).length, 52);
-  // One that cannot be kept is said all the same.
+  // A folder in the file's place: the list cannot be kept.
   rmSync(file);
   mkdirSync(file);
   const { lines, unknown } = listTook(home, { at: NOW.toISOString(), took: 50_000, folders: 4 });
   assert.deepEqual(lines, [`${one} not known (0 runs)`]);
   assert.match(unknown[0] ?? "", /^how long the next ones take beside it, since it could not be kept: /);
   rmSync(file, { recursive: true });
-  // What a hand spoilt counts as no list, and stops nothing.
   for (const spoilt of ["{", "{}", '[1, {"took": 1}]']) {
     writeFileSync(file, spoilt);
     assert.deepEqual(list(50), [`${one} not known (0 runs)`]);

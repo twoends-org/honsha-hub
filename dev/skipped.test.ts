@@ -9,13 +9,12 @@ import { pathToFileURL } from "node:url";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { temporaryFolder } from "../base/testing.ts";
 
-/** Runs one file of tests, of this name, with the reporter alone: how the run ended, and what it says. */
 function reported(name: string, tests: string): { status: number | null; said: string } {
   const folder = temporaryFolder();
   mkdirSync(join(folder, "dev"));
   writeFileSync(join(folder, "dev", name), `import { test } from "node:test";\n${tests}\n`);
   const reporter = `--test-reporter=${pathToFileURL(join(PLUGIN_ROOT, "dev", "skipped.ts")).href}`;
-  // Node.js runs no tests inside a test but where the variable of the outer run is away.
+  // Node.js runs no tests inside a test while this variable of the outer run is there.
   const { NODE_TEST_CONTEXT: _outer, ...env } = process.env;
   const { status, stdout } = spawnSync(process.execPath, ["--test", reporter], { cwd: folder, env, encoding: "utf8" });
   return { status, said: stdout };

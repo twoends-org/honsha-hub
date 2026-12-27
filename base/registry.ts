@@ -11,7 +11,6 @@ import { PLUGIN_ROOT } from "./paths.ts";
 // Loaded with `require`, which gives a module at once: a command is one short run, with nothing to wait for.
 const load = createRequire(import.meta.url);
 
-/** Every module that the plugin holds, by name. */
 export function allModules(folder = join(PLUGIN_ROOT, "modules")): Module[] {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { withFileTypes: true })
@@ -34,31 +33,24 @@ export function refuseNames(names: string[], modules: Module[], where: string): 
 }
 
 /**
- * The modules that are on in a home, by its settings: a module that every home has is on whatever they say. A name of
- * no module turns nothing off and stops nothing, since a module that went from the plugin leaves its name there:
+ * A name of no module stops nothing, since a module that went from the plugin leaves its name in the settings.
  * `honsha-hub modules` says it, for the one that a hand mistyped.
  */
 export function modulesOn({ modulesOff }: Pick<Settings, "modulesOff">, modules = allModules()): Module[] {
   return modules.filter(({ name, always }) => always === true || !modulesOff.includes(name));
 }
 
-/**
- * What the modules that are on in a home find not in order on this machine, as lines: none where all is, and null where
- * no module that is on looks at the machine.
- */
+/** Null where no module that is on looks at the machine. */
 export function foundOnMachine(root: string): string[] | null {
   const looking = modulesOn(readSettings(root)).flatMap(({ machine }) => (machine === undefined ? [] : [machine]));
   return looking.length === 0 ? null : looking.flatMap((machine) => machine(root));
 }
 
-/** What the modules that are on in a home find that the person may have on this machine and has not, as lines. */
 export const lackingOnMachine = (root: string): string[] =>
   modulesOn(readSettings(root)).flatMap((module) => module.lacks?.(root) ?? []);
 
-/** The runs that the modules which are on offer for a schedule of the person's. */
 export const runsOffered = (settings: Settings): ScheduledRun[] => modulesOn(settings).flatMap(({ runs = [] }) => runs);
 
-/** What a command of a module that is off is refused with. */
 export const offHere = ({ name, title }: Module): string =>
   `the module \`${name}\` (${title}) is off in this home, by \`modulesOff\` in ${HUB_FILE}: go on without it. The ` +
   "person alone turns it on";

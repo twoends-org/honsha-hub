@@ -1,8 +1,6 @@
-// What `honsha-hub` reads, against the plugin that runs: the other tests put an object of their own in the place of what
-// the plugin's commands print. Here these run, started as this plugin starts them, in a project of the test's own: a form
-// that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the plugin does not
-// run, as in the pipeline and in the container of `dev/tests.ts`, or is older than what is asked of it, the tests are
-// skipped and say why: they are of those that run on Windows too, where it is.
+// Tests of what `honsha-hub` reads against the plugin that runs, where the other tests put an object of their own in
+// its place: a form that the plugin changed fails here first. They run on Windows too, where the plugin is: where it
+// does not run, as in the pipeline and in the container of `dev/tests.ts`, or is too old, they are skipped and say why.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -25,10 +23,8 @@ import { due } from "../modules/due/due.ts";
 import { timesIn } from "../modules/due/times.ts";
 import { updatesIn } from "../modules/due/updates.ts";
 
-/** The states of a line of the doctor that `status` knows. */
 const STATES = /^(?:ok|wrong|missing|old|off|unknown) +\S/;
 
-/** A lesson in the plugin's form, which `honsha upkeep` names with its topic. */
 const LESSON = [
   "# Lessons: tests",
   "",
@@ -40,8 +36,7 @@ const LESSON = [
   "",
 ].join("\n");
 
-// A folder of projects of the tests' own: one that has joined the plugin, with a profile and a lesson in a commit, and
-// one that has not. Nothing of the person's projects is read.
+// Two projects of the tests' own, one that has joined the plugin and one that has not: nothing of the person's is read.
 const projects = temporaryFolder();
 const bare = join(projects, "new");
 mkdirSync(bare);
@@ -52,17 +47,14 @@ const made = committed((folder) => {
   writeFileSync(join(folder, "docs", "lessons", "tests.md"), LESSON);
 });
 
-/** A home that manages the two. */
 const hub = temporaryFolder();
 writeSettings(hub, { format: FORMAT, modulesOff: ["machine"] });
 projectsAdd(hub, made, { folder: ".", name: "shop" }, quiet);
 projectsAdd(hub, projects, { folder: "new" }, quiet);
 
 const first = objectFrom("levels", runPlugin("levels", made, RUN_MS));
-/** Why these tests are passed over, where the plugin does not run, or is older than what is asked of it. */
 const NO_PLUGIN = "why" in first && (!first.ran || first.why === OLDER) ? first.why : false;
 
-/** Whether a line is one of the plugin's, in a state that `status` knows. */
 const isState = (line: string): boolean => STATES.test(line);
 
 test("the levels that the plugin says are read: a line of `plan` and a line of `code`", { skip: NO_PLUGIN }, () => {
@@ -96,15 +88,14 @@ test(
   () => {
     const out = said((log) => status(hub, log)).split("\n");
     const at = slashes(made);
-    // The project that has joined is shown under a state, with its lines that are not ok below: an empty `verify` is
-    // one. A doctor that could not be read would be said on the project's own line, after its colon.
+    // An empty `verify` is not ok, so there are lines below. A doctor that could not be read would be said on the
+    // project's own line, after its colon.
     const own = out.findIndex((line) => line.endsWith(` shop, ${at}:`));
     assert.ok(own !== -1 && isState(out[own] ?? ""), out.join("\n"));
     const below = out.slice(own + 1, out.indexOf(`off      new, ${slashes(bare)}: it has not joined the plugin`));
     assert.ok(below.length > 0, out.join("\n"));
     for (const line of below)
       assert.ok(line.startsWith("  ") && (isState(line.slice(2)) || line.startsWith("  could have, ")), line);
-    // What it says of the machine, where something there is not ok, is lines of the same form.
     const machine = out.indexOf("On this machine:");
     for (const line of machine === -1 ? [] : out.slice(machine + 1)) assert.ok(isState(line), line);
   },

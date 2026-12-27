@@ -8,7 +8,7 @@ import { FOLDERS_FILE, PROJECTS_FILE, writeLists } from "../../base/projects.ts"
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import { status } from "./status.ts";
 
-/** Has git ignore what is this machine's alone, by a line of the home's `.gitignore`. */
+/** The folders of the projects are this machine's alone: git leaves them out. */
 function ignoreFolders(root: string): string {
   const file = join(root, ".gitignore");
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";

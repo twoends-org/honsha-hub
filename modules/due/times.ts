@@ -1,6 +1,6 @@
 // How long the checks, the reviews and the publications of a project took, in the last week and before it, from what
-// `honsha times` keeps there; and how long the list of `due` took to make, which is kept here. Figures alone: what they
-// come to is the person's to say.
+// `honsha times` keeps there; and how long the list of `due` took to make, which is kept here. Figures alone: it judges
+// nothing.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,19 +8,17 @@ import { objectOf } from "../../base/files.ts";
 import { wordsOf } from "../../base/printing.ts";
 import type { Found } from "./updates.ts";
 
-/** How many days the last week has. */
 export const WEEK = 7;
 const DAY_MS = 86_400_000;
 
 /** With fewer runs behind it a time is not known: one of them alone would be it. */
 const ENOUGH = 3;
 
-/** The kinds of run that a project keeps the times of, by the `what` of their lines. */
+/** By the `what` of the lines of `honsha times`. */
 const KINDS = { checks: "the checks", review: "the reviewers of a round", publish: "a publication" };
 
 const isKind = (what: string): what is keyof typeof KINDS => Object.hasOwn(KINDS, what);
 
-/** A run that `honsha times` tells of. */
 interface Run {
   at: number;
   took: number;
@@ -29,11 +27,10 @@ interface Run {
   like: string;
   /** Whether it found nothing, where it looks for something. */
   clean?: boolean;
-  /** What the checks are, where it is a run of them: as `like`, it is held against the same alone. */
+  /** Of a run of the checks alone: as `like`, it is held against the same alone. */
   commands?: string[];
 }
 
-/** The reviewers of a round, of which change and which one of it. */
 interface Round extends Run {
   change: string;
   number: number;
@@ -43,7 +40,7 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 
-/** What a line tells of; or how many lines it stands for that cannot be read, none where nothing is said of it here. */
+/** A number is how many lines cannot be read: 0 for a line that can, and of which nothing is said here. */
 function runIn(held: Record<string, unknown>): Run | Round | number {
   const { what, at, took, platform, key, commands, passed, reused, change, round, findings, lines } = held;
   if (what === "unread" && isCount(lines)) return lines;
@@ -68,7 +65,6 @@ function runIn(held: Record<string, unknown>): Run | Round | number {
 
 const hasTook = <Held extends { took: unknown }>(held: Held): held is Held & { took: number } => isCount(held.took);
 
-/** A time in minutes and seconds. */
 function inWords(took: number): string {
   const seconds = Math.round(took / 1000);
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
@@ -76,19 +72,17 @@ function inWords(took: number): string {
 
 const counted = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
-/** The one in the middle, of which half are no more: null with too few to say it. */
+/** The lower one in the middle of an even count; null where they are too few. */
 const middle = (numbers: number[]): number | null =>
   numbers.length < ENOUGH
     ? null
     : (numbers.toSorted((one, other) => one - other)[Math.floor((numbers.length - 1) / 2)] ?? null);
 
-/** The time in the middle of some, and how many it stands on. */
 function usual(times: number[]): string {
   const time = middle(times);
   return `${time === null ? "not known" : inWords(time)} (${counted(times.length, "run")})`;
 }
 
-/** What is said of the last week, beside what is said of the weeks before it. */
 type Both = <Each extends Run>(
   runs: Each[],
   last: (some: Each[]) => string,
@@ -100,7 +94,6 @@ const bothFrom =
   (runs, last, before = last) =>
     `${last(runs.filter(({ at }) => at >= since))}, before ${before(runs.filter(({ at }) => at < since))}`;
 
-/** How long runs of one kind took, and for the checks how many found nothing, and which they are. */
 function sayKindOfRun(alike: Run[], both: Both): string {
   const [{ like, commands } = { like: "" }] = alike;
   const timed = (runs: Run[]): string => `${like}: ${both(runs, (some) => usual(some.map(({ took }) => took)))}`;
@@ -124,7 +117,6 @@ function lastRounds(rounds: Round[]): Round[] {
   return [...last.values()];
 }
 
-/** How many rounds the changes took, and which of the rounds found nothing. */
 function sayRounds(rounds: Round[], both: Both): string[] {
   if (rounds.length === 0) return [];
   const numbers = (changes: Round[]): number[] => changes.map(({ number }) => number);
@@ -141,14 +133,9 @@ function sayRounds(rounds: Round[], both: Both): string[] {
   ];
 }
 
-/** What a line of `honsha times` holds: nothing that is known here where it is no object. */
 const heldIn = (text: string): Record<string, unknown> => objectOf(JSON.parse(text));
 
-/**
- * What the lines of `honsha times` come to: for each kind of run how long it took, how many found nothing, and how many
- * rounds the changes took, in the last week and before it; and of which kinds no run that can be read is kept. Null where
- * a line is in no form that is known here.
- */
+/** Null where a line is not JSON, and so in no form that is known here. */
 export function timesIn(printed: string[], now: Date): Found | null {
   let held: Record<string, unknown>[];
   try {
@@ -179,17 +166,16 @@ export function timesIn(printed: string[], now: Date): Found | null {
   };
 }
 
-/** Where it is kept how long the last lists took, in the user's home directory: a schedule is a machine's. */
+/** In the user's home directory and not in the person's home: a schedule is a machine's. */
 const listsFile = (home: string): string => join(home, ".honsha-hub-times.json");
 
-/** A list that was made: when it was, how long it took, and how many folders it looked at. */
 interface List {
   at: string;
   took: number;
   folders: number;
 }
 
-/** How many lists are kept: a year of Mondays. */
+/** A year of Mondays. */
 const MOST_LISTS = 52;
 
 function listsBefore(home: string): List[] {
@@ -207,10 +193,7 @@ function listsBefore(home: string): List[] {
   }
 }
 
-/**
- * Keeps how long this list took, and says it beside those before it that looked at as many folders. Where it cannot be
- * kept, that is said too: the next lists are then held against fewer.
- */
+/** Also keeps the list for the next ones to be held against. Where it cannot, that is said and not thrown. */
 export function listTook(home: string, list: List): Found {
   const before = listsBefore(home);
   const unknown: string[] = [];

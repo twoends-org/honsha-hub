@@ -9,7 +9,6 @@ import { PLUGIN_ROOT } from "./paths.ts";
 
 const read = (path: string): string => readFileSync(join(PLUGIN_ROOT, path), "utf8").replaceAll("\r\n", "\n");
 
-/** Has Node.js say, as the first thing it does, that it is an older one. */
 const OLDER =
   "data:text/javascript,Object.defineProperty(process,'versions',{value:{...process.versions,node:'20.11.1'}})";
 

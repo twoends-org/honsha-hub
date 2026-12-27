@@ -18,22 +18,19 @@ const HIGH = "hole     ip 1.0.0, GHSA-1 (high): corrected in 1.0.1";
 const well = (lines: string[]): Ran => ({ status: 0, stdout: `${lines.join("\n")}\n`, stderr: "" });
 const failed = (stderr: string): Ran => ({ status: 1, stdout: "", stderr });
 
-/** What the commands print in one folder: the lines of the project, and those of the machine, or how they ended. */
 interface Says {
-  /** Its lines, how it ended, or what it says by the folder that it runs in. */
   upkeep?: string[] | Ran | ((folder: string) => Ran);
   doctor?: string[] | Ran | ((folder: string) => Ran);
   outdated?: Ran;
   times?: string[] | Ran;
   machine?: string[];
-  /** Whether no scan reads the dependencies, as where the project turned it off: the plugin then says nothing of them. */
+  /** As where the project turned the scan off: the plugin then says nothing of the dependencies. */
   unscanned?: boolean;
 }
 
 const SCANNED =
   "ok       no dependency has a known vulnerability, but those that the person took and no version corrects";
 
-/** What `honsha outdated` says of one command that printed these lines. */
 const listing = (lines: string[], command = "pnpm outdated"): Ran =>
   printing({
     state: "ran",
@@ -60,7 +57,6 @@ const TIMES = [
   "    not known: the checks: no run that can be read is kept there",
   "    not known: the reviewers of a round: no run that can be read is kept there",
 ];
-/** What closes the list of a home that looks at these folders, where none was made before. */
 const thisList = (folders: string): string[] => [
   "  How long this list took to make:",
   `    this one took 1m 5s, and those before it that looked at ${folders} too not known (0 runs)`,
@@ -88,7 +84,6 @@ function answerOf(says: Says, { words, folder }: Job): Ran {
   return says.outdated ?? listing([]);
 }
 
-/** A home that looks at these projects, and what is asked of them; the home itself says that all is well. */
 function homeOf(projects: Record<string, Says>, more: Partial<Asked> = {}): { hub: string; asked: Asked } {
   const hub = hubOf(Object.keys(projects));
   let ticks = 0;
@@ -105,7 +100,6 @@ function homeOf(projects: Record<string, Says>, more: Partial<Asked> = {}): { hu
     newer: () => [],
     setUp: () => [],
     now: new Date("2026-12-26T12:00:00Z"),
-    // Each look at it finds a minute and five seconds more.
     clock: () => (ticks += 65_000),
     home: temporaryFolder(),
     ...more,
@@ -113,7 +107,6 @@ function homeOf(projects: Record<string, Says>, more: Partial<Asked> = {}): { hu
   return { hub, asked };
 }
 
-/** The line of what the host warns of, where that is not known. */
 const warned = (why: string, host = "GitHub (Dependabot alerts)"): string =>
   `what ${host} warns of in the dependencies: ${why}`;
 const WARNINGS_OFF = warned("they are off there, and the person turns them on: `honsha host` says how");
@@ -214,7 +207,6 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
     "    not known: whether the host warns of dependencies: it did not say",
     ...TIMES,
   ]);
-  // What both commands say of the machine comes once, and what is of a version is with the tools.
   assert.deepEqual(out.slice(out.indexOf("On this machine:") + 1), [
     MACHINE_KINDS[0],
     "    gh 2.0.0, and 2.1.0 is published",
@@ -232,11 +224,9 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
   ]);
 });
 
-/** What is said of a command of the plugin that printed something else. */
 const form = (command: string): string =>
   `    not known: \`honsha ${command}\` printed what honsha-hub does not know how to read: the two are not of one time`;
 
-/** What is said of an assessment or a review that the doctor has no line of. */
 const unsaid = (what: string): string =>
   `    not known: ${what}: \`honsha doctor --read-only\` says nothing of it, as where the project turned off the module that asks for it`;
 
@@ -336,12 +326,11 @@ test("where the plugin runs nowhere, the list says so of each folder and ends in
     lines.join("\n"),
   );
   assert.ok(lines.includes("    not known: `honsha upkeep` was read in no folder"), lines.join("\n"));
-  // It is none that the time of another list is held against.
+  // No time is kept of a list that looked nowhere.
   assert.deepEqual(readdirSync(asked.home), []);
   assert.throws(() => newVulnerabilities(hub, quiet, asked), /ran in no project/);
 });
 
-/** The commands where the doctor fails in every folder, and the others say that all is well. */
 const withNoDoctor = (jobs: Job[]): Ran[] =>
   jobs.map((job) =>
     job.words === "honsha doctor --read-only --json" ? failed("honsha: it broke\n") : answerOf({}, job),
@@ -380,7 +369,7 @@ test("a grave vulnerability is named once, and again only where it went and came
   const run = (): string => said((log) => newVulnerabilities(hub, log, asked));
   assert.equal(run(), `${DATA}\nhole     shop: ip 1.0.0, GHSA-1 (high): corrected in 1.0.1`);
   assert.equal(run(), NOTHING_NEW);
-  // Another version of the package with the same vulnerability is nothing new; a critical one is.
+  // The same vulnerability in another version of the package is nothing new.
   shop.upkeep = [HIGH.replace("1.0.0", "1.0.5"), "hole     tar 6.0.0, GHSA-4 (critical): no version corrects it"];
   assert.equal(run(), `${DATA}\nhole     shop: tar 6.0.0, GHSA-4 (critical): no version corrects it`);
   shop.upkeep = [];
@@ -408,7 +397,6 @@ test("a malicious package is named at once whatever its severity, and so is what
     `hole     shop: of a severity that is not known: ${other}`,
   ]);
   assert.equal(run(), NOTHING_NEW);
-  // The whole list says each as the plugin does.
   const out = said((log) => due(hub, log, asked));
   assert.ok(out.includes(`${KINDS[1]}\n${holes.map((each) => `    ${each}`).join("\n")}\n`), out);
 });
@@ -581,7 +569,6 @@ test("the copies are taken away where the list ends in an error too", () => {
   assert.ok(removed);
 });
 
-/** What the doctor says of a module that a project turned off. */
 const off = (name: string): string => `off      the module \`${name}\` (its title): without it something is not there`;
 
 test("where a project turned off what keeps things that are left, that nothing is left is said with it", () => {
@@ -656,7 +643,6 @@ test("each day it is said once that the host does not warn there, until that cha
   assert.deepEqual([by(unread, turnedOff), by(unread, silent)], [unscanned, `${unscanned}\n${unanswered}`]);
   assert.deepEqual([by(unread, turnedOff), by(unread)], [unscanned, unscanned]);
   assert.equal(by(unread, turnedOff), `${unscanned}\nunknown  shop: ${WARNINGS_OFF}`);
-  // It hides no vulnerability, and one that went and came back is named again.
   assert.equal(by(turnedOff, HIGH), `hole     shop: ${HIGH.slice(9)}`);
   assert.equal(by(turnedOff, HIGH), "");
   assert.equal(by(turnedOff), "");

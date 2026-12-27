@@ -1,6 +1,6 @@
-// The reporter of the tests that run in the container of `dev/tests.ts`: the one of the dots, which names at its end each
-// test that ran nowhere. One that is passed over there runs on the machine where its file is `*.windows.test.ts`; where it
-// is another, nothing runs it, and the run fails.
+// The reporter of the tests that run in the container of `dev/tests.ts`: the one of the dots, which also fails the run
+// where a test ran nowhere. One that is passed over there runs on Windows where its file is `*.windows.test.ts`, and
+// nowhere where it is another.
 
 import { dot, type TestEvent } from "node:test/reporters";
 

@@ -10,7 +10,6 @@ import { copiesOf } from "./copies.ts";
 import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { committed, git, published, slashes, temporaryFolder } from "../../base/testing.ts";
 
-/** What the file `a.txt` holds in the copy of a folder, or why there is no copy; the copy is taken away. */
 function copied(folder: string): string {
   const { made, remove } = copiesOf([folder]);
   const [copy] = made;
@@ -27,14 +26,12 @@ function copied(folder: string): string {
   }
 }
 
-/** Writes the file and commits it, under what it holds. */
 function commit(folder: string, text: string): void {
   writeFileSync(join(folder, "a.txt"), text);
   git(folder, "add", "--all");
   git(folder, "commit", "--quiet", "--message", `feat: ${text}`);
 }
 
-/** What is said where the person's own branch of this name lacks what `origin` holds on it. */
 const lacks = (branch: string, folder: string): string =>
   `${branch} in ${folder} lacks the last commit of ${branch} on \`origin\`, and what a project names is run only once the ` +
   `person has it there: bring ${branch} level, with \`git pull --ff-only\` on it`;
@@ -62,13 +59,11 @@ test("a copy holds what the default branch of `origin` holds, whatever the folde
   assert.equal(copied(shop), lacks("main", shop));
   git(shop, "fetch", "--quiet", "origin", "main:main");
   assert.equal(copied(shop), "corrected");
-  // A commit of the person's own that is not published yet is not run either.
   git(shop, "switch", "--quiet", "main");
   commit(shop, "mine");
   assert.equal(copied(shop), "corrected");
   git(shop, "switch", "--quiet", "theirs");
 
-  // Their files over a merged commit, and another default branch.
   writeFileSync(join(shop, "a.txt"), "in no commit");
   assert.equal(copied(shop), "corrected");
   git(other, "switch", "--quiet", "--create", "trunk");
@@ -92,7 +87,7 @@ test("a commit that a clone lacks is not brought to it, also where git would ask
   assert.equal(copied(shop), lacks("main", shop));
   const later = git(from, "rev-parse", "HEAD");
   assert.equal(runGit(shop, ["cat-file", "-e", later], NOT_FROM_THE_REMOTE).ok, false);
-  // A git that is told nothing brings it.
+  // Without that variable git brings it by itself.
   git(shop, "cat-file", "-e", later);
   assert.ok(runGit(shop, ["cat-file", "-e", later], NOT_FROM_THE_REMOTE).ok);
 });

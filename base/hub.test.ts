@@ -62,6 +62,6 @@ test("a module is off by its name in the settings, and those that every home has
   const names = (modulesOff: string[]): string[] => modulesOn({ modulesOff }, all).map(({ name }) => name);
   assert.equal(names([]).length, all.length);
   assert.ok(!names(["backlog"]).includes("backlog"));
-  // One that every home has, and one that is no module, as where the plugin no longer holds it, turn nothing off.
+  // `tidy` is no module: one that the plugin no longer holds may still be named in the settings.
   for (const name of ["start", "projects", "tidy"]) assert.equal(names([name]).length, all.length, name);
 });

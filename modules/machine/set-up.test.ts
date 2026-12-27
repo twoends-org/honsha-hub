@@ -10,7 +10,6 @@ import ofMachine from "./module.ts";
 import { copiesIn, setUpLines, setUpStanding } from "./set-up.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
-/** A home whose set-up holds these files, and a folder of Claude Code that holds these. */
 function setUp(hub: Record<string, string>, claude: Record<string, string> = {}): { root: string; folder: string } {
   const root = temporaryFolder();
   for (const [file, text] of Object.entries(hub)) {
@@ -148,7 +147,6 @@ test("a settings file that does not parse is said, and whose it is", () => {
   assert.match(hub?.what[0] ?? "", /^the home's copy does not parse as JSON: .*\\u001b/);
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(hub?.what[0] ?? ""), "a control character reached the terminal as it is");
 
-  // Where the machine lacks the file too, the home's copy is still the trouble.
   const lacking = setUp({ "settings.json": "{ not json" });
   assert.deepEqual(
     setUpStanding(copiesIn(lacking.root), lacking.folder).map((each) => [each.state, each.ofHub]),

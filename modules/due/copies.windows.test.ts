@@ -11,7 +11,7 @@ import { PATH_ALONE } from "../../base/git.ts";
 import { committed } from "../../base/testing.ts";
 
 test("a `git` that a project holds makes no copy of it", { skip: process.platform !== "win32" }, () => {
-  // As in the test of the same in `git.windows.test.ts`: here git is started by a thread of another program.
+  // Unlike in `git.windows.test.ts`, git is started here by a thread of another program.
   const shop = committed((folder) => writeFileSync(join(folder, "a.txt"), "merged"));
   copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), join(shop, "git.exe"));
   const told = process.env[PATH_ALONE];
@@ -32,7 +32,6 @@ test("copies that a program holds are said to be there still", { skip: process.p
   const { made, remove } = copiesOf([committed()]);
   const [copy] = made;
   assert.ok(copy !== undefined && "at" in copy);
-  // Windows lets no folder go that a program stands in.
   const held = spawn(process.execPath, ["-e", "console.log('here'); setTimeout(() => {}, 60_000)"], { cwd: copy.at });
   await new Promise((resolve) => {
     held.stdout.once("data", resolve);

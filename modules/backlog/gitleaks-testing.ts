@@ -4,7 +4,6 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { temporaryFolder } from "../../base/testing.ts";
 
-/** What a stand-in for gitleaks does with the text on its input, in the place of reading it. */
 const GITLEAKS_STAND_IN = `
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 const [calls, secret, ends, ...args] = process.argv.slice(2);
@@ -23,7 +22,7 @@ else {
 }
 `;
 
-/** Where a stand-in for gitleaks ran: the folder, the names that it held, and the names of gitleaks's own variables. */
+/** `holds` lists what the folder held, and `variables` those of gitleaks's own that reached it. */
 interface GitleaksRun {
   folder: string;
   holds: string[];
@@ -31,16 +30,12 @@ interface GitleaksRun {
 }
 
 /**
- * A program that stands in for gitleaks, with no rule of its own, and keeps the words and the input of each call: what
- * a command is given in gitleaks's place. It finds a secret wherever its input holds the text `secret`, and ends then
- * with the status that its words tell it to end with; with `ends`, it ends with that status whatever it reads, or
- * never.
+ * It finds a secret wherever its input holds the text `secret`. With `ends` it ends with that status whatever it reads,
+ * or never.
  */
 export function gitleaksThat({ secret = "", ends = "" }: { secret?: string; ends?: number | "never" | "" } = {}): {
   command: string[];
-  /** The words and the input of each call, in their order. */
   reads: () => { args: string[]; input: string }[];
-  /** Where each call ran, in their order. */
   runs: () => GitleaksRun[];
 } {
   const folder = temporaryFolder();

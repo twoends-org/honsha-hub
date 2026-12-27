@@ -16,11 +16,6 @@ import {
   writeLists,
 } from "../../base/projects.ts";
 
-/**
- * Says each project of the home, and what stands beside them, in a line: ok where its folder holds every file of its
- * baseline with the baseline's text, and otherwise the files that it lacks or holds with another text. It names files,
- * and prints none of them.
- */
 export function baseline(root: string, log: Log): void {
   const listed = readLooked(root);
   if (listed.length === 0) {
@@ -53,10 +48,6 @@ export function baseline(root: string, log: Log): void {
   }
 }
 
-/**
- * Has a project, or a folder beside the projects, follow a baseline that the home holds, or, where none is given,
- * follow none. Whether its files are the baseline's is for `baseline` to say.
- */
 export function follow(root: string, name: string, wanted: string | undefined, log: Log): void {
   const lists = readLists(root);
   const looked = [...lists.projects, ...lists.beside];

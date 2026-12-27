@@ -1,6 +1,5 @@
-// A stand-in for GitHub's command line, which the tests give the commands in gh's place: it answers as gh would, with
-// no GitHub behind it, from the file `answers.json` of the folder that it is started with, and keeps there the words
-// and the input of each call. The issues that the file lists it changes as gh's commands would.
+// A stand-in for gh, GitHub's command line, in the tests. It answers from `answers.json` in the folder that it is
+// started with, changes the issues there as gh's commands would, and keeps each call beside it.
 
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,13 +11,10 @@ const answers = JSON.parse(readFileSync(file, "utf8")) as GhAnswers;
 const issues = answers.issues ?? [];
 const labels = answers.labels ?? [];
 
-/** The values that the call gives an option, one for each time that it names it. */
 const given = (option: string): string[] => args.flatMap((arg, at) => (arg === option ? [args[at + 1] ?? ""] : []));
 
-/** The path that the call asks GitHub's API for. */
 const path = args.find((arg) => arg.startsWith("repos/")) ?? "";
 
-/** What the call asks for, by the word that a test names its answer with. */
 function kindOf(): string {
   if (args[0] !== "api") return args.slice(0, 2).join(" ");
   if (!path.includes("/issues")) return "repository";
@@ -27,7 +23,6 @@ function kindOf(): string {
 
 const refused = (said: string): GhAnswer => ({ fail: `${said}\n` });
 
-/** What gh answers of the issues that the test gave, which a call that writes changes as GitHub would. */
 function ofIssues(kind: string, input: string): GhAnswer | undefined {
   if (kind === "repository") return { private: true };
   if (kind === "issues") {
@@ -76,7 +71,6 @@ function ofIssues(kind: string, input: string): GhAnswer | undefined {
 const kind = kindOf();
 // gh reads its input for the text of a new issue alone.
 const input = kind === "issue create" ? readFileSync(0, "utf8") : "";
-// Of its environment it keeps what tells gh which GitHub to ask, whether to ask a person, and where its sign-in is.
 const { GH_HOST, GH_PROMPT_DISABLED, GH_CONFIG_DIR } = process.env;
 const environment = { GH_HOST, GH_PROMPT_DISABLED, GH_CONFIG_DIR };
 appendFileSync(join(folder, "calls.txt"), `${JSON.stringify({ args, input, environment })}\n`);

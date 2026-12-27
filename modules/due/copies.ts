@@ -1,8 +1,7 @@
-// Copies, for a while, of what was merged into the repositories of some folders and the person has there already: what a
-// project's own files have run is run there with nobody looking, and never what the folder itself holds, which may be a branch
-// that someone pushed and the person only took to read, or a merge of it that stopped half way. Each copy is made by a run of this file:
-//
-//   node copies.ts <folder> <where the copy goes>
+// Temporary copies of what was merged into the repositories of some folders and the person already has: what a
+// project's own files name runs there with nobody looking, and never in the folder itself, which may hold a branch that
+// the person only took to read, or a merge that stopped half way.
+// Each copy is made by a run of this file: `node copies.ts <folder> <where the copy goes>`
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
@@ -13,8 +12,8 @@ import { failure, runTogether } from "../../base/plugin.ts";
 import { shown, slashes, wordsOf } from "../../base/printing.ts";
 
 /**
- * How long is waited for each copy, in milliseconds, all of them added up. No copy is stopped at it: what bounds one is
- * the limit that each of git's steps has.
+ * In milliseconds. No copy is stopped at it: all of them together are waited for as long as it adds up to, and each of
+ * git's steps has a limit of its own.
  */
 const COPY_MS = 300_000;
 
@@ -22,16 +21,16 @@ const COPY_MS = 300_000;
 const NAME_LIMIT = 200;
 
 export interface Copies {
-  /** Of each folder, in their order, where its copy is, or why there is none. */
+  /** In the order of the folders. */
   made: ({ at: string } | { why: string })[];
-  /** Takes the copies away, with all that was written in them, and gives back why they are still there where they are. */
+  /** Gives back why the copies are still there, or null once they are gone. */
   remove: () => string | null;
 }
 
 /**
- * The commit that was merged last: the default branch's that `origin` has now, or in a repository with no remote its own.
- * What was merged runs here only once the person has it on that branch of their own clone: until then whoever can merge
- * into the project would have a program run on this machine with nobody there.
+ * The last commit of `origin`'s default branch, or the folder's own where there is no remote. It throws until the
+ * person's own branch holds that commit: otherwise whoever can merge into the project would have a program run on this
+ * machine with nobody there.
  */
 function mergedIn(folder: string): string {
   const remotes = runGit(folder, ["remote"]);
@@ -42,7 +41,7 @@ function mergedIn(folder: string): string {
     return own.out;
   }
   const { name, commit } = defaultOnOrigin(folder);
-  // By its whole name, which `--verify` takes for nothing else: the name of a branch comes from `origin`.
+  // `origin` chooses the branch's name: with `--verify` and the whole ref, git takes it for nothing else.
   const own = runGit(folder, ["show-ref", "--verify", "--hash", `refs/heads/${name}`]);
   const holds = ["merge-base", "--is-ancestor", commit];
   if (own.ok && runGit(folder, [...holds, own.out], NOT_FROM_THE_REMOTE).ok) return commit;
@@ -53,11 +52,6 @@ function mergedIn(folder: string): string {
   );
 }
 
-/**
- * Copies what was merged into the repository of a folder to another folder, as a clone of its own that takes the objects
- * from there. The files of the folder decide nothing, nor does the branch that it is on where there is a remote; and
- * nothing of them changes.
- */
 function copyMerged(folder: string, to: string): void {
   const commit = mergedIn(folder);
   const clone = ["clone", "--quiet", "--shared", "--no-checkout", "--no-tags", "--config", "core.longPaths=true"];
@@ -71,9 +65,8 @@ function copyMerged(folder: string, to: string): void {
 }
 
 /**
- * Copies what was merged into the repository of each folder, some at once. The copies are in the user's home directory,
- * and not among the system's temporary files: a package manager looks for its settings in the folders above too, and
- * those may be anyone's to write in.
+ * The copies go in the user's home directory and not among the system's temporary files: a package manager looks for
+ * its settings in the folders above too, and those may be anyone's to write in.
  */
 export function copiesOf(folders: string[]): Copies {
   let parent: string;

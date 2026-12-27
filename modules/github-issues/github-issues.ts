@@ -1,6 +1,5 @@
 // The things to do as issues of the home's repository on GitHub. What GitHub has no field for, a label says: the
-// project, a priority that is not normal, and that a session was started. The labels are read by their exact names, and
-// any other label of an issue is none of the plugin's.
+// project, a priority that is not normal, and that a session was started.
 
 import { originOf } from "../../base/git.ts";
 import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/module.ts";
@@ -18,7 +17,6 @@ import {
   repositoryOf,
 } from "./gh.ts";
 
-/** A label that the module gives an issue, and the colour that GitHub shows it in. */
 interface Label {
   name: string;
   colour: string;
@@ -27,22 +25,18 @@ interface Label {
 const PROJECT_LABEL = "project:";
 const PRIORITY_LABEL = "priority:";
 
-/** The label of an issue that a session was started for. */
 const STARTED: Label = { name: "started", colour: "fbca04" };
 
-/** The label that says which project an issue is of. */
 const projectLabel = (project: string): Label => ({ name: `${PROJECT_LABEL}${project}`, colour: "1d76db" });
 
-/** The label that says a priority, or none for normal, which is said by no label. */
 function priorityLabels(priority: Priority): Label[] {
   if (priority === "normal") return [];
   return [{ name: `${PRIORITY_LABEL}${priority}`, colour: priority === "high" ? "b60205" : "c5def5" }];
 }
 
 /**
- * An issue as a thing to do. One with the labels of two priorities is as soon as the sooner one. A closed one was done
- * where GitHub says that it was closed as completed, and was given up otherwise. The day of its close is the one that
- * GitHub's moment names, at Greenwich, so that it is the same on every machine.
+ * Of the labels of two priorities the sooner one counts, and an issue closed otherwise than as completed was given up.
+ * The day of its close is the one at Greenwich, so that it is the same on every machine.
  */
 export function keptOf({ number, title, body, labels, open, reason, closed }: Issue): Kept {
   const [project, ...others] = labels.filter((label) => label.startsWith(PROJECT_LABEL));
@@ -59,7 +53,6 @@ export function keptOf({ number, title, body, labels, open, reason, closed }: Is
   };
 }
 
-/** The issues of the repository on GitHub that the home's remote `origin` names. */
 export function githubIssues(root: string, gh?: Gh): Tracker {
   const origin = originOf(root);
   const repository = origin === null ? null : repositoryOf(origin);
@@ -69,7 +62,7 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
         "to do are the issues of that repository",
     );
   }
-  /** Has the repository hold the labels, and gives back their names: GitHub gives an issue no other. */
+  /** GitHub gives an issue no label that its repository does not hold. */
   const ensured = (labels: Label[]): string[] => {
     for (const { name, colour } of labels) ensureLabel(root, repository, name, colour, gh);
     return labels.map(({ name }) => name);

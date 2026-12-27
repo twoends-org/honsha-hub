@@ -1,11 +1,8 @@
-// Runs the tests, with their coverage, where they are quick. On Linux, as in the pipeline, all of them run where they are.
-// From another system all of them run in a Linux container, since on Windows they wait for the start of git, which takes
-// many times as long there; and on Windows those run too that hold what behaves otherwise there, each in a file whose
-// name ends in `.windows.test.ts`. The container reads git's folder of this repository alone and tests the commit that
-// is there. It has no network: what it prints comes back, and nothing of the machine can be written from inside. Where Docker does not do its
-// part all of them run here, and the last line says so: none is ever passed over.
-//
-//   node dev/tests.ts
+// Runs the tests, with their coverage: on Linux where they are, and elsewhere in a Linux container, since git takes
+// many times as long to start on Windows, where the files `*.windows.test.ts` run too.
+// The container tests the last commit, with no network and nothing of the machine to write in. Where Docker does not do
+// its part all the tests run here, and the last line says so.
+// Usage: `node dev/tests.ts`
 
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,10 +10,9 @@ import { dirname, join } from "node:path";
 import { onThePathAlone, runGit } from "../base/git.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 
-/** Where the coverage report is written, as `honsha.json` names it. */
+/** `honsha.json` names it too. */
 const REPORT = "coverage/lcov.info";
 
-/** The tests as they run anywhere: how they go is on stderr, and the coverage report on stdout. */
 const TESTS = [
   "--test",
   "--experimental-test-coverage",
@@ -26,13 +22,14 @@ const TESTS = [
   "--test-reporter-destination=stdout",
 ];
 
-/** The tests that run on Windows too. */
 const OF_WINDOWS = "**/*.windows.test.ts";
 
-/** How long the container may take, as long as the pipeline has: it goes on where what started it is ended. */
+/**
+ * As long as the pipeline has. The container holds this limit itself, since it goes on where what started it is ended.
+ */
 const LONGEST_SECONDS = 600;
 
-/** How long docker may take to answer, and to build the image, in milliseconds: one that does not start may never end. */
+/** A docker that does not start may never end. */
 const ANSWER_MS = 30_000;
 const BUILD_MS = 300_000;
 
@@ -40,21 +37,23 @@ const BUILD_MS = 300_000;
 const LEFT_MS = 3000;
 
 /**
- * How much of Docker's processors and memory the container may take, so that those of two sessions run side by side: the
- * memory of both leaves room for the other containers of the machine. The processors are a ceiling and no part of its
- * own: where all are taken it weighs less than another container does.
+ * How much of Docker's processors and memory the container may take, so that those of two sessions run side by side and
+ * leave memory for the machine's others. The processors are a ceiling: where all are taken it weighs less than another
+ * container does.
  */
 const OF_PROCESSORS = 0.75;
 const OF_MEMORY = 0.3;
 const SHARES = 512;
 
-/** In the container a test that is passed over, and that does not run on Windows either, fails the run. */
 const IN_CONTAINER = TESTS.map((each) => (each === "--test-reporter=dot" ? "--test-reporter=./dev/skipped.ts" : each));
 
-/** The status of a docker that did not do its own part, in the place of the one of what it ran. */
+/** What `docker run` ends with where docker itself failed, in the place of the status of what it ran. */
 const DOCKER_FAILED = 125;
 
-/** What the container does with the commit, its first argument: the clone is its own, and so is what the tests write. */
+/**
+ * `$1` is the commit. The clone is the container's own, since the tests write in it and the repository is there to read
+ * alone.
+ */
 const INSIDE = [
   "set -e",
   "status=0",
@@ -68,14 +67,14 @@ const INSIDE = [
   'exit "$status"',
 ].join("\n");
 
-/** How a program ended, with no status where it did not start, and what it printed. */
+/** The status is null where the program did not start, or was stopped. */
 export interface Ended {
   status: number | null;
   stdout: string;
   stderr: string;
 }
 
-/** Runs a program in the repository's folder, with this on its stdin, for these milliseconds at most where it is told. */
+/** `most` is in milliseconds, and where it is not given there is no limit. */
 export const started = (
   program: string,
   args: string[],
@@ -114,14 +113,12 @@ export interface Machine {
   say(line: string): void;
 }
 
-/** What git says of the repository. */
 function asked(root: string, ...args: string[]): string {
   const ran = runGit(root, args);
   if (!ran.ok) throw new Error(`git ${args.join(" ")}: ${ran.said}`);
   return ran.out;
 }
 
-/** The words with which docker runs the tests of a commit, or why it cannot. */
 async function container(root: string, { run }: Machine): Promise<{ why: string } | { words: string[] }> {
   const asking = ["info", "--format", "{{.OSType}} {{.NCPU}} {{.MemTotal}}"];
   const info = await run("docker", asking, { most: ANSWER_MS });
@@ -130,8 +127,8 @@ async function container(root: string, { run }: Machine): Promise<{ why: string 
     return { why: `Docker does not run here, or runs no Linux: ${info.stderr.trim() || system}` };
 
   const file = readFileSync(join(PLUGIN_ROOT, "dev", "linux.Dockerfile"), "utf8").replaceAll("\r\n", "\n");
-  // It is built each time, by docker's cache in a second or two, and run by the number that this build gives: whatever
-  // image bears its name here is not taken for it. The file is given alone, on stdin: nothing of the repository goes in.
+  // It is built each time, in a second or two by docker's cache, and run by the number that this build gives: another
+  // image may bear its name here. The file is given alone, on stdin: nothing of the repository goes in.
   const building = ["build", "--quiet", "--provenance=false", "--tag", "honsha-hub-tests", "-"];
   const built = await run("docker", building, { input: file, most: BUILD_MS });
   const image = built.stdout.trim();
@@ -162,15 +159,13 @@ async function container(root: string, { run }: Machine): Promise<{ why: string 
   };
 }
 
-/** Runs the tests of the commit that a folder stands on, and gives the status that they end with. */
 export async function runTests(root: string, machine: Machine): Promise<number> {
   const { platform, run, say } = machine;
-  /** Says how some tests went, and gives their status: a run that never started is one that failed. */
   const told = (where: string, { status, stderr }: Ended): number => {
     say(`${stderr.trimEnd()}\n${where}: ${status === 0 ? "they passed" : `they ended with ${status}`}.`);
     return status ?? 1;
   };
-  /** Writes the coverage reports as one: whoever reads it adds up what two runs say of a file. */
+  /** The reports are joined as they are: whoever reads them adds up what two runs say of a file. */
   const report = (...reports: Ended[]): void => {
     mkdirSync(dirname(join(root, REPORT)), { recursive: true });
     writeFileSync(join(root, REPORT), reports.map(({ stdout }) => stdout).join(""));

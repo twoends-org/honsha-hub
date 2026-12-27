@@ -1,4 +1,4 @@
-// The module of the review across the projects: what comes back from one to the other. The review of one project's upkeep is the plugin Honsha's, and is made in that project.
+// The module of the review across the projects: what comes back from one to the other.
 
 import type { Module } from "../../base/module.ts";
 import { crossReview } from "./cross-review.ts";

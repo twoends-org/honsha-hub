@@ -1,5 +1,5 @@
 // Tests of how a run of the plugin Honsha is told to have ended well or not. How it is run is tested in
-// `limited.windows.test.ts`, and what is read of what it says in the tests of `status`, `cross-review` and `due`.
+// `limited.windows.test.ts`.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,7 +7,6 @@ import { judged, objectFrom, OLDER, pluginJob, type Ran, runTogether } from "./p
 
 test("a run of the plugin is judged once for every command: it did not run, it failed, or it printed something", () => {
   assert.deepEqual(judged("times", { status: 0, stdout: "{}\n", stderr: "" }), { printed: "{}\n" });
-  // What ran was not the plugin: the shell says why, over more lines than one.
   assert.deepEqual(
     judged("upkeep", { status: 1, stdout: "", stderr: "'honsha' is not recognized\r\nas a command.\r\n" }),
     { ran: false, why: "`honsha upkeep` did not run there: 'honsha' is not recognized as a command." },
@@ -16,7 +15,6 @@ test("a run of the plugin is judged once for every command: it did not run, it f
     ran: false,
     why: "`honsha levels` did not run there: nothing said why",
   });
-  // The plugin ran and failed: its own words say why.
   assert.deepEqual(judged("doctor", { status: 1, stdout: "", stderr: "a warning\nhonsha: it\n broke\n" }), {
     ran: true,
     why: "`honsha doctor` failed there: it broke",

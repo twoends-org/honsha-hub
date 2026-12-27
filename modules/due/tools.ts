@@ -1,7 +1,6 @@
-// The tools of the machine that have a newer version: what each is here, against the tags of the repository that it is
-// published from. A tag of a trial version counts for none. The tags of one repository are asked by a run of this file:
-//
-//   node tools.ts <address>
+// The tools of the machine that have a newer version, by the tags of the repository that each is published from. A
+// trial version counts for none.
+// The tags of one repository are asked by a run of this file: `node tools.ts <address>`
 
 import { homedir } from "node:os";
 import { askedRemote, runGit } from "../../base/git.ts";
@@ -10,24 +9,20 @@ import { failure, runShell, runTogether } from "../../base/plugin.ts";
 import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
-/** How long pnpm may take to say its version, in milliseconds. */
 const VERSION_MS = 20_000;
 
-/** What a tool is here: its version, or why it is not known. */
 type Here = { version: string } | { unknown: string };
 
 /** What is asked of the machine and of the hosts, which the tests answer in their place. */
 export interface AskTools {
   git(): Here;
   pnpm(): Here;
-  /** The names of the tags of the repositories at these addresses, or null for one that does not answer in time. */
+  /** The names of the tags at each address, or null for a repository that does not answer in time. */
   tags(addresses: string[]): (string[] | null)[];
 }
 
-/** How long the host of a repository may take to name its tags, in milliseconds. */
 const TAGS_MS = 30_000;
 
-/** The names of the tags of the repository at an address, or null where it does not answer in time. */
 function publishedTags(address: string, most = TAGS_MS): string[] | null {
   const said = askedRemote(["--tags", "--refs"], address, [], most);
   return said === null ? null : [...said.matchAll(/^[0-9a-f]+\trefs\/tags\/(.+)$/gm)].map(([, name = ""]) => name);
@@ -57,7 +52,7 @@ interface Version {
   windows: boolean;
 }
 
-/** The version in a text that is one, as a tag, or that holds one, as what a tool prints; null where it holds none. */
+/** With `whole` the text has to be a version, as a tag is, and not only to hold one. */
 function versionIn(text: string, whole: boolean): Version | null {
   const form = String.raw`(\d+)\.(\d+)\.(\d+)(?:\.windows\.(\d+))?`;
   const found = new RegExp(whole ? `^v?${form}$` : form).exec(text);
@@ -66,13 +61,12 @@ function versionIn(text: string, whole: boolean): Version | null {
   return { text: found[0].replace(/^v/, ""), numbers, windows: found[4] !== undefined };
 }
 
-/** Which of two versions comes first, as a sort asks. */
 function compared({ numbers: one }: Version, { numbers: other }: Version): number {
   const at = one.findIndex((number, index) => number !== other[index]);
   return at === -1 ? 0 : (one[at] ?? 0) - (other[at] ?? 0);
 }
 
-/** The last version that comes after the one here, and before it the last with its first number, where that is another. */
+/** The last version, and before it the last with the same first number, where that is another. */
 function newerThan(here: Version, tags: string[]): string[] {
   const newer = tags
     .flatMap((tag) => versionIn(tag, true) ?? [])
@@ -83,17 +77,14 @@ function newerThan(here: Version, tags: string[]): string[] {
   return [...new Set([same, last].flatMap((each) => (each === undefined ? [] : [each.text])))];
 }
 
-/** The version of a tool as the doctor of Honsha says it, one that is too old for the plugin among them. */
 function byDoctor(name: string, doctor: Item[]): Here | "missing" {
   const said = doctor.find((each) => each.about === "tool" && each.name === name);
   if (said?.about !== "tool") return { unknown: "the doctor of Honsha did not say its version" };
   return said.version === null ? "missing" : { version: said.version };
 }
 
-/** Whether a line on the machine is of the version of a tool, or of the plugin Honsha: any other is of something else. */
 export const isOfVersion = ({ about }: Item): boolean => about === "tool" || about === "plugin";
 
-/** The tools with a newer version than the one here. `doctor` is what the doctor of Honsha said of the machine. */
 export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
   const found: Found = { lines: [], unknown: [] };
   const git = ask.git();

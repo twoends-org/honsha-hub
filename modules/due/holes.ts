@@ -1,6 +1,5 @@
-// The known vulnerabilities of the dependencies, by what `honsha upkeep` says of them, of the scan and of what the host
-// warns of; and which of them are not to wait for the whole list and were not named before, by a file in the user's home
-// directory that holds what was.
+// The known vulnerabilities of the dependencies, as `honsha upkeep` says them from the scan and from the host's
+// warnings; and which of them are urgent and were not named before, by a file in the user's home directory.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,31 +7,29 @@ import { objectIn } from "../../base/files.ts";
 import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
-/** A vulnerability of a dependency that the plugin names. */
 interface Hole {
-  /** What it is told from another by: the package and the name of the vulnerability, at whatever version. */
+  /** The package and the vulnerability's name, without the version: the same one in another version is nothing new. */
   id: string;
-  /** Why it is told at once, where it is: null where it can wait for the whole list. */
+  /** What opens its line where it is told at once, which may be ""; null where it can wait for the whole list. */
   urgent: string | null;
   text: string;
 }
 
 /**
- * A vulnerability by the package and its name there. The scan and the host may write one package with other capitals, or
- * with another sign between its words. Two packages that differ in that alone count as one, since the line does not say of
- * which registry they are: where one vulnerability is of both, the one found on a later day waits for the whole list.
+ * The scan and the host may write one package with other capitals, or with another sign between its words. Two packages
+ * that differ in that alone count as one, since no registry is said: where one vulnerability is of both, the one found
+ * later waits for the whole list.
  */
 const idOf = (name: string, id: string): string => `${name.toLowerCase().replace(/[-_.]+/g, "-")} ${id}`;
 
 /** The name that the database of vulnerabilities gives to a package that was published to do harm. */
 const MALICIOUS = /^MAL-/i;
 
-/** What a vulnerability is told with where its severity is `unrated`, or a word that is not known here. */
 const UNRATED = "of a severity that is not known: ";
 
 /**
- * What a vulnerability is told with, or null where it can wait. A malicious package never can, and its entry most often
- * has no severity. Nor can one whose severity is not known: it may be the gravest.
+ * A malicious package is looked for first, since its entry most often has no severity. A severity that is not known
+ * cannot wait: it may be the gravest.
  */
 function urgencyOf(name: string, gravity: string): string | null {
   if (MALICIOUS.test(name)) return "a malicious package: ";
@@ -40,22 +37,23 @@ function urgencyOf(name: string, gravity: string): string | null {
   return gravity === "medium" || gravity === "low" ? null : UNRATED;
 }
 
-/** Whether the plugin says so why the vulnerabilities, or some, are not known: it is said among them. */
 export const isOfHoles = ({ about }: Item): boolean => about === "scan" || about === "host";
 
-/** What opens the name by which one of those lines counts as said. */
+/** Opens the id of what stands of the host, to tell it from a vulnerability in the file of those that were named. */
 const OF_HOST = "the host's warnings: ";
 
-/** What the lines of a project say of its vulnerabilities. */
 interface Read {
   holes: Hole[];
-  /** Those that the person took and that are gone: of each an entry of the profile is to be taken away. */
+  /** Those that the person took and that are not found any more: their entry can leave the profile. */
   gone: string[];
   /** Why something is not known, today. */
   unknown: string[];
-  /** Why what the host warns of is not known, where that stays so until somebody changes something, with its name. */
+  /**
+   * Why the host's warnings are not known, where that stays so until somebody changes something: it is said once, by
+   * its `id`.
+   */
   standing: { id: string; text: string }[];
-  /** Whether it is not known today if the host warns there: it did not answer, or nobody asked it. */
+  /** Whether the host did not answer today, or was not asked. */
   hostUnheard: boolean;
 }
 
@@ -89,7 +87,6 @@ function read(items: Item[]): Read {
   return said;
 }
 
-/** Every vulnerability that the lines of a project name. */
 export function holesIn(items: Item[]): Found {
   const { holes, gone, unknown, standing } = read(items);
   return {
@@ -98,10 +95,10 @@ export function holesIn(items: Item[]): Found {
   };
 }
 
-/** The vulnerabilities that were named, by the project: each stays as long as the project has it. */
+/** By project, the ids that were already named. */
 type Named = Record<string, string[]>;
 
-/** Where they are kept, in the user's home directory: a schedule is a machine's. */
+/** In the user's home directory and not in the person's home: a schedule is a machine's. */
 const namedFile = (home: string): string => join(home, ".honsha-hub-named.json");
 
 export function readNamed(home: string): Named {
@@ -127,10 +124,8 @@ export const writeNamed = (home: string, named: Named): void =>
 const WAS_UNRATED = " ?";
 
 /**
- * The vulnerabilities of a project that cannot wait and were not named before, and all that count as named from now on:
- * those that the project still has, whatever their severity is now, so that one which goes and comes back is named again.
- * Where something is not known that day, as where the scan read nothing, what was named stays so. That the host does not
- * warn there is said once too, for as long as it stands, and what is named goes then by the scan alone.
+ * `named` is all that counts as named from now on: what the project still has, whatever its severity is now, so that
+ * one which goes and comes back is named again. Where something is not known today, what was named stays so.
  */
 export function newHoles(items: Item[], before: string[]): Found & { named: string[] } {
   const { holes, unknown, standing, hostUnheard } = read(items);

@@ -1,5 +1,5 @@
-// The commands: `honsha-hub <command>`. They are the modules': this file finds the one that the words name,
-// and gives it the person's home. `start.mjs` starts it.
+// The command line, `honsha-hub <command>`, which `start.mjs` starts: it finds the command that the words name among
+// the modules', and gives it the person's home.
 
 import { hubFolder, placeOfHub, readSettings, THE_HOME } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
@@ -14,13 +14,13 @@ const usageOf = ({ name, title, commands = [], note }: Module): string[] => [
   ...(note === undefined ? [] : [`  ${note}`]),
 ];
 
-/** The commands of the modules that are on, or of all of them where the home does not say. */
 function usage(modules: Module[]): string {
   let on = modules;
   try {
     if (placeOfHub() !== null) on = modulesOn(readSettings(hubFolder()), modules);
   } catch {
-    // What is wrong with the home is said by every command that reads it: the usage is read to learn what to do.
+    // A broken home does not stop the usage, which is read to learn what to do: every command that reads the home says
+    // what is wrong.
   }
   const named = on.filter(({ commands }) => commands !== undefined);
   return ["Usage:", ...named.flatMap(usageOf), "", THE_HOME].join("\n");
@@ -36,7 +36,6 @@ function find(modules: Module[], args: string[]): { module: Module; command: Com
   return null;
 }
 
-/** Runs the command that the words of a command line name, and gives back what the process ends with. */
 export function main(args: string[], standIns: StandIns = {}): number {
   try {
     const modules = allModules();
@@ -56,7 +55,7 @@ export function main(args: string[], standIns: StandIns = {}): number {
     command.run(given(command.name, rest, command.takes), {
       get root() {
         const root = hubFolder();
-        // Files in the form of another version are not read as if they were in this one's.
+        // Called for its error: files in the form of another version are not read as if they were in this one's.
         readSettings(root);
         return root;
       },

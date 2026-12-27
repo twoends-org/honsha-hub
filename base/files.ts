@@ -1,11 +1,9 @@
-// What the plugin asks of files: those that it holds against a folder outside it, as the baselines against a project's,
-// and its own in JSON, which a hand may have written.
+// How the plugin reads files: those of a folder that it holds against another, and JSON that a hand may have written.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
 import { join, relative } from "node:path";
 import { slashes } from "./printing.ts";
 
-/** The files under a folder: every file, by its path from there with forward slashes, in order. */
 export function filesOf(folder: string): string[] {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((each) => each.isFile())
@@ -13,15 +11,14 @@ export function filesOf(folder: string): string[] {
     .toSorted();
 }
 
-/** What a file held, as text, with the line ends of every system made one: git may write either, as a machine is set. */
+/** Line ends become `\n`: git may write either kind, as a machine is set. */
 export const textIn = (held: Buffer): string => held.toString("utf8").replaceAll("\r\n", "\n");
 
-/** A file's text, with its line ends made one. */
 export const textOf = (path: string): string => textIn(readFileSync(path));
 
 /**
- * What a path holds, or nothing where nothing is there: a path that runs through a file holds nothing either, which
- * Linux says with ENOTDIR and Windows with ENOENT. What cannot be read for another reason stops the command with it.
+ * Undefined where nothing is there, and any other error is thrown. A path that runs through a file is ENOTDIR on Linux
+ * and ENOENT on Windows.
  */
 export function statOf(path: string): Stats | undefined {
   return thereOf(() => statSync(path));
@@ -39,8 +36,8 @@ function thereOf(asked: () => Stats): Stats | undefined {
 }
 
 /**
- * What the file of a project is, at a path from its folder with forward slashes, or nothing where no plain file is there.
- * A path that runs through a symbolic link holds none: whoever writes in the project may have it lead out of the folder.
+ * Undefined where the path holds no plain file, or runs through a symbolic link: whoever writes in the project may have
+ * one lead out of the folder.
  */
 export function plainFileIn(folder: string, path: string): Stats | undefined {
   let at = folder;
@@ -64,15 +61,14 @@ export function isFolder(path: string): boolean {
   return existsSync(path) && statSync(path).isDirectory();
 }
 
-/** What a hand wrote as an object, or an empty one for what is none. */
 export function objectOf(held: unknown): Record<string, unknown> {
   return typeof held === "object" && held !== null && !Array.isArray(held) ? (held as Record<string, unknown>) : {};
 }
 
-/** The object that a file's text holds as JSON, or the error that names the file and says what is wrong in it: it may quote a part. */
+/** Throws an error that names the file and may quote a part of its text. JSON that is no object gives an empty one. */
 export function objectIn(text: string, name: string): Record<string, unknown> {
   try {
-    // Some editors open a file with a mark of its encoding, which is no part of what the file says.
+    // Some editors put a byte order mark at the start of a file.
     return objectOf(JSON.parse(text.replace(/^\uFEFF/, "")));
   } catch (error) {
     throw new Error(`${name} is not JSON: ${(error as Error).message}`, { cause: error });

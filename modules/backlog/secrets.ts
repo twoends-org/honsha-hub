@@ -1,5 +1,4 @@
-// What the plugin asks of gitleaks: whether a text that is to go to a host holds a secret. gitleaks runs with no shell
-// and within a time limit, by its own rules alone, and reads the text on its input. Nothing that it prints is said or
+// Whether a text that is to go to a host holds a secret, as gitleaks finds it. Nothing that gitleaks prints is said or
 // kept: it may quote what it found.
 
 import { spawnSync } from "node:child_process";
@@ -8,32 +7,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onThePathAlone } from "../../base/git.ts";
 
-/** The program, and the words before its own: gitleaks, where a test names no other. */
+/** The program, and the words that come before its own. */
 export type Gitleaks = readonly string[];
 
 const GITLEAKS: Gitleaks = ["gitleaks"];
 
-/** How long a read may take, in milliseconds: gitleaks reaches no network, and reads a text of an entry's size at once. */
+/** gitleaks reaches no network, and reads a text of an entry's size at once. */
 const READ_MS = 30_000;
 
 /**
- * What gitleaks is told to end with where it finds a secret. By itself it ends so with 1, as it does where it fails:
- * with a status that no other end of it has, a failure is never taken for a secret, nor for a text that holds none.
+ * By itself gitleaks ends with 1 both where it finds a secret and where it fails: with a status of its own for the
+ * first, a failure is taken for neither answer.
  */
 const FOUND = 3;
 
-/**
- * The words that gitleaks is given: it reads its input, prints no banner and no secret, passes over no line that asks
- * to be passed over, as one that holds `gitleaks:allow` does in a file, and ends with `FOUND` where it finds a secret.
- */
+/** Without `--ignore-gitleaks-allow`, gitleaks passes over a line that holds `gitleaks:allow`. */
 const WORDS = ["stdin", "--no-banner", "--redact", "--ignore-gitleaks-allow", "--exit-code", String(FOUND)];
 
-/** The variables of gitleaks's own, by the opening of their names: `GITLEAKS_CONFIG` and `GITLEAKS_CONFIG_TOML` among them. */
 const OWN_VARIABLES = "GITLEAKS_";
 
 /**
- * The environment of this process without the variables of gitleaks's own, in which one names a configuration
- * and another holds one: whatever set them would decide what gitleaks takes for a secret.
+ * `GITLEAKS_CONFIG` names a configuration and `GITLEAKS_CONFIG_TOML` holds one: whoever set them would decide what
+ * gitleaks takes for a secret.
  */
 function withoutItsOwn(): NodeJS.ProcessEnv {
   return Object.fromEntries(
@@ -41,17 +36,12 @@ function withoutItsOwn(): NodeJS.ProcessEnv {
   );
 }
 
-/** How an error opens where gitleaks did not read the text: a caller says it as it is, and adds nothing on the read. */
 const NOT_READ = "the text was not read for secrets, since";
 
 /**
- * Whether gitleaks finds a secret in a text, within `most` milliseconds. Where gitleaks is not there, does not end, or
- * ends with a status that says neither, it is an error: a text that was not read is not taken for one that holds no
- * secret.
- *
- * gitleaks reads by its own rules, and by nothing that the machine holds: it takes a `.gitleaks.toml` and a
- * `.gitleaksignore` from the folder that it runs in, so it runs in a folder that this call makes, empty, and takes
- * away after; and it is given no variable of its own.
+ * Throws where gitleaks did not read the text to its end: such a text is not taken for one that holds no secret.
+ * gitleaks takes a `.gitleaks.toml` and a `.gitleaksignore` from the folder that it runs in, so it runs in an empty
+ * one.
  */
 export function holdsSecret(text: string, command: Gitleaks = GITLEAKS, most = READ_MS): boolean {
   const [program = "gitleaks", ...before] = command;
@@ -66,12 +56,11 @@ export function holdsSecret(text: string, command: Gitleaks = GITLEAKS, most = R
       encoding: "utf8",
       timeout: most,
       windowsHide: true,
-      // What it prints is read by nobody: it goes nowhere.
       stdio: ["pipe", "ignore", "ignore"],
     });
   } finally {
-    // Windows lets go of the folder of a program a moment after the program ends. It is empty, and of the system's own
-    // folder for what passes: one that is held all the same is no trouble of the text's.
+    // Windows lets go of a program's folder a moment after the program ends. One that it still holds is left there: it
+    // is empty, and in the system's temporary folder.
     try {
       rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     } catch {}

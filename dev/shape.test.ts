@@ -12,14 +12,12 @@ import { allModules } from "../base/registry.ts";
 const read = (path: string): string => readFileSync(join(PLUGIN_ROOT, path), "utf8").replaceAll("\r\n", "\n");
 const modules = allModules();
 
-/** The scripts that a command runs: no test, and nothing that tests alone share. */
 const scripts = ["base", "modules"].flatMap((folder) =>
   readdirSync(join(PLUGIN_ROOT, folder), { recursive: true, encoding: "utf8" })
     .map((file) => slashes(join(folder, file)))
     .filter((file) => file.endsWith(".ts") && !/(?:\.test|testing|standin)\.ts$/.test(file)),
 );
 
-/** The files that a script imports by a path of its own, from the plugin's root. */
 const importsOf = (file: string): string[] =>
   [...read(file).matchAll(/(?:from |import\(|import )"(\.[^"]+)"/g)].map(([, path = ""]) =>
     slashes(relative(PLUGIN_ROOT, join(PLUGIN_ROOT, dirname(file), path))),
@@ -81,7 +79,6 @@ test("every folder of the modules is one, says what it is for, and no command is
   assert.deepEqual([...new Set(commands)], commands);
 });
 
-/** The folders of skills that the modules hold, and the skills in them. */
 const skills = modules
   .map(({ name }) => `modules/${name}/skills`)
   .filter((folder) => existsSync(join(PLUGIN_ROOT, folder)))
@@ -112,7 +109,6 @@ test("the README names every module, and the reference every command and every s
     assert.ok(reference.includes(`| \`honsha-hub:${name}\``), `the reference lacks the skill ${name}`);
 });
 
-/** What a pattern finds first in a section of a document, with each run of spaces as one. */
 const inSection = (file: string, heading: string, first: RegExp): string | undefined =>
   read(file)
     .split(/^(?=## )/m)
@@ -121,9 +117,9 @@ const inSection = (file: string, heading: string, first: RegExp): string | undef
     .replaceAll(/ +/g, " ");
 
 test("the page of the two plugins finds what it reads of this one: its tables, and how it is installed", () => {
-  // The page is built in the repository of the plugin Honsha, every day, by its `dev/site.ts`. It reads the first table
-  // of each of these sections, by the order of its columns, and the first block of code of "Start"; and of each module
-  // that `base/registry.ts` gives its `name`, `title`, `competences`, `commands`, `keeps` and `always`.
+  // `dev/site.ts` of the plugin Honsha builds the page every day from the first table of each of these sections, by the
+  // order of its columns, and the first block of code of "Start"; and from the `name`, `title`, `competences`,
+  // `commands`, `keeps` and `always` of each module that `base/registry.ts` gives.
   const row = /^\|.*$/m;
   assert.equal(inSection("README.md", "What you can ask", row), "| You say | What happens |");
   assert.equal(inSection("README.md", "The modules", row), "| Module | What it does | Without it |");

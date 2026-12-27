@@ -12,7 +12,6 @@ const DAILY = { words: "/honsha-hub:due vulnerabilities", what: "the new ones, e
 const WEEKLY = { words: "/honsha-hub:due", what: "the whole list, each Monday" };
 const RUNS = [WEEKLY, DAILY];
 
-/** Claude Code's folder of a machine whose scheduled tasks say these words, each under a name of its own. */
 function machineOf(...texts: string[]): string {
   const claude = temporaryFolder();
   texts.forEach((text, index) => {

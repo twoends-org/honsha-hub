@@ -13,8 +13,7 @@ test(
   "a `gh` that a folder holds is not run in the place of the one on the PATH",
   { skip: process.platform !== "win32" },
   () => {
-    // Windows looks for a program in the folder that it is to run in before the PATH. Here the folder holds a program
-    // of that name, and the PATH none: gh is then missing, and the folder's own has not run in its place.
+    // The folder holds a `gh` and the PATH none: gh is missing only where the folder's own did not run.
     const folder = temporaryFolder();
     copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), join(folder, "gh.exe"));
     const { PATH: path, NoDefaultCurrentDirectoryInExePath: told } = process.env;

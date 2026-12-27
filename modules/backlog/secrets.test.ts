@@ -11,7 +11,6 @@ import { holdsSecret } from "./secrets.ts";
 import { temporaryFolder } from "../../base/testing.ts";
 import { gitleaksThat } from "./gitleaks-testing.ts";
 
-/** What the stand-in takes for a secret. */
 const SECRET = "a-made-up-secret";
 
 test("gitleaks reads a text on its input, with no shell, and says by its status whether it holds a secret", () => {
@@ -20,8 +19,6 @@ test("gitleaks reads a text on its input, with no shell, and says by its status 
   const plain = "Sell the first book, in $HOME and `date`.\n\nBefore the fair.\n";
   assert.equal(holdsSecret(plain, gitleaks.command), false);
   assert.equal(holdsSecret(`The key is ${SECRET}.`, gitleaks.command), true);
-  // It is told to print no secret, to pass over no line that asks to be passed over, and to end with a status of its
-  // own where it finds one.
   const args = ["stdin", "--no-banner", "--redact", "--ignore-gitleaks-allow", "--exit-code", "3"];
   assert.deepEqual(gitleaks.reads(), [
     { args, input: plain },
@@ -30,13 +27,12 @@ test("gitleaks reads a text on its input, with no shell, and says by its status 
 });
 
 test("gitleaks runs by its own rules alone: in an empty folder of the call's own, with no variable of its own", () => {
-  // A `.gitleaks.toml` or a `.gitleaksignore` of the folder that gitleaks runs in, and a configuration that the
-  // environment names, each decide how it reads: the folder that the home's command runs from holds the first two here,
-  // and the environment both of the third.
+  // Each of these would decide how gitleaks reads: the two files, in the folder that the command runs from, and the two
+  // `GITLEAKS_` variables.
   const from = temporaryFolder();
   writeFileSync(join(from, ".gitleaks.toml"), "[allowlist]\nregexes = ['''.''']\n");
   writeFileSync(join(from, ".gitleaksignore"), "\n");
-  // The system's folder of temporary files is, for this test, one of its own: what a call leaves there is seen.
+  // For this test the system's temporary folder is one of its own, so that what a call leaves there is seen.
   const temporary = temporaryFolder();
   const given = {
     GITLEAKS_CONFIG: join(from, ".gitleaks.toml"),
@@ -47,7 +43,7 @@ test("gitleaks runs by its own rules alone: in an empty folder of the call's own
   };
   const before = Object.fromEntries(Object.keys(given).map((name) => [name, process.env[name]]));
   const stood = process.cwd();
-  // The stand-ins are made first: each keeps its own files in a temporary folder of the tests.
+  // Made before the variables change: the stand-ins keep files of their own in a temporary folder.
   const gitleaks = gitleaksThat({ secret: SECRET });
   const [failing, unending] = [gitleaksThat({ ends: 1 }), gitleaksThat({ ends: "never" })];
   process.chdir(from);
@@ -60,8 +56,7 @@ test("gitleaks runs by its own rules alone: in an empty folder of the call's own
     const [run] = gitleaks.runs();
     assert.ok(run !== undefined, "gitleaks did not run");
     assert.deepEqual([run.holds, run.variables], [[], []]);
-    // The folder is neither the one that the command ran from nor the home's: it was made for the call, and is gone
-    // after it, also where gitleaks failed or was stopped.
+    // The folder was made for the call, and is gone after it, also where gitleaks failed or was stopped.
     assert.ok(!samePath(run.folder, from) && !samePath(run.folder, PLUGIN_ROOT), run.folder);
     assert.ok(samePath(dirname(run.folder), temporary), run.folder);
     assert.deepEqual(readdirSync(temporary), []);
@@ -83,7 +78,7 @@ test("a gitleaks that is not there, that ends in another way or that does not en
   assert.throws(() => holdsSecret("Sell the first book", [join(temporaryFolder(), "no-such-program")]), {
     message: "the text was not read for secrets, since gitleaks is not on the PATH",
   });
-  // A status that says neither is no pass: a gitleaks that failed, or that does not know a word that it was given.
+  // A gitleaks that failed, and one that does not know a word that it was given.
   for (const status of [1, 126]) {
     const failing = gitleaksThat({ secret: SECRET, ends: status });
     assert.throws(() => holdsSecret(`The key is ${SECRET}.`, failing.command), {

@@ -1,6 +1,6 @@
-// The dependencies of a project that can be updated, by what `honsha outdated` says there: it runs the commands that the
-// project's profile names, each its package manager's own. Of pnpm's list each new version is dated, by asking pnpm, and
-// one that came out within the last days is left out. The list of another package manager is shown as it was printed.
+// The dependencies of a project that can be updated, by the commands that its profile names and `honsha outdated` runs.
+// Of pnpm's list each new version is dated and a young one left out; the list of another package manager is shown as it
+// was printed.
 
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
@@ -12,28 +12,27 @@ import { runTogether } from "../../base/plugin.ts";
 export const DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How long pnpm may take to date the versions of one package, in milliseconds. */
 const PACKAGE_MS = 20_000;
 
-/** What was found of one kind: the things, each a line, and why something of it is not known. */
+/** `unknown` says why something is not known, each a line. */
 export interface Found {
   lines: string[];
   unknown: string[];
 }
 
-/** The day on which each version of a package came out, by the version. */
+/** By version, when it came out. */
 type Dates = Map<string, Date>;
 
-/** Asks when each version of these packages came out, in a folder: for each its dates, or null where nobody said. */
+/** For each package, in their order, its dates, or null where nobody said. */
 export type AskDates = (names: string[], folder: string) => (Dates | null)[];
 
 /**
- * The name of a package as a registry takes one, and nothing else: it is put in a line that a shell reads, and none of
- * these signs says anything to one. None opens with a hyphen, which pnpm would read as an option.
+ * The name goes in a line that a shell reads, and none of these signs says anything to one. None opens with a hyphen,
+ * which pnpm would read as an option.
  */
 const NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 
-/** The dates in what `pnpm view <name> time versions --json` prints, of the versions that are still published. */
+/** Only of the versions that are still published: `time` may hold others. */
 function datesIn(printed: string): Dates {
   const { time, versions } = objectIn(printed, "what pnpm printed");
   const published = new Set(Array.isArray(versions) ? versions : [versions]);
@@ -45,7 +44,7 @@ function datesIn(printed: string): Dates {
   );
 }
 
-/** Asks pnpm, in the copy of the project: its configuration there says which registry a package comes from. */
+/** pnpm is asked in the copy of the project: its configuration there says which registry a package comes from. */
 export const datesByPnpm: AskDates = (names, folder) =>
   runTogether(names.map((name) => ({ words: `pnpm view ${name} time versions --json`, folder, most: PACKAGE_MS }))).map(
     (ran) => {
@@ -53,13 +52,12 @@ export const datesByPnpm: AskDates = (names, folder) =>
       try {
         return datesIn(ran.stdout);
       } catch {
-        // What is no JSON dates nothing: the version is then said to be of an age that is not known.
         return null;
       }
     },
   );
 
-/** A version by its three numbers, and by the parts of the name of a trial one, which is none for another; or null. */
+/** Null where it is no semantic version; `trial` is empty where it is no trial one. */
 function partsOf(version: string): { numbers: number[]; trial: string[] } | null {
   const [, major, minor, patch, trial] = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(version) ?? [];
   if (major === undefined) return null;
@@ -68,7 +66,7 @@ function partsOf(version: string): { numbers: number[]; trial: string[] } | null
 
 const isTrial = (version: string): boolean => (partsOf(version)?.trial.length ?? 0) > 0;
 
-/** Holds two parts of the names of two trial versions against each other: a number comes before a word. */
+/** The order of semantic versions: a number comes before a word, and no part before any. */
 function comparedParts(one: string | undefined, other: string | undefined): number {
   if (one === undefined || other === undefined) return Number(one !== undefined) - Number(other !== undefined);
   const [isNumber, isOther] = [/^\d+$/.test(one), /^\d+$/.test(other)];
@@ -77,7 +75,7 @@ function comparedParts(one: string | undefined, other: string | undefined): numb
   return Number(one > other) - Number(one < other);
 }
 
-/** Whether a version comes after another, in the order of semantic versions; false where either is in another form. */
+/** False where either is no semantic version. */
 function isAfter(one: string, other: string): boolean {
   const [these, those] = [partsOf(one), partsOf(other)];
   if (these === null || those === null) return false;
@@ -90,14 +88,13 @@ function isAfter(one: string, other: string): boolean {
   return (parts.find((each) => each !== 0) ?? 0) > 0;
 }
 
-/** The last of these versions, or null where there is none. */
 const lastOf = (versions: string[]): string | null =>
   versions.reduce<string | null>((last, each) => (last === null || isAfter(each, last) ? each : last), null);
 
 /**
- * The version to name of a package: the last one, or where that is too young, the last before it that is not, since a
- * package that comes out every few days would never be named otherwise. A trial one is named only in the place of another
- * trial one, and where no full one can be. Null where every newer one is too young.
+ * The last version, or where it is too young the last newer one that is not, and null where there is none: a package
+ * that comes out every few days would never be named otherwise. A trial version is named only in the place of another
+ * trial one, where no full one can be.
  */
 function oldEnough(current: string, latest: string, dates: Dates, now: Date): string | null {
   const isOld = (version: string): boolean =>
@@ -109,13 +106,12 @@ function oldEnough(current: string, latest: string, dates: Dates, now: Date): st
   return lastOf(between.filter((each) => !isTrial(each))) ?? (isTrial(current) ? lastOf(between) : null);
 }
 
-/** How much of a line of a command is read: what takes the signs of a terminal out takes the square of its length. */
+/** Of one line, since `stripVTControlCharacters` takes time by the square of its length. */
 const ROW_LIMIT = 4000;
 
-/** What `honsha outdated` says of one command of the profile. */
 interface Ran {
   command: string;
-  /** What it ended with, or null where it did not run to its end. */
+  /** Null where it did not run to its end. */
   status: number | null;
   /** Why what it printed is no list, or null. */
   why: string | null;
@@ -125,7 +121,6 @@ interface Ran {
   file: string;
 }
 
-/** One command as the plugin gives it, or null where it is in another form. */
 function ranIn(given: unknown): Ran | null {
   const { command, status, why, lines, more, file } = objectOf(given);
   if (typeof command !== "string" || typeof more !== "number" || typeof file !== "string") return null;
@@ -135,10 +130,10 @@ function ranIn(given: unknown): Ran | null {
   return { command, status, why, lines, more, file };
 }
 
-/** A row of pnpm's table: the package as pnpm names it there, as `knip (dev)`, and its two versions. */
+/** A row of pnpm's table. `shown` is the package as pnpm names it there, as `knip (dev)`. */
 interface Row {
   shown: string;
-  /** The name to ask a registry for, or null where it is no such name, as that of an action of GitHub's. */
+  /** Null where it is no name to ask a registry for, as that of an action of GitHub's. */
   name: string | null;
   current: string;
   latest: string;
@@ -150,10 +145,9 @@ const cellsOf = (row: string): string[] =>
     .slice(1, -1)
     .map((cell) => cell.trim());
 
-/** The version in use: where nothing is installed, an older pnpm says the one that the lockfile holds in these words. */
+/** Where nothing is installed, an older pnpm says the version that the lockfile holds in these words. */
 const currentIn = (cell: string): string => /^missing \(wanted (.+)\)$/.exec(cell)?.[1] ?? cell;
 
-/** The rows of pnpm's table, and the lines that are none of it, or null where there is no such table. */
 function tableIn(rows: string[]): { table: Row[]; others: string[] } | null {
   const head = rows.findIndex((row) => ["Package", "Current", "Latest"].every((name) => cellsOf(row).includes(name)));
   if (head === -1) return null;
@@ -177,7 +171,7 @@ function tableIn(rows: string[]): { table: Row[]; others: string[] } | null {
   return { table, others };
 }
 
-/** The folder that a command of pnpm reads, in the project's: null for another command, or a folder that is not there. */
+/** Null where the command is not pnpm's, or where the folder that it reads is not there or is outside the project. */
 function folderOf(command: string, folder: string): string | null {
   if (!/^pnpm\s/.test(command)) return null;
   const at = join(folder, /\s(?:--dir|-C)[ =](\S+)/.exec(command)?.[1] ?? ".");
@@ -185,7 +179,6 @@ function folderOf(command: string, folder: string): string | null {
   return !from.startsWith("..") && !isAbsolute(from) && isFolder(at) ? at : null;
 }
 
-/** The lines of pnpm's table: each package with a version that is old enough, and each whose version has no date. */
 function dated(table: Row[], folder: string, now: Date, ask: AskDates): string[] {
   const names = table.flatMap(({ name }) => name ?? []);
   const dates = ask(names, folder);
@@ -210,9 +203,8 @@ function dated(table: Row[], folder: string, now: Date, ask: AskDates): string[]
 const PNPM_OUTDATED = /^pnpm(?: (?:(?:--dir|-C)[ =][\w./@-]+|-r|--recursive))* outdated(?: [\w./=@:-]+)*$/;
 
 /**
- * All the lines that a command printed, from the file that the plugin keeps them in, each as the plugin gives it: it
- * leaves out what holds no letter and no digit, as the frame of a table. Null where the file cannot be read, or holds
- * fewer than the plugin counted.
+ * Each line as the plugin gives it, which leaves out one with no letter and no digit, as the frame of a table. Null
+ * where the file cannot be read, or holds fewer than the plugin counted.
  */
 function wholeLines({ lines, more, file }: Ran): string[] | null {
   let text: string;
@@ -228,7 +220,6 @@ function wholeLines({ lines, more, file }: Ran): string[] | null {
   return all.length < lines.length + more ? null : all;
 }
 
-/** What a command found: its list as pnpm gives one in its table, or its lines as they are. */
 function linesOf({ command, status, lines: rows }: Ran, folder: string, now: Date, ask: AskDates): Found {
   if (rows.length === 0) {
     const silent = `\`${command}\` ended with status ${status} and printed nothing`;
@@ -245,7 +236,7 @@ function linesOf({ command, status, lines: rows }: Ran, folder: string, now: Dat
   return { lines: [as, ...rows.map((row) => `  ${row}`)], unknown: [] };
 }
 
-/** The dependencies of the project in a folder that can be updated, from the object of `honsha outdated`; null where it is in no form that is known here. */
+/** Reads the object of `honsha outdated`: null where it is in no form that is known here. */
 export function updatesIn(
   { state, commands }: Record<string, unknown>,
   folder: string,
@@ -269,5 +260,5 @@ export function updatesIn(
   return { lines: found.flatMap((each) => each.lines), unknown: found.flatMap((each) => each.unknown) };
 }
 
-/** How long `honsha outdated` may take: it stops each command of the profile after two minutes. */
+/** `honsha outdated` stops each command of the profile after two minutes. */
 export const OUTDATED_MS = 150_000;

@@ -12,7 +12,7 @@ test("a folder is one however its letters are written on Windows, and the other 
   mkdirSync(shop);
   assert.ok(samePath(shop, join(shop, "..", "shop")));
   assert.equal(samePath(shop, shop.toUpperCase()), process.platform === "win32");
-  // Nor does it take a folder that is there: one that is gone is named by its path alone.
+  // A folder that is gone is told by its path alone.
   const gone = join(shop, "gone");
   assert.equal(samePath(gone, gone.toUpperCase()), process.platform === "win32");
 });

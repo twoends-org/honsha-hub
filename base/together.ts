@@ -11,7 +11,7 @@ import { type Job, type Ran, runScript, runShell, type Script } from "./plugin.t
 /** How many run at once: each starts programs of its own, and the machine is the person's. */
 const AT_ONCE = 6;
 
-/** How a job ended, run in a thread. One whose thread broke is a job that did not run, and stops no other. */
+/** A thread that breaks is a job that did not run, and stops no other. */
 function inThread(job: Job | Script): Promise<Ran> {
   return new Promise((resolve) => {
     const thread = new Worker(new URL(import.meta.url), { workerData: job });
@@ -20,13 +20,11 @@ function inThread(job: Job | Script): Promise<Ran> {
   });
 }
 
-/** Does one job, in the thread that was started for it. */
 const done = (job: Job | Script): Ran => ("words" in job ? runShell(job.words, job.folder, job.most) : runScript(job));
 
 async function runAll(jobs: (Job | Script)[]): Promise<Ran[]> {
   const ended: Ran[] = [];
   let next = 0;
-  /** Runs the next job, then the one after it, until none is left. */
   const lane = async (): Promise<void> => {
     const at = next;
     const job = jobs[at];

@@ -9,7 +9,6 @@ import lessons from "./module.ts";
 
 const PATH = process.env.PATH ?? "";
 
-/** What a home is told of its lessons, on a machine whose `honsha` does this. */
 function toldWhere(script: string): string[] {
   process.env.PATH = `${honshaThat(script)}${delimiter}${PATH}`;
   const root = temporaryFolder();

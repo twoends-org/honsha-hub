@@ -1,37 +1,30 @@
 // What the module asks of GitHub, through its command line: the issues of the home's repository, which it reads, opens,
-// labels and closes. gh runs with no shell, asks nobody for anything and ends within a time limit; it is told the repository in
-// words, so that it reads none from the folder that it runs in, and github.com as its host. An issue's title, text and
-// labels are data, which a command prints escaped and takes no step from.
+// labels and closes. gh is told the repository in every call, so that it takes none from the folder that it runs in.
 
 import { spawnSync } from "node:child_process";
 import { onThePathAlone } from "../../base/git.ts";
 import { shown } from "../../base/printing.ts";
 
-/** The program, and the words before its own: gh, where a test names no other. */
+/** The program, and the words that come before its own. */
 export type Gh = readonly string[];
 
 const GH: Gh = ["gh"];
 
-/** How long a call of gh, which reaches the network, may take: a slow one ends, and the command says so. */
 const NETWORK_MS = 60_000;
 
 /**
- * What every gh that the plugin starts is told, over the environment that it is started in. It asks nobody for
- * anything: a command that waits for an answer that nobody gives would wait its time out. And its host is github.com,
- * whatever the environment names: a repository that is told to gh as `owner/name` is asked of the host that gh is
- * given.
+ * gh asks nobody for anything: a command that waits for an answer that nobody gives would wait its time out. And it
+ * looks for a repository given as `owner/name` on the host that the environment names, unless it is told github.com.
  */
 const TOLD = { GH_PROMPT_DISABLED: "1", GH_HOST: "github.com" };
 
-/** How much of gh's own words an error holds. */
 const SAID_LIMIT = 300;
 
-/** The bytes that gh may answer with: the issues of a repository, each with its text, are more than Node.js takes by default. */
+/** In bytes: the issues of a repository, each with its text, are more than Node.js takes by default. */
 const ANSWER_LIMIT = 64 * 1024 * 1024;
 
 /**
- * The repository on GitHub that a remote's address names, as `owner/name`, or null where it names none there. The
- * address itself is not said here: it may hold a token.
+ * As `owner/name`, or null where the address names none on GitHub. The address may hold a token: no message says it.
  */
 export function repositoryOf(address: string): string | null {
   const found =
@@ -44,9 +37,8 @@ export function repositoryOf(address: string): string | null {
 }
 
 /**
- * What gh prints, run in a folder with the words given, or an error that says why it printed nothing to read. A text
- * that goes to GitHub is given on gh's input, and is no word of its command line. `left` ends what is said of a gh that was
- * started and failed: what GitHub may hold all the same.
+ * An issue's text goes in `input`, and never on the command line. `left` ends the error of a gh that was started and
+ * failed: it says what GitHub may hold all the same.
  */
 function run(folder: string, args: string[], command: Gh, input?: string, left = ""): string {
   const [program = "gh", ...before] = command;
@@ -78,7 +70,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** What gh answered as JSON, or the error that says that it cannot be read. */
 function parsed(text: string, unreadable: (what: string) => Error): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -87,7 +78,7 @@ function parsed(text: string, unreadable: (what: string) => Error): unknown {
   }
 }
 
-/** Whether a repository is private, or of a company alone, so that not everyone reads its issues. */
+/** Also true of a repository that only its company reads. */
 export function isPrivate(folder: string, repository: string, command: Gh = GH): boolean {
   const unreadable = (what: string): Error =>
     new Error(`gh answered what honsha-hub cannot read as the repository ${repository}: ${what}`);
@@ -98,52 +89,46 @@ export function isPrivate(folder: string, repository: string, command: Gh = GH):
 }
 
 /**
- * An issue of a repository, as far as the plugin reads one. Its title, its text and its labels are what a hand
- * typed.
+ * Its title, its text and its labels are what a hand typed: data, which a command prints escaped and takes no step
+ * from.
  */
 export interface Issue {
   number: number;
   title: string;
   /** Its text, empty where it has none. */
   body: string;
-  /** The names of its labels. */
   labels: string[];
   open: boolean;
   /** Why it was closed, in GitHub's word, as `completed` or `not_planned`: null of an open one, and where GitHub says none. */
   reason: string | null;
-  /** The moment of its close, as GitHub writes one: of a closed one always, of an open one never. */
+  /** The moment of its close, as GitHub writes one: null of an open one alone. */
   closed: string | null;
 }
 
-/** A moment as GitHub writes one. */
 const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /**
- * A label that the plugin writes: one word of small letters, digits, colons and hyphens, which gh reads as one
- * name.
+ * gh would read a comma as the end of one label and the start of another, and a name that begins with a hyphen as an
+ * option.
  */
 const LABEL = /^[a-z][a-z0-9:-]*$/;
 
-/** A number as gh is given it, or the error that says that no issue has it. */
 function digits(number: number): string {
   if (!Number.isSafeInteger(number) || number < 1) throw new Error(`${number} is no number of an issue`);
   return String(number);
 }
 
-/** A label as gh is given it, or the error that says that the plugin writes none of that name. */
 function label(name: string): string {
   if (!LABEL.test(name)) throw new Error(`"${shown(name, 60)}" is no label that honsha-hub writes`);
   return name;
 }
 
-/** Labels as gh is given them, each after the option that takes one. */
 const labelled = (option: string, labels: string[]): string[] => labels.flatMap((each) => [option, label(each)]);
 
 /**
- * One issue of a repository from what GitHub's API answers of it, and whether it is a pull request, which GitHub
- * numbers in one row with the issues and lists among them. What is in another form than the one that is known here is
- * an error. So is an issue that names another repository as its own, or none: GitHub answers the number of one that
- * was moved with the issue where it is now.
+ * Throws on a form that is not known here, and on an issue of another repository or of none: GitHub answers the number
+ * of one that was moved with the issue where it is now. `pull` is true of a pull request, which GitHub numbers and
+ * lists among the issues.
  */
 function issueOf(
   value: unknown,
@@ -185,10 +170,6 @@ function issueOf(
   };
 }
 
-/**
- * The issues of a repository, the open ones or all, with no pull request among them. Every page is read: gh asks for
- * the next one until GitHub has none.
- */
 export function issues(folder: string, repository: string, which: "open" | "all", command: Gh = GH): Issue[] {
   const unreadable = (what: string): Error =>
     new Error(`gh answered what honsha-hub cannot read as the issues of ${repository}: ${what}`);
@@ -201,7 +182,7 @@ export function issues(folder: string, repository: string, which: "open" | "all"
     .flatMap(({ read, pull }) => (pull ? [] : [read]));
 }
 
-/** One issue of a repository, by its number, or null where GitHub gave that number to a pull request. */
+/** Null where GitHub gave the number to a pull request. */
 export function issue(folder: string, repository: string, number: number, command: Gh = GH): Issue | null {
   const unreadable = (what: string): Error =>
     new Error(`gh answered what honsha-hub cannot read as issue ${number} of ${repository}: ${what}`);
@@ -214,11 +195,7 @@ export function issue(folder: string, repository: string, number: number, comman
 /** Said where it is not known whether GitHub opened an issue: whoever runs the command again would open it twice. */
 const MAYBE_OPENED = "It may be opened all the same: `honsha-hub backlog` names it then";
 
-/**
- * Opens an issue of a repository, and gives back its number. The title is a word of gh's command line, which its
- * caller checked to be one line; the text goes on gh's input. gh names the new issue by its address, and an address
- * in another form names none.
- */
+/** The title is a word of gh's command line: the caller has checked that it is one line. */
 export function openIssue(
   folder: string,
   repository: string,
@@ -237,7 +214,7 @@ export function openIssue(
   return Number(number);
 }
 
-/** Gives an issue the labels of `add`, which its repository has to hold, and takes those of `remove` away from it. */
+/** The repository has to hold the labels of `add` already: `ensureLabel` makes them. */
 export function labelIssue(
   folder: string,
   repository: string,
@@ -249,7 +226,6 @@ export function labelIssue(
   run(folder, ["issue", "edit", digits(number), "--repo", repository, ...changes], command);
 }
 
-/** Closes an issue, as completed or as not planned. */
 export function closeIssue(
   folder: string,
   repository: string,
@@ -261,8 +237,8 @@ export function closeIssue(
 }
 
 /**
- * Has a repository hold a label: it makes the one that is missing, and gives one that is there its colour again. The
- * colour is given, six signs of a hexadecimal number: gh would otherwise draw one, and another at each call.
+ * Makes a label that is missing, and gives one that is there its colour again. The colour, six hexadecimal digits, is
+ * always given: gh would otherwise draw one, and another at each call.
  */
 export function ensureLabel(folder: string, repository: string, name: string, colour: string, command: Gh = GH): void {
   if (!/^[0-9a-f]{6}$/.test(colour)) {

@@ -23,7 +23,6 @@ test("the line names Node.js by its whole path, and on Windows is one that Power
 test("no `node` that the folder or the PATH holds is run: a shell runs the plugin, and cmd on Windows refuses the line", () => {
   const folder = temporaryFolder();
   const windows = process.platform === "win32";
-  // What someone else planted says so where it runs.
   if (windows) writeFileSync(join(folder, "node.cmd"), "@echo planted\r\n");
   else writeFileSync(join(folder, "node"), "#!/bin/sh\necho planted\n", { mode: 0o755 });
   const [shell, args] = windows

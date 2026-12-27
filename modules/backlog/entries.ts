@@ -5,29 +5,23 @@ import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/m
 import { shown } from "../../base/printing.ts";
 import { nameProblem, type Listed } from "../../base/projects.ts";
 
-/** The signs that an entry's title holds at most. */
+/** Both limits are in signs, as `signsIn` counts them. */
 export const TITLE_LIMIT = 100;
-/** The signs that an entry's words hold at most. */
 export const WORDS_LIMIT = 32_000;
 
-/** What opens the line of an entry's text that says which entries are to close before it. */
 const DEPENDS = "Depends on:";
 
-/** How much of a line that cannot be read is shown. */
 const LINE_LIMIT = 60;
 
 export interface Entry extends Kept {
-  /** The numbers of the entries that are to close before this one. */
   dependsOn: number[];
-  /** What is wrong with it, where its text names what it waits for in a form that cannot be read. */
+  /** Why its line `Depends on:` cannot be read, or null. */
   wrong: string | null;
 }
 
-/** How a thing to do stands, in a word. */
 export const statusOf = ({ closed }: Pick<Kept, "closed">): "open" | "done" | "dropped" =>
   closed === null ? "open" : closed.done ? "done" : "dropped";
 
-/** A number as the backlog says it. */
 export function numbered(number: number): string {
   return String(number).padStart(4, "0");
 }
@@ -40,30 +34,25 @@ export function priorityProblem(priority: string): string {
   return `"${priority}" is no priority: an entry is ${PRIORITIES.slice(0, -1).join(", ")} or ${PRIORITIES.at(-1)}`;
 }
 
-/** A sign's code, as `U+001B`. */
 const codeOf = (sign: string): string => `U+${(sign.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
 
 /**
- * The signs that turn the direction of a line, its overrides and its isolates, and the tags and the selectors of a
- * variation, which no reader shows: with them a line reads as another than the one written, or holds what nobody
- * sees. The commands that print an entry escape them.
+ * The signs that turn the direction of a line, and the tags and variation selectors, which no reader shows: with them a
+ * line reads as another than the one written, or holds what nobody sees.
  */
 const HIDDEN = /[\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}\p{Variation_Selector}]/u;
 
-/** How many signs a text holds: one beyond the first plane is one, though a text of JavaScript holds it in two units. */
+/** A sign beyond the first plane counts as one, though a text of JavaScript holds it in two units. */
 export const signsIn = (text: string): number => [...text].length;
 
-/** The code of the first sign of a text that turns the direction of a line or that no reader shows, where it holds one. */
 export function hiddenSign(text: string): string | undefined {
   const sign = HIDDEN.exec(text)?.[0];
   return sign === undefined ? undefined : codeOf(sign);
 }
 
 /**
- * The words of a new entry as its text holds them, or what in them no entry holds. A mark of the encoding is dropped
- * wherever it stands and every line end is made one, since neither says anything; a control sign, a separator of lines
- * or paragraphs, which some readers take for a line end, a sign that turns the direction of a line or that no reader
- * shows, the sign that stands for bytes that were no UTF-8, and words beyond the limit are refused.
+ * Drops the marks of the encoding and makes every line end one, since neither says anything. Throws on what no entry
+ * may hold.
  */
 export function entryWords(given: string): string {
   const words = given.replaceAll("\uFEFF", "").replace(/\r\n?/g, "\n");
@@ -99,10 +88,7 @@ export function entryWords(given: string): string {
   return words;
 }
 
-/**
- * The text of a new entry: the line that says which entries are to close before it, then its words as they
- * were given. That line is the first, so that no line of the words is read in its place.
- */
+/** The line `Depends on:` comes first, so that no line of the words is read in its place. */
 export function textOf(dependsOn: number[], words: string): string {
   const waits = dependsOn.length === 0 ? "none" : dependsOn.map((number) => `#${number}`).join(", ");
   const said = words.trim();
@@ -110,9 +96,8 @@ export function textOf(dependsOn: number[], words: string): string {
 }
 
 /**
- * What a text says that the entry waits for: the numbers of the first line that begins `Depends on:`, written as
- * `#12, #15`, each once, or none where it says `none` or the text has no such line, as that of an entry that a hand opened.
- * A line in another form is not guessed at: the entry is wrong, and says how.
+ * Reads the first line that begins `Depends on:`; an entry that a hand opened may have none, and waits for nothing. A
+ * line in another form is not guessed at: it makes the entry wrong.
  */
 function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
   const line = text.split(/\r?\n/).find((each) => each.startsWith(DEPENDS));
@@ -128,7 +113,7 @@ function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
   return { dependsOn: [], wrong };
 }
 
-/** An entry from what the tracker holds. A name that is no project's names none. */
+/** A name that no project can have counts as none. */
 export function entryOf(kept: Kept): Entry {
   const { project, text } = kept;
   return {
@@ -138,7 +123,6 @@ export function entryOf(kept: Kept): Entry {
   };
 }
 
-/** The entries of a tracker, the open ones or all, by their numbers. */
 export function readEntries(tracker: Tracker, which: "open" | "all"): Entry[] {
   return tracker
     .read(which)
@@ -146,7 +130,6 @@ export function readEntries(tracker: Tracker, which: "open" | "all"): Entry[] {
     .toSorted((one, other) => one.number - other.number);
 }
 
-/** What a tracker holds under a number, or null where the host gave the number to something else. */
 function oneOf(tracker: Tracker, number: number): Kept | null {
   try {
     return tracker.one(number);
@@ -157,7 +140,6 @@ function oneOf(tracker: Tracker, number: number): Kept | null {
   }
 }
 
-/** One entry of a tracker, by its number. A number that the host gave to something else, or to nothing, is none. */
 export function readEntry(tracker: Tracker, number: number): Entry {
   const found = oneOf(tracker, number);
   if (found === null) {
@@ -166,13 +148,8 @@ export function readEntry(tracker: Tracker, number: number): Entry {
   return entryOf(found);
 }
 
-/** Why an entry with no project is to sort. */
 export const unsorted = (byHand: string): string => `nothing names one project for it, as ${byHand} does`;
 
-/**
- * The project of an entry and that project's folder, where the entry's session starts, or the error that says why
- * the home knows none: nothing names one project, or the one that it names is none of the home's.
- */
 export function folderOf(entry: Entry, projects: Listed[]): { project: string; folder: string } {
   const four = numbered(entry.number);
   if (entry.project === null) {
@@ -195,15 +172,13 @@ export function folderOf(entry: Entry, projects: Listed[]): { project: string; f
   return { project: entry.project, folder };
 }
 
-/** The numbers of the entries that an entry still waits for: those that it depends on and that are open. */
 export function waitsFor(entry: Entry, entries: Entry[]): number[] {
   return entry.dependsOn.filter((number) => entries.some((each) => each.number === number && each.closed === null));
 }
 
 /**
- * The entries that an entry still waits for, each asked of its tracker now, by itself: a host's list follows a write by a
- * moment, and may lack one that was just opened or hold one that was just closed. A number that the host gave to nothing
- * is an error: whoever wrote it meant some entry.
+ * Asks the tracker for each entry by itself: a host's list follows a write by a moment, and may lack one just opened or
+ * hold one just closed. A number that the host gave to nothing is an error, since whoever wrote it meant some entry.
  */
 export function stillWaitsFor(tracker: Tracker, { number, dependsOn }: Entry): number[] {
   try {
@@ -217,21 +192,13 @@ export function stillWaitsFor(tracker: Tracker, { number, dependsOn }: Entry): n
   }
 }
 
-/**
- * The entries in the order of the list: the open ones by priority, high first, and by number within a priority; then
- * the closed ones, by number.
- */
 export function inOrder(entries: Entry[]): Entry[] {
   const rank = (entry: Entry): number =>
     entry.closed === null ? PRIORITIES.indexOf(entry.priority) : PRIORITIES.length;
   return entries.toSorted((one, other) => rank(one) - rank(other) || one.number - other.number);
 }
 
-/**
- * The next entry to do among `among`: the first open one, in the order of the list, that no session was started for,
- * that is not wrong and that waits for no entry of `entries`, which holds every open one. None where nothing is open,
- * or where every open one is started, wrong or waits.
- */
+/** `entries` holds every open entry: one of `among` may wait for another that is not in `among`. */
 export function nextOf(entries: Entry[], among: Entry[]): Entry | undefined {
   return inOrder(among).find(
     (entry) => entry.closed === null && !entry.started && entry.wrong === null && waitsFor(entry, entries).length === 0,

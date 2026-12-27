@@ -13,7 +13,6 @@ import { honshaThat, hubOf, temporaryFolder } from "../base/testing.ts";
 const ALL = allModules();
 const CAN = ALL.flatMap(({ name, always }) => (always === true ? [] : [name]));
 
-/** A `honsha` that finds nothing amiss, in the forms that the plugin of that name prints for other programs. */
 const bin = honshaThat(`
   const [command] = process.argv.slice(2);
   const root = process.cwd().replaceAll("\\\\", "/");
@@ -22,7 +21,6 @@ const bin = honshaThat(`
   if (command === "outdated") console.log(JSON.stringify({ state: "nothing", commands: [] }));
 `);
 
-/** The commands that a home is used with, by the module of each. */
 const USED: [string, string[]][] = [
   ["projects", ["projects"]],
   ["projects", ["status"]],
@@ -34,7 +32,6 @@ const USED: [string, string[]][] = [
   ["start", ["help"]],
 ];
 
-/** Runs the commands of a plugin on a machine of its own, and gives what each ended with and showed. */
 function machineWith(plugin: string): (args: string[]) => { status: number | null; shown: string } {
   const home = temporaryFolder();
   const PATH = `${bin}${delimiter}${process.env.PATH}`;
@@ -46,7 +43,7 @@ function machineWith(plugin: string): (args: string[]) => { status: number | nul
   };
 }
 
-/** Makes a home that goes without some modules, takes a project in, and uses what is left. */
+/** `without` are off in the home, and `gone` are not in the plugin. */
 function used(plugin: string, without: string[], gone: string[] = []): void {
   const run = machineWith(plugin);
   const hub = join(temporaryFolder(), "hub");
@@ -72,7 +69,6 @@ function used(plugin: string, without: string[], gone: string[] = []): void {
   assert.deepEqual(JSON.parse(readFileSync(join(hub, "honsha-hub.json"), "utf8")).modulesOff, without);
 }
 
-/** The plugin in a folder of its own, without the folder of a module. */
 function pluginWithout(name: string): string {
   const plugin = temporaryFolder();
   for (const part of ["base", "modules", "package.json"])

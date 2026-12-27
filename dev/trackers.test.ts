@@ -38,11 +38,7 @@ for (const tracker of known) {
     assert.ok(existsSync(file), `modules/${tracker.name}/testing.ts holds the tracker's examples`);
     const { EXAMPLES } = (await import(pathToFileURL(file).href)) as { EXAMPLES: TrackerExamples };
 
-    /** A home whose repository is on the host, and what stands in for the host's program. */
-    /**
-     * What is done to a home so that it keeps its things to do there: its `origin`, or, where no address is, its
-     * settings.
-     */
+    /** A tracker that has no address is named in the home's settings. */
     const [first] = EXAMPLES.addresses;
     const hubThere = (modulesOff: string[] = []): string => {
       const hub = hubOf([], { modulesOff, ...(first === undefined ? { tracker: tracker.name } : {}) });
@@ -101,8 +97,8 @@ for (const tracker of known) {
     });
 
     const { inPublic } = EXAMPLES;
-    // Where the host has no place that anyone can read there is nothing to try. It is no test that is passed over: the
-    // container fails on one that runs nowhere.
+    // Where the host has no place that anyone can read the test is left out, and not passed over: the container fails
+    // on one that runs nowhere.
     if (inPublic !== null)
       test("nothing is opened where anyone can read it, and what is there is read, changed and closed all the same", () => {
         const kept = trackerOf(hubThere(), { tracker: inPublic([{ number: 1, title: "One", project: "shop" }]) });

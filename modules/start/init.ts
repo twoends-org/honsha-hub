@@ -1,5 +1,5 @@
-// `init`: how a folder becomes a person's home. It writes only what is missing, so it is safe to run again: that is also
-// how a machine learns where the home is that another one made, and how a home gets what a module needs that is new.
+// `init`: how a folder becomes a person's home. It writes only what is missing, so it is run again to have another
+// machine know where the home is, and to give a home what a new module needs.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -25,12 +25,10 @@ import { allModules, modulesOn, refuseNames } from "../../base/registry.ts";
 /** The documents that a home opens with, which are the person's from then on. */
 const DOCUMENTS = join(import.meta.dirname, "documents");
 
-/** What each module that is on makes in the home's folder, where it is missing. */
 function begin(root: string, settings: Settings, modules: Module[], log: Log): void {
   for (const { begins } of modulesOn(settings, modules)) begins?.(root).forEach((each) => log(each));
 }
 
-/** Writes the documents that the home lacks, and leaves the others as they are. */
 function placeDocuments(root: string, log: Log): void {
   for (const name of readdirSync(DOCUMENTS).toSorted()) {
     const file = join(root, name);
@@ -40,7 +38,6 @@ function placeDocuments(root: string, log: Log): void {
   }
 }
 
-/** Whether a folder is the one given, or one above it, however each is written. */
 function holds(folder: string, inner: string): boolean {
   const above = dirname(inner);
   return samePath(folder, inner) || (above !== inner && holds(folder, above));
@@ -52,8 +49,8 @@ function ownRepository(root: string, log: Log): void {
   if (inside === "" || !(inside.startsWith("..") || resolve(inside) === inside)) {
     throw new Error("that folder is the plugin's own: a home is a folder of the person's, beside it");
   }
-  // A repository there would have the person's keys and credentials among the files that a commit takes.
-  // Where it is a link itself, the folders above the link hold it as much as those above where it leads.
+  // A repository there would have the person's keys and credentials among the files that a commit takes. The user's
+  // home directory may be a link itself: the folders above the link hold it as much as those above where it leads.
   const user = homedir();
   if (holds(root, user) || (existsSync(user) && holds(root, realpathSync(user)))) {
     throw new Error(
@@ -68,9 +65,8 @@ function ownRepository(root: string, log: Log): void {
     throw new Error(`${slashes(root)} is inside the repository ${top.out}: a home is a repository of its own`);
   }
   if (top.status === null) throw new Error(`git did not say whether ${slashes(root)} is in a repository: ${top.said}`);
-  // git found no repository, or could not use one, as one of another user or one that lacks a part, or could not work at
-  // all, as where the person's own configuration is broken. Where a `.git` is there it would complete it, and take its
-  // configuration, with the programs that it names, for the home's.
+  // git found no repository, or could not use the one that is there, or could not work at all. Where a `.git` is there,
+  // `git init` would complete it, and take its configuration, with the programs that it names, for the home's.
   const holder = holderOfGit(realpathSync(root));
   if (holder !== null) {
     throw new Error(
@@ -83,10 +79,6 @@ function ownRepository(root: string, log: Log): void {
   log(line("created", "a repository of git, on the branch main"));
 }
 
-/**
- * Makes a folder the person's home, without the modules of `without`, or names the home that the folder is already; and
- * has this machine know where it is.
- */
 export function init(from: string, folder: string, without: string[], log: Log): void {
   if (folder.trim() === "") throw new Error("init takes a folder, and what it was given is empty");
   const root = resolve(from, folder);
@@ -124,7 +116,6 @@ export function init(from: string, folder: string, without: string[], log: Log):
   log("person's projects. `honsha-hub projects add <folder>` takes in the first one.");
 }
 
-/** Names the modules, what each is for, and which are off in the home, where there is one. */
 export function nameModules(log: Log): void {
   const all = allModules();
   const place = placeOfHub();

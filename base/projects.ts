@@ -1,5 +1,5 @@
-// The projects that the home manages, which the home's own commands write and no command of a project does: their names
-// in `projects.json`, alike on every machine, and where each is on this one in `folders.json`, which git ignores.
+// The projects that the home manages: their names in `projects.json`, alike on every machine, and where each is on this
+// one in `folders.json`, which git ignores.
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -8,17 +8,15 @@ import { slashes } from "./printing.ts";
 
 export const PROJECTS_FILE = "projects.json";
 
-/** The folder of each project on this machine, by its name: it is this machine's alone, and in no commit. */
 export const FOLDERS_FILE = "folders.json";
 
 export const NONE = "The home manages no project: `honsha-hub projects add <folder>` names one.";
 
 export interface Listed {
-  /** What the home calls the project: small letters, digits and hyphens. */
   name: string;
-  /** The project's folder on this machine, whole, with forward slashes; null where this machine was not told it. */
+  /** Whole, with forward slashes; null where this machine was not told it. */
   path: string | null;
-  /** The baseline that the project follows, a folder of the home's `baselines/`, where it follows one. */
+  /** A folder of the home's `baselines/`. */
   baseline?: string;
 }
 
@@ -28,7 +26,6 @@ function real(path: string): string {
   return process.platform === "win32" ? whole.toLowerCase() : whole;
 }
 
-/** Whether two paths are one folder, however each is written. */
 export function samePath(one: string, other: string): boolean {
   return real(one) === real(other);
 }
@@ -37,20 +34,18 @@ const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const NAME_IS = "small letters, digits and hyphens make one";
 
 /**
- * What is wrong with a name of a project or of a baseline, or null: a name is what a person types after a command,
- * and a baseline's is a folder of the home's, which no path that a name could be reaches out of.
+ * Null where the name is good. A person types it after a command, and a baseline's is a folder of the home's: no name
+ * may be a path that leads out of there.
  */
 export function nameProblem(name: string, of: "project" | "baseline" = "project"): string | null {
   return NAME.test(name) ? null : `"${name}" is no name for a ${of}: ${NAME_IS}`;
 }
 
-/** What a command says of a name that is none of those that it looks at. */
 export function noProject(projects: Listed[], name: string): string {
   const names = projects.length === 0 ? "none" : projects.map((each) => each.name).join(", ");
   return `the home knows no project named ${name}: it knows ${names}`;
 }
 
-/** The folder of a project where it can be looked at, or why it cannot. */
 export function folderHere({ name, path }: Listed): { folder: string } | { none: string } {
   if (path === null) {
     return {
@@ -60,7 +55,6 @@ export function folderHere({ name, path }: Listed): { folder: string } | { none:
   return isFolder(path) ? { folder: path } : { none: `the folder ${path} is not there` };
 }
 
-/** The folders that this machine was told, by the names of their projects. */
 function readFolders(root: string): Map<string, string> {
   const file = join(root, FOLDERS_FILE);
   if (!existsSync(file)) return new Map();
@@ -82,7 +76,6 @@ function readFolders(root: string): Map<string, string> {
   }
 }
 
-/** One project of the file, or what is wrong with it. */
 function listed(each: unknown, position: number, folders: Map<string, string>): Listed {
   const held = objectOf(each);
   const { name } = held;
@@ -101,21 +94,16 @@ function listed(each: unknown, position: number, folders: Map<string, string>): 
   return { name, path, baseline };
 }
 
-/** What `projects.json` holds. */
 export interface Lists {
-  /** The projects that the home manages. */
   projects: Listed[];
   /**
-   * The folders that are looked at as the projects are, and are none: they take no entry, and each is changed in its
-   * own folder. A person keeps there what the projects are worked with, as a plugin of their own.
+   * Folders that are looked at as the projects are, but take no entry: what the projects are worked with, as a plugin
+   * of the person's own.
    */
   beside: Listed[];
 }
 
-/**
- * The lists of the home at `root`, empty where the file is not there yet. A file that a hand broke is refused with
- * what is wrong in it: no command guesses at a list.
- */
+/** Empty where the file is not there yet. Throws where a hand broke it: no command guesses at a list. */
 export function readLists(root: string): Lists {
   const file = join(root, PROJECTS_FILE);
   if (!existsSync(file)) return { projects: [], beside: [] };
@@ -136,26 +124,22 @@ export function readLists(root: string): Lists {
   return { projects: read(managed), beside: read(beside) };
 }
 
-/** The projects that the home manages. */
 export const readProjects = (root: string): Listed[] => readLists(root).projects;
 
-/** Every folder that is looked at: the projects, then what stands beside them. */
 export function readLooked(root: string): Listed[] {
   const { projects, beside } = readLists(root);
   return [...projects, ...beside];
 }
 
-/** How a command calls the home, beside the names of the projects: none of those holds a space. */
+/** No project has this name: it holds a space. */
 const HOME = "the home";
 
-/** Every folder that is looked at, in the order of the lists, and then the home, where it is none of them. */
 export function readWithHome(root: string): Listed[] {
   const looked = readLooked(root);
   const isListed = looked.some(({ path }) => path !== null && samePath(path, root));
   return isListed ? looked : [...looked, { name: HOME, path: slashes(root) }];
 }
 
-/** A project as `projects.json` names it: alike on every machine. */
 const named = ({ name, baseline }: Listed): object => ({ name, ...(baseline === undefined ? {} : { baseline }) });
 
 export function writeLists(root: string, { projects, beside }: Lists): void {

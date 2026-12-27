@@ -9,20 +9,17 @@ import { git, quiet, repository, said, slashes, temporaryFolder } from "../../ba
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import module from "./module.ts";
 
-/** The list as the files of a home hold it: what is alike on every machine, and the folders of this one. */
 function written(hub: string): unknown {
   const read = (file: string): object => JSON.parse(readFileSync(join(hub, file), "utf8")) as object;
   return { ...read("projects.json"), folders: read("folders.json") };
 }
 
-/** A folder that holds the folders of some projects, and gives the path of each. */
 function folders(...names: string[]): { from: string; path: (name: string) => string } {
   const from = temporaryFolder();
   for (const name of names) mkdirSync(join(from, name));
   return { from, path: (name) => slashes(join(from, name)) };
 }
 
-/** What is said after a folder that is taken in, or that is said where it is. */
 const WATCHED =
   "Once it has joined Honsha, `honsha host` in that folder says which settings of its host are still to turn on, as the " +
   "warnings of vulnerable dependencies.";
@@ -40,11 +37,9 @@ test("a folder is added by its whole path, under its own name or under the one g
   const hub = temporaryFolder();
   const { from, path } = folders("shop", "Old Site");
 
-  // A path that is not whole is read from where the command runs, and however it is given one path is written.
   const added = said((log) => projectsAdd(hub, from, { folder: join("shop", "..", "shop") + sep }, log));
   assert.equal(added, `ok       the home manages shop, ${path("shop")}\n${WATCHED}`);
 
-  // A folder whose name is no name of a project takes the one given.
   projectsAdd(hub, from, { folder: path("Old Site"), name: "old-site" }, quiet);
   assert.deepEqual(written(hub), {
     projects: [{ name: "shop" }, { name: "old-site" }],
@@ -87,7 +82,6 @@ test("what cannot be a project of the list is refused, and the list stays what i
     /^Error: git cannot work in \S+\/handed, so what .+, clone its repository anew\. git says: fatal: detected dubious ownership /,
   );
   delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER;
-  // An empty path would be the folder that the command runs in.
   assert.throws(() => projectsAdd(hub, from, { folder: "" }, quiet), /what it was given is empty/);
   assert.throws(
     () => projectsAdd(hub, from, { folder: "other", name: "-other" }, quiet),
@@ -155,8 +149,8 @@ test("a list that a hand broke is refused with what is wrong in it, by every com
     ['{"projects": [{"baseline": "x"}]}', /projects\.json: the project 1 lacks its `name`/],
     ['{"projects": [{"name": "Shop"}]}', /projects\.json: "Shop" is no name for a project/],
     ['{"projects": [{"name": "shop"}, {"name": "shop"}]}', /projects\.json names shop twice/],
-    // A command that rewrote the file would drop what the plugin does not know; a path is this machine's, and not said
-    // here.
+    // A command that rewrote the file would drop a key that the plugin does not know. A path is one machine's alone,
+    // and is not said in this file.
     ['{"projects": [], "comment": "x"}', /projects\.json holds `comment`, which honsha-hub does not know/],
     [
       '{"projects": [{"name": "shop", "note": "y"}]}',

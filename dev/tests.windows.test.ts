@@ -16,12 +16,14 @@ test("the image is the Node.js of the pipeline, by its digest", () => {
   assert.match(read("dev", "linux.Dockerfile"), new RegExp(`^FROM node:${major}-\\S+@sha256:[0-9a-f]{64}$`, "m"));
 });
 
-/** The number that a build gives to its image. */
 const IMAGE = `sha256:${"0f".repeat(32)}`;
 
 const ended = (status: number | null, stdout = "", stderr = ""): Ended => ({ status, stdout, stderr });
 
-/** Runs the tests of a folder on a machine whose docker ends so, by the first word of what it is asked. */
+/**
+ * `docker` gives how each program ends, by docker's first word, or by `all` and `of Windows` for the tests that run
+ * here.
+ */
 async function on(platform: NodeJS.Platform, docker: Record<string, Ended> = {}, folder = committed(ignoring)) {
   const said: string[] = [];
   const ran: { what: string; args: string[]; input: string | undefined; most: number | undefined }[] = [];
@@ -65,7 +67,6 @@ test("all the tests run in the container, which reads git's folder alone, and th
   );
   assert.equal(args.at(-1), git(folder, "rev-parse", "HEAD"));
   assert.ok(args.includes("--cap-drop=ALL") && args.includes("--security-opt=no-new-privileges"), args.join(" "));
-  // Two of them leave room for the other containers of the machine, and a suite that hangs ends by itself.
   const limits = ["--cpus=24.75", "--cpu-shares=512", "--memory=300"];
   assert.deepEqual(
     limits.filter((each) => !args.includes(each)),
@@ -76,7 +77,6 @@ test("all the tests run in the container, which reads git's folder alone, and th
   // A test that runs in neither place fails, and so do tests that end with docker's own status.
   assert.ok(inside.includes(" --test-reporter=./dev/skipped.ts ") && !inside.includes("=dot"), inside);
   assert.match(inside, /\n\[ "\$status" != 125 \] \|\| exit 1\nexit "\$status"$/);
-  // What each run covers is in one report.
   assert.equal(report, "SF:of-linux\nSF:of-windows\n");
   assert.match(said, /^All the tests, in Linux: they passed\.$/m);
   assert.match(said, /^Those of Windows, on this machine: they passed\.$/m);

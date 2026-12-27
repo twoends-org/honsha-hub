@@ -1,4 +1,4 @@
-// How a folder becomes a home, and how its files follow the plugin. The user's home directory is the tests' own.
+// Tests of how a folder becomes a home. The user's home directory is the tests' own.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +10,6 @@ import { samePath } from "../../base/projects.ts";
 import { git, honshaThat, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { init, nameModules } from "./init.ts";
 
-/** Has a `honsha` on the PATH that keeps where it was told to share the lessons of. */
 const shared = join(temporaryFolder(), "shared.txt");
 const bin = honshaThat(`
   import { appendFileSync } from "node:fs";
@@ -49,7 +48,6 @@ test("a folder becomes the home of the machine, a repository of its own, with wh
   // The plugin Honsha is told of the lessons in their folder, by words that hold nothing of the person's.
   assert.match(readFileSync(shared, "utf8"), /^lesson share \. in .+lessons\n$/);
 
-  // Run again it changes nothing that is there.
   writeFileSync(join(root, "README.md"), "mine\n");
   const again = make(root);
   assert.ok(again.includes("kept     README.md") && again.includes("kept     projects.json"), again.join("\n"));
@@ -91,7 +89,6 @@ test("another machine learns where the home is that is there already, and one ha
     /^the home of this machine is .+, and a machine has one\. /,
   );
   assert.ok(!existsSync(other));
-  // Where the first one is gone, its place is free.
   rmSync(join(root, HUB_FILE));
   make(other);
   assert.ok(samePath(hubFolder(), other));

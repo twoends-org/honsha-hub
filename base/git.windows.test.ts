@@ -1,5 +1,5 @@
-// Tests of which git is run on Windows, which looks for a program in the folder that it runs in first, and of the hooks of
-// git's configuration, which only a git of 2.54 or later runs: the machine has one, and the image of the container does not.
+// Tests of which git is run on Windows, which looks for a program in the folder that it runs in first, and of the hooks
+// of git's configuration, which git runs from 2.54 on: the container's git is older.
 
 import assert from "node:assert/strict";
 import { appendFileSync, copyFileSync, existsSync } from "node:fs";
@@ -13,8 +13,7 @@ test(
   "a `git` that a folder holds is not run in the place of the one on the PATH",
   { skip: process.platform !== "win32" },
   () => {
-    // Windows looks for a program in the folder that it is to run in before the PATH, unless the process that starts
-    // it is told otherwise: the folder's own program would answer here, and it is not git.
+    // `whoami` stands in for a `git` that the folder holds: it would not answer as git does.
     const folder = temporaryFolder();
     copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), join(folder, "git.exe"));
     const told = process.env.NoDefaultCurrentDirectoryInExePath;
@@ -44,12 +43,11 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   repository(unnamed);
   git(unnamed, "config", "hook.event", "reference-transaction");
   assert.equal(printed(unnamed, ["config", "hook..enabled"]), "false");
-  // So with one of a folder that was no repository when git was first asked there.
+  // The hooks of a folder are looked for again once it is made a repository.
   const later = temporaryFolder();
   assert.ok(runGit(later, ["init", "--quiet"]).ok);
   git(later, "config", "hook.one.event", "reference-transaction");
   assert.equal(printed(later, ["config", "hook.one.enabled"]), "false");
-  // A file that the environment has `git config` read in the place of the others hides none.
   const hidden = temporaryFolder();
   repository(hidden);
   git(hidden, "config", "hook.one.event", "reference-transaction");
@@ -59,7 +57,6 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   } finally {
     delete process.env.GIT_CONFIG;
   }
-  // One whose name cannot be read, and so not turned off, stops what is asked.
   const other = temporaryFolder();
   repository(other);
   const hook = [Buffer.from('[hook "caf'), Buffer.from([0xe9]), Buffer.from('"]\n\tcommand = echo >> ran\n')];
@@ -75,7 +72,7 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   } finally {
     for (const name of ["COUNT", "KEY_0", "VALUE_0"]) delete process.env[`GIT_CONFIG_${name}`];
   }
-  // A git that is told nothing runs them, from the version that takes hooks from there.
+  // The control: git without the plugin's settings runs them, from 2.54 on.
   git(folder, "update-ref", "refs/heads/two", "HEAD");
   if (!existsSync(join(folder, "ran"))) context.diagnostic("the git here takes no hook from its configuration");
 });

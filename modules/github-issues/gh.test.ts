@@ -58,10 +58,8 @@ test("a gh that is not signed in, that fails or that is not there ends in an err
   });
 });
 
-/** A pull request as GitHub lists one among the issues of a repository. */
 const PULL = anIssue(2, "feat: a work", [], { pull_request: { merged_at: null } });
 
-/** An issue that was closed as done, with a text of its own and two labels. */
 const DONE = anIssue(3, "Sell the first book", ["project:shop", "started"], {
   body: "Depends on: #1\n\nBefore the fair.\n",
   state: "closed",
@@ -86,7 +84,6 @@ test("the issues of a repository are read page after page, the open ones or all,
       closed: "2026-12-11T11:00:00Z",
     },
   ]);
-  // Every page is asked for at once, a hundred issues each, and the repository is told in words.
   assert.deepEqual(gh.calls(), [
     ["api", "--paginate", "--slurp", "repos/an-owner/a-hub/issues?state=open&per_page=100"],
     ["api", "--paginate", "--slurp", "repos/an-owner/a-hub/issues?state=all&per_page=100"],
@@ -113,7 +110,6 @@ test("one issue is read by its number, and a number that GitHub gave to a pull r
     [issue(where, HUB, 1, again.command)?.open, issue(where, HUB, 1, again.command)?.reason],
     [true, null],
   );
-  // A number that GitHub gave to nothing is gh's own error, and what is no number of an issue is asked of no program.
   assert.throws(() => issue(where, HUB, 7, gh.command), { message: "gh ended with 1: gh: Not Found (HTTP 404)" });
   const asked = gh.calls().length;
   for (const number of [0, -1, 1.5, 1e21, Number.NaN]) {
@@ -170,7 +166,6 @@ test("an answer of gh that is longer than Node.js takes from a program by defaul
   assert.equal(issues(temporaryFolder(), HUB, "open", gh.command)[0]?.body.length, long.length);
 });
 
-/** What an issue holds of the repository that it is of, as GitHub's API writes it, or what a test gives in its place. */
 const from = (repository: string | number): HeldIssue => ({
   repository_url: typeof repository === "number" ? repository : `https://api.github.com/repos/${repository}`,
 });
@@ -191,7 +186,6 @@ test("an issue that GitHub answers from another repository, as one that was move
         "gh answered what honsha-hub cannot read as the issues of an-owner/a-hub: an issue of another repository",
     });
   }
-  // An issue that names no repository is none that GitHub's API answers: it is not taken for the home's own.
   for (const none of [undefined, null]) {
     const gh = ghThat({ issues: [anIssue(1, "Publish the plugin", [], { repository_url: none })] });
     assert.throws(() => issue(where, HUB, 1, gh.command), {
@@ -278,7 +272,6 @@ test("an issue is opened with its title and its labels in gh's words and its tex
   assert.deepEqual(gh.inputs(), [body]);
   assert.deepEqual(gh.issues().at(-1), anIssue(5, title, labels, { body }));
 
-  // What gh prints in another form names no number; the issue may be there all the same, and the error says so.
   for (const answer of [
     "",
     "https://github.com/an-owner/another/issues/5\n",
@@ -295,7 +288,6 @@ test("an issue is opened with its title and its labels in gh's words and its tex
       },
     );
   }
-  // GitHub writes a repository's name as it was made, whatever the case that the remote's address holds it in.
   const other = ghThat({ says: { "issue create": "https://github.com/An-Owner/A-Hub/issues/12\n" } });
   assert.equal(openIssue(where, HUB, { title, body, labels: [] }, other.command), 12);
   assert.throws(() => openIssue(where, HUB, { title, body, labels: ["project:books"] }, gh.command), {
@@ -303,7 +295,7 @@ test("an issue is opened with its title and its labels in gh's words and its tex
       "gh ended with 1: could not add label: 'project:books' not found. It may be opened all the same: " +
       "`honsha-hub backlog` names it then",
   });
-  // Nor is it known of one that was stopped, here at what it may print and else at its time: Node.js says both alike.
+  // A gh that is stopped at the limit of what it may print: Node.js says it as it says one that ran out of time.
   const endless = [process.execPath, "-e", "process.stdout.write('x'.repeat(65 * 1024 * 1024))"];
   assert.throws(
     () => openIssue(where, HUB, { title, body, labels }, endless),
@@ -354,7 +346,6 @@ test("an issue is given labels and loses them, and is closed as done or as not p
       ["issue", "close", "2", "--repo", HUB, "--reason", "not planned"],
     ],
   );
-  // Where gh refuses, the command ends in what it said.
   const refusing = ghThat({ says: { "issue close": { fail: "error connecting to api.github.com\n" } } });
   assert.throws(() => closeIssue(where, HUB, 1, "completed", refusing.command), {
     message: "gh ended with 1: error connecting to api.github.com",

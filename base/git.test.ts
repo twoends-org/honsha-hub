@@ -21,7 +21,7 @@ test("the address of `origin` where git cannot work is an error, and not that th
   const folder = temporaryFolder();
   assert.ok(refusal(() => originOf(folder)).startsWith(`git cannot work in ${slashes(folder)}: `));
   repository(folder);
-  // The key alone is asked for: a remote with some setting and no address is none.
+  // A remote with some setting and no address is none.
   git(folder, "config", "remote.origin.prune", "false");
   assert.equal(originOf(folder), null);
   git(folder, "config", "--add", "remote.origin.url", "short:a-hub");
@@ -87,7 +87,7 @@ test("no program asks for a password in the place of git, whoever names it", (co
   const asks = "alias.asks=!printf 'protocol=https\\nhost=example.invalid\\n\\n' | git credential fill";
   assert.ok(!runGit(folder, ["-c", asks, "asks"]).ok);
   assert.equal(existsSync(join(folder, "asked")), false);
-  // A git that is told nothing starts it.
+  // The control, as in the tests below: git without the plugin's settings does start it.
   spawnSync("git", ["-c", asks, "asks"], { cwd: folder });
   assert.ok(existsSync(join(folder, "asked")));
 });
@@ -102,9 +102,9 @@ test("an address of `origin` that has a blank at an end is not taken for the one
 test("where a folder's own configuration says how a remote is reached, git is not run there", (context) => {
   const origin = temporaryFolder();
   repository(origin);
-  // The person's own configuration may say it, for one folder too.
+  // In the person's own configuration it is allowed.
   configured(context, "core.sshCommand", "a-command");
-  // What the tests let git reach is taken off, so that a git that is told nothing goes any way.
+  // `testing.ts` lets git use the protocol `file` alone, and the plain git below has to take the others too.
   const allowed = process.env.GIT_ALLOW_PROTOCOL;
   delete process.env.GIT_ALLOW_PROTOCOL;
   context.after(() => {
@@ -130,7 +130,6 @@ test("where a folder's own configuration says how a remote is reached, git is no
         ),
     );
     assert.equal(existsSync(join(folder, "ran")), false);
-    // A git that is told nothing starts their program.
     spawnSync("git", ["ls-remote", "origin"], { cwd: folder });
     assert.ok(existsSync(join(folder, "ran")), key);
   }
@@ -154,7 +153,6 @@ test("where a folder's own configuration says how a remote is reached, git is no
     git(other, "config", key, "a-value");
     assert.throws(() => runGit(other, ["status"]), /^Error: git is not run in /, key);
   }
-  // So where the configuration is the one of a worktree, or of a file that the folder's includes.
   const kept = temporaryFolder();
   repository(kept);
   git(kept, "config", "extensions.worktreeConfig", "true");
@@ -178,7 +176,6 @@ test("the files of a repository that a folder holds among its own are not taken 
   mkdirSync(planted);
   git(planted, "init", "--quiet", "--bare", ".");
   git(planted, "config", "a.word", "planted");
-  // A git that is told nothing takes the folder for a repository, and obeys what it configures.
   assert.equal(git(planted, "-c", "safe.bareRepository=all", "config", "a.word"), "planted");
   const asked = runGit(planted, ["rev-parse", "--git-dir"]);
   assert.match(asked.ok ? "" : asked.said, /safe\.bareRepository/);
@@ -193,10 +190,9 @@ test("no hook of a folder that a project holds is run", () => {
   git(folder, "config", "core.hooksPath", "hooks");
   assert.ok(runGit(folder, ["update-ref", "refs/heads/one", "HEAD"]).ok);
   assert.equal(existsSync(join(folder, "ran")), false);
-  // The folder that git is told of can be made by nobody, on any system: it is below a file.
+  // Nobody can make a folder below a file.
   const out = printed(folder, ["config", "--get", "core.hooksPath"]);
   assert.ok(isAbsolute(out) && statSync(dirname(out)).isFile(), out);
-  // A git that is told nothing runs it.
   git(folder, "update-ref", "refs/heads/two", "HEAD");
   assert.ok(existsSync(join(folder, "ran")));
 });
@@ -208,7 +204,6 @@ test("the program that the configuration names to watch a folder is not started"
   git(folder, "config", "core.fsmonitor", `sh ${slashes(join(folder, "watch.sh"))}`);
   assert.ok(runGit(folder, ["status"]).ok);
   assert.equal(existsSync(join(folder, "ran")), false);
-  // A git that is told nothing starts it.
   git(folder, "status");
   assert.ok(existsSync(join(folder, "ran")));
 });

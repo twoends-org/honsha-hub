@@ -8,7 +8,6 @@ import { programThat, temporaryFolder } from "../../base/testing.ts";
 import { type AskDates, datesByPnpm, updatesIn } from "./updates.ts";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
-/** What `honsha outdated` says of a command that printed these lines, and what else a test says of it. */
 const ranAs = (lines: string[], command = "pnpm outdated", status: number | null = 1, more: object = {}): object => ({
   command,
   status,
@@ -26,7 +25,6 @@ const printed = (...given: Parameters<typeof ranAs>): Record<string, unknown> =>
 
 const HEAD = "│ Package │ Current │ Latest │";
 
-/** Dates given by a table: of each package, the day of each version. */
 const datesOf =
   (days: Record<string, Record<string, string>>): AskDates =>
   (names) =>
@@ -267,7 +265,7 @@ test("what pnpm prints in another form than its table is shown whole, and said n
   for (const [rows, command, status] of [
     [failed, "pnpm outdated", 1],
     [json, "pnpm outdated --json", 1],
-    // What is around it says how it ended, and nothing of what it found.
+    // The status is of what is around pnpm, and says nothing of what pnpm found.
     [failed, "pnpm outdated || true", 0],
     [json, "pnpm dlx another-lister", 0],
   ] as const)
@@ -289,7 +287,7 @@ test("where pnpm finds nothing to update and warns of something, both are said",
     });
 });
 
-/** What is said of one package, whose last version is two days old, by the days of its other versions. */
+/** The last version is two days old, and so too young to be named. */
 const lineOf = (current: string, latest: string, versions: Record<string, string>): string[] | undefined =>
   updatesIn(
     printed([HEAD, `│ trial │ ${current} │ ${latest} │`]),

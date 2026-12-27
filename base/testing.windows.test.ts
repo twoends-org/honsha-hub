@@ -15,8 +15,8 @@ test("gh knows no host that it is signed in to, and stops before it calls GitHub
   for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]) {
     assert.equal(process.env[name], undefined, `${name} reaches the tests`);
   }
-  // A repository on GitHub, as a test that ran the real gh could meet: gh stops at its check of a sign-in, which the
-  // empty configuration fails before gh looks for a token in the system's store of credentials.
+  // A remote on GitHub, as a test that ran the real gh could meet: the empty configuration fails its check of a sign-in
+  // before it looks for a token in the system's store.
   const folder = committed();
   git(folder, "remote", "add", "origin", "https://github.com/example-none/none-at-all.git");
   const ran = spawnSync("gh", ["pr", "list", "--json", "url"], { cwd: folder, encoding: "utf8" });
@@ -33,21 +33,18 @@ test("gh knows no host that it is signed in to, and stops before it calls GitHub
 });
 
 test("the stand-in for `honsha` runs where the PATH holds no program, in a folder whose name a shell would read", () => {
-  // The tests of the command line give what they start a PATH that holds git alone: a stand-in that asked a program
-  // of the system, as `dirname`, for the folder of its own script would not run there.
+  // The tests of the command line give a PATH that holds git alone: a stand-in that asked a program of the system, as
+  // `dirname`, would not run there.
   const bin = honshaThat('console.log(process.argv.slice(2).join(" "));', join(temporaryFolder(), "it's $HOME"));
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
   env.PATH = temporaryFolder();
-  // On Windows the shell starts the launcher, as it does where this plugin runs `honsha`: the line is one string, with
-  // nothing of a test's input in it.
+  // On Windows a shell starts the launcher, as where the plugin runs `honsha`.
   const ran =
     process.platform === "win32"
       ? spawnSync(`"${join(bin, "honsha.cmd")}" doctor now`, { encoding: "utf8", env, shell: true })
       : spawnSync(join(bin, "honsha"), ["doctor", "now"], { encoding: "utf8", env });
   assert.equal(ran.error, undefined);
   assert.deepEqual([ran.stderr, ran.stdout.trim(), ran.status], ["", "doctor now", 0]);
-  // The script that a shell of the other systems runs names Node.js and its own file whole, between single quotes,
-  // with the one of the folder's name written apart, and asks no program for either.
   const own = join(bin, "honsha.mjs").replace("'", "'\\''");
   assert.equal(readFileSync(join(bin, "honsha"), "utf8"), `#!/bin/sh\nexec '${process.execPath}' '${own}' "$@"\n`);
 });

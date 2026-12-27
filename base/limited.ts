@@ -21,7 +21,7 @@ const limit = setTimeout(() => {
   } else {
     process.kill(-shell.pid, "SIGKILL");
   }
-  // In the form in which the plugin says a failure of its own.
+  // `plugin.ts` knows the plugin's own words by this beginning.
   console.error(`honsha: it was stopped, since it had not ended in ${Number(most) / 1000} seconds`);
 }, Number(most));
 

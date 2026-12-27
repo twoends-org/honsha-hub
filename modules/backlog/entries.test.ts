@@ -20,7 +20,6 @@ import { kept, memoryTracker } from "../../base/tracker-testing.ts";
 
 const DONE = { day: "2026-12-11", done: true };
 
-/** An open entry of the shop, as a tracker holds it. */
 const shopping = (more: Partial<Kept> = {}): Kept =>
   kept({ number: 8, title: "Sell the first book", project: "shop", ...more });
 
@@ -38,7 +37,6 @@ test("an entry is open until it is closed, and then done or dropped", () => {
   assert.equal(statusOf(shopping({ closed: { ...DONE, done: false } })), "dropped");
 });
 
-/** What an entry waits for, and what is wrong in it, whose text is the one given. */
 function waits(text: string): unknown[] {
   const { dependsOn, wrong } = entryOf(shopping({ text }));
   return [dependsOn, wrong];
@@ -49,9 +47,7 @@ test("what an entry waits for is the first line `Depends on:` of its text, and o
   assert.deepEqual(waits("Depends on: none"), [[], null]);
   assert.deepEqual(waits("Depends on:  #0012 ,#3  \r\n\r\nBefore the fair.\r\n"), [[12, 3], null]);
   assert.deepEqual(waits("Depends on: #12, #3, #12, #0012\n"), [[12, 3], null]);
-  // The first such line is read, wherever it stands, and no other after it.
   assert.deepEqual(waits("Before the fair.\n\nDepends on: #7\nDepends on: soon\n"), [[7], null]);
-  // An entry that a hand opened with no such line waits for nothing.
   assert.deepEqual(waits(""), [[], null]);
   assert.deepEqual(waits("Before the fair.\n- Depends on: #7\ndepends on: #8\n"), [[], null]);
   for (const [value, said] of [
@@ -78,7 +74,6 @@ test("the text of a new entry opens with what it waits for, and holds its words 
     text,
     "Depends on: #3, #12\n\nBefore the fair.\n\n## What is known\n\nDepends on: #99\n- Status: done\n",
   );
-  // No line of the words is taken for the one that the command wrote.
   assert.deepEqual(entryOf(shopping({ text })).dependsOn, [3, 12]);
 });
 
@@ -128,11 +123,10 @@ test("the entry's words lose the marks of the encoding and make their line ends 
   }
   // A mark of a direction that turns nothing, and a joiner of signs, are of the writing of some languages.
   assert.equal(entryWords("One\u200e\u200dtwo"), "One\u200e\u200dtwo");
-  // A sign beyond the first plane is one sign, and the limit holds them whole.
+  // A sign beyond the first plane is two units of JavaScript, and counts as one.
   assert.equal(entryWords("\u{1F600}".repeat(32_000)).length, 64_000);
 });
 
-/** An entry of the shop with the number given, and what `more` holds in the place of its own. */
 const entry = (number: number, more: Partial<Entry> = {}): Entry => ({
   ...entryOf(shopping({ number, text: "" })),
   ...more,
@@ -162,7 +156,7 @@ test("the next entry is the first in that order that is not started, not wrong, 
     entry(5, { priority: "low" }),
     entry(6, { closed: DONE }),
   ];
-  // An entry waits for those that are open alone: one that is closed, or that is none of the list, holds nothing.
+  // 6 is closed, and 9 is not in the list: neither holds an entry back.
   assert.deepEqual(waitsFor(entries[1] as Entry, entries), [1]);
   assert.deepEqual(waitsFor(entries[3] as Entry, entries), []);
   assert.equal(nextOf(entries, entries)?.number, 4);

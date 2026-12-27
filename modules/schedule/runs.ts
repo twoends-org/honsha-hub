@@ -1,7 +1,6 @@
-// The runs held against the scheduled tasks of the Claude desktop app, which keeps the words of each in a file,
-// `scheduled-tasks/<task>/SKILL.md` in Claude Code's user folder. That file says neither when a task runs nor whether it
-// is paused, and it stays there once the task is deleted: so only that no task names a run can be said, and never that
-// one is in force. Nothing is written there.
+// The runs held against the scheduled tasks of the Claude desktop app, which keeps the words of each in
+// `scheduled-tasks/<task>/SKILL.md` of Claude Code's user folder. That file says neither when a task runs nor whether
+// it is paused, and outlives the task: it can be said that no task names a run, and never that one is in force.
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -10,10 +9,9 @@ import { HUB_FILE } from "../../base/hub.ts";
 import type { ScheduledRun } from "../../base/module.ts";
 import { line, shown, wordsOf } from "../../base/printing.ts";
 
-/** What the tasks of a machine say, each whole, by Claude Code's user folder there. */
 export function tasksIn(claude: string): string[] {
   const folder = join(claude, "scheduled-tasks");
-  // Whatever else is there and cannot be read stops the reading, so that no run is said missing for it.
+  // Anything else that cannot be read throws, so that no run is said to be missing because of it.
   if (!anythingAt(folder)) return [];
   return readdirSync(folder)
     .map((name) => join(folder, name, "SKILL.md"))
@@ -21,11 +19,14 @@ export function tasksIn(claude: string): string[] {
     .map(textOf);
 }
 
-/** The words of a run where a text names them, whole: `/honsha-hub:due` is no part of `/honsha-hub:due-soon`. */
+/** Matches the words whole: `/honsha-hub:due` is no part of `/honsha-hub:due-soon`. */
 const naming = (words: string): RegExp =>
   new RegExp(`${words.split(" ").map(RegExp.escape).join("[ \\t]+")}(?![\\w:-])`, "g");
 
-/** The runs that no text names. The words of one may open those of another: a text that says the longer names it alone. */
+/**
+ * The words of one run may open those of another, so the longest are looked for first: a text that says the longer
+ * names it alone.
+ */
 function unnamed(runs: ScheduledRun[], texts: string[]): ScheduledRun[] {
   const longestFirst = runs.toSorted((one, other) => other.words.length - one.words.length);
   const named = new Set<ScheduledRun>();
@@ -40,10 +41,6 @@ function unnamed(runs: ScheduledRun[], texts: string[]): ScheduledRun[] {
   return runs.filter((run) => !named.has(run));
 }
 
-/**
- * Says in one line which runs no scheduled task of this machine names, and what to ask for: nothing where each is named.
- * Tasks that cannot be read are said as not known, and stop nothing.
- */
 export function missingRuns(runs: ScheduledRun[], tasks: () => string[]): string[] {
   if (runs.length === 0) return [];
   const off = `who does not want it, or has it in another way, adds "schedule" to \`modulesOff\` of ${HUB_FILE}, and this is said no more`;

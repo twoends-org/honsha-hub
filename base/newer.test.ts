@@ -19,7 +19,6 @@ const ADDRESS = "https://example.invalid/plugin";
 
 const unasked = (): string => assert.fail("asked");
 
-/** A folder as the one of the copy that Claude Code installs, with where its repository is. */
 function copyAt(commit: string, repository?: string): string {
   const folder = join(temporaryFolder(), "honsha", "honsha-hub", commit);
   mkdirSync(join(folder, ".claude-plugin"), { recursive: true });
@@ -78,7 +77,7 @@ test("status says the newer version, or that nobody could tell, and asks each ti
   ]);
   assert.match(said(null).join("\n"), /^unknown {2}whether a newer version of the plugin honsha-hub is published/);
   assert.deepEqual(said(SAME), []);
-  // Nor does a question with no answer take away the one that the day has.
+  // A question with no answer leaves the one that the day has.
   said(LATER);
   said(null);
   assert.notEqual(newerAtStart(DAY, plugin, home, unasked), "");
@@ -91,7 +90,7 @@ test("what is published is the head of the repository's default branch, and null
   assert.equal(publishedHead(join(temporaryFolder(), "none")), null);
   assert.equal(publishedHead("--upload-pack=touch gone"), null);
   assert.equal(publishedHead(repository, 1), null);
-  // The repository of a hook of git, which its variables name, does not send that address elsewhere.
+  // A hook of git names its repository in the environment, whose configuration could send the address elsewhere.
   const other = committed();
   git(other, "config", `url.${join(other, "none")}.insteadOf`, repository);
   process.env.GIT_DIR = join(other, ".git");

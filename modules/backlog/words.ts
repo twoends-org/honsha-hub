@@ -5,19 +5,17 @@ import { fstatSync, readFileSync } from "node:fs";
 import type { Takes } from "../../base/words.ts";
 import { WORDS_LIMIT } from "./entries.ts";
 
-/** What a command takes that acts on one entry. */
 export const ONE_NUMBER: Takes = { says: "the number of one entry", words: [1, 1] };
 
-/** The number of an entry, typed as `30` or as `0030`, or an error that says what the command takes. The commands say it in four digits. */
+/** Typed as `30` or as `0030`, since the commands say it in four digits. */
 export function numberOf(command: string, word = "", { says }: Takes = ONE_NUMBER): number {
   if (!/^\d+$/.test(word)) throw new Error(`\`${command}\` takes ${says}: "${word}"`);
   return Number(word);
 }
 
 /**
- * The entry's words that `--intent -` takes: those of a file redirected to the standard input, `< <file>`. Nothing else
- * is read: a pipe or a terminal may stay open, as a session's command leaves its input, and a read would wait on it for
- * ever.
+ * Reads only a file redirected to the standard input: a pipe or a terminal may stay open, as a session's command leaves
+ * its input, and a read would wait on it for ever.
  */
 export function wordsOfFile(): string {
   const input = fstatSync(0);
@@ -37,7 +35,6 @@ export function wordsOfFile(): string {
   return words;
 }
 
-/** The numbers of entries as a person types them: `3` or `0003`, and `1,2` for more than one. */
 export function numbersOf(text: string, what: string): number[] {
   const parts = text.split(",").map((part) => part.trim());
   if (!parts.every((part) => /^\d+$/.test(part))) {

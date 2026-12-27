@@ -8,12 +8,11 @@ import { filesOf, isFolder, plainFileIn, textOf } from "../../base/files.ts";
 
 const BASELINES = "baselines";
 
-/** The folder of a baseline, which may not be there. Its name is checked before: it reaches no other folder. */
+/** Whoever calls it has checked the name: one that is a path would reach another folder. */
 export function baselineFolder(root: string, name: string): string {
   return join(root, BASELINES, name);
 }
 
-/** The names of the baselines that the home holds, in order. */
 export function baselinesHeld(root: string): string[] {
   const folder = join(root, BASELINES);
   if (!isFolder(folder)) return [];
@@ -23,13 +22,9 @@ export function baselinesHeld(root: string): string[] {
     .toSorted();
 }
 
-/** How a file of a project stands against the baseline's. */
 export type Found = "missing" | "differs";
 
-/**
- * Each file of a baseline that a project's folder lacks, or holds with another text, in the order of the baseline's
- * files; none where the folder holds them all as the baseline does. What the project holds besides is its own.
- */
+/** What the project holds besides the baseline's files is its own, and is not named. */
 export function standing(baseline: string, project: string): [string, Found][] {
   const found: [string, Found][] = [];
   for (const file of filesOf(baseline)) {

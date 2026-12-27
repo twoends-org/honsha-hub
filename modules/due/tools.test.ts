@@ -7,7 +7,6 @@ import type { Item } from "../../base/report.ts";
 import { git, repository, slashes, temporaryFolder } from "../../base/testing.ts";
 import { askTools, type AskTools, toolsBehind } from "./tools.ts";
 
-/** A line of the doctor on a tool. */
 const tool = (name: string, version: string | null, word = "ok"): Item => ({
   word,
   text: `${name} ${version ?? "is missing"}`,
@@ -18,7 +17,6 @@ const tool = (name: string, version: string | null, word = "ok"): Item => ({
 
 const DOCTOR = [tool("git", "2.56.1"), tool("gh", "2.106.0"), tool("gitleaks", "8.30.1"), tool("osv-scanner", "2.7.1")];
 
-/** A machine whose tools are the last ones, but for what a test says. */
 function asking(tags: Record<string, string[] | null>, more: Partial<AskTools> = {}): AskTools {
   const last: Record<string, string[] | null> = {
     "git-for-windows/git": ["v2.56.1.windows.1"],

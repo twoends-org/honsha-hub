@@ -11,7 +11,6 @@ import { githubIssues, keptOf } from "./github-issues.ts";
 
 const HUB = "an-owner/a-hub";
 
-/** An open issue as gh.ts reads one, with the labels given. */
 const issueWith = (labels: string[], more: Partial<Issue> = {}): Issue => ({
   number: 8,
   title: "Sell the first book",
@@ -45,7 +44,6 @@ test("a thing to do takes its project, its priority and its start from the label
   assert.deepEqual(read(["project:shop", "project:blog"]), [null, "normal", false]);
 });
 
-/** How a thing to do was closed whose issue was closed for the reason given. */
 const closed = (reason: string | null, moment = "2026-12-11T11:00:00Z"): Kept["closed"] =>
   keptOf(issueWith([], { open: false, reason, closed: moment })).closed;
 
@@ -56,7 +54,6 @@ test("it is done where its issue was closed as completed, and given up where it 
   }
 });
 
-/** A program that prints, for each moment given, the day of a close at it, and the day on the clock of the machine. */
 const DAYS = `
 const [source, ...moments] = process.argv.slice(1);
 const { keptOf } = await import(source);
@@ -84,7 +81,6 @@ test("the day of a close is the day of GitHub's moment as it is written, whateve
   }
 });
 
-/** A home's folder whose remote `origin` has the address given, and that holds nothing else. */
 function hubAt(address: string | null): string {
   const hub = temporaryFolder();
   repository(hub);

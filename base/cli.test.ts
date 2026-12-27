@@ -36,7 +36,6 @@ test("with nothing after it, and with help, the commands of the modules that are
   }
   const fewer = run(["help"], machine({ modulesOff: ["backlog"] })).out;
   assert.ok(!fewer.includes("backlog") && fewer.includes("honsha-hub status"), fewer);
-  // Before there is a home, and where its settings are broken, the usage is there to read all the same.
   const none = { ...all, env: { ...all.env, HOME: temporaryFolder(), USERPROFILE: temporaryFolder() } };
   assert.ok(run([], none).out.includes("honsha-hub backlog"));
   writeFileSync(join(all.hub, HUB_FILE), "{");
@@ -59,7 +58,6 @@ test("a command where no home is, of a module that is off, or on files of anothe
     writeSettings(other.hub, { format, modulesOff: [] });
     for (const args of [["projects"], ["backlog"]]) assert.ok(run(args, other).err.includes(said), args.join(" "));
   }
-  // A name that is of no module stops nothing, and is said where the modules are named.
   const unknown = machine({ modulesOff: ["tidy"] });
   assert.equal(run(["projects"], unknown).status, 0);
   assert.match(
@@ -74,7 +72,6 @@ test("what is no command, and a command with the wrong words after it, end in an
   assert.equal(unknown.status, 1);
   assert.match(unknown.err, /^honsha-hub: "tidy" is not a command\.\nUsage:\n/);
   assert.match(run(["ti\u202edy"], own).err, /^honsha-hub: "ti\\u202edy" is not a command\.\nUsage:\n/);
-  // The words of any error are escaped where it is printed, whichever command failed.
   assert.deepEqual(run(["status", "ti\u202edy"], own), {
     status: 1,
     out: "",
@@ -111,7 +108,6 @@ test("what is no command, and a command with the wrong words after it, end in an
     ],
     [["backlog", "add", "shop", "A title", "--soon"], "honsha-hub: `backlog add` does not know --soon"],
     [["backlog", "add", "shop", "A title", "--priority"], "honsha-hub: --priority takes a value after it"],
-    // Where a thing to do was first seen is no option of the command.
     [["backlog", "add", "shop", "A title", "--origin", "person"], "honsha-hub: `backlog add` does not know --origin"],
     [
       ["backlog", "add", "shop", "A title", "--intent", "-"],
@@ -156,7 +152,7 @@ test("a project follows a baseline, and `baseline` says how its files stand, fro
     err: "",
   });
   assert.deepEqual(run(["baseline"], own, own.hub), { status: 0, out: "ok       shop, ts-7", err: "" });
-  // A name that turns the line, as every system takes one: whatever command says it, it reaches no terminal as it is.
+  // U+202E turns the text around on a terminal, and every system takes it in a file's name.
   write(join(own.hub, "baselines", "ts-7", "odd\u202E.json"), "{}\n");
   assert.equal(run(["baseline"], own, own.hub).out, String.raw`wrong    shop, ts-7: odd\u202e.json is missing`);
   assert.deepEqual(run(["baseline", "follow", "shop"], own, own.hub), {
@@ -166,7 +162,6 @@ test("a project follows a baseline, and `baseline` says how its files stand, fro
   });
 });
 
-/** What a command gives back that would read an entry, by its number in four digits. */
 const unread = (four: string): Ran => refused(`${four} was not read from the issues of an-owner/a-hub: ${NO_GH}`);
 
 test("the words and the options of the backlog's commands reach them from the command line: a close as dropped, and a list with the closed entries", () => {
@@ -210,7 +205,6 @@ test("the words and the options of the backlog's commands reach them from the co
   ].join("\n");
   assert.deepEqual(runWith(gh.command, ["backlog", "--all"], own), { status: 0, out: all, err: "" });
   assert.deepEqual(runWith(gh.command, ["backlog", "shop", "--all"], own), { status: 0, out: all, err: "" });
-  // An error of a command ends the command line as its own entry ends it.
   assert.deepEqual(runWith(gh.command, ["backlog", "close", "1"], own), {
     status: 1,
     out: "",
@@ -223,7 +217,6 @@ test(
   { skip: NO_PATH_WITHOUT_GH },
   () => {
     const own = machine();
-    // An entry is of a project that the home manages: a name of none is refused before anything is asked.
     assert.deepEqual(run(["backlog", "add", "shop", "Sell the first book"], own), {
       status: 1,
       out: "",
@@ -231,21 +224,18 @@ test(
     });
     manage(own, "shop");
 
-    // The list asks for the issues of the repository that the home's `origin` names.
     assert.deepEqual(run(["backlog"], own), refused(NO_GH));
     assert.deepEqual(run(["backlog", "shop", "--all"], own), refused(NO_GH));
-    // A new entry is read by gitleaks before anything is asked of GitHub, and this PATH holds no gitleaks either.
+    // This PATH lacks both: the error is gitleaks', since a new entry is read for secrets before GitHub is asked.
     assert.deepEqual(
       run(["backlog", "add", "shop", "Sell the first book", "--intent", "Before the fair."], own),
       refused(NO_GITLEAKS),
     );
-    // What is wrong in a new entry is said before that.
     assert.deepEqual(
       run(["backlog", "add", "shop", "Sell the first book", "--priority", "urgent"], own),
       refused('"urgent" is no priority: an entry is high, normal or low'),
     );
-    // Once gitleaks has found no secret, a new entry asks for a label, and the entries that it waits for are read
-    // first, by their numbers, the option given once for each.
+    // The entries given with `--after` are read in the order of their numbers, before a label is asked for.
     assert.deepEqual(runWith(MISSING_GH, ["backlog", "add", "shop", "Sell the first book"], own), refused(NO_GH));
     assert.deepEqual(
       runWith(
@@ -266,25 +256,22 @@ test(
       ]) {
         assert.deepEqual(run(args, own), unread("0030"), args.join(" "));
       }
-      // A start that started nothing says so in a line, before its error.
       assert.deepEqual(run(["backlog", "start", number], own), {
         ...unread("0030"),
         out: "No session starts for 0030: the error says why.",
       });
     }
-    // A word that is no priority is refused before the entry is read.
     assert.deepEqual(
       run(["backlog", "priority", "30", "urgent"], own),
       refused('"urgent" is no priority: an entry is high, normal or low'),
     );
 
-    // A home whose remote is on no host that the plugin knows has no backlog, and its commands say so.
     const alone = machine();
     git(alone.hub, "remote", "remove", "origin");
     const nowhere = run(["backlog"], alone);
     assert.equal(nowhere.status, 1);
     assert.match(nowhere.err, /^honsha-hub: the things to do are kept on the host of the home's own repository, and /);
-    // No command of the backlog wrote anything in the home's folder.
+    // `manage` changed this file: no command of the backlog wrote in the home's folder.
     assert.equal(git(own.hub, "status", "--porcelain"), "M projects.json");
   },
 );

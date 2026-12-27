@@ -3,7 +3,6 @@
 import type { Given, TrackerExamples } from "../../base/tracker-testing.ts";
 import { anIssue, ghThat, type HeldIssue } from "./gh-testing.ts";
 
-/** Things to do as the issues that GitHub's API answers of them. */
 const held = (given: Given[]): HeldIssue[] =>
   given.map(({ number, title, text = "", project, priority = "normal", started, closed }) =>
     anIssue(

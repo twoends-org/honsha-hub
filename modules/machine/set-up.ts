@@ -1,6 +1,5 @@
-// The machine's set-up: the files of Claude Code's user folder that the home keeps a copy of, in `machine/claude/`, so
-// that what a machine of the home needs does not hang on someone's memory when the home moves to another. The
-// machine's files are held against these copies; only `machine apply`, which the person runs, writes them.
+// The machine's set-up: the files of Claude Code's user folder that the home keeps a copy of, in `machine/claude/`,
+// held here against the machine's own. Only `machine apply`, which the person runs, writes them.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,12 +7,11 @@ import { isDeepStrictEqual } from "node:util";
 import { isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
 import { line, printable, slashes } from "../../base/printing.ts";
 
-/** Where the home keeps its copies, by their paths in Claude Code's user folder. */
 export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
 }
 
-/** The files below a folder, by their paths from `from`. What is behind a symbolic link is not read, and a link is none. */
+/** What is behind a symbolic link is not read, and a link is no file. */
 function below(folder: string, from = ""): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((each) => {
     const path = `${from}${each.name}`;
@@ -23,15 +21,14 @@ function below(folder: string, from = ""): string[] {
 }
 
 /**
- * Why the home's copies are not read, or null: the way to them is a symbolic link. The values of the copies are said, since
- * the home holds no secret, and what is behind a link is none of the home's.
+ * Null where they can be read. What the copies hold is said, since the home holds no secret, and what is behind a link
+ * is none of the home's.
  */
 export function unreadCopies(root: string): string | null {
   const link = ["machine", "machine/claude"].find((path) => isLink(join(root, path)));
   return link === undefined ? null : `the home's ${link}/ is a symbolic link, and no copy is read through one`;
 }
 
-/** The home's copies, by their paths there, in order: none where there is no set-up. */
 export function copiesIn(root: string): Map<string, Buffer> {
   const unread = unreadCopies(root);
   if (unread !== null) throw new Error(unread);
@@ -39,7 +36,6 @@ export function copiesIn(root: string): Map<string, Buffer> {
   return new Map(files.toSorted().map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
 }
 
-/** How a file of the machine stands against the home's copy. */
 export interface Standing {
   /** The file's path in the home's set-up, and in Claude Code's folder, with forward slashes. */
   file: string;
@@ -53,10 +49,9 @@ export interface Standing {
 }
 
 /**
- * A file's settings, or why they cannot be read. Of the home's copy, which holds no secret, the parser's words are
- * said; of the machine's file none, since a parser may quote a part of the text, and the machine's text may hold a
- * secret. A mark of its encoding is wrong here, and not in the home's own files: what an apply writes, Claude Code
- * reads.
+ * The parser's words may quote a part of the text: they are said of the home's copy, which holds no secret, and not of
+ * the machine's file. A mark of the encoding is wrong here, and not in the home's own files: what an apply writes,
+ * Claude Code reads.
  */
 function parsed(text: string, whose: "hub" | "machine"): { value: unknown } | { problem: string } {
   try {
@@ -77,17 +72,16 @@ function isStrings(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((each) => typeof each === "string");
 }
 
-/** A key's path, with each name as it is where it is a plain word, and in quotes otherwise, so that it reads as one. */
+/** A key that is no plain word is put in quotes, so that it reads as one. */
 function pathOf(at: string, key: string): string {
   const named = /^[\w$-]+$/.test(key) ? key : JSON.stringify(key);
   return at === "" ? named : `${at}.${named}`;
 }
 
 /**
- * A key that one side alone holds, said down to each value in it. Of the home's, every value, so that whoever reads it
- * sees what an apply would write, a hook's command or a rule's text, and not a name alone: the home's copy holds no
- * secret. Of the machine's, the paths of its keys and the items of its lists as `beyond` says them, and no other
- * value, which may be a secret, as a token in `env`.
+ * Of a key that the home alone holds every value is said, so that whoever reads it sees what an apply would write. Of
+ * the machine's only the paths are, and the items of lists as `beyond` says them: a value may be a secret, as a token
+ * in `env`.
  */
 function alone(value: unknown, path: string, side: "hub" | "machine"): string[] {
   if (isRecord(value) && Object.keys(value).length > 0) {
@@ -103,14 +97,14 @@ function alone(value: unknown, path: string, side: "hub" | "machine"): string[] 
 }
 
 /**
- * The lists of the machine whose items are said by their text: the rules that stop a tool or ask before it runs, which
- * an apply would take away, and which name commands and folders, not what a secret holds.
+ * The machine's rules that stop a tool, or ask before it runs, are said by their text: an apply would take them away,
+ * and they name commands and folders, not what a secret holds.
  */
 const GUARDS = new Set(["permissions.deny", "permissions.ask"]);
 
 /**
- * The items of a list that the machine holds and the home does not: a guard's by their text, any other list's by their
- * count alone, since an allow rule quotes a command as it was typed, and a token with it.
+ * The items of a list that is no guard are only counted: an allow rule quotes a command as it was typed, and a token
+ * with it.
  */
 function beyond(path: string, items: string[]): string[] {
   if (GUARDS.has(path)) return items.map((each) => `${path} also holds ${JSON.stringify(each)}`);
@@ -119,9 +113,8 @@ function beyond(path: string, items: string[]): string[] {
 }
 
 /**
- * What differs between the home's settings and the machine's, by the path of each key: a key that one side alone holds,
- * a value that is another, with the home's, and of a list of strings, as the rules of the permissions are, each item
- * that the home alone holds and those that the machine alone does, since Claude Code reads such a list in no order.
+ * Lists of strings, as the rules of the permissions are, are compared by their items: Claude Code reads them in no
+ * order.
  */
 function differences(hub: unknown, machine: unknown, at = ""): string[] {
   const named = at === "" ? "the file" : at;
@@ -145,7 +138,6 @@ function differences(hub: unknown, machine: unknown, at = ""): string[] {
   return [`${named} differs: the home holds ${JSON.stringify(hub)}`];
 }
 
-/** How one file of the machine stands against the home's copy, or nothing where it is the same. */
 function standingOf(copy: string, file: string, path: string): Standing | undefined {
   const at = { file, path: slashes(path) };
   // The home's copy is read first: a copy that does not parse is never to be written, where the machine lacks it too.
@@ -164,10 +156,6 @@ function standingOf(copy: string, file: string, path: string): Standing | undefi
   return what.length === 0 ? undefined : { ...at, state: "differs", what, ofHub: false };
 }
 
-/**
- * How a file of the set-up stands, in lines as the plugin's `honsha doctor` writes them, with what differs below. A
- * file's name is printed as `printable` writes it; what differs is printed so already.
- */
 export function setUpLines(found: Standing): string[] {
   const copy = printable(`machine/claude/${found.file}`);
   const path = printable(found.path);
@@ -179,8 +167,8 @@ export function setUpLines(found: Standing): string[] {
 }
 
 /**
- * Each file of the home's set-up that Claude Code's folder lacks, holds otherwise or holds in a form that does not
- * parse, in the order of the files. What the folder holds besides is the machine's.
+ * Only the files that are not as the home's, in the order of the copies. What Claude Code's folder holds besides is the
+ * machine's.
  */
 export function setUpStanding(copies: Map<string, Buffer>, claude: string): Standing[] {
   return [...copies].flatMap(([file, held]) => standingOf(textIn(held), file, join(claude, file)) ?? []);

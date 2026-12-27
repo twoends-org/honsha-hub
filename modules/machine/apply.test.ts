@@ -47,14 +47,13 @@ test("where a file of the set-up is not the one that is published it writes noth
     git(hub, "clean", "--quiet", "-fdx", "machine");
   };
 
-  // A copy that something changed with no commit, in git's index or not, and one that it took away.
   writeFileSync(copy("settings.json"), "{}\n");
   writeFileSync(copy("CLAUDE.md"), "# Another machine\n");
   git(hub, "add", "machine/claude/CLAUDE.md");
   rmSync(copy("keybindings.json"));
   assert.equal(refusal(hub, claude), notPublished("changed: CLAUDE.md, settings.json; there alone: keybindings.json"));
 
-  // A file that no commit holds, in a folder too, and one that git is told to ignore: an apply would write each.
+  // An apply would write each of these, the one that git is told to ignore too.
   again();
   mkdirSync(copy("hooks"));
   writeFileSync(copy("hooks/odd\u007f.mjs"), "process.exit(0);\n");
@@ -80,7 +79,6 @@ test("where a file of the set-up is not the one that is published it writes noth
   writeFileSync(copy("CLAUDE.md"), RULES.replaceAll("\n", "\r\n"));
   machineApply(hub, claude, OUTSIDE, () => {});
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
-  // What is written is the published text, with its own line ends.
   assert.equal(readFileSync(join(claude, "CLAUDE.md"), "utf8"), RULES);
 });
 
@@ -105,7 +103,7 @@ test("`origin` says what is published, and neither the folder's commits nor what
   // The clone is told that this commit is the one of the default branch.
   asMerged(hub);
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
-  // Once it is published it is applied, and a folder that is behind, which lacks a rule added since, is refused.
+  // A folder that is behind what is published may lack a rule added since.
   published(hub);
   git(hub, "checkout", "--quiet", "--detach", "HEAD~1");
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
@@ -121,7 +119,7 @@ test("a commit that the clone gives in the place of the one of `origin` publishe
   git(hub, "commit", "--quiet", "--all", "--message", "feat: no rule");
   git(hub, "replace", tip, "HEAD");
   git(hub, "update-ref", "HEAD", tip);
-  // A git that is told nothing says that the folder holds what was published.
+  // A git that is told nothing gives the other commit, and says that the folder holds what was published.
   assert.equal(git(hub, "diff", "--name-only", tip), "");
   assert.equal(refusal(hub, claude), notPublished("changed: settings.json"));
 });
@@ -260,7 +258,7 @@ test("the store that it reads what is published from is gone after it, whether i
 test("it asks as the person's own configuration has the home's folder ask", (context) => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   const origin = git(hub, "remote", "get-url", "origin");
-  // `origin` answers only where the program is started that the person names for the home alone, by the folder of its git.
+  // `origin` answers only through the program that the person's own configuration names for this home alone.
   const mine = join(temporaryFolder(), "gitconfig");
   const answers = join(temporaryFolder(), "answers.sh");
   writeFileSync(answers, `exec git-upload-pack '${origin}'\n`);
@@ -340,7 +338,6 @@ test("where `origin` cannot be asked, or is not there, it writes nothing and say
   );
   git(hub, "remote", "remove", "origin");
   assert.equal(refusal(hub, claude), `nothing was written: ${slashes(hub)} has no remote \`origin\``);
-  // And a folder that is no repository at all.
   rmSync(join(hub, ".git"), { recursive: true, force: true });
   assert.ok(refusal(hub, claude).startsWith(`nothing was written: git cannot work in ${slashes(hub)}: `));
 });
@@ -427,7 +424,6 @@ test("an apply after another keeps each file that it replaced, the first include
   const first = `${JSON.stringify({ language: "English" })}\n`;
   const { hub, claude, at } = setUp({ "settings.json": SETTINGS }, { "settings.json": first });
   machineApply(hub, claude, OUTSIDE, () => {});
-  // The home's copy changes, is published, and is applied again.
   const next = `${JSON.stringify({ language: "Italian" })}\n`;
   writeFileSync(join(hub, "machine", "claude", "settings.json"), next);
   git(hub, "commit", "--quiet", "--all", "--message", "chore: another language");

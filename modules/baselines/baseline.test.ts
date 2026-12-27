@@ -9,7 +9,6 @@ import { baseline, follow } from "./baseline.ts";
 import { BASELINE, write } from "./baselines-testing.ts";
 import { type Listed, NONE, readLists, writeLists } from "../../base/projects.ts";
 
-/** Every file under a folder, with its text: what a command that writes nothing leaves as it was. */
 function held(folder: string): string[] {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .map((each) => {
@@ -19,13 +18,11 @@ function held(folder: string): string[] {
     .toSorted();
 }
 
-/** Has a home manage projects, each a folder of its name in `from`. */
 function manage(hub: string, from: string, ...names: string[]): void {
   const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(from, name)) }));
   writeLists(hub, { projects, beside: [] });
 }
 
-/** A home that holds these baselines, each a folder of `baselines/`. */
 function hubWith(...baselines: string[]): string {
   const hub = temporaryFolder();
   for (const name of baselines) mkdirSync(join(hub, "baselines", name), { recursive: true });
@@ -113,10 +110,9 @@ test("each project is held against its baseline, file by file, and nothing is wr
   write(join(hub, "baselines", "ts-7"), BASELINE);
   mkdirSync(join(hub, "baselines", "java-21"));
   const from = temporaryFolder();
-  // The baseline's texts with the line ends of Windows, and a file of the project's own beside them.
   const crlf = Object.entries(BASELINE).map(([file, text]) => [file, text.replaceAll("\n", "\r\n")]);
   write(join(from, "same"), { ...Object.fromEntries(crlf), "README.md": "mine\n" });
-  // A file with another text, one much longer than the baseline's, and a folder in the place of a file.
+  // The second is much longer than the baseline's, and is not read whole.
   write(join(from, "apart"), {
     ".gitattributes": "* text=auto\n",
     "config/lint.json": BASELINE["config/lint.json"].repeat(9),
@@ -132,7 +128,6 @@ test("each project is held against its baseline, file by file, and nothing is wr
 
   manage(hub, from, "same", "apart", "flat", "loose", "gone", "lost");
   for (const name of ["same", "apart", "flat", "gone"]) follow(hub, name, "ts-7", quiet);
-  // A baseline that the home held once, and holds no longer.
   follow(hub, "lost", "java-21", quiet);
   rmSync(join(hub, "baselines", "java-21"), { recursive: true });
   rmSync(join(from, "gone"), { recursive: true });

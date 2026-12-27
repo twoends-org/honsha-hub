@@ -1,5 +1,5 @@
-// What the plugin asks of git: in the home's folder, in a project's, and which version of the plugin is published. git runs with
-// no shell, so no word given to it is read by one.
+// What the plugin asks of git: in the home's folder, in a project's, and of a repository at an address. git runs with
+// no shell, so none reads a word given to it.
 
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -7,19 +7,15 @@ import { anythingAt } from "./files.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
-/** How long a call of git in a folder may take: a hung one must not hold a command for ever. */
 const LOCAL_MS = 60_000;
 
-/**
- * What tells Windows to look for a program on the PATH alone, and not first in the folder that it runs in: the name of
- * the variable, which is written here alone.
- */
+/** The variable that has Windows look for a program on the PATH alone, and not first in the folder that it runs in. */
 export const PATH_ALONE = "NoDefaultCurrentDirectoryInExePath";
 
 /**
- * git asks nobody for a password, in the terminal or in a window of its own: a command that waits for an answer that
- * nobody gives would wait its time out. `GIT_ASKPASS` counts before `core.askPass`, and turns it off where it is empty.
- * On Windows what git starts is not looked for in the folder.
+ * git asks nobody for a password, in the terminal or in a window: nobody would answer, and the command would wait its
+ * time out. An empty `GIT_ASKPASS` counts before `core.askPass`, and turns it off. `PATH_ALONE` is here for the
+ * programs that git itself starts.
  */
 const QUIET = {
   GIT_TERMINAL_PROMPT: "0",
@@ -30,9 +26,8 @@ const QUIET = {
 };
 
 /**
- * What git takes from the environment in the place of what the folder holds, which a hook of git gives to all that it
- * starts: with it, git would answer for the repository of that hook. What the environment configures stays. Nor does git
- * give another object in the place of the one that it is asked for by its number, as `git replace` has it do in a clone.
+ * A hook of git gives these variables to all that it starts, and git would then answer for the hook's repository.
+ * `GIT_NO_REPLACE_OBJECTS` keeps it from giving another object for the one asked for, as `git replace` has it do.
  */
 const ELSEWHERE = {
   GIT_DIR: undefined,
@@ -50,66 +45,55 @@ const ELSEWHERE = {
 };
 
 /**
- * A folder of a project may hold the files of a repository among its own, with a configuration that names programs to
- * run: a clone brings it. Told so, git takes no such folder for a repository.
+ * A clone may bring a folder that holds the files of a repository, with a configuration that names programs to run.
+ * With this, git takes no such folder for a repository.
  */
 const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
 
 /**
- * No hook of a folder runs, since the one where git looks for them may be one that a project holds. This one is below a
- * file of the plugin, where no folder can be: `/dev/null` would be a folder like any other on Windows, for anyone there to make.
- * What `core.fsmonitor` names is a hook too, by git's own manual.
+ * No hook of a folder runs, nor the program that `core.fsmonitor` names: a project may hold them. The path is below a
+ * file, where no folder can be, since on Windows anyone could make a folder `/dev/null`.
  */
 const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, "-c", "core.fsmonitor=false"];
 
 /**
- * Has the programs that the plugin starts with no shell looked for on the PATH alone. On Windows one is looked for
- * first in the folder that it is to run in, where a project could hold a `git` or a `gh` of its own, unless the
- * variable is set in the environment of the process that starts it: one given to the program alone comes too late for
- * that.
+ * On Windows a program is looked for first in the folder that it is to run in, where a project could hold a `git` of
+ * its own. The variable has to be set in this process: given to the program alone, it comes too late.
  */
 export function onThePathAlone(): void {
   process.env[PATH_ALONE] = "1";
 }
 
-/**
- * How a run of git ended. What it printed is there only where it ran well: a git that failed is not read as one that
- * found nothing.
- */
+/** There is no `out` where git failed, so that it is not read as one that found nothing. */
 type Ran =
   | {
       ok: true;
-      /** What git printed, without the blanks at its ends. */
+      /** Without the blanks at its ends, which `whole` keeps. */
       out: string;
-      /** The same with them. */
       whole: string;
     }
   | Failed;
 
 interface Failed {
   ok: false;
-  /** What git ended with, where it ran to its end: a question that git answers by it, as whether a key is set, is read from here. */
+  /** Null where git did not run to its end. Some questions, as whether a key is set, are answered by it. */
   status: number | null;
   /** What git said, or why it did not run: never empty. */
   said: string;
 }
 
 /**
- * The keys of git's configuration that say how a remote is reached: by which program, through which proxy, with whose
- * certificates and sign-in, and by which ways. An alias is of them: git looks for the program of a way, and for the one that
- * signs in, among its own commands, and an alias makes a new one. git writes the first and the last word of a key in small
- * letters. Some commands that read a repository reach a remote too, where the clone lacks what they read.
+ * The keys that say how a remote is reached: by which program, proxy or protocol, with whose certificates and sign-in.
+ * An alias is one, since git looks for the program of a protocol or of a sign-in among its own commands.
  */
 const REACHES =
   /^(?:core\.(?:askpass|sshcommand|gitproxy|alternaterefscommand)|(?:alias|credential|http|protocol)\..*|remote\..*\.(?:uploadpack|receivepack|vcs|proxy|proxyauthmethod))$/is;
 
-/** Whose the configuration is that the folder of a repository holds, as git names it. */
 const FOLDERS = new Set(["local", "worktree"]);
 
 /**
- * Refuses a folder whose own configuration says how a remote is reached: it could have a program of someone else's started,
- * or the person's sign-in sent to a proxy of theirs. No clone brings one: it is there where someone handed the folder over
- * with its `.git` inside, or where the person set it by hand.
+ * A `.git` that someone handed over, unlike a clone, may start a program of theirs, or send the person's sign-in to
+ * their proxy. Commands that only read are refused too: they reach a remote where the clone lacks what they read.
  */
 function refuseReach(folder: string, keys: { whose: string; key: string }[]): void {
   const found = keys.find(({ whose, key }) => FOLDERS.has(whose) && REACHES.test(key));
@@ -121,7 +105,7 @@ function refuseReach(folder: string, keys: { whose: string; key: string }[]): vo
   );
 }
 
-/** A key of git's configuration that defines a hook, with the name that the hook was given: 2.54.0 takes one with none too. */
+/** git 2.54.0 takes a hook with no name too. */
 const HOOK_KEY = /^hook\.(?:(.*)\.)?(?:command|event)$/s;
 
 function hookIn(key: string): string[] {
@@ -129,14 +113,12 @@ function hookIn(key: string): string[] {
   return found === null ? [] : [found[1] ?? ""];
 }
 
-/** The names of those hooks, by the folder that git was asked in: a command lives a few seconds, and asks for each once. */
+/** The names of the hooks by folder, asked for once: a command lives a few seconds. */
 const hooksIn = new Map<string, string[]>();
 
 /**
- * The environment in which the hooks of these names are off. git takes hooks from its configuration, the project's or the
- * machine's, from its version 2.54 on, beside the ones of a folder, and each is turned off by its own name: the switch
- * for all those of an event is not in that version. They go by the environment, since a name may hold a `=`, where a word
- * of the command line would be cut.
+ * git takes hooks from its configuration too from 2.54 on, a version with no switch for all those of an event: each is
+ * turned off by its own name. The names go by the environment, since a `=` in one would cut a word of the command line.
  */
 function without(hooks: string[]): NodeJS.ProcessEnv {
   const first = Number(process.env.GIT_CONFIG_COUNT ?? 0);
@@ -149,23 +131,21 @@ function without(hooks: string[]): NodeJS.ProcessEnv {
 }
 
 /**
- * What has git take what a clone lacks for lacking: in one that was made without some of its objects, git would else ask
- * the remote for them, whatever command it runs, and write them in the clone. git takes the variable from its version 2.45 on.
+ * In a clone made without some of its objects, any command of git would otherwise ask the remote for a missing one, and
+ * write it in the clone. git knows the variable from 2.45 on.
  */
 export const NOT_FROM_THE_REMOTE = { GIT_NO_LAZY_FETCH: "1" };
 
 /**
- * What has git read a folder's repository with another store of objects, which it writes in too: with an empty one, what a
- * remote gives is all that is there. git holds each thing that comes from a remote against its number, and reads what a
- * clone's own store holds without that look.
+ * Has git read and write another store of objects than the folder's. In an empty one all comes from the remote, and git
+ * checked it against its number: what a clone's own store holds it reads without that check.
  */
 export const withStore = (folder: string): NodeJS.ProcessEnv => ({ GIT_OBJECT_DIRECTORY: folder });
 
 /**
- * Runs git in a folder with the words given, within a time limit, where the folder's own configuration does not say how a
- * remote is reached, and none of the hooks that it would run, but two that are the person's own: one that their
- * configuration brings to the folder of a `git init` once it is a repository, and one that a `git -c` around the command
- * keeps on, which counts before what is given here. `more` goes to its environment.
+ * Throws where the folder's own configuration says how a remote is reached, or a hook cannot be turned off. Two hooks
+ * of the person's own still run: one that their configuration brings to a folder once `git init` made it a repository,
+ * and one that a `git -c` around the command keeps on.
  */
 export function runGit(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): Ran {
   let hooks = hooksIn.get(folder);
@@ -211,7 +191,7 @@ function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): 
   return { ok: true, out, whole: ran.stdout ?? "" };
 }
 
-/** The nearest folder that holds a `.git`, from this one up, or null where none does. git goes up from where a link leads. */
+/** Takes a real path: git goes up from where a link leads, and this from the path as it is written. */
 export function holderOfGit(folder: string): string | null {
   if (anythingAt(join(folder, ".git"))) return folder;
   const above = dirname(folder);
@@ -219,12 +199,12 @@ export function holderOfGit(folder: string): string | null {
 }
 
 /**
- * The address of a folder's remote `origin`, or null where its configuration gives none: git would then take the word for
- * a path in the folder. The address may hold a token: it is said nowhere, but by `machine apply`, which leaves that out
- * (`placeOf` in `modules/machine/apply.ts`).
+ * Null where the configuration gives none: git would then take the word `origin` for a path in the folder. The address
+ * may hold a token: say it nowhere before `placeOf` of `modules/machine/apply.ts` took that out.
  */
 export function originOf(folder: string): string | null {
-  // Where git refuses the repository, as one of another user of the machine, it answers for the person's configuration alone.
+  // Asked first: where git refuses the repository, as one of another user, `git config` answers for the person's
+  // configuration alone.
   const there = runGit(folder, ["rev-parse", "--git-dir"]);
   if (!there.ok) throw new Error(`git cannot work in ${slashes(folder)}: ${there.said}`);
   const held = runGit(folder, ["config", "--get", "remote.origin.url"]);
@@ -242,18 +222,15 @@ export function originOf(folder: string): string | null {
   return asked.out;
 }
 
-/**
- * How long the plugin waits for the host of the plugin's repository, in milliseconds: a session waits for it to
- * start.
- */
+/** A session waits for this before it starts. */
 const PUBLISHED_MS = 6000;
 
-/** How much a remote may say of its refs, in bytes: a repository of many years holds some thousand tags. */
+/** In bytes: a repository of many years holds some thousand tags. */
 const REFS_LIMIT = 32 * 1024 * 1024;
 
 /**
- * What the repository at an address says of its refs, or null where it does not answer in time. It is asked from the
- * plugin's own folder: the git of a project may send an address elsewhere.
+ * Null where the repository gives no answer, or not in time. It is asked from the plugin's own folder, since the git of
+ * a project may send an address elsewhere.
  */
 export function askedRemote(options: string[], address: string, refs: string[], most: number): string | null {
   onThePathAlone();
@@ -269,7 +246,6 @@ export function askedRemote(options: string[], address: string, refs: string[], 
   return ran.status === 0 ? ran.stdout : null;
 }
 
-/** The last commit of the default branch of the repository at an address, or null where it does not answer in time. */
 export function publishedHead(address: string, most = PUBLISHED_MS): string | null {
   return /^[0-9a-f]+(?=\tHEAD$)/m.exec(askedRemote([], address, ["HEAD"], most) ?? "")?.[0] ?? null;
 }

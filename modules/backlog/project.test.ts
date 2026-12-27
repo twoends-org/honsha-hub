@@ -17,7 +17,6 @@ import {
 } from "../../base/testing.ts";
 import { joinOf, landedIn, type Landed } from "./project.ts";
 
-/** The folder of a project: a repository with one commit on `main`. */
 function aProject(): string {
   const shop = temporaryFolder();
   repository(shop);
@@ -25,7 +24,6 @@ function aProject(): string {
   return shop;
 }
 
-/** A project's folder that is a clone, and the folder that it is a clone of. */
 function withOrigin(): { from: string; shop: string } {
   const from = aProject();
   const shop = join(temporaryFolder(), "shop");
@@ -33,33 +31,29 @@ function withOrigin(): { from: string; shop: string } {
   return { from, shop };
 }
 
-/** Commits all that a folder holds, on the branch that it is on. */
 function commitAll(folder: string): void {
   git(folder, "add", "--all");
   git(folder, "commit", "--quiet", "--message", "chore: join");
 }
 
-/** Writes a work in a repository, with these words in it, and commits it. */
 function work(folder: string, name: string, words: string): void {
   mkdirSync(join(folder, "docs", "work"), { recursive: true });
   writeFileSync(join(folder, "docs", "work", name), `# A work\n\n${words}\n`);
   commitAll(folder);
 }
 
-/** What is said of the entry 12, where the clone's own fetch goes well, or `stale` is told that it does not. */
 const landed = (shop: string, stale: () => void = () => assert.fail("the clone's own fetch failed")): Landed =>
   landedIn(slashes(shop), "entry 0012 of the hub", stale);
 
-/** The same with no commits, which are the last ones where no work names the entry. */
+/** Leaves out the last commits, which are there where no work names the entry. */
 const worksOf = (shop: string): Landed => ({ ...landed(shop), commits: [] });
 
-/** What is said where these works of a branch name the entry. */
 const on = (branch: string, ...works: string[]): Landed => ({ branch: `origin/${branch}`, works, commits: [] });
 
 test("the default branch is the one that the profile names, whatever the remote's is and whatever a tag is called", () => {
   const shop = aProject();
   asMerged(shop);
-  // A tag of the name that git writes for short is another commit, and says nothing.
+  // For short, `origin/develop` would mean this tag, which is another commit.
   git(shop, "tag", "origin/develop");
   git(shop, "switch", "--quiet", "--create", "develop");
   writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');
@@ -76,7 +70,7 @@ test("a profile that says no branch that git knows is of a project that has join
     writeFileSync(join(shop, "honsha.json"), profile);
     assert.equal(joinOf(shop), "joined", profile);
   }
-  // One that no profile is as long as is not read.
+  // Longer than any profile, it is not read.
   writeFileSync(join(shop, "honsha.json"), `{}${" ".repeat(1_000_000)}`);
   assert.equal(joinOf(shop), "joined");
 });
@@ -87,14 +81,14 @@ test("a branch that git knows and cannot read says nothing, and the other one do
   writeFileSync(join(from, "honsha.json"), "{}");
   const shop = join(temporaryFolder(), "shop");
   git(from, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
-  // The join is on `origin`'s default branch alone, whose tree this clone lacks and its remote gives no longer.
+  // Only `origin`'s default branch holds the join, and this clone lacks its tree, which its remote no longer gives.
   commitAll(from);
   git(shop, "fetch", "--quiet", "origin");
   writeFileSync(join(shop, "honsha.json"), "{}");
   git(shop, "ls-tree", "refs/heads/main");
   git(shop, "remote", "set-url", "origin", join(shop, "gone"));
   assert.equal(joinOf(shop), "joined");
-  // Nor is it the branch of a project that did not join, where the folder has no profile.
+  // With no profile in the folder either, a branch that git cannot read is not taken for one that lacks it.
   rmSync(join(shop, "honsha.json"));
   git(shop, "update-ref", "refs/heads/main", "refs/remotes/origin/main");
   assert.equal(joinOf(shop), "joined");
@@ -116,7 +110,7 @@ test("a project whose folder stands on a branch without the profile has joined w
   git(shop, "update-ref", "refs/remotes/origin/trunk", after);
   git(shop, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
   assert.equal(joinOf(shop), "joined");
-  // Held there as a link, which git keeps as a file that says where it leads, the profile is none.
+  // Mode 120000 is a symbolic link: a profile that is held as one is none.
   const link = git(shop, "rev-parse", `${after}:honsha.json`);
   git(shop, "update-index", "--add", "--cacheinfo", `120000,${link},honsha.json`);
   git(shop, "update-ref", "refs/remotes/origin/trunk", git(shop, "commit-tree", "-m", "x", git(shop, "write-tree")));
@@ -167,7 +161,7 @@ test("a join that landed has a project that joined, though its folder still stan
 
 test("a project in whose folder git cannot work is not said to have joined nothing, and git's words are said whole", () => {
   const shop = aProject();
-  // git says back a value that it cannot read, here one longer than an error once held.
+  // git says back a value that it cannot read, however long it is.
   const wrong = `${"a".repeat(400)}-the-end`;
   git(shop, "config", "core.bare", wrong);
   const refused = refusal(() => joinOf(slashes(shop)));
@@ -176,8 +170,8 @@ test("a project in whose folder git cannot work is not said to have joined nothi
 });
 
 /**
- * Has every `origin` answer as many times as it is then told, and no more, until the test ends. The program that does it is
- * named by the person's configuration: one that the clone's own names is not started.
+ * Has every `origin` answer as many times as it is then told, and no more. The program that does it is named in the
+ * person's configuration: one that the clone's own names is not started.
  */
 function answering(context: TestContext): (times: number) => void {
   const some = join(temporaryFolder(), "some.sh");
@@ -219,7 +213,7 @@ test("a default branch that the clone's own fetch does not bring, or cannot, is 
   work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
   git(shop, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
   assert.deepEqual(landed(shop), on("trunk", "docs/work/0001-sell.md"));
-  // The clone remembers `trunk`, beside which git cannot keep one below its name: its fetch fails for good.
+  // git cannot keep `trunk/2` beside the `trunk` that the clone remembers: its fetch fails for good.
   git(shop, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
   git(shop, "fetch", "--quiet", "origin");
   git(from, "branch", "--quiet", "--move", "older");
@@ -277,7 +271,7 @@ test("a project with no remote `origin` is an error, and a repository of that na
 
 test("a profile that `origin` holds and git cannot read is an error, and no branch is guessed", () => {
   const { from, shop } = withOrigin();
-  // git is asked for no more than a million signs or so.
+  // More than Node.js takes from a program by default.
   writeFileSync(join(from, "honsha.json"), `{ "defaultBranch": "develop" }${" ".repeat(2_000_000)}`);
   commitAll(from);
   assert.equal(

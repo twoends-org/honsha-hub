@@ -9,12 +9,10 @@ import { HUB_FILE, placeFile } from "../../base/hub.ts";
 import { honshaThat, quiet, refusal, slashes, temporaryFolder } from "../../base/testing.ts";
 import { init } from "./init.ts";
 
-/** Has a `honsha` on the PATH that does nothing. */
 process.env.PATH = `${honshaThat("")}${delimiter}${process.env.PATH}`;
 
 const make = (root: string): void => init(temporaryFolder(), root, [], quiet);
 
-/** Holds that `init` refuses a folder as the user's home directory, or one that holds it. */
 const refusedAsUsers = (root: string): void =>
   assert.equal(
     refusal(() => make(root)),
@@ -58,7 +56,6 @@ test("no home is made of the user's home directory, or of a folder that holds it
   symlinkSync(user, link, "junction");
   const { HOME: home, USERPROFILE: profile } = process.env;
   try {
-    // The user's home directory may be a link itself: what holds the link is refused, and what holds where it leads.
     Object.assign(process.env, { HOME: link, USERPROFILE: link });
     for (const root of [link, links, user, users]) refusedAsUsers(root);
     Object.assign(process.env, { HOME: user, USERPROFILE: user });

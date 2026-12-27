@@ -3,28 +3,26 @@
 
 import type { Kept, Tracker } from "./module.ts";
 
-/** A thing to do as a test gives it: an open one of normal priority, where it says nothing else. */
 export type Given = Pick<Kept, "number" | "title"> & Partial<Kept>;
 
-/** What the module of a tracker gives the tests that every one passes: its `testing.ts` exports one as `EXAMPLES`. */
+/** What the `testing.ts` of a tracker's module exports as `EXAMPLES`, for the tests that every tracker passes. */
 export interface TrackerExamples {
   /**
-   * Addresses of remotes that are of the host. A home of the tests has the first as its `origin`. None where the host
-   * keeps no repository, and a home names the tracker in its settings.
+   * Addresses of remotes that are of the host, the first for the `origin` of a test's home. None where the host keeps
+   * no repository: the home's settings then name the tracker.
    */
   addresses: string[];
   /** Addresses that look like the host's and are not. */
   others: string[];
   /**
-   * A program that stands in for the host's own, with no host behind it: it holds what is given, and besides a number
-   * that is of something else than a thing to do, as a pull request.
+   * A program that stands in for the host's own and holds what is given. The number `taken` is of something else than a
+   * thing to do, as a pull request.
    */
   standIn(given: Given[], taken: number): readonly string[];
   /** The same for a place that anyone can read, or null where the host has no such place, as a tool for one person's tasks. */
   inPublic: ((given: Given[]) => readonly string[]) | null;
 }
 
-/** A thing to do, whole. */
 export const kept = ({ number, title, ...more }: Given): Kept => ({
   number,
   title,
@@ -37,10 +35,8 @@ export const kept = ({ number, title, ...more }: Given): Kept => ({
   ...more,
 });
 
-/** The day on which the tracker in memory closes what it is told to close. */
 const CLOSED_ON = "2026-12-11";
 
-/** A tracker in memory, which says what it was asked to write, in order. */
 export function memoryTracker(
   given: Given[],
   { taken = [], late, failing }: { taken?: number[]; late?: Given[]; failing?: keyof Tracker } = {},
