@@ -19,8 +19,8 @@ const NOT_SAID = "(its folder on this machine is not said: `honsha-hub projects 
 
 /** What is said of a folder that is taken in: who watches it is a setting of its host, which no command turns on here. */
 const WATCHED =
-  "What of its host's settings is yours to turn on, the warnings of vulnerable dependencies among them, `honsha host` " +
-  "says in that folder, once it has joined the plugin Honsha.";
+  "Once it has joined Honsha, `honsha host` in that folder says which settings of its host are still to turn on, as the " +
+  "warnings of vulnerable dependencies.";
 
 /** Names each project and its folder, then what stands beside the projects. */
 export function projects(root: string, log: Log): void {

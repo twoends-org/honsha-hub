@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { terminalFor } from "../../base/paths.ts";
-import type { Job, Ran } from "../../base/plugin.ts";
+import { type Job, OLDER, type Ran } from "../../base/plugin.ts";
+import { itemOf, joinedNowhere, printing, saying } from "../../base/report-testing.ts";
 import { hubOf, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { type Asked, due, newVulnerabilities } from "./due.ts";
 
@@ -20,9 +20,10 @@ const failed = (stderr: string): Ran => ({ status: 1, stdout: "", stderr });
 
 /** What the commands print in one folder: the lines of the project, and those of the machine, or how they ended. */
 interface Says {
-  upkeep?: string[] | Ran;
-  doctor?: string[] | Ran;
-  outdated?: string[] | Ran;
+  /** Its lines, how it ended, or what it says by the folder that it runs in. */
+  upkeep?: string[] | Ran | ((folder: string) => Ran);
+  doctor?: string[] | Ran | ((folder: string) => Ran);
+  outdated?: Ran;
   times?: string[] | Ran;
   machine?: string[];
   /** Whether no scan reads the dependencies, as where the project turned it off: the plugin then says nothing of them. */
@@ -32,7 +33,12 @@ interface Says {
 const SCANNED =
   "ok       no dependency has a known vulnerability, but those that the person took and no version corrects";
 
-const NO_UPDATES = ["ran      `pnpm outdated`, which ended with status 0 and printed nothing", "ok       in: a.log"];
+/** What `honsha outdated` says of one command that printed these lines. */
+const listing = (lines: string[], command = "pnpm outdated"): Ran =>
+  printing({
+    state: "ran",
+    commands: [{ command, status: lines.length === 0 ? 0 : 1, why: null, lines, more: 0, file: "C:/a.log" }],
+  });
 const REVIEW = "ok       the review of the upkeep is 1 day old";
 const CURRENT = [
   "ok       the security assessment is 1 day old",
@@ -61,25 +67,25 @@ const thisList = (folders: string): string[] => [
 ];
 
 function answerOf(says: Says, { words, folder }: Job): Ran {
-  const at = `In this project, ${slashes(folder)}:`;
-  const machine = ["On this machine:", ...(says.machine ?? ["ok       git 2.56.1"])];
-  if (words === "honsha upkeep") {
+  const machine = says.machine ?? ["ok       git 2.56.1"];
+  if (words === "honsha upkeep --json") {
     const { upkeep = ["ok       nothing is left"] } = says;
+    if (typeof upkeep === "function") return upkeep(folder);
     if (!Array.isArray(upkeep)) return upkeep;
     const scan = says.unscanned === true || upkeep.some((each) => each.startsWith("hole ")) ? [] : [SCANNED];
-    return well([at, ...upkeep, ...scan, "", ...machine]);
+    return saying(folder, [...upkeep, ...scan], machine);
   }
-  if (words === "honsha doctor --read-only") {
+  if (words === "honsha doctor --read-only --json") {
     const { doctor = CURRENT } = says;
-    return Array.isArray(doctor) ? well([...machine, "", at, ...doctor]) : doctor;
+    if (typeof doctor === "function") return doctor(folder);
+    return Array.isArray(doctor) ? saying(folder, doctor, machine) : doctor;
   }
   if (words === "honsha times") {
     const { times = [TIME] } = says;
     return Array.isArray(times) ? well(times) : times;
   }
-  assert.equal(words, "honsha outdated");
-  const { outdated = NO_UPDATES } = says;
-  return Array.isArray(outdated) ? well(outdated) : outdated;
+  assert.equal(words, "honsha outdated --json");
+  return says.outdated ?? listing([]);
 }
 
 /** A home that looks at these projects, and what is asked of them; the home itself says that all is well. */
@@ -156,11 +162,7 @@ test("each thing is said under its kind, all of them, and a lesson is none", () 
   const { hub, asked } = homeOf(
     {
       shop: {
-        outdated: [
-          "ran      `pnpm outdated`, which ended with status 1:",
-          "  │ Package │ Current │ Latest │",
-          "  │ knip (dev) │ 6.56.2 │ 6.57.0 │",
-        ],
+        outdated: listing(["│ Package │ Current │ Latest │", "│ knip (dev) │ 6.56.2 │ 6.57.0 │"]),
         upkeep: [
           ...many,
           HIGH,
@@ -236,7 +238,7 @@ const form = (command: string): string =>
 
 /** What is said of an assessment or a review that the doctor has no line of. */
 const unsaid = (what: string): string =>
-  `    not known: ${what}: \`honsha doctor --read-only\` says nothing of it, as where the project turned off the part that asks for it`;
+  `    not known: ${what}: \`honsha doctor --read-only\` says nothing of it, as where the project turned off the module that asks for it`;
 
 test("what fails, does not answer or is in another form is not known, is never none, and stops nothing", () => {
   const { hub, asked } = homeOf({
@@ -249,11 +251,11 @@ test("what fails, does not answer or is in another form is not known, is never n
     },
     bare: {
       upkeep: failed("honsha: no honsha.json at or above it\n"),
-      doctor: well(["On this machine:", "ok       git", "", "No project to look at: no honsha.json at or above it."]),
+      doctor: joinedNowhere,
       outdated: failed("honsha: no honsha.json at or above it\n"),
       times: failed('honsha: "times" is not a command.\nUsage:\n'),
     },
-    above: { upkeep: well(["In this project, C:/another:", SCANNED, "", "On this machine:"]), doctor: [] },
+    above: { upkeep: saying("C:/another", [SCANNED]), doctor: [] },
     shop: { upkeep: ["hole     dependencies, osv-scanner: it did not run to its end, so nothing is known"] },
   });
   rmSync(join(hub, "gone"), { recursive: true });
@@ -278,7 +280,7 @@ test("what fails, does not answer or is in another form is not known, is never n
     form("times"),
   ]);
   const bare = "    not known: `honsha upkeep` failed there: no honsha.json at or above it";
-  const noProject = "    not known: No project to look at: no honsha.json at or above it.";
+  const noProject = "    not known: it has not joined the plugin";
   assert.deepEqual(of("bare"), [
     KINDS[0],
     bare.replace("upkeep", "outdated"),
@@ -290,7 +292,7 @@ test("what fails, does not answer or is in another form is not known, is never n
     bare,
     noProject,
     TIMES[0],
-    '    not known: `honsha times` failed there: "times" is not a command. Usage:',
+    `    not known: ${OLDER}`,
   ]);
   const above = "    not known: `honsha upkeep` read another folder from there, C:/another";
   assert.deepEqual(of("above").slice(1), [
@@ -315,6 +317,15 @@ test("what fails, does not answer or is in another form is not known, is never n
   ]);
 });
 
+test("a kind of vulnerability that a newer plugin names is said as not known, and never passed over", () => {
+  const later = { word: "hole", text: "a package that was taken over", about: "of a later day" };
+  const upkeep = (folder: string): Ran =>
+    printing({ root: slashes(folder), looked: null, project: [itemOf(SCANNED), later], machine: [] });
+  const { hub, asked } = homeOf({ shop: { upkeep } });
+  const out = said((log) => due(hub, log, asked));
+  assert.ok(out.includes(`${KINDS[1]}\n    not known: a package that was taken over\n`), out);
+});
+
 test("where the plugin runs nowhere, the list says so of each folder and ends in an error", () => {
   const nowhere = { run: (jobs: Job[]) => jobs.map(() => failed("sh: honsha: not found\n")) };
   const { hub, asked } = homeOf({ shop: {} }, nowhere);
@@ -332,7 +343,9 @@ test("where the plugin runs nowhere, the list says so of each folder and ends in
 
 /** The commands where the doctor fails in every folder, and the others say that all is well. */
 const withNoDoctor = (jobs: Job[]): Ran[] =>
-  jobs.map((job) => (job.words === "honsha doctor --read-only" ? failed("honsha: it broke\n") : answerOf({}, job)));
+  jobs.map((job) =>
+    job.words === "honsha doctor --read-only --json" ? failed("honsha: it broke\n") : answerOf({}, job),
+  );
 
 test("where the doctor alone was read in no folder, the tools and what is left on the machine are not known", () => {
   const { hub, asked } = homeOf({}, { run: withNoDoctor });
@@ -430,7 +443,6 @@ test("where the vulnerabilities of a project are not known, that is said, and wh
   for (const [upkeep, why] of [
     [failed("honsha: it broke\n"), "`honsha upkeep` failed there: it broke"],
     [[`hole     ${scan}`], scan],
-    [["hole     a line"], "a line of `honsha upkeep` is in no form that is known here: a line"],
   ] as const) {
     shop.upkeep = upkeep as string[] | Ran;
     assert.equal(run(), `${DATA}\nunknown  shop: ${why}`);
@@ -450,24 +462,6 @@ test("a file of what was named that cannot be read has every one named, and is w
     );
     assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { shop: ["ip GHSA-1"], "the home": [] });
   }
-});
-
-test("what an earlier version kept as named, with the package as it was printed, is not named again", () => {
-  const holes = [
-    "Socket.IO 1.0.0, GHSA-1 (high): corrected in 1.0.1",
-    "Odd_One 1.0.0, GHSA-2 (unrated): corrected in 1.0.1",
-  ];
-  const { hub, asked } = homeOf({ shop: { upkeep: holes.map((each) => `hole     ${each}`) } });
-  const file = join(asked.home, ".honsha-hub-named.json");
-  writeFileSync(file, JSON.stringify({ shop: ["Socket.IO GHSA-1", "Odd_One GHSA-2 ?"] }));
-  assert.equal(
-    said((log) => newVulnerabilities(hub, log, asked)),
-    NOTHING_NEW,
-  );
-  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
-    shop: ["socket-io GHSA-1", "odd-one GHSA-2 ?"],
-    "the home": [],
-  });
 });
 
 test("a home that stands in its own list is said once, by its name there", () => {
@@ -537,7 +531,7 @@ test("the commands of a project's profile run in a copy of what was merged, and 
   const ranIn: string[] = [];
   let removed = false;
   const run = (jobs: Job[]): Ran[] => {
-    ranIn.push(...jobs.flatMap(({ words, folder }) => (words === "honsha outdated" ? [slashes(folder)] : [])));
+    ranIn.push(...jobs.flatMap(({ words, folder }) => (words === "honsha outdated --json" ? [slashes(folder)] : [])));
     return asked.run(jobs);
   };
   const copy: Asked["copy"] = (folders) => ({
@@ -551,12 +545,10 @@ test("the commands of a project's profile run in a copy of what was merged, and 
       return null;
     },
   });
-  const rows = ["  │ Package │ Current │ Latest │", "  │ knip │ 1.0.0 │ 2.0.0 │"];
-  const listing = (jobs: Job[]): Ran[] =>
+  const rows = ["│ Package │ Current │ Latest │", "│ knip │ 1.0.0 │ 2.0.0 │"];
+  const withRows = (jobs: Job[]): Ran[] =>
     run(jobs).map((ran, index) =>
-      jobs[index]?.folder === `${slashes(join(hub, "blog"))}/copy`
-        ? well(["ran      `pnpm --dir . outdated`, which ended with status 1:", ...rows])
-        : ran,
+      jobs[index]?.folder === `${slashes(join(hub, "blog"))}/copy` ? listing(rows, "pnpm --dir . outdated") : ran,
     );
   mkdirSync(join(hub, "blog", "copy"));
   let datedIn = "";
@@ -564,7 +556,7 @@ test("the commands of a project's profile run in a copy of what was merged, and 
     datedIn = slashes(folder);
     return names.map(() => null);
   };
-  const out = said((log) => due(hub, log, { ...asked, run: listing, copy, dates }));
+  const out = said((log) => due(hub, log, { ...asked, run: withRows, copy, dates }));
   assert.ok(
     out.includes(`shop, ${slashes(join(hub, "shop"))}:\n${KINDS[0]}\n    not known: its \`origin\` is silent\n`),
     out,
@@ -594,11 +586,13 @@ const off = (name: string): string => `off      the module \`${name}\` (its titl
 
 test("where a project turned off what keeps things that are left, that nothing is left is said with it", () => {
   const { hub, asked } = homeOf({
-    shop: { doctor: [off("flow"), off("guards"), off("lessons"), off("quality"), off("security"), ...CURRENT] },
+    shop: { doctor: ["flow", "guards", "lessons", "quality", "review", "security"].map(off).concat(CURRENT) },
   });
   const out = said((log) => due(hub, log, asked));
   assert.ok(
-    out.includes(`\n${KINDS[3]} none, but for what is off there: \`flow\`, \`lessons\`, \`quality\`, \`security\`\n`),
+    out.includes(
+      `\n${KINDS[3]} none, but for what is off there: \`flow\`, \`lessons\`, \`quality\`, \`review\`, \`security\`\n`,
+    ),
     out,
   );
 });
@@ -688,30 +682,28 @@ test("a vulnerability that the scan and the host see on different days is named 
   }
 });
 
-test("a Honsha that is older than the doctor that only looks is never asked for the other, and is said to need an update", () => {
+test("a Honsha that is older than what is asked of it is never asked in another way, and is said to need an update", () => {
   const { hub, asked } = homeOf({ shop: {} });
   const ran = new Set<string>();
   // One Honsha runs in every folder, the home among them.
   const run = (jobs: Job[]): Ran[] =>
     jobs.map((job) => {
       ran.add(job.words);
-      return job.words === "honsha doctor --read-only"
-        ? failed('honsha: `honsha doctor` takes nothing after it, and has no option: "--read-only"\n')
+      return job.words === "honsha doctor --read-only --json"
+        ? failed('honsha: `honsha doctor` takes nothing after it, and has no option: "--json"\n')
         : answerOf({}, job);
     });
   const out = said((log) => due(hub, log, { ...asked, run }));
-  const why =
-    "    not known: the plugin Honsha that runs here is older than `honsha doctor --read-only`, which looks and changes nothing: " +
-    `\`claude plugin update honsha@honsha\`, which the person runs in ${terminalFor()}, brings the one that has it to the sessions that start after it`;
+  const why = `    not known: ${OLDER}`;
   const [dependencies = "", holes = "", reviews = "", left = ""] = KINDS;
   const [tools = "", setUp = ""] = MACHINE_KINDS;
   const folder = [...none([dependencies, holes]), reviews, why, left, why, ...TIMES].join("\n");
   assert.equal(out.split(`:\n${folder}\n`).length, 3, out);
   assert.ok(out.includes(`\nOn this machine:\n${[tools, why, ...none([setUp]), left, why].join("\n")}\n`), out);
   assert.deepEqual([...ran].toSorted(), [
-    "honsha doctor --read-only",
-    "honsha outdated",
+    "honsha doctor --read-only --json",
+    "honsha outdated --json",
     "honsha times",
-    "honsha upkeep",
+    "honsha upkeep --json",
   ]);
 });

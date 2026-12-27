@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { terminalFor } from "../../base/paths.ts";
-import type { Ran } from "../../base/plugin.ts";
+import { OLDER, type Ran } from "../../base/plugin.ts";
+import type { Ask } from "../../base/report.ts";
+import { saying } from "../../base/report-testing.ts";
 import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { type Listed, writeLists } from "../../base/projects.ts";
 import { crossReview } from "./cross-review.ts";
@@ -17,38 +18,53 @@ const OK_MACHINE = [
   "ok       no symptom is in two lessons of the machine and the hub",
 ];
 
-/** What `honsha upkeep` prints in a project, with these lines of the project and of the machine. */
-function printed(root: string, lines: string[], machine = OK_MACHINE): Ran {
-  const text = [`In this project, ${slashes(root)}:`, ...lines, "", "On this machine:", ...machine];
-  return { status: 0, stdout: `${text.join("\n")}\n`, stderr: "" };
-}
+/** What `honsha upkeep` says in a project, with these lines of the project and of the machine. */
+const printed = (root: string, lines: string[], machine = OK_MACHINE): Ran => saying(root, lines, machine);
 
 const failed = (stderr: string): Ran => ({ status: 1, stdout: "", stderr });
 
-/** A home that manages a folder for each of these names, and a plugin that answers in each as it is told to. */
+/**
+ * A home that manages a folder for each of these names, and a plugin that answers in each as it is told to, and in the
+ * home that nothing is to be looked at.
+ */
 function hubOf(answers: Record<string, (folder: string) => Ran>): {
   hub: string;
   path: (name: string) => string;
-  run: (folder: string, most: number) => Ran;
+  run: Ask;
 } {
   const hub = temporaryFolder();
   const from = temporaryFolder();
   const path = (name: string): string => slashes(join(from, name));
-  const projects: Listed[] = Object.keys(answers).map((name) => ({ name, path: path(name) }));
+  const names = Object.keys(answers).filter((name) => name !== "the home");
+  const projects: Listed[] = names.map((name) => ({ name, path: path(name) }));
   for (const { name } of projects) mkdirSync(join(from, name));
   writeLists(hub, { projects, beside: [] });
-  const run = (folder: string, most: number): Ran => {
-    assert.equal(most, 60_000);
+  const answered = (folder: string): Ran => {
+    if (slashes(folder) === slashes(hub)) return (answers["the home"] ?? ((at) => printed(at, [])))(folder);
     const [, answer] = Object.entries(answers).find(([name]) => path(name) === slashes(folder)) ?? [];
     assert.ok(answer !== undefined, `the plugin ran in ${folder}, which is no project of the list`);
     return answer(folder);
   };
-  return { hub, path, run };
+  return { hub, path, run: (folders) => folders.map(answered) };
 }
 
-test("a home with no project says so, and runs nothing", () => {
-  const out = said((log) => crossReview(temporaryFolder(), undefined, log, () => assert.fail("the plugin ran")));
-  assert.equal(out, "The home manages no project: `honsha-hub projects add <folder>` names one.");
+/** The line of the home, in which there is nothing to look at. */
+const ofHome = (hub: string): string => `read     the home, ${slashes(hub)}: nothing to look at`;
+
+test("a home with no project says so, and is looked at itself", () => {
+  const { hub, run } = hubOf({ "the home": (folder) => printed(folder, ["double   docs/a.md says twice: x"]) });
+  const out = said((log) => crossReview(hub, undefined, log, run));
+  assert.equal(
+    out,
+    [
+      "The home manages no project: `honsha-hub projects add <folder>` names one.",
+      DATA,
+      "",
+      `read     the home, ${slashes(hub)}: 1 double`,
+      "  double   docs/a.md says twice: x",
+      ...NO_SHARED,
+    ].join("\n"),
+  );
 });
 
 test("each project takes a line that counts its lines by word, with what is wrong, double, old or a hole below", () => {
@@ -81,6 +97,7 @@ test("each project takes a line that counts its lines by word, with what is wron
       "  old      docs/project/vision.md names scripts/gone.ts, which is not there",
       "  hole     ip 1.0.0, GHSA-1 (high): no version corrects it",
       `read     blog, ${path("blog")}: nothing to look at`,
+      ofHome(hub),
       ...NO_SHARED,
     ].join("\n"),
   );
@@ -125,6 +142,7 @@ test("what is not ok on the machine is said once, at the end", () => {
       "",
       `read     shop, ${path("shop")}: nothing to look at`,
       `read     blog, ${path("blog")}: nothing to look at`,
+      ofHome(hub),
       ...NO_SHARED,
       "",
       "On this machine:",
@@ -165,7 +183,7 @@ test("a project that the home does not manage is refused", () => {
   const { hub, run } = hubOf({ shop: () => assert.fail("the plugin ran") });
   assert.throws(
     () => crossReview(hub, "blog", quiet, run),
-    /^Error: the home knows no project named blog: it knows shop$/,
+    /^Error: the home knows no project named blog: it knows shop, the home$/,
   );
 });
 
@@ -217,11 +235,6 @@ test("what keeps a project from being read is said on its line, and the others a
     shut: () => failed("sh: the folder cannot be entered\n"),
     inner: () => printed(above, []),
     other: () => ({ status: 0, stdout: "All is well.\n", stderr: "" }),
-    newer: (folder) => printed(folder, ["left     0001-cart: more", "0002-pay left a refund"]),
-    topic: (folder) => printed(folder, ["lesson   a push was refused"]),
-    // A word with its text where the plugin writes none is no line of the plugin, as `status` reads it.
-    loose: (folder) => printed(folder, ["ok then, all of it"]),
-    early: (folder) => printed(folder, ["old  a line of another time"]),
     half: (folder) => ({ ...printed(folder, ["left     0001-cart: more"]), status: 1, stderr: "honsha: it broke\n" }),
     shop: (folder) => printed(folder, []),
   });
@@ -236,12 +249,9 @@ test("what keeps a project from being read is said on its line, and the others a
       `wrong    shut, ${path("shut")}: \`honsha upkeep\` did not run there: sh: the folder cannot be entered`,
       `wrong    inner, ${path("inner")}: \`honsha upkeep\` read another folder from there, ${above}`,
       `wrong    other, ${path("other")}: ${unknown}`,
-      `wrong    newer, ${path("newer")}: ${unknown}`,
-      `wrong    topic, ${path("topic")}: ${unknown}`,
-      `wrong    loose, ${path("loose")}: ${unknown}`,
-      `wrong    early, ${path("early")}: ${unknown}`,
       `wrong    half, ${path("half")}: \`honsha upkeep\` failed there: it broke`,
       `read     shop, ${path("shop")}: nothing to look at`,
+      ofHome(hub),
       ...NO_SHARED,
     ].join("\n"),
   );
@@ -249,30 +259,19 @@ test("what keeps a project from being read is said on its line, and the others a
 
 test("where `honsha` is not found the command says so once, and from where it is run", () => {
   const answer = failed("sh: honsha: not found\n");
-  const { hub, run } = hubOf({ shop: () => answer, blog: () => answer });
+  const { hub, run } = hubOf({ shop: () => answer, blog: () => answer, "the home": () => answer });
   const lines: string[] = [];
   assert.throws(
     () => crossReview(hub, undefined, (line) => lines.push(line), run),
-    /^Error: `honsha upkeep` ran in no project\. The commands of honsha-hub are run from a session of Claude Code that has the plugin Honsha: there `honsha` is on the PATH\. It was said: sh: honsha: not found$/,
+    /^Error: `honsha upkeep` ran in no project\. The commands of honsha-hub are run from a session of Claude Code that has the plugin Honsha: there `honsha` is on the PATH\. It was said: `honsha upkeep` did not run there: sh: honsha: not found$/,
   );
   assert.deepEqual(lines, []);
 });
 
-test("where the plugin is too old to know the command, that is said once, and no other project is read", () => {
-  let runs = 0;
-  const old = (): Ran => {
-    runs += 1;
-    return failed('honsha: "upkeep" is not a command.\nUsage:\n  honsha init [folder]\n');
-  };
-  const { hub, run } = hubOf({ shop: old, blog: old });
-  const lines: string[] = [];
-  // The update is no line for the session that reads the error, which the machine's settings deny it: the error
-  // says whose it is to type, and where.
-  assert.throws(() => crossReview(hub, undefined, (line) => lines.push(line), run), {
-    message:
-      "the plugin of this session does not know `honsha upkeep`: `claude plugin update honsha@honsha` is the " +
-      `person's to run, in ${terminalFor()}, and a session opened after it has the command`,
-  });
-  assert.deepEqual(lines, []);
-  assert.equal(runs, 1);
+const old = (): Ran => failed('honsha: "upkeep --json" is not a command.\nUsage:\n  honsha init [folder]\n');
+
+test("where the plugin is older than what is asked of it, each project says so, and whose the update is to type", () => {
+  const { hub, path, run } = hubOf({ shop: old, "the home": old });
+  const out = said((log) => crossReview(hub, undefined, log, run));
+  assert.ok(out.includes(`\nwrong    shop, ${path("shop")}: ${OLDER.slice(0, 200)}`), out);
 });

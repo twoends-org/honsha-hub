@@ -24,8 +24,8 @@ function folders(...names: string[]): { from: string; path: (name: string) => st
 
 /** What is said after a folder that is taken in, or that is said where it is. */
 const WATCHED =
-  "What of its host's settings is yours to turn on, the warnings of vulnerable dependencies among them, `honsha host` " +
-  "says in that folder, once it has joined the plugin Honsha.";
+  "Once it has joined Honsha, `honsha host` in that folder says which settings of its host are still to turn on, as the " +
+  "warnings of vulnerable dependencies.";
 
 test("a home with no list manages no project, and saying so writes nothing", () => {
   const hub = temporaryFolder();

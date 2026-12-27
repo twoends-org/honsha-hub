@@ -8,7 +8,7 @@ import { dirname } from "node:path";
 import { isFolder, statOf } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
-import { copiesIn, linksIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
+import { copiesIn, setUpFolder, setUpStanding, type Standing } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
 
@@ -75,29 +75,24 @@ function published(held: Buffer, number: string): Buffer | undefined {
   return [held, plain].find((text) => numberOf(text, number) === number);
 }
 
-/** What a branch holds under `machine/claude/`, by the paths from there. */
-interface OnBranch {
-  /** The files, each with git's number of its text. */
-  files: Map<string, string>;
-  /** What is no plain file, as a symbolic link. */
-  others: string[];
-}
-
 /**
- * What a branch of `origin` holds under `machine/claude/`. git's words are not said: a clone that lacks the list asks
- * `origin` for it, and they may then hold the address.
+ * The plain files that a branch of `origin` holds under `machine/claude/`, by their paths from there, each with git's
+ * number of its text. git's words are not said: a clone that lacks the list asks `origin` for it, and they may then hold
+ * the address.
  */
-function copiesOn(root: string, { name, commit }: Tip): OnBranch {
+function copiesOn(root: string, { name, commit }: Tip): Map<string, string> {
   const asked = runGit(root, ["ls-tree", "-r", "-z", commit, "--", COPIES]);
-  if (!asked.ok) throw new Error(`git could not list ${COPIES}/ on ${shown(`origin/${name}`, NAME_LIMIT)}`);
-  const all = asked.out.split("\0").flatMap((each) => {
-    const [, mode = "", number = "", path = ""] = /^(\d+) \w+ ([0-9a-f]+)\t(.*)$/s.exec(each) ?? [];
-    return path === "" ? [] : [{ plain: mode.startsWith("100"), number, file: path.slice(`${COPIES}/`.length) }];
+  const on = shown(`origin/${name}`, NAME_LIMIT);
+  if (!asked.ok) throw new Error(`git could not list ${COPIES}/ on ${on}`);
+  const held = asked.out.split("\0").filter((each) => each !== "");
+  const files = held.flatMap((each) => {
+    const [, number = "", path = ""] = /^100\d+ blob ([0-9a-f]+)\t(.*)$/s.exec(each) ?? [];
+    return path === "" ? [] : [[path.slice(`${COPIES}/`.length), number] as const];
   });
-  return {
-    files: new Map(all.filter(({ plain }) => plain).map(({ file, number }) => [file, number])),
-    others: all.filter(({ plain }) => !plain).map(({ file }) => file),
-  };
+  // A git that makes no links writes a text in the place of one, which would be taken for a copy.
+  if (files.length < held.length)
+    throw new Error(`${COPIES}/ on ${on} holds what is no plain file, as a symbolic link: take it out of the home`);
+  return new Map(files);
 }
 
 /**
@@ -105,23 +100,19 @@ function copiesOn(root: string, { name, commit }: Tip): OnBranch {
  * folder, where it holds the same, line ends aside; an error where it does not. An apply writes every one of them, the
  * rules that keep the merge the person's among them: a text that nobody approved would reach the machine, and so would an
  * older one, which lacks a rule added since. `origin` is asked, and the texts themselves are compared: what the clone
- * remembers of `origin`, and what git says of the folder's changes, is in the hands of whatever writes there. What is no
- * plain file on `origin` is left out, and said: of a symbolic link some systems make a link in the folder, and others a
- * file that says where it leads.
+ * remembers of `origin`, and what git says of the folder's changes, is in the hands of whatever writes there.
  */
-function publishedCopies(root: string, log: Log): Map<string, Buffer> {
+function publishedCopies(root: string): Map<string, Buffer> {
   const here = copiesIn(root);
   let branch: Tip;
-  let on: OnBranch;
+  let there: Map<string, string>;
   try {
     branch = defaultOnOrigin(slashes(root));
     bring(slashes(root), branch);
-    on = copiesOn(root, branch);
+    there = copiesOn(root, branch);
   } catch (error) {
     throw new Error(`nothing was written: ${(error as Error).message}`, { cause: error });
   }
-  const { files: there, others } = on;
-  for (const file of others) here.delete(file);
   const texts = new Map<string, Buffer>();
   const changed: string[] = [];
   for (const [file, number] of there) {
@@ -133,20 +124,12 @@ function publishedCopies(root: string, log: Log): Map<string, Buffer> {
   }
   const wrong: [string, string[]][] = [
     ["changed", changed],
-    // A link too, which an apply leaves out only where `origin` holds it.
-    [
-      "not there",
-      [...here.keys(), ...linksIn(root).filter((link) => !others.includes(link))].filter((file) => !there.has(file)),
-    ],
+    ["not there", [...here.keys()].filter((file) => !there.has(file))],
     ["there alone", [...there.keys()].filter((file) => !here.has(file))],
   ];
   const ofOrigin = shown(`origin/${branch.name}`, NAME_LIMIT);
   const said = wrong.filter(([, files]) => files.length > 0).map(([how, files]) => `${how}: ${some(files)}`);
-  if (said.length === 0) {
-    if (others.length > 0)
-      log(line("left", `${some(others)}: no plain file on ${ofOrigin}, and an apply writes files alone`));
-    return texts;
-  }
+  if (said.length === 0) return texts;
   throw new Error(
     `nothing was written: ${COPIES}/ in this folder is not what ${ofOrigin} holds now ` +
       `(${said.join("; ")}). An apply writes what is published: publish the change of the home, or bring the folder level ` +
@@ -169,7 +152,7 @@ export function machineApply(root: string, claude: string, env: Record<string, s
   if (!isFolder(setUpFolder(root))) {
     throw new Error("the home holds no set-up of the machine: machine/claude/ is not there");
   }
-  const copies = publishedCopies(root, log);
+  const copies = publishedCopies(root);
   const standing = setUpStanding(copies, claude);
   const broken = standing.filter((found) => found.ofHub);
   if (broken.length > 0) {

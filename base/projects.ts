@@ -13,10 +13,6 @@ export const FOLDERS_FILE = "folders.json";
 
 export const NONE = "The home manages no project: `honsha-hub projects add <folder>` names one.";
 
-/** What a command says of an entry for a folder beside the projects. */
-export const noEntry = (name: string): string =>
-  `${name} takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says`;
-
 export interface Listed {
   /** What the home calls the project: small letters, digits and hyphens. */
   name: string;

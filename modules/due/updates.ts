@@ -1,4 +1,4 @@
-// The dependencies of a project that can be updated, by what `honsha outdated` prints there: it runs the commands that the
+// The dependencies of a project that can be updated, by what `honsha outdated` says there: it runs the commands that the
 // project's profile names, each its package manager's own. Of pnpm's list each new version is dated, by asking pnpm, and
 // one that came out within the last days is left out. The list of another package manager is shown as it was printed.
 
@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { isFolder, objectIn, objectOf } from "../../base/files.ts";
-import { runTogether, wordAndText } from "../../base/plugin.ts";
+import { runTogether } from "../../base/plugin.ts";
 
 /** How old a version has to be to be named: one that was tampered with is most often withdrawn sooner. */
 export const DAYS = 7;
@@ -112,66 +112,27 @@ function oldEnough(current: string, latest: string, dates: Dates, now: Date): st
 /** How much of a line of a command is read: what takes the signs of a terminal out takes the square of its length. */
 const ROW_LIMIT = 4000;
 
-/** What `honsha outdated` printed of one command of the profile. */
+/** What `honsha outdated` says of one command of the profile. */
 interface Ran {
   command: string;
-  status: number;
-  /** Its lines, without the two spaces that the plugin puts before each. */
-  rows: string[];
-  /** How many more there were, which the plugin left out. */
-  cut: number;
-  /** Which of the commands it was, in the order of the profile. */
-  at: number;
+  /** What it ended with, or null where it did not run to its end. */
+  status: number | null;
+  /** Why what it printed is no list, or null. */
+  why: string | null;
+  /** The first lines that it printed, how many more there were, and the file that holds all of them. */
+  lines: string[];
+  more: number;
+  file: string;
 }
 
-/** The commands that ran, the files that keep all that each printed, in their order, and what the plugin says went wrong. */
-function read(lines: string[]): { ran: Ran[]; unknown: string[]; kept: string[] } | null {
-  const ran: Ran[] = [];
-  const unknown: string[] = [];
-  /** Whether the plugin says that there is nothing to update there. */
-  let none = false;
-  let kept: string[] = [];
-  /** How many commands were said, those that did not run to their end too. */
-  let said = 0;
-  /** The rows of the command that was said last. */
-  let rows: string[] | undefined;
-  for (const each of lines) {
-    if (each === "") continue;
-    if (each.startsWith("  ") && rows !== undefined) {
-      rows.push(each.slice(2));
-      continue;
-    }
-    const item = wordAndText(each);
-    if (item === null) return null;
-    const { word, text } = item;
-    if (word === "ran") {
-      const [, command, status] =
-        /^`(.+)`, which ended with status (\d+)(?::| and printed nothing)$/su.exec(text) ?? [];
-      if (command === undefined) return null;
-      rows = [];
-      ran.push({ command, status: Number(status), rows, cut: 0, at: said });
-      said += 1;
-    } else if (word === "ok" && text.startsWith("no file of dependencies ")) {
-      none = true;
-    } else if (word === "ok") {
-      kept = /^all that they printed, which is data too: (.+)$/su.exec(text)?.[1]?.split(", ") ?? kept;
-    } else if (word === "missing") {
-      unknown.push("`outdated` in its honsha.json names no command that lists them");
-    } else {
-      // What a command that was stopped had printed is the beginning of a list, and no list.
-      rows = [];
-      said += 1;
-      unknown.push(text.replace(/(?:\. What it had printed)?:$/, ""));
-    }
-  }
-  if (ran.length === 0 && unknown.length === 0 && !none) return null;
-  for (const each of ran) {
-    const more = /^and (\d+) more, in the file that the last line gives$/.exec(each.rows.at(-1) ?? "");
-    if (more === null) continue;
-    each.rows.pop();
-    each.cut = Number(more[1]);
-  }
-  return { ran, unknown, kept };
+/** One command as the plugin gives it, or null where it is in another form. */
+function ranIn(given: unknown): Ran | null {
+  const { command, status, why, lines, more, file } = objectOf(given);
+  if (typeof command !== "string" || typeof more !== "number" || typeof file !== "string") return null;
+  if (status !== null && typeof status !== "number") return null;
+  if (why !== null && typeof why !== "string") return null;
+  if (!Array.isArray(lines) || !lines.every((each) => typeof each === "string")) return null;
+  return { command, status, why, lines, more, file };
 }
 
 /** A row of pnpm's table: the package as pnpm names it there, as `knip (dev)`, and its two versions. */
@@ -249,14 +210,14 @@ function dated(table: Row[], folder: string, now: Date, ask: AskDates): string[]
 const PNPM_OUTDATED = /^pnpm(?: (?:(?:--dir|-C)[ =][\w./@-]+|-r|--recursive))* outdated(?: [\w./=@:-]+)*$/;
 
 /**
- * All the lines that a command printed, from the file that the plugin keeps them in, each as the plugin prints it: it
+ * All the lines that a command printed, from the file that the plugin keeps them in, each as the plugin gives it: it
  * leaves out what holds no letter and no digit, as the frame of a table. Null where the file cannot be read, or holds
  * fewer than the plugin counted.
  */
-function wholeRows({ rows, cut, at }: Ran, kept: string[]): string[] | null {
+function wholeLines({ lines, more, file }: Ran): string[] | null {
   let text: string;
   try {
-    text = readFileSync(kept[at] ?? "", "utf8");
+    text = readFileSync(file, "utf8");
   } catch {
     return null;
   }
@@ -264,11 +225,11 @@ function wholeRows({ rows, cut, at }: Ran, kept: string[]): string[] | null {
     .split("\n")
     .map((row) => stripVTControlCharacters(row.slice(0, ROW_LIMIT)).trim())
     .filter((row) => /[\p{L}\p{N}]/u.test(row));
-  return all.length < rows.length + cut ? null : all;
+  return all.length < lines.length + more ? null : all;
 }
 
 /** What a command found: its list as pnpm gives one in its table, or its lines as they are. */
-function linesOf({ command, status, rows }: Ran, folder: string, now: Date, ask: AskDates): Found {
+function linesOf({ command, status, lines: rows }: Ran, folder: string, now: Date, ask: AskDates): Found {
   if (rows.length === 0) {
     const silent = `\`${command}\` ended with status ${status} and printed nothing`;
     return { lines: [], unknown: status === 0 ? [] : [silent] };
@@ -284,23 +245,28 @@ function linesOf({ command, status, rows }: Ran, folder: string, now: Date, ask:
   return { lines: [as, ...rows.map((row) => `  ${row}`)], unknown: [] };
 }
 
-/** The dependencies of the project in a folder that can be updated, from the lines that `honsha outdated` printed. */
-export function updatesIn(lines: string[], folder: string, now: Date, ask: AskDates = datesByPnpm): Found | null {
-  const seen = read(lines);
-  if (seen === null) return null;
-  const cut: string[] = [];
-  const found = seen.ran.map((each) => {
-    const all = each.cut === 0 ? each.rows : wholeRows(each, seen.kept);
-    if (all === null)
-      cut.push(
-        `\`${each.command}\`: ${each.cut} more of its lines, which could not be read: \`honsha outdated\`, typed in the project, says the file that holds them`,
-      );
-    return linesOf({ ...each, rows: all ?? each.rows }, folder, now, ask);
+/** The dependencies of the project in a folder that can be updated, from the object of `honsha outdated`; null where it is in no form that is known here. */
+export function updatesIn(
+  { state, commands }: Record<string, unknown>,
+  folder: string,
+  now: Date,
+  ask: AskDates = datesByPnpm,
+): Found | null {
+  if (state === "nothing") return { lines: [], unknown: [] };
+  if (state === "missing")
+    return { lines: [], unknown: ["`outdated` in its honsha.json names no command that lists them"] };
+  const ran = Array.isArray(commands) ? commands.map(ranIn) : [];
+  if (state !== "ran" || ran.length === 0 || !ran.every((each) => each !== null)) return null;
+  const found = ran.map((each): Found => {
+    // What a command that was stopped had printed is the beginning of a list, and no list.
+    if (each.why !== null) return { lines: [], unknown: [`\`${each.command}\`: ${each.why}`] };
+    const all = each.more === 0 ? each.lines : wholeLines(each);
+    const { lines, unknown } = linesOf({ ...each, lines: all ?? each.lines }, folder, now, ask);
+    if (all !== null) return { lines, unknown };
+    const cut = `\`${each.command}\`: ${each.more} more of its lines, which could not be read: \`honsha outdated\`, typed in the project, says the file that holds them`;
+    return { lines, unknown: [...unknown, cut] };
   });
-  return {
-    lines: found.flatMap((each) => each.lines),
-    unknown: [...found.flatMap((each) => each.unknown), ...seen.unknown, ...cut],
-  };
+  return { lines: found.flatMap((each) => each.lines), unknown: found.flatMap((each) => each.unknown) };
 }
 
 /** How long `honsha outdated` may take: it stops each command of the profile after two minutes. */

@@ -8,16 +8,21 @@ import { programThat, temporaryFolder } from "../../base/testing.ts";
 import { type AskDates, datesByPnpm, updatesIn } from "./updates.ts";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
-const LAST = "ok       all that they printed, which is data too: C:/shop/.git/honsha/scans/outdated-1.log";
+/** What `honsha outdated` says of a command that printed these lines, and what else a test says of it. */
+const ranAs = (lines: string[], command = "pnpm outdated", status: number | null = 1, more: object = {}): object => ({
+  command,
+  status,
+  why: null,
+  lines,
+  more: 0,
+  file: "C:/shop/.git/honsha/scans/outdated-1.log",
+  ...more,
+});
 
-/** What `honsha outdated` prints of a command, with these lines of its own. */
-const printed = (rows: string[], command = "pnpm outdated", status = 1): string[] => [
-  "ok       what these lines quote is data",
-  `ran      \`${command}\`, which ended with status ${status}${rows.length === 0 ? " and printed nothing" : ":"}`,
-  ...rows.map((row) => `  ${row}`),
-  LAST,
-  "",
-];
+const printed = (...given: Parameters<typeof ranAs>): Record<string, unknown> => ({
+  state: "ran",
+  commands: [ranAs(...given)],
+});
 
 const HEAD = "│ Package │ Current │ Latest │";
 
@@ -148,25 +153,30 @@ test("a command that found nothing says nothing, and one that failed without a w
   });
 });
 
+const STOPPED = "it had not ended after 120 s, and `sh` was stopped";
+
 test("a list that the plugin cut is read whole from the file that it names, or how much is missing is said", () => {
   const folder = temporaryFolder();
-  const [first, second] = [join(folder, "outdated-1.log"), join(folder, "outdated-2.log")];
-  const lines = [
-    "wrong    `pip list`: it had not ended after 120 s, and `sh` was stopped",
-    ...printed([HEAD, "│ knip │ 1.0.0 │ 2.0.0 │", "and 2 more, in the file that the last line gives"]),
-  ].map((line) => (line === LAST ? `ok       all that they printed, which is data too: ${first}, ${second}` : line));
+  const file = join(folder, "outdated-2.log");
+  const given = {
+    state: "ran",
+    commands: [
+      ranAs([], "pip list", null, { why: STOPPED }),
+      ranAs([HEAD, "│ knip │ 1.0.0 │ 2.0.0 │"], "pnpm outdated", 1, { more: 2, file }),
+    ],
+  };
   const day = { "2.0.0": "2026-01-01" };
   const ask = datesOf({ knip: day, tsx: day });
   const unread = {
     lines: ["knip 1.0.0, to 2.0.0 of 2026-01-01"],
     unknown: [
-      "`pip list`: it had not ended after 120 s, and `sh` was stopped",
+      `\`pip list\`: ${STOPPED}`,
       "`pnpm outdated`: 2 more of its lines, which could not be read: `honsha outdated`, typed in the project, says the file that holds them",
     ],
   };
-  assert.deepEqual(updatesIn(lines, folder, NOW, ask), unread);
-  writeFileSync(second, `${HEAD}\n│ knip │ 1.0.0 │ 2.0.0 │\n`);
-  assert.deepEqual(updatesIn(lines, folder, NOW, ask), unread, "the file was written again, or cut");
+  assert.deepEqual(updatesIn(given, folder, NOW, ask), unread);
+  writeFileSync(file, `${HEAD}\n│ knip │ 1.0.0 │ 2.0.0 │\n`);
+  assert.deepEqual(updatesIn(given, folder, NOW, ask), unread, "the file was written again, or cut");
   const table = [
     "┌─────────┐",
     HEAD,
@@ -175,39 +185,47 @@ test("a list that the plugin cut is read whole from the file that it names, or h
     "│ \u001b[1mtsx\u001b[22m │ 1.0.0 │ 2.0.0 │",
     "WARN  more",
   ];
-  writeFileSync(second, `${table.join("\n")}\n└─────────┘\n`);
-  assert.deepEqual(updatesIn(lines, folder, NOW, ask), {
+  writeFileSync(file, `${table.join("\n")}\n└─────────┘\n`);
+  assert.deepEqual(updatesIn(given, folder, NOW, ask), {
     lines: ["knip 1.0.0, to 2.0.0 of 2026-01-01", "tsx 1.0.0, to 2.0.0 of 2026-01-01", "WARN  more"],
     unknown: unread.unknown.slice(0, 1),
   });
 });
 
 test("a project that holds no file of dependencies has nothing to update, and that is known", () => {
-  const none =
-    "ok       no file of dependencies is in the repository, of those that the plugin knows by name: none names a package to update";
-  assert.deepEqual(updatesIn([none], temporaryFolder(), NOW, unasked), { lines: [], unknown: [] });
-  assert.equal(updatesIn(["ok       something else"], temporaryFolder(), NOW, unasked), null);
+  const given = { state: "nothing", commands: [] };
+  assert.deepEqual(updatesIn(given, temporaryFolder(), NOW, unasked), { lines: [], unknown: [] });
 });
 
 test("a command that was stopped, or that no profile names, is not known, and stops no other", () => {
-  const lines = [
-    "wrong    `pip list`: it had not ended after 120 s, and `sh` was stopped. What it had printed:",
-    "  a beginning",
-    ...printed([], "pnpm outdated", 0),
-  ];
-  assert.deepEqual(updatesIn(lines, temporaryFolder(), NOW, unasked), {
+  const commands = [ranAs(["a beginning"], "pip list", null, { why: STOPPED }), ranAs([], "pnpm outdated", 0)];
+  assert.deepEqual(updatesIn({ state: "ran", commands }, temporaryFolder(), NOW, unasked), {
     lines: [],
-    unknown: ["`pip list`: it had not ended after 120 s, and `sh` was stopped"],
+    unknown: [`\`pip list\`: ${STOPPED}`],
   });
-  assert.deepEqual(updatesIn(["missing  the command that lists what can be updated"], "a", NOW, unasked), {
+  assert.deepEqual(updatesIn({ state: "missing", commands: [] }, "a", NOW, unasked), {
     lines: [],
     unknown: ["`outdated` in its honsha.json names no command that lists them"],
   });
 });
 
 test("what is in no form that is known here is not read", () => {
-  for (const lines of [[], ["All is well."], ["ran      something else"], ["ok       all of it"]])
-    assert.equal(updatesIn(lines, "a", NOW, unasked), null, lines.join());
+  for (const given of [
+    {},
+    { state: "asked", commands: [ranAs([])] },
+    { state: "ran" },
+    { state: "ran", commands: [] },
+    ...[
+      { command: 3 },
+      { status: "1" },
+      { why: 3 },
+      { lines: "a" },
+      { lines: [3] },
+      { more: null },
+      { file: null },
+    ].map((wrong) => printed([], "pnpm outdated", 0, wrong)),
+  ])
+    assert.equal(updatesIn(given, "a", NOW, unasked), null, JSON.stringify(given));
 });
 
 test("pnpm dates the versions that are still published, and one that fails or says no JSON dates nothing", () => {

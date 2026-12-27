@@ -1,12 +1,10 @@
 // `cross-review`: what `honsha upkeep` finds in each project that the home manages, gathered so that what comes back
 // from project to project is seen: what is wrong in its lessons, what its changes left, what they taught. It
-// reads what the plugin Honsha prints, and none of a project's files. It judges nothing and writes nothing.
+// reads what the plugin Honsha says, and none of a project's files. It judges nothing and writes nothing.
 
-import { judged, MACHINE, ranNowhere, RUN_MS, runPlugin, unknownForm, type Run } from "../../base/plugin.ts";
-import { terminalFor } from "../../base/paths.ts";
 import { bounded as boundedAt, line, shown as shownAt, type Log } from "../../base/printing.ts";
-import { folderHere, type Listed, NONE, noProject, readLooked, samePath } from "../../base/projects.ts";
-import { type Item, notOk, partsOf } from "./printed.ts";
+import { NONE, noProject, readLooked, readWithHome } from "../../base/projects.ts";
+import { type Ask, type Item, lineOf, type Looked, lookAt, MACHINE, notOk, onceEach } from "../../base/report.ts";
 
 /** How long a line may be. */
 const LINE_LIMIT = 300;
@@ -19,42 +17,17 @@ const DATA = "What follows was written by the projects' changes and their review
 /** The words whose lines say that something is to be corrected: they are few, and are shown for every project. */
 const TO_CORRECT = new Set(["wrong", "double", "old", "hole"]);
 
-interface Lesson {
-  topic: string;
-  /** Its heading and its symptom. */
-  text: string;
-}
+/** A line about a lesson. */
+type Lesson = Extract<Item, { about: "lesson" }>;
 
 /** What was found of a project. */
 interface Found {
-  project: Listed;
+  name: string;
   /** The line that says how it stands. */
   says: string;
   /** What is not ok in it, and on the machine: nothing where the project could not be read. */
   items: Item[];
-  lessons: Lesson[];
   machine: Item[];
-}
-
-/** The lessons among the items, each with its topic, or null where one names none. */
-function lessonsOf(items: Item[]): Lesson[] | null {
-  const lessons: Lesson[] = [];
-  for (const { word, text } of items) {
-    if (word !== "lesson") continue;
-    const [, topic, rest] = /^([a-z0-9-]{1,30}), (.+)$/su.exec(text) ?? [];
-    if (topic === undefined || rest === undefined) return null;
-    lessons.push({ topic, text: rest });
-  }
-  return lessons;
-}
-
-/** What the plugin printed of a project, or null where it is in no form that is known here. */
-function read(printed: string[]): (Pick<Found, "items" | "lessons" | "machine"> & { root: string }) | null {
-  const parts = partsOf(printed);
-  if (parts === null) return null;
-  const items = notOk(parts.project);
-  const lessons = lessonsOf(items);
-  return lessons === null ? null : { root: parts.root, items, lessons, machine: notOk(parts.machine) };
 }
 
 /** How many items there are of each word, in the order that the words come in: `unknown` is what nobody could say. */
@@ -66,54 +39,14 @@ function counted(items: Item[]): string {
     : [...counts].map(([word, count]) => `${count} ${word === "unknown" ? "not known" : word}`).join(", ");
 }
 
-/** What a run in a project's folder found there. */
-function foundIn(project: Listed, folder: string, ran: ReturnType<typeof judged>): Found {
-  const at = `${project.name}, ${folder}`;
-  const unread = (why: string): Found => ({
-    project,
-    says: line("wrong", `${at}: ${why}`),
-    items: [],
-    lessons: [],
-    machine: [],
-  });
-  if ("says" in ran) return unread(ran.says);
-  const seen = read(ran.lines);
-  if (seen === null) return unread(unknownForm("upkeep"));
-  // The profile may be above the folder; and a shell that cannot run in a folder runs somewhere else without a word.
-  const { root, ...found } = seen;
-  if (!samePath(root, folder)) return unread(`\`honsha upkeep\` read another folder from there, ${root}`);
-  return { project, says: line("read", `${at}: ${counted(found.items)}`), ...found };
-}
-
-/** Looks at each project, or says why none can be looked at: what is wrong with the plugin is no project's trouble. */
-function lookAt(listed: Listed[], run: Run): Found[] {
-  const found: Found[] = [];
-  /** Why each run that was not the plugin's did not run. */
-  const silent: string[] = [];
-  let tried = 0;
-  for (const project of listed) {
-    const here = folderHere(project);
-    if ("none" in here) {
-      const says = line("missing", `${project.name}: ${here.none}`);
-      found.push({ project, says, items: [], lessons: [], machine: [] });
-      continue;
-    }
-    const ran = judged("upkeep", run(here.folder, RUN_MS));
-    tried += 1;
-    if ("says" in ran && ran.ran && ran.why.startsWith('"upkeep" is not a command')) {
-      throw new Error(
-        "the plugin of this session does not know `honsha upkeep`: `claude plugin update honsha@honsha` is the " +
-          `person's to run, in ${terminalFor()}, and a session opened after it has the command`,
-      );
-    }
-    if ("says" in ran && !ran.ran) silent.push(ran.why);
-    found.push(foundIn(project, here.folder, ran));
-  }
-  const [first] = silent;
-  if (first !== undefined && silent.length === tried) {
-    throw new Error(`${ranNowhere("upkeep")} It was said: ${shown(first)}`);
-  }
-  return found;
+function foundIn(looked: Looked): Found {
+  const { name } = looked;
+  if ("none" in looked) return { name, says: line("missing", `${name}: ${looked.none}`), items: [], machine: [] };
+  const at = `${name}, ${looked.folder}`;
+  const machine = notOk(looked.said.machine);
+  if ("why" in looked.said) return { name, says: line("wrong", `${at}: ${looked.said.why}`), items: [], machine };
+  const items = notOk(looked.said.project);
+  return { name, says: line("read", `${at}: ${counted(items)}`), items, machine };
 }
 
 /** A line as it is shown, at most `LINE_LIMIT` long. */
@@ -128,21 +61,23 @@ const bounded = (lines: string[]): string[] => boundedAt(lines, PLACE, LINE_LIMI
 /** The lines of the items, each word's bounded by itself. */
 function itemLines(items: Item[]): string[] {
   const words = [...new Set(items.map(({ word }) => word))];
-  return words.flatMap((word) =>
-    bounded(items.filter((each) => each.word === word).map(({ text }) => line(word, text))),
-  );
+  return words.flatMap((word) => bounded(items.filter((each) => each.word === word).map(lineOf)));
 }
 
 /** The topics on which more projects than one hold lessons, each with those lessons. */
 function sharedTopics(found: Found[]): string[] {
   const heading = "Topics on which more projects than one hold lessons:";
-  const topics = [...new Set(found.flatMap(({ lessons }) => lessons.map(({ topic }) => topic)))].toSorted();
+  const learnt = found.map(({ name, items }) => ({
+    name,
+    lessons: items.filter((each): each is Lesson => each.about === "lesson"),
+  }));
+  const topics = [...new Set(learnt.flatMap(({ lessons }) => lessons.map(({ topic }) => topic)))].toSorted();
   const shared = topics
     .map((topic) => ({
       topic,
-      projects: found
-        .map(({ project, lessons }) =>
-          lessons.filter((each) => each.topic === topic).map(({ text }) => `${project.name}, ${text}`),
+      projects: learnt
+        .map(({ name, lessons }) =>
+          lessons.filter((each) => each.topic === topic).map(({ lesson }) => `${name}, ${lesson}`),
         )
         .filter((lines) => lines.length > 0),
     }))
@@ -158,24 +93,19 @@ function sharedTopics(found: Found[]): string[] {
 }
 
 /**
- * Says each project of the home in a line that counts what `honsha upkeep` finds there, with what is to be corrected
- * below; then the topics on which more projects than one learnt something; then, once, what is not ok on the machine.
- * With the name of a project, every line of that project and nothing else. A project's own trouble stops nothing.
+ * Says each project of the home, and the home itself, in a line that counts what `honsha upkeep` finds there, with what is
+ * to be corrected below; then the topics on which more projects than one learnt something; then, once, what is not ok on
+ * the machine. With the name of a project, every line of that project and nothing else. A project's own trouble stops
+ * nothing.
  */
-export function crossReview(
-  root: string,
-  name: string | undefined,
-  log: Log,
-  run: Run = (folder, most) => runPlugin("upkeep", folder, most),
-): void {
-  const listed = readLooked(root);
+export function crossReview(root: string, name: string | undefined, log: Log, ask?: Ask): void {
+  const listed = readWithHome(root);
   const wanted = name === undefined ? listed : listed.filter((each) => each.name === name);
-  if (name !== undefined && wanted.length === 0) throw new Error(noProject(listed, name));
-  if (wanted.length === 0) {
-    log(NONE);
-    return;
-  }
-  const found = lookAt(wanted, run);
+  if (wanted.length === 0) throw new Error(noProject(listed, name ?? ""));
+  if (name === undefined && readLooked(root).length === 0) log(NONE);
+  const { looked, nowhere } = lookAt("upkeep", wanted, ask);
+  if (nowhere !== null) throw new Error(shown(nowhere));
+  const found = looked.map(foundIn);
   log(DATA);
   log("");
   for (const { says, items } of found) {
@@ -186,9 +116,9 @@ export function crossReview(
   if (name !== undefined) return;
   log("");
   for (const each of sharedTopics(found)) log(each);
-  const machine = new Map(found.flatMap((each) => each.machine).map((item) => [line(item.word, item.text), item]));
-  if (machine.size === 0) return;
+  const machine = onceEach(found.flatMap((each) => each.machine));
+  if (machine.length === 0) return;
   log("");
   log(MACHINE);
-  for (const each of itemLines([...machine.values()])) log(`  ${each}`);
+  for (const each of itemLines(machine)) log(`  ${each}`);
 }

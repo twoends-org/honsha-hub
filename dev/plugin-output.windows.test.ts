@@ -1,9 +1,8 @@
-// What `honsha-hub` reads, against the plugin that runs: `status`, `cross-review`, `due` and the reading of the levels read
-// what the plugin's `doctor`, `upkeep`, `outdated`, `times` and `levels` print, and the other tests hold them against samples written
-// here. Here the plugin's own commands run, started as this plugin starts them, in a project of the test's own: a
-// sentence that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the
-// plugin does not run, as in the pipeline and in the container of `dev/tests.ts`, the tests are skipped and say why: they
-// are of those that run on Windows too, where it is.
+// What `honsha-hub` reads, against the plugin that runs: the other tests put an object of their own in the place of what
+// the plugin's commands print. Here these run, started as this plugin starts them, in a project of the test's own: a form
+// that the plugin changed fails here, on the machine, before `status` calls the projects wrong. Where the plugin does not
+// run, as in the pipeline and in the container of `dev/tests.ts`, or is older than what is asked of it, the tests are
+// skipped and say why: they are of those that run on Windows too, where it is.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -12,22 +11,22 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { PATH_ALONE } from "../base/git.ts";
-import { copiesOf } from "../base/copies.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
-import { judged, levelsIn, RUN_MS, runPlugin, runShell, runTogether, wordAndText } from "../base/plugin.ts";
+import { judged, objectFrom, OLDER, RUN_MS, runPlugin, runShell, runTogether } from "../base/plugin.ts";
+import { reportOf } from "../base/report.ts";
 import { committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
+import { levelsIn } from "../modules/backlog/levels.ts";
 import { landedIn } from "../modules/backlog/project.ts";
 import { projectsAdd } from "../modules/projects/list.ts";
 import { status } from "../modules/projects/status.ts";
 import { crossReview } from "../modules/cross-review/cross-review.ts";
-import { partsOf } from "../modules/cross-review/printed.ts";
-import { timesIn } from "../modules/cross-review/times.ts";
-import { isOfVersion } from "../modules/cross-review/tools.ts";
-import { updatesIn } from "../modules/cross-review/updates.ts";
-import { due } from "../modules/cross-review/due.ts";
+import { copiesOf } from "../modules/due/copies.ts";
+import { due } from "../modules/due/due.ts";
+import { timesIn } from "../modules/due/times.ts";
+import { updatesIn } from "../modules/due/updates.ts";
 
 /** The states of a line of the doctor that `status` knows. */
-const STATES = new Set(["ok", "wrong", "missing", "old", "off", "unknown"]);
+const STATES = /^(?:ok|wrong|missing|old|off|unknown) +\S/;
 
 /** A lesson in the plugin's form, which `honsha upkeep` names with its topic. */
 const LESSON = [
@@ -59,22 +58,17 @@ writeSettings(hub, { format: FORMAT, modulesOff: ["machine"] });
 projectsAdd(hub, made, { folder: ".", name: "shop" }, quiet);
 projectsAdd(hub, projects, { folder: "new" }, quiet);
 
-const first = judged("levels", runPlugin("levels", made, RUN_MS));
-/** Why these tests are passed over, where the plugin does not run. */
-const NO_PLUGIN =
-  "says" in first && !first.ran ? `the plugin does not run here, as outside a session with it: ${first.why}` : false;
+const first = objectFrom("levels", runPlugin("levels", made, RUN_MS));
+/** Why these tests are passed over, where the plugin does not run, or is older than what is asked of it. */
+const NO_PLUGIN = "why" in first && (!first.ran || first.why === OLDER) ? first.why : false;
 
 /** Whether a line is one of the plugin's, in a state that `status` knows. */
-const isState = (line: string): boolean => STATES.has(wordAndText(line)?.word ?? "");
+const isState = (line: string): boolean => STATES.test(line);
 
-test("the levels that the plugin prints are read: a line of `plan` and a line of `code`", { skip: NO_PLUGIN }, () => {
-  assert.ok(!("says" in first), "says" in first ? first.says : "");
+test("the levels that the plugin says are read: a line of `plan` and a line of `code`", { skip: NO_PLUGIN }, () => {
   const found = levelsIn(made);
   assert.ok("lines" in found, "unknown" in found ? found.unknown : "");
-  assert.deepEqual(
-    found.lines.map((line) => wordAndText(line)?.word),
-    ["plan", "code"],
-  );
+  assert.match(found.lines.join("\n"), /^plan {5}model: .+, effort: \w+\ncode {5}model: .+, effort: \w+$/);
 });
 
 test("a work that the plugin opens for an entry is found by the words that it was given", { skip: NO_PLUGIN }, () => {
@@ -108,7 +102,8 @@ test(
     assert.ok(own !== -1 && isState(out[own] ?? ""), out.join("\n"));
     const below = out.slice(own + 1, out.indexOf(`off      new, ${slashes(bare)}: it has not joined the plugin`));
     assert.ok(below.length > 0, out.join("\n"));
-    for (const line of below) assert.ok(line.startsWith("  ") && isState(line.slice(2)), line);
+    for (const line of below)
+      assert.ok(line.startsWith("  ") && (isState(line.slice(2)) || line.startsWith("  could have, ")), line);
     // What it says of the machine, where something there is not ok, is lines of the same form.
     const machine = out.indexOf("On this machine:");
     for (const line of machine === -1 ? [] : out.slice(machine + 1)) assert.ok(isState(line), line);
@@ -135,7 +130,7 @@ test(
   },
 );
 
-test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, (context) => {
+test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, () => {
   const none = { lines: [], unknown: [] };
   const out = said((log) =>
     due(hub, log, {
@@ -152,11 +147,6 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   const at = out.indexOf(`shop, ${slashes(made)}:`);
   assert.ok(at !== -1, out.join("\n"));
   const shop = out.slice(at, out.indexOf("", at)).join("\n");
-  const older = ["is older than `honsha doctor --read-only`", "names no command that lists them"];
-  if (older.some((words) => shop.includes(words))) {
-    context.skip("the plugin that runs here is of before the forms that are read");
-    return;
-  }
   // The project holds no file of dependencies, and was never assessed.
   assert.match(shop, /\n {2}Dependencies that can be updated, [^\n]+: none\n/);
   assert.match(shop, /\n {4}missing {2}the security assessment: /);
@@ -166,10 +156,10 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   const holes = /\n {2}Known vulnerabilities in the dependencies:(.*(?:\n {4}.+)*)/.exec(shop)?.[1] ?? "";
   assert.match(holes, /\n {4}not known: what \S.* warns of in the dependencies: /, shop);
   assert.doesNotMatch(holes, /\n(?! {4}not known: (?:dependencies[,:] |what ))/, shop);
-  // An older Honsha keeps no times, and nothing ran the checks of this project.
+  // Nothing ran the checks of this project.
   assert.match(
     shop,
-    /, and before: the run in the middle:\n {4}not known: (?:the checks: no run that can be read is kept there\n|`honsha times` failed there: "times" is not a command\b)/,
+    /, and before: the run in the middle:\n {4}not known: the checks: no run that can be read is kept there\n/,
   );
   assert.ok(!shop.includes("does not know how to read"), shop);
   assert.ok(!shop.includes("another folder"), shop);
@@ -178,7 +168,7 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
 test(
   "what the plugin keeps of a run of the checks is read, with nothing in it that is not known",
   { skip: NO_PLUGIN },
-  (context) => {
+  () => {
     const checked = committed((folder) => {
       const profile = {
         language: "en",
@@ -192,12 +182,8 @@ test(
     const checks = runShell("honsha verify", checked, RUN_MS);
     assert.equal(checks.status, 0, checks.stderr);
     const ran = judged("times", runPlugin("times", checked, RUN_MS));
-    if ("says" in ran) {
-      assert.match(ran.why, /^"times" is not a command\b/);
-      context.skip("the plugin that runs here is of before `honsha times`");
-      return;
-    }
-    const found = timesIn(ran.lines, new Date());
+    assert.ok("printed" in ran, "why" in ran ? ran.why : "");
+    const found = timesIn(ran.printed.split("\n"), new Date());
     assert.match(
       found?.lines.join("\n") ?? "",
       /^the checks `verify`, on \S+ \S+: not known \(1 run\), .+; found nothing 1 of 1, .+; they are `node --version`$/,
@@ -210,19 +196,21 @@ test(
 );
 
 test(
-  "the versions of the tools are found in what the plugin's doctor prints of the machine",
+  "the tools and a module that is off are said with what they are, by the doctor that only looks",
   { skip: NO_PLUGIN },
   () => {
-    const ran = judged("doctor", runPlugin("doctor", made, RUN_MS));
-    assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
-    const machine = partsOf(ran.lines)?.machine ?? [];
-    for (const tool of ["git", "gh", "gitleaks", "osv-scanner"]) {
-      const lines = machine.filter(({ text }) => text.startsWith(`${tool} `) || text.startsWith(`${tool}:`));
-      assert.ok(
-        lines.some((each) => isOfVersion(each) || (each.word === "missing" && each.text.startsWith(`${tool}:`))),
-        ran.lines.join("\n"),
-      );
-    }
+    const without = committed((folder) => {
+      // The doctor says gh where a project is on GitHub.
+      const profile = { language: "en", defaultBranch: "main", provider: "github", verify: [], sensitivePaths: [] };
+      writeFileSync(join(folder, "honsha.json"), `${JSON.stringify({ ...profile, modulesOff: ["flow"] }, null, 2)}\n`);
+    });
+    const command = "doctor --read-only";
+    const seen = reportOf(command, without, runPlugin(command, without, RUN_MS));
+    assert.ok("project" in seen, "why" in seen ? seen.why : "");
+    const names = (about: "tool" | "module"): string[] =>
+      [...seen.machine, ...seen.project].flatMap((each) => (each.about === about ? [each.name] : []));
+    for (const tool of ["git", "gh", "gitleaks", "osv-scanner"]) assert.ok(names("tool").includes(tool), tool);
+    assert.ok(names("module").includes("flow"));
   },
 );
 
@@ -244,27 +232,13 @@ test(
       const script = "for (let at = 1; at <= Number(process.argv[2]); at += 1) console.log('package', at);\n";
       writeFileSync(join(folder, "list.mjs"), script);
     });
-    const ran = judged("outdated", runPlugin("outdated", lists, RUN_MS));
-    assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
-    const found = updatesIn(ran.lines, lists, new Date(), () => assert.fail("a date was asked for"));
-    assert.ok(found !== null, ran.lines.join("\n"));
+    const ran = objectFrom("outdated", runPlugin("outdated", lists, RUN_MS));
+    assert.ok("held" in ran, "why" in ran ? ran.why : "");
+    const found = updatesIn(ran.held, lists, new Date(), () => assert.fail("a date was asked for"));
+    assert.ok(found !== null, JSON.stringify(ran.held));
     assert.deepEqual(found.unknown, []);
     assert.equal(found.lines.length, 1 + 101 + 1 + 1);
     assert.equal(found.lines[101], "  package 101");
     assert.equal(found.lines.at(-1), "  package 1");
   },
 );
-
-test("a module that a project turned off is found in what the plugin's doctor prints", { skip: NO_PLUGIN }, () => {
-  const without = committed((folder) => {
-    const profile = { language: "en", defaultBranch: "main", provider: "none", verify: [], sensitivePaths: [] };
-    writeFileSync(join(folder, "honsha.json"), `${JSON.stringify({ ...profile, modulesOff: ["flow"] }, null, 2)}\n`);
-  });
-  const ran = judged("doctor", runPlugin("doctor", without, RUN_MS));
-  assert.ok(!("says" in ran), "says" in ran ? ran.says : "");
-  const off = partsOf(ran.lines)?.project.filter(({ word }) => word === "off") ?? [];
-  assert.ok(
-    off.some(({ text }) => text.startsWith("the module `flow` ")),
-    ran.lines.join("\n"),
-  );
-});

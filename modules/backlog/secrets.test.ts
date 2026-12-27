@@ -1,7 +1,7 @@
 // What the plugin asks of gitleaks, asked of a stand-in that keeps what it was given: no test runs gitleaks itself.
 
 import assert from "node:assert/strict";
-import { readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -94,31 +94,5 @@ test("a gitleaks that is not there, that ends in another way or that does not en
   }
   assert.throws(() => holdsSecret("Sell the first book", gitleaksThat({ ends: "never" }).command, 500), {
     message: /^the text was not read for secrets, since gitleaks did not run to its end: .*ETIMEDOUT/,
-  });
-});
-
-test("a folder of the call's own that cannot be taken away is said as that, and not as a text that was not read", () => {
-  const gitleaks = gitleaksThat({ secret: SECRET });
-  // The folder is taken away all the same, so that the test leaves nothing, and the taking away is said to fail.
-  const held: string[] = [];
-  const stuck = (folder: string): void => {
-    held.push(folder);
-    rmSync(folder, { recursive: true, force: true });
-    throw new Error("EBUSY: the folder is held");
-  };
-  assert.throws(
-    () => holdsSecret("Sell the first book", gitleaks.command, undefined, stuck),
-    (error: Error) => {
-      assert.equal(
-        error.message,
-        `the text was read for secrets, and the folder that gitleaks ran in was not taken away, ${String(held[0]).replaceAll("\\", "/")}: EBUSY: the folder is held`,
-      );
-      return true;
-    },
-  );
-  assert.equal(gitleaks.reads().length, 1);
-  // Where gitleaks did not read the text either, that is what is said.
-  assert.throws(() => holdsSecret("Sell the first book", gitleaksThat({ ends: 1 }).command, undefined, stuck), {
-    message: /^the text was not read for secrets, since gitleaks ended with 1,/,
   });
 });

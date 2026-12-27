@@ -10,7 +10,7 @@ import { PRIORITIES, type Kept } from "../base/module.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { allModules } from "../base/registry.ts";
 import { git, hubOf, refusal } from "../base/testing.ts";
-import { trackerModule, trackerOf, trackers } from "../base/tracker.ts";
+import { trackerModule, trackerOf, trackers } from "../modules/backlog/tracker.ts";
 import type { TrackerExamples } from "../base/tracker-testing.ts";
 
 const known = trackers(allModules());

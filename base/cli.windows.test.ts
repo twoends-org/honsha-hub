@@ -181,8 +181,10 @@ test("the commands run from the command line, on the home that the user's home d
   assert.equal(counts.out, "");
   assert.match(counts.err, /^honsha-hub: `honsha upkeep` ran in no project\. /);
   const bin = honshaThat(`
-    if (process.argv.slice(2).join() !== "upkeep") throw new Error("another command");
-    console.log(\`In this project, \${process.cwd()}:\\nleft     0001-cart: more\\n\\nOn this machine:\`);
+    if (process.argv.slice(2).join() !== "upkeep,--json") throw new Error("another command");
+    const root = process.cwd().replaceAll("\\\\", "/");
+    const project = root.endsWith("/shop") ? [{ word: "left", text: "0001-cart: more" }] : [];
+    console.log(JSON.stringify({ root, looked: null, project, machine: [] }));
   `);
   const counted = run(["cross-review"], own, own.hub, bin);
   assert.equal(counted.status, 0, counted.err);
@@ -191,7 +193,7 @@ test("the commands run from the command line, on the home that the user's home d
   assert.ok(named.out.endsWith(`\nread     shop, ${shop}: 1 left\n  left     0001-cart: more`), named.out);
   assert.equal(
     run(["cross-review", "blog"], own, own.hub, bin).err,
-    "honsha-hub: the home knows no project named blog: it knows shop",
+    "honsha-hub: the home knows no project named blog: it knows shop, the home",
   );
 
   assert.deepEqual(run(["projects", "remove", "shop"], own), {
@@ -211,5 +213,4 @@ test("a folder becomes a home from the command line, and the commands act on it 
   assert.deepEqual(JSON.parse(readFileSync(join(one.hub, HUB_FILE), "utf8")).modulesOff, ["lessons", "machine"]);
   assert.deepEqual(run(["projects"], one), { status: 0, out: NONE, err: "" });
   assert.match(run(["modules"], one).out, /^off {6}lessons: /m);
-  assert.match(run(["upgrade"], one).out, /^ok {7}the home's files are of the form 1 already\n/);
 });

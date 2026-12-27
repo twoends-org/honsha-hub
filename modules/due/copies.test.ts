@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { copiesOf } from "./copies.ts";
-import { committed, git, published, slashes, temporaryFolder } from "./testing.ts";
+import { committed, git, published, slashes, temporaryFolder } from "../../base/testing.ts";
 
 /** What the file `a.txt` holds in the copy of a folder, or why there is no copy; the copy is taken away. */
 function copied(folder: string): string {

@@ -8,7 +8,7 @@
 - **Definitions**: `Settings` and `FORMAT` in `base/hub.ts`; `Listed` in `base/projects.ts`; `Kept` in `base/module.ts`;
   `Entry` in `modules/backlog/entries.ts`; `Found` in `modules/baselines/baselines.ts`; `Standing` in
   `modules/machine/set-up.ts`; `Issue` in `modules/github-issues/gh.ts`.
-- **The form** described here is 1. `honsha-hub upgrade` brings a home from one form to the next.
+- **The form** described here is 1, and there has been no other.
 
 ## On a machine
 
@@ -57,8 +57,8 @@ A project, one of the list under `projects` in `projects.json`, which is alike o
 
 `folders.json` holds where each is on this machine: an object with the name of a project, or of what stands beside them,
 and its folder, whole and with forward slashes. It is in no commit, by a line of the home's `.gitignore` that `init`
-writes: on another machine `projects add <folder> [name]` says where a project of the list is there. No step of an upgrade
-changes it, since the number of the form reaches a machine with the home's commits, and this file does not.
+writes: on another machine `projects add <folder> [name]` says where a project of the list is there. It is of no form, since the
+number of the form reaches a machine with the home's commits, and this file does not.
 
 The same file, `projects.json`, holds under `beside`, in the same form, what is looked at with the projects and is none: the tools of the
 projects. No project takes the name or the folder of one, and `backlog add` takes no entry for one.
@@ -68,6 +68,15 @@ its files is one that a project which follows it holds at the same path from its
 
 A copy of the machine's set-up, a file of `machine/claude/`: whole, as the file at the same path in Claude Code's user
 folder holds it. `settings.json` is Claude Code's settings, `CLAUDE.md` the instructions of every session of the machine.
+
+`machine/needs.json`, which a hand writes: what a machine needs beside those files. `status` says what of it is not so, and
+nothing puts it right.
+
+| Key        | Type     | Note                                                                                       |
+| ---------- | -------- | ------------------------------------------------------------------------------------------ |
+| `programs` | object   | under the name of a program that has to be on the PATH, why it is needed and where it is from |
+| `git`      | object   | whom git signs commits as: under `user.name` and `user.email`, the value of each                                  |
+| `gh`       | string[] | the accounts that gh is signed in with on github.com, the one that the sessions work as first |
 
 A lesson, a `## ` heading of `lessons/<topic>.md` under the file's title `# Lessons: <topic>`, with three lines:
 `- Symptom: `, `- Cause: ` and `- Do: `. `honsha lesson add shared <topic>` writes it.
@@ -116,7 +125,7 @@ As an issue on GitHub, by `github-issues`:
 
 ## Invariants
 
-- A home whose files are of another form than this version's is read by no command but `upgrade`, `help` and `modules`.
+- A home whose files are of a later form than this version's is read by no command but `help`.
 - `readLists` refuses a file with a name that is not of its kind or comes twice, a path that is not whole, or a key that
   it does not know. `baseline follow` refuses a baseline that the home does not hold.
 - An answer of the host in another form, or of another repository than the one asked, is an error, and never an entry in

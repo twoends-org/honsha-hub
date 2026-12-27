@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { anySettings, FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace } from "./hub.ts";
+import { FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace } from "./hub.ts";
 import { allModules, modulesOn } from "./registry.ts";
 import { refusal, slashes, temporaryFolder } from "./testing.ts";
 
@@ -35,7 +35,7 @@ test("the user's home directory says where the home is, and what it says is a wh
 test("the settings of a home are of the form that they say, and what the plugin does not know in them is refused", () => {
   const hub = temporaryFolder();
   assert.match(
-    refusal(() => anySettings(hub)),
+    refusal(() => readSettings(hub)),
     / holds no honsha-hub\.json, and is no home$/,
   );
   const held = (text: string): string => {

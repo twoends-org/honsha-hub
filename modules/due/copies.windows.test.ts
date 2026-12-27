@@ -7,8 +7,8 @@ import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { copiesOf } from "./copies.ts";
-import { PATH_ALONE } from "./git.ts";
-import { committed } from "./testing.ts";
+import { PATH_ALONE } from "../../base/git.ts";
+import { committed } from "../../base/testing.ts";
 
 test("a `git` that a project holds makes no copy of it", { skip: process.platform !== "win32" }, () => {
   // As in the test of the same in `git.windows.test.ts`: here git is started by a thread of another program.

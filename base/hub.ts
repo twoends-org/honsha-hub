@@ -18,8 +18,8 @@ export const THE_HOME =
 export const HUB_FILE = "honsha-hub.json";
 
 /**
- * The form that this version of the plugin writes a home's files in. A change of the form counts one more, and comes
- * with the `steps` of the modules whose files it changes, which `honsha-hub upgrade` runs.
+ * The form that this version of the plugin reads and writes a home's files in. A change of the form counts one more, and
+ * comes with the command that brings to it the homes that are there: there has been none.
  */
 export const FORMAT = 1;
 
@@ -60,11 +60,8 @@ export function hubFolder(home = homedir()): string {
   return root;
 }
 
-/**
- * The settings of the home at `root`, whatever form its files are in, up to the last that is known: nothing else of it
- * is read before that.
- */
-export function anySettings(root: string, last = FORMAT): Settings {
+/** The settings of the home at `root`: nothing else of it is read where its files are in a form that is not known here. */
+export function readSettings(root: string): Settings {
   const file = join(root, HUB_FILE);
   if (!existsSync(file)) throw new Error(`${slashes(root)} holds no ${HUB_FILE}, and is no home`);
   const held = objectIn(readFileSync(file, "utf8"), HUB_FILE);
@@ -72,30 +69,18 @@ export function anySettings(root: string, last = FORMAT): Settings {
   if (typeof format !== "number" || !Number.isSafeInteger(format) || format < 1) {
     throw new Error(`${HUB_FILE}: \`format\` is no whole number from 1 on`);
   }
-  if (format > last) {
+  if (format > FORMAT) {
     throw new Error(
-      `the home's files are of the form ${format}, and this honsha-hub knows up to ${last}: the person takes a later ` +
+      `the home's files are of the form ${format}, and this honsha-hub knows up to ${FORMAT}: the person takes a later ` +
         `one with \`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions that start after`,
     );
   }
-  if (format === last) onlyKeys(held, ["format", "modulesOff", "tracker"], HUB_FILE);
+  onlyKeys(held, ["format", "modulesOff", "tracker"], HUB_FILE);
   if (!Array.isArray(modulesOff) || !modulesOff.every((each) => typeof each === "string")) {
     throw new Error(`${HUB_FILE}: \`modulesOff\` is no list of names`);
   }
   if (tracker !== undefined && typeof tracker !== "string") throw new Error(`${HUB_FILE}: \`tracker\` is no name`);
   return { format, modulesOff: modulesOff as string[], ...(tracker === undefined ? {} : { tracker }) };
-}
-
-/** The settings of a home whose files are in the form of this version, or the error that says how they get there. */
-export function readSettings(root: string): Settings {
-  const settings = anySettings(root);
-  if (settings.format < FORMAT) {
-    throw new Error(
-      `the home's files are of the form ${settings.format}, and this honsha-hub writes the form ${FORMAT}: ` +
-        "`honsha-hub upgrade` brings them to it",
-    );
-  }
-  return settings;
 }
 
 export function writeSettings(root: string, settings: Settings): void {

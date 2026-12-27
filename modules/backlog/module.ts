@@ -2,7 +2,7 @@
 
 import type { Context, Module } from "../../base/module.ts";
 import { line, wordsOf } from "../../base/printing.ts";
-import { trackerModule, trackerOf } from "../../base/tracker.ts";
+import { trackerModule, trackerOf } from "./tracker.ts";
 import type { Takes } from "../../base/words.ts";
 import {
   backlog,

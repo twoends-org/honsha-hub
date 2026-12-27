@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
-import { FORMAT } from "../base/hub.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { slashes } from "../base/printing.ts";
 import { allModules } from "../base/registry.ts";
@@ -37,6 +36,20 @@ test("the base imports no module, and a module imports the base and its own file
   }
 });
 
+test("no file of the base is used by one module alone, whose own it would be", () => {
+  const usersOf = new Map<string, Set<string>>();
+  for (const file of scripts) {
+    const [, own = "the base"] = /^modules\/([^/]+)\//.exec(file) ?? [];
+    for (const imported of importsOf(file))
+      if (imported.startsWith("base/")) usersOf.set(imported, (usersOf.get(imported) ?? new Set()).add(own));
+  }
+  assert.ok(usersOf.size > 5);
+  assert.deepEqual(
+    [...usersOf].filter(([, users]) => users.size === 1 && !users.has("the base")).map(([file]) => file),
+    [],
+  );
+});
+
 test("every program is started with no window of its own, which Windows opens where whoever starts it has none", () => {
   const starting = [...scripts, "dev/tests.ts"].filter((file) => /\bspawn(?:Sync)?\(/.test(read(file)));
   assert.ok(starting.length > 3 && starting.includes("dev/tests.ts"));
@@ -66,14 +79,6 @@ test("every folder of the modules is one, says what it is for, and no command is
   }
   const commands = modules.flatMap(({ commands: own = [] }) => own.map(({ name }) => name));
   assert.deepEqual([...new Set(commands)], commands);
-});
-
-test("each form of a home's files after the first has a step that brings them to it, and none is of a form to come", () => {
-  const forms = modules.flatMap(({ steps = [] }) => steps.map(({ to }) => to));
-  assert.deepEqual(
-    [...new Set(forms)].toSorted((one, other) => one - other),
-    Array.from({ length: FORMAT - 1 }, (_, index) => index + 2),
-  );
 });
 
 /** The folders of skills that the modules hold, and the skills in them. */

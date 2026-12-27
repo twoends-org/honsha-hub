@@ -7,5 +7,10 @@
   "license": "MIT",
   "repository": "https://github.com/twoends-org/honsha-hub",
   "dependencies": ["honsha"],
-  "skills": ["./modules/backlog/skills/", "./modules/cross-review/skills/", "./modules/start/skills/"]
+  "skills": [
+    "./modules/backlog/skills/",
+    "./modules/cross-review/skills/",
+    "./modules/due/skills/",
+    "./modules/start/skills/"
+  ]
 }

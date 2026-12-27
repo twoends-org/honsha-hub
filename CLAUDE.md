@@ -29,10 +29,9 @@ The command `honsha-hub` runs the installed version, which is the last one publi
 `node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'
 home directories, of their own.
 
-**A change of the form of a home's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with the `steps` of
-the modules that keep them, so that `honsha-hub upgrade` brings the homes that are there to it. That form is
-`docs/project/data-model.md`'s. `folders.json` is of no form: it is each machine's, no step changes it, and whoever
-reads it goes on reading what an earlier version wrote.
+**A change of the form of a home's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with the command that
+brings the homes that are there to it: there has been none. That form is `docs/project/data-model.md`'s. `folders.json` is of
+no form: it is each machine's, and whoever reads it goes on reading what an earlier version wrote.
 
 What `honsha` itself lacks is changed in its own repository, as its `CLAUDE.md` says. What this plugin reads of it is
 in `docs/project/architecture.md`, under "What is read of the plugin Honsha": that changes in both together.

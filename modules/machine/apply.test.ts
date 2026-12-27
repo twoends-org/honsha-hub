@@ -65,6 +65,18 @@ test("where a file of the set-up is not the one that is published it writes noth
   assert.equal(readFileSync(join(claude, "CLAUDE.md"), "utf8"), RULES);
 });
 
+test("where what is published holds a link it writes nothing, and says to take it out", () => {
+  const { hub, claude } = setUp({ "settings.json": SETTINGS });
+  const text = git(hub, "hash-object", "-w", join(hub, "machine", "claude", "settings.json"));
+  git(hub, "update-index", "--add", "--cacheinfo", `120000,${text},machine/claude/linked.json`);
+  git(hub, "commit", "--quiet", "--message", "feat: a link");
+  git(hub, "push", "--quiet", "origin", "main");
+  assert.equal(
+    refusal(hub, claude),
+    "nothing was written: machine/claude/ on origin/main holds what is no plain file, as a symbolic link: take it out of the home",
+  );
+});
+
 test("`origin` says what is published, and neither the folder's commits nor what the clone remembers of it", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS });
   const settings = join(hub, "machine", "claude", "settings.json");

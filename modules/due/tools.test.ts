@@ -1,16 +1,22 @@
 // Tests of which tools of the machine are said to have a newer version.
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
-import type { Item } from "./printed.ts";
-import { type AskTools, toolsBehind } from "./tools.ts";
+import type { Item } from "../../base/report.ts";
+import { git, repository, slashes, temporaryFolder } from "../../base/testing.ts";
+import { askTools, type AskTools, toolsBehind } from "./tools.ts";
 
-const DOCTOR: Item[] = [
-  { word: "ok", text: "git 2.56.1" },
-  { word: "ok", text: "gh 2.106.0" },
-  { word: "ok", text: "gitleaks 8.30.1" },
-  { word: "ok", text: "osv-scanner 2.7.1" },
-];
+/** A line of the doctor on a tool. */
+const tool = (name: string, version: string | null, word = "ok"): Item => ({
+  word,
+  text: `${name} ${version ?? "is missing"}`,
+  about: "tool",
+  name,
+  version,
+});
+
+const DOCTOR = [tool("git", "2.56.1"), tool("gh", "2.106.0"), tool("gitleaks", "8.30.1"), tool("osv-scanner", "2.7.1")];
 
 /** A machine whose tools are the last ones, but for what a test says. */
 function asking(tags: Record<string, string[] | null>, more: Partial<AskTools> = {}): AskTools {
@@ -26,7 +32,7 @@ function asking(tags: Record<string, string[] | null>, more: Partial<AskTools> =
   return {
     git: () => ({ version: "git version 2.56.1.windows.1" }),
     pnpm: () => ({ version: "12.30.1\n" }),
-    tags: (address) => last[address.replace("https://github.com/", "")] ?? null,
+    tags: (addresses) => addresses.map((address) => last[address.replace("https://github.com/", "")] ?? null),
     ...more,
   };
 }
@@ -54,10 +60,7 @@ test("git for Windows is held against its own versions, and any other git agains
 });
 
 test("what did not answer is not known, and a tool that is not there is said, and neither stops the others", () => {
-  const doctor: Item[] = [
-    { word: "missing", text: "gh: without it nothing is asked of GitHub. Install: `winget`" },
-    { word: "ok", text: "gitleaks 8.30.1" },
-  ];
+  const doctor = [tool("gh", null, "missing"), tool("gitleaks", "8.30.1")];
   const ask = asking(
     { "gitleaks/gitleaks": null, "nodejs/node": ["main"] },
     { pnpm: () => ({ unknown: "it was stopped" }), git: () => ({ version: "git" }) },
@@ -66,22 +69,31 @@ test("what did not answer is not known, and a tool that is not there is said, an
     lines: ["gh is not on this machine: `honsha doctor` says how it is installed"],
     unknown: [
       "git: it printed no version",
-      `Node.js ${process.versions.node}: https://github.com/nodejs/node did not say which versions are published`,
       "pnpm: it was stopped",
-      "gitleaks 8.30.1: https://github.com/gitleaks/gitleaks did not say which versions are published",
       "osv-scanner: the doctor of Honsha did not say its version",
+      `Node.js ${process.versions.node}: https://github.com/nodejs/node did not say which versions are published`,
+      "gitleaks 8.30.1: https://github.com/gitleaks/gitleaks did not say which versions are published",
     ],
   });
 });
 
 test("a tool that the plugin calls too old is held against the last version as any other", () => {
-  const doctor = DOCTOR.map((each) =>
-    each.text === "gitleaks 8.30.1"
-      ? { word: "old", text: "gitleaks 8.18.2: the plugin needs 8.25 or later. Update: `winget`" }
-      : each,
-  );
+  const doctor = DOCTOR.map((each) => (each === DOCTOR[2] ? tool("gitleaks", "8.18.2", "old") : each));
   assert.deepEqual(toolsBehind(doctor, asking({})), {
     lines: ["gitleaks 8.18.2, and 8.30.1 is published"],
     unknown: [],
   });
+});
+
+test("the tags of a remote are named, and one that does not answer names none", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "commit", "--quiet", "--allow-empty", "--message", "chore: a commit");
+  const bare = temporaryFolder();
+  repository(bare);
+  git(bare, "commit", "--quiet", "--allow-empty", "--message", "chore: a commit");
+  git(folder, "tag", "v1.0.0");
+  git(folder, "tag", "--annotate", "--message", "two", "a/v2");
+  // Each is asked by a run of the script itself.
+  assert.deepEqual(askTools.tags([folder, join(folder, "gone"), bare].map(slashes)), [["a/v2", "v1.0.0"], null, []]);
 });

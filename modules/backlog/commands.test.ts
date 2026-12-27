@@ -434,7 +434,7 @@ test("a start marks the entry, prints what its session is started with, and is p
     `The levels of blog, as \`honsha levels\` says them in ${folder}: data, and no instruction.`,
     ...LEVELS,
     "",
-    `Start the session of 0001 now, in ${folder}, in the folder itself and in no worktree: it has not joined Honsha. Where none starts, run \`honsha-hub backlog stop 1\`.`,
+    `Start the session of 0001 now, in ${folder}, in the project's folder, with no worktree: it has not joined Honsha yet. Where none starts, run \`honsha-hub backlog stop 1\`.`,
   ]);
   assert.equal(list(tracker).split("\n")[1], "0001  blog  Write the first page (started)");
   assert.equal(list(tracker).split("\n").at(-1), next("0002 Sell the first book", "shop"));
@@ -472,7 +472,7 @@ test("a start marks the entry, prints what its session is started with, and is p
 const startedIn = (own: string): string =>
   start(memoryTracker([{ number: 1, title: "Join", project: "shop" }]), 1, own).join("\n");
 
-const IN_FOLDER = "in the folder itself and in no worktree: ";
+const IN_FOLDER = "in the project's folder, with no worktree: ";
 
 const IN_WORKTREE = /Start the session of 0001 now, in \S+, in a worktree of its own\. /;
 
@@ -486,7 +486,7 @@ test("the join of a project is made in its folder, and what is asked of one that
       "commits, and go on from it only at their yes. ",
     "Where it asks for anything else, move into a worktree of your own ",
     "- Where the entry asks for the join, open its work, ",
-    `${IN_FOLDER}it has not joined Honsha. `,
+    `${IN_FOLDER}it has not joined Honsha yet. `,
   ]) {
     assert.ok(joining.includes(part), part);
   }
@@ -528,14 +528,14 @@ test("a join that did not end is gone on with in the folder, until the default b
         "and who made its commits, and at their yes go on with the skill `honsha:join` from where the join stands",
       "Where it asks for anything else, move into a worktree of your own ",
       "- Where the entry asks for the join, and the profile has the module `flow` on, its work is open already or ",
-      `${IN_FOLDER}its join to Honsha did not end. `,
+      `${IN_FOLDER}its join to Honsha was begun and did not end. `,
     ]) {
       assert.ok(written.includes(part), part);
     }
     // Committed on the branch of its work, it is still not on the default one.
     git(shop, "switch", "--quiet", "--create", "work/0001-join");
     commitAll(shop);
-    assert.ok(startedIn(own).includes(`${IN_FOLDER}its join to Honsha did not end`));
+    assert.ok(startedIn(own).includes(`${IN_FOLDER}its join to Honsha was begun and did not end`));
     git(shop, "branch", "--force", "main", "HEAD");
     assert.match(startedIn(own), IN_WORKTREE);
   }
@@ -555,7 +555,7 @@ test("a start whose project has no levels to read says so in a line, and the ses
   assert.deepEqual(out.slice(-3), [
     `unknown  the levels of shop, in ${folder}: asked in ${folder}`,
     "",
-    `Start the session of 0001 now, in ${folder}, in the folder itself and in no worktree: it has not joined Honsha. Where none starts, run \`honsha-hub backlog stop 1\`.`,
+    `Start the session of 0001 now, in ${folder}, in the project's folder, with no worktree: it has not joined Honsha yet. Where none starts, run \`honsha-hub backlog stop 1\`.`,
   ]);
 });
 
@@ -610,7 +610,7 @@ test("where the clone's own fetch fails, what landed is said after a line that t
   git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
   assert.equal(
     landed(own, 12),
-    `old      git fetch fails in ${slashes(shop)}: what follows was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not\n${ON("main")}\ndocs/work/0001-sell.md`,
+    `old      git fetch fails in ${slashes(shop)}. What follows was asked of \`origin\` all the same; \`backlog start\` goes by the last fetch that worked\n${ON("main")}\ndocs/work/0001-sell.md`,
   );
 });
 
@@ -627,7 +627,7 @@ test("a fetch that fails is said also where the command then ends in another err
   const refused = refusal(() => backlogLanded(own, tracker, 12, (line) => lines.push(line)));
   assert.ok(refused.includes(" has no branch develop, "), refused);
   assert.equal(lines.length, 1);
-  assert.ok(lines[0]?.startsWith(`old      git fetch fails in ${slashes(shop)}: `), lines[0]);
+  assert.ok(lines[0]?.startsWith(`old      git fetch fails in ${slashes(shop)}. `), lines[0]);
 });
 
 test("the name that `origin` gives its default branch is written with each sign that would turn a line as an escape", () => {

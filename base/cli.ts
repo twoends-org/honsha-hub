@@ -1,7 +1,7 @@
 // The commands: `honsha-hub <command>`. They are the modules': this file finds the one that the words name,
 // and gives it the person's home. `start.mjs` starts it.
 
-import { anySettings, hubFolder, placeOfHub, readSettings, THE_HOME } from "./hub.ts";
+import { hubFolder, placeOfHub, readSettings, THE_HOME } from "./hub.ts";
 import type { Command, Module, StandIns } from "./module.ts";
 import { failed, printed } from "./printing.ts";
 import { allModules, modulesOn, offHere } from "./registry.ts";
@@ -18,7 +18,7 @@ const usageOf = ({ name, title, commands = [], note }: Module): string[] => [
 function usage(modules: Module[]): string {
   let on = modules;
   try {
-    if (placeOfHub() !== null) on = modulesOn(anySettings(hubFolder()), modules);
+    if (placeOfHub() !== null) on = modulesOn(readSettings(hubFolder()), modules);
   } catch {
     // What is wrong with the home is said by every command that reads it: the usage is read to learn what to do.
   }

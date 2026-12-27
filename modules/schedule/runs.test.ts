@@ -27,8 +27,8 @@ const missing = (claude: string): string[] => missingRuns(RUNS, () => tasksIn(cl
 
 const lineOf = (which: string): string =>
   `missing  no scheduled task of the Claude desktop app on this machine names ${which}: the person asks a session of ` +
-  "the app for it with `/honsha-hub:start`; where the person does not want a run, or has it in another way, " +
-  '"schedule" in `modulesOff` of honsha-hub.json ends this line';
+  "the app for it with `/honsha-hub:start`; who does not want it, or has it in another way, adds " +
+  '"schedule" to `modulesOff` of honsha-hub.json, and this is said no more';
 const WEEKLY_LINE = lineOf("`/honsha-hub:due` (the whole list, each Monday)");
 const DAILY_LINE = lineOf("`/honsha-hub:due vulnerabilities` (the new ones, each day)");
 const BOTH = lineOf(
@@ -68,7 +68,7 @@ test("what is no task is passed over, and what cannot be read is said as not kno
   assert.deepEqual(more, []);
   assert.match(
     line,
-    /^unknown  whether a scheduled task names the runs of honsha-hub: EACCES: permission denied; where the person does not want a run, .+ ends this line$/,
+    /^unknown  whether a scheduled task names the runs of honsha-hub: EACCES: permission denied; who does not want it, or has it in another way, adds "schedule" to `modulesOff` of honsha-hub\.json, and this is said no more$/,
   );
 });
 
@@ -77,7 +77,7 @@ test("a home is told of the runs of the modules that are on, and of none with th
   assert.deepEqual(more, []);
   assert.match(line, /^missing .+`\/honsha-hub:due vulnerabilities` \(.+\) or `\/honsha-hub:due` \(/);
   assert.deepEqual(lackingOnMachine(hubOf([], { modulesOff: ["schedule"] })), []);
-  assert.deepEqual(lackingOnMachine(hubOf([], { modulesOff: ["cross-review"] })), []);
+  assert.deepEqual(lackingOnMachine(hubOf([], { modulesOff: ["due"] })), []);
   assert.deepEqual(readdirSync(process.env.CLAUDE_CONFIG_DIR ?? ""), []);
 });
 

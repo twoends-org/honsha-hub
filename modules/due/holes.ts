@@ -1,14 +1,14 @@
-// The known vulnerabilities of the dependencies, by the lines that `honsha upkeep` opens with `hole`, or with
-// `unknown` where it speaks of the scan, or of what the host warns of; and which of them are not to wait for the whole
-// list and were not named before, by a file in the user's home directory that holds what was.
+// The known vulnerabilities of the dependencies, by what `honsha upkeep` says of them, of the scan and of what the host
+// warns of; and which of them are not to wait for the whole list and were not named before, by a file in the user's home
+// directory that holds what was.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { objectIn } from "../../base/files.ts";
-import type { Item } from "./printed.ts";
+import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
-/** A vulnerability of a dependency that the plugin names, as `ip 1.0.0, GHSA-1 (high): no version corrects it`. */
+/** A vulnerability of a dependency that the plugin names. */
 interface Hole {
   /** What it is told from another by: the package and the name of the vulnerability, at whatever version. */
   id: string;
@@ -23,8 +23,6 @@ interface Hole {
  * which registry they are: where one vulnerability is of both, the one found on a later day waits for the whole list.
  */
 const idOf = (name: string, id: string): string => `${name.toLowerCase().replace(/[-_.]+/g, "-")} ${id}`;
-
-const HOLE = /^(\S+) \S+, (\S+) \(([^()]+)\): /;
 
 /** The name that the database of vulnerabilities gives to a package that was published to do harm. */
 const MALICIOUS = /^MAL-/i;
@@ -41,19 +39,9 @@ function urgencyOf(name: string, gravity: string): string | null {
   if (gravity === "critical" || gravity === "high") return "";
   return gravity === "medium" || gravity === "low" ? null : UNRATED;
 }
-/** What opens the line of a scan that did not read the dependencies, or found what it does not name. */
-const SCAN = /^dependencies[,:] /;
-/** What opens the line that says why it is not known what the repository's host warns of, whichever the host. */
-const HOST = /^what .+? warns of in the dependencies: /;
-/** Of those lines, the ones that stay as they are until somebody changes something: by the day each is said once. */
-const STANDING = /^what .+? warns of in the dependencies: (they are off there|the plugin does not know it)/;
-/** Whether the plugin says so that one of the two did not say the vulnerabilities: it is said among them. */
-export const isOfHoles = ({ text }: Item): boolean => SCAN.test(text) || HOST.test(text);
-/** A vulnerability that the person took and that is gone: there is none, and an entry of the profile to take away. */
-const GONE = /^\S+ in \S+: the scan does not find it any more, /;
 
-/** The line that says that the scan read the dependencies and found none. */
-const NONE = /^no dependency has a known vulnerability\b/;
+/** Whether the plugin says so why the vulnerabilities, or some, are not known: it is said among them. */
+export const isOfHoles = ({ about }: Item): boolean => about === "scan" || about === "host";
 
 /** What opens the name by which one of those lines counts as said. */
 const OF_HOST = "the host's warnings: ";
@@ -61,11 +49,11 @@ const OF_HOST = "the host's warnings: ";
 /** What the lines of a project say of its vulnerabilities. */
 interface Read {
   holes: Hole[];
-  /** What else they hold. */
+  /** Those that the person took and that are gone: of each an entry of the profile is to be taken away. */
   gone: string[];
   /** Why something is not known, today. */
   unknown: string[];
-  /** Why what the host warns of is not known from one day to the other, with what it is told from another why by. */
+  /** Why what the host warns of is not known, where that stays so until somebody changes something, with its name. */
   standing: { id: string; text: string }[];
   /** Whether it is not known today if the host warns there: it did not answer, or nobody asked it. */
   hostUnheard: boolean;
@@ -73,29 +61,26 @@ interface Read {
 
 function read(items: Item[]): Read {
   const said: Read = { holes: [], gone: [], unknown: [], standing: [], hostUnheard: false };
-  for (const { word, text } of items) {
-    if (word === "unknown") {
-      const [, why] = STANDING.exec(text) ?? [];
-      if (why !== undefined) said.standing.push({ id: OF_HOST + why, text });
-      else if (isOfHoles({ word, text })) said.unknown.push(text);
-      said.hostUnheard ||= why === undefined && HOST.test(text);
+  for (const item of items) {
+    const { text } = item;
+    if (item.about === "hole")
+      said.holes.push({
+        id: idOf(item.package, item.vulnerability),
+        urgent: urgencyOf(item.vulnerability, item.severity),
+        text,
+      });
+    else if (item.about === "gone") said.gone.push(text);
+    else if (item.about === "scan" && item.word !== "ok") said.unknown.push(text);
+    else if (item.about === "host" && item.stands) said.standing.push({ id: OF_HOST + text, text });
+    else if (item.about === "host") {
+      said.unknown.push(text);
+      said.hostUnheard = true;
     }
-    if (word !== "hole") continue;
-    const [, name, id, gravity] = HOLE.exec(text) ?? [];
-    if (name !== undefined && id !== undefined && gravity !== undefined)
-      said.holes.push({ id: idOf(name, id), urgent: urgencyOf(id, gravity), text });
-    else if (GONE.test(text)) said.gone.push(text);
-    else if (SCAN.test(text)) said.unknown.push(text);
-    // A form of another time.
-    else said.unknown.push(`a line of \`honsha upkeep\` is in no form that is known here: ${text}`);
+    // A kind of vulnerability that a newer plugin names, and that is not known here, is said as such and never passed over.
+    else if (item.about === null && item.word === "hole") said.unknown.push(text);
   }
   // The plugin says one of the three wherever it looks: with none, no scan ran, and nothing is known.
-  if (
-    !items.some(
-      ({ word, text }) =>
-        word === "hole" || (word === "ok" && NONE.test(text)) || (word === "unknown" && SCAN.test(text)),
-    )
-  ) {
+  if (!items.some(({ about }) => about === "hole" || about === "gone" || about === "scan")) {
     said.hostUnheard ||= said.standing.length === 0;
     said.unknown.push(
       "`honsha upkeep` says nothing of them there, as where the project turned the plugin's `security` off",
@@ -111,12 +96,6 @@ export function holesIn(items: Item[]): Found {
     lines: [...holes.map(({ text }) => text), ...gone],
     unknown: [...unknown, ...standing.map(({ text }) => text)],
   };
-}
-
-/** An entry of the file as it is written now: an earlier version kept the package as it was printed. */
-function asKept(entry: string): string {
-  const [, name, id] = /^(\S+) (.+)$/.exec(entry) ?? [];
-  return entry.startsWith(OF_HOST) || name === undefined || id === undefined ? entry : idOf(name, id);
 }
 
 /** The vulnerabilities that were named, by the project: each stays as long as the project has it. */
@@ -136,7 +115,7 @@ export function readNamed(home: string): Named {
   return Object.fromEntries(
     Object.entries(held).map(([name, ids]) => [
       name,
-      Array.isArray(ids) ? ids.filter((id) => typeof id === "string").map(asKept) : [],
+      Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [],
     ]),
   );
 }

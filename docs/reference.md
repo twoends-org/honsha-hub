@@ -8,19 +8,17 @@ The commands, the skills and the files of a home: the folder of yours that holds
 `honsha-hub` is a command of the session's shell, and acts on your home from whatever folder it runs in.
 `honsha-hub help` prints them all. Outside a session, where the command is not on the PATH, it is started as
 `"<Node.js, by its whole path>" "<the plugin's folder>/base/start.mjs" <command>`, with `& ` before it in PowerShell:
-`honsha-hub status` prints that line where you need it. With several projects, `status` and `cross-review`
-take some minutes: each project has up to 75 seconds. `due` looks at several at once, and
-the list of a project's updates has up to 165.
+`honsha-hub status` prints that line where you need it. `status`, `cross-review` and `due` look at six projects at once: each has
+up to 75 seconds, and the list of a project's updates up to 165.
 
 | Command                                                    | Module         | What it does                                                                     |
 | ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
 | `honsha-hub init <folder>`                                 | `start`        | Makes a folder your home, or has the machine know the one there. Also `--without` |
 | `honsha-hub modules`                                       | `start`        | Names the modules, and which are off                                             |
-| `honsha-hub upgrade`                                       | `start`        | Brings your home's files to the form that this version writes                    |
 | `honsha-hub projects`                                      | `projects`     | Names the projects, each with its folder                                         |
 | `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine. Also `--beside`        |
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
-| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, and which scheduled run no task there names |
+| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole                                                            |
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the home is private; `--intent`, `--priority` and `--after` say more |
@@ -33,7 +31,7 @@ the list of a project's updates has up to 165.
 | `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
 | `honsha-hub machine apply`                                 | `machine`      | Writes the machine's files of Claude Code as your home keeps them: yours to run  |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
-| `honsha-hub due [--vulnerabilities]`                       | `cross-review` | Lists all that is out of date or due, in each project, in your home and on the machine, and how long the checks and the reviews took there; or only the malicious packages and the vulnerabilities that are grave, or of a severity not known, that it did not name before, and what could not be known of them: that the host's warnings are off, once |
+| `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is out of date or due, in each project, in your home and on the machine, and how long the checks and the reviews took there; or only the malicious packages and the vulnerabilities that are grave, or of a severity not known, that it did not name before, and what could not be known of them: that the host's warnings are off, once |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
 and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
@@ -62,17 +60,17 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `baselines/`      | `baselines` | A folder for each technology and version, with the files that its projects share |
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
+| `machine/needs.json` | `machine` | What else a machine needs, which `honsha-hub status` looks at: `programs`, each with why and where from; `git`, the `user.name` and `user.email` that it signs commits with; `gh`, its accounts, the one that the sessions work as first. Yours to write |
 | `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
   way `honsha doctor` says. Without gitleaks no entry is opened.
 - **It follows the plugin.** `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell, takes a
-  newer version. Where that writes your home's files in another form, each command says so, and `honsha-hub upgrade`
-  brings them to it, as a change that you read and commit.
+  newer version.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
   terminal of your own. It asks the remote, and writes only what your home's default branch holds there now: where your
   folder is behind, or holds something else, it writes nothing and says which files. What it replaces is kept beside it,
-  as `<name>.hub.bak`.
+  as `<name>.hub.bak`, with a number after it where one is there already.

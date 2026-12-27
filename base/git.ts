@@ -18,7 +18,12 @@ export const PATH_ALONE = "NoDefaultCurrentDirectoryInExePath";
  * git asks nobody for a password, in the terminal or in a window of its own: a command that waits for an answer that
  * nobody gives would wait its time out. On Windows what git starts is not looked for in the folder.
  */
-const QUIET = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", [PATH_ALONE]: "1" };
+const QUIET = {
+  GIT_TERMINAL_PROMPT: "0",
+  SSH_ASKPASS: "",
+  GCM_INTERACTIVE: "never",
+  [PATH_ALONE]: "1",
+};
 
 /**
  * What git takes from the environment in the place of what the folder holds, which a hook of git gives to all that it
@@ -174,9 +179,6 @@ export function originOf(folder: string): string | null {
  */
 const PUBLISHED_MS = 6000;
 
-/** How long the host of a repository may take to name its tags: no session's start waits for it. */
-const TAGS_MS = 30_000;
-
 /** How much a remote may say of its refs, in bytes: a repository of many years holds some thousand tags. */
 const REFS_LIMIT = 32 * 1024 * 1024;
 
@@ -184,7 +186,7 @@ const REFS_LIMIT = 32 * 1024 * 1024;
  * What the repository at an address says of its refs, or null where it does not answer in time. It is asked from the
  * plugin's own folder: the git of a project may send an address elsewhere.
  */
-function askedRemote(options: string[], address: string, refs: string[], most: number): string | null {
+export function askedRemote(options: string[], address: string, refs: string[], most: number): string | null {
   onThePathAlone();
   const ran = spawnSync("git", ["ls-remote", "--quiet", ...options, "--", address, ...refs], {
     cwd: PLUGIN_ROOT,
@@ -201,10 +203,4 @@ function askedRemote(options: string[], address: string, refs: string[], most: n
 /** The last commit of the default branch of the repository at an address, or null where it does not answer in time. */
 export function publishedHead(address: string, most = PUBLISHED_MS): string | null {
   return /^[0-9a-f]+(?=\tHEAD$)/m.exec(askedRemote([], address, ["HEAD"], most) ?? "")?.[0] ?? null;
-}
-
-/** The names of the tags of the repository at an address, or null where it does not answer in time. */
-export function publishedTags(address: string, most = TAGS_MS): string[] | null {
-  const said = askedRemote(["--tags", "--refs"], address, [], most);
-  return said === null ? null : [...said.matchAll(/^[0-9a-f]+\trefs\/tags\/(.+)$/gm)].map(([, name = ""]) => name);
 }

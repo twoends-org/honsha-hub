@@ -13,13 +13,13 @@ import { honshaThat, hubOf, temporaryFolder } from "../base/testing.ts";
 const ALL = allModules();
 const CAN = ALL.flatMap(({ name, always }) => (always === true ? [] : [name]));
 
-/** A `honsha` that finds nothing amiss, in the forms that the plugin of that name prints. */
+/** A `honsha` that finds nothing amiss, in the forms that the plugin of that name prints for other programs. */
 const bin = honshaThat(`
   const [command] = process.argv.slice(2);
-  const project = "In this project, " + process.cwd().replaceAll("\\\\", "/") + ":";
-  if (command === "doctor") console.log(["On this machine:", "ok       git", "", project, "ok       fine"].join("\\n"));
-  if (command === "outdated") console.log("missing  the command that lists what can be updated");
-  if (command === "upkeep") console.log([project, "ok       nothing", "", "On this machine:"].join("\\n"));
+  const root = process.cwd().replaceAll("\\\\", "/");
+  const said = { root, looked: null, project: [{ word: "ok", text: "fine" }], machine: [] };
+  if (command === "doctor" || command === "upkeep") console.log(JSON.stringify(said));
+  if (command === "outdated") console.log(JSON.stringify({ state: "nothing", commands: [] }));
 `);
 
 /** The commands that a home is used with, by the module of each. */
@@ -28,10 +28,9 @@ const USED: [string, string[]][] = [
   ["projects", ["status"]],
   ["baselines", ["baseline"]],
   ["cross-review", ["cross-review"]],
-  ["cross-review", ["due"]],
-  ["cross-review", ["due", "--vulnerabilities"]],
+  ["due", ["due"]],
+  ["due", ["due", "--vulnerabilities"]],
   ["start", ["modules"]],
-  ["start", ["upgrade"]],
   ["start", ["help"]],
 ];
 
@@ -103,7 +102,7 @@ for (const name of CAN) {
     const hub = join(temporaryFolder(), "hub");
     assert.equal(run(["init", hub]).status, 0);
     writeFileSync(join(hub, "honsha-hub.json"), JSON.stringify({ format: 1, modulesOff: [name] }));
-    for (const command of ["projects", "status", "upgrade"]) assert.equal(run([command]).status, 0, command);
+    for (const command of ["projects", "status"]) assert.equal(run([command]).status, 0, command);
     assert.match(run(["modules"]).shown, new RegExp(`^wrong .+ names "${name}", which is no module`, "m"));
   });
 }

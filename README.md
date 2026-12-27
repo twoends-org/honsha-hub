@@ -89,17 +89,18 @@ home is and where your projects are on that computer. The scheduled runs are of 
 
 Your home keeps the ones that you want. The first two are always on.
 
-| Module          | What it does                                                                                                     | Without it                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `start`         | Makes your home, and keeps its files up to date with the plugin                                                  | It is always on                                       |
-| `projects`      | Keeps the list of your projects, and says how each one stands                                                    | It is always on                                       |
-| `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it | You keep your own list, and open each session by hand |
-| `github-issues` | Writes the things to do as issues of your home's repository on GitHub                                            | `backlog` has nowhere to write them on GitHub         |
-| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                        | They drift apart, and nobody notices                  |
-| `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                             | What one project learnt stays there                   |
-| `machine`       | Keeps a copy of Claude Code's settings and instructions, and says where a computer differs. Only you apply it    | You set each computer up from memory                  |
-| `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                   | Nothing says that they are missing                    |
-| `cross-review`  | Looks at all the projects together, for what comes back in several, and lists what is out of date or due         | Nobody sees it                                        |
+| Module          | What it does                                                                                                                                      | Without it                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `start`         | Makes your home, and has another computer know it                                                                                                 | It is always on                                       |
+| `projects`      | Keeps the list of your projects, and says how each one stands                                                                                     | It is always on                                       |
+| `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it                                  | You keep your own list, and open each session by hand |
+| `github-issues` | Writes the things to do as issues of your home's repository on GitHub                                                                             | `backlog` has nowhere to write them on GitHub         |
+| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                                                         | They drift apart, and nobody notices                  |
+| `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                                                              | What one project learnt stays there                   |
+| `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                  |
+| `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                    |
+| `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                        |
+| `due`           | Lists all that is out of date or due, in every project and on the computer                                                                        | You look at one project at a time                     |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -111,12 +112,10 @@ Your home keeps the ones that you want. The first two are always on.
   first reads them for keys and passwords. Look at them yourself as well.
 - **You alone apply the settings of a computer**, in a terminal outside Claude Code. Where they differ, "How are the
   projects?" gives you the exact line to paste, on Windows in PowerShell. What it replaces is kept beside it, in a file
-  `<name>.hub.bak`.
+  `<name>.hub.bak`, with a number after it where one is there already.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
-  Where the files of your home take a new form, the session tells you: ask it to run `honsha-hub upgrade`, which prepares
-  the change.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
   `/honsha-hub:due`, the whole list, with how long the checks and the reviews took in the last week and before. The

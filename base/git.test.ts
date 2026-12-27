@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { printed } from "./git-testing.ts";
-import { originOf, publishedTags, runGit } from "./git.ts";
+import { originOf, runGit } from "./git.ts";
 import { git, refusal, repository, slashes, temporaryFolder } from "./testing.ts";
 
 test("the address of a folder's `origin` is the one that git holds, and a folder with none has none", () => {
@@ -65,6 +65,18 @@ test("git is started with none of the variables that name another repository, an
   }
 });
 
+test("git is started with no program that would ask for a password", (context) => {
+  const folder = temporaryFolder();
+  repository(folder);
+  process.env.SSH_ASKPASS = "a-window";
+  context.after(() => {
+    delete process.env.SSH_ASKPASS;
+  });
+  const environment = printed(folder, ["-c", "alias.environment=!env", "environment"]).split("\n");
+  assert.ok(environment.includes("GIT_TERMINAL_PROMPT=0"));
+  assert.ok(!environment.includes("SSH_ASKPASS=a-window"));
+});
+
 test("the files of a repository that a folder holds among its own are not taken for one", () => {
   const whole = temporaryFolder();
   repository(whole);
@@ -105,15 +117,4 @@ test("the program that the configuration names to watch a folder is not started"
   // A git that is told nothing starts it.
   git(folder, "status");
   assert.ok(existsSync(join(folder, "ran")));
-});
-
-test("the tags of a remote are named, and one that does not answer names none", () => {
-  const folder = temporaryFolder();
-  repository(folder);
-  git(folder, "commit", "--quiet", "--allow-empty", "--message", "chore: a commit");
-  assert.deepEqual(publishedTags(slashes(folder)), []);
-  git(folder, "tag", "v1.0.0");
-  git(folder, "tag", "--annotate", "--message", "two", "a/v2");
-  assert.deepEqual(publishedTags(slashes(folder)), ["a/v2", "v1.0.0"]);
-  assert.equal(publishedTags(slashes(join(folder, "gone"))), null);
 });

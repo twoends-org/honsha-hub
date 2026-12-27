@@ -1,16 +1,14 @@
-// The module of the home itself: how a folder becomes one, which modules are on in it, and how its files follow the
-// plugin.
+// The module of the home itself: how a folder becomes one, and which modules are on in it.
 
 import type { Module } from "../../base/module.ts";
-import { init, nameModules, upgrade } from "./init.ts";
+import { init, nameModules } from "./init.ts";
 
 const module: Module = {
   name: "start",
-  title: "how a person's home is made, and follows the plugin",
+  title: "how a person's home is made",
   competences: [
     "The home's folder: its settings, its first files, and where each machine finds it",
     "The modules, which of them are on, and what a home goes without where one is off",
-    "The form of the home's files, and the steps that bring them from one to the next",
   ],
   without: "there is no home",
   always: true,
@@ -40,16 +38,6 @@ const module: Module = {
       summary: "Name the modules, what each is for, what a home goes without where one is off, and which are.",
       run(_, { log }) {
         nameModules(log);
-      },
-    },
-    {
-      name: "upgrade",
-      usage: "upgrade",
-      summary:
-        "Bring the home's files to the form that this version of honsha-hub writes, after an update that changed it, " +
-        "with the documents that the home lacks then, and make what a module needs and the home lacks. It leaves the commit to whoever runs it.",
-      run(_, { log }) {
-        upgrade(log);
       },
     },
   ],

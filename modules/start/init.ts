@@ -1,6 +1,5 @@
-// `init` and `upgrade`: how a folder becomes a person's home, and how its files follow the plugin when it changes the
-// form that it writes them in. `init` writes only what is missing, so it is safe to run again: that is also how a
-// machine learns where the home is that another one made.
+// `init`: how a folder becomes a person's home. It writes only what is missing, so it is safe to run again: that is also
+// how a machine learns where the home is that another one made, and how a home gets what a module needs that is new.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -8,10 +7,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { anythingAt, isFolder } from "../../base/files.ts";
 import { runGit } from "../../base/git.ts";
 import {
-  anySettings,
   FORMAT,
   HUB_FILE,
-  hubFolder,
   placeFile,
   placeOfHub,
   readSettings,
@@ -97,7 +94,7 @@ function ownRepository(root: string, log: Log): void {
  * Makes a folder the person's home, without the modules of `without`, or names the home that the folder is already; and
  * has this machine know where it is.
  */
-export function init(from: string, folder: string, without: string[], log: Log, form = FORMAT): void {
+export function init(from: string, folder: string, without: string[], log: Log): void {
   if (folder.trim() === "") throw new Error("init takes a folder, and what it was given is empty");
   const root = resolve(from, folder);
   const modules = allModules();
@@ -116,20 +113,8 @@ export function init(from: string, folder: string, without: string[], log: Log, 
     );
   }
   // Read before anything is written: a home in a form that this version does not know is left as it is.
-  const isOlder = isHub && anySettings(root, form).format < form;
+  if (isHub) readSettings(root);
   ownRepository(root, log);
-  if (isOlder) {
-    // The machine learns where the home is all the same: `upgrade` looks for it there.
-    writePlace(root);
-    log(line("ok", `this machine's home is ${slashes(root)}`));
-    log(
-      line(
-        "old",
-        "its files are of an older form: `honsha-hub upgrade` brings them to this version's, and makes the rest",
-      ),
-    );
-    return;
-  }
   if (isHub) log(line("kept", HUB_FILE));
   else {
     writeSettings(root, { format: FORMAT, modulesOff: without });
@@ -146,45 +131,12 @@ export function init(from: string, folder: string, without: string[], log: Log, 
   log("person's projects. `honsha-hub projects add <folder>` takes in the first one.");
 }
 
-/**
- * Brings the files of the home to the form that this version writes, one form after the other, each by the steps of the
- * modules that keep them, whether they are on or off. The form is written down after each, so that a run that was cut
- * short goes on from there, once what it changed is committed or put back. Then what each module needs is
- * made where the home lacks it, and the documents too where the form was another: in one of this form a document that
- * is not there was taken away.
- */
-export function upgrade(log: Log, modules = allModules(), form = FORMAT, root = hubFolder()): void {
-  const settings = anySettings(root, form);
-  if (settings.format < form) {
-    const waiting = runGit(root, ["status", "--porcelain"]);
-    if (!waiting.ok || waiting.out !== "") {
-      throw new Error(
-        `nothing was changed: ${slashes(root)} holds changes that are not committed, or git does not say. Commit them ` +
-          "first, so that what the upgrade changes is read by itself; where they are what an upgrade that stopped half-way " +
-          "left, commit them too, and it goes on from there",
-      );
-    }
-  }
-  for (let to = settings.format + 1; to <= form; to += 1) {
-    for (const { steps = [] } of modules)
-      for (const step of steps) if (step.to === to) step.run(root).forEach((each) => log(line("changed", each)));
-    // The settings are read again: a step may have changed them.
-    writeSettings(root, { ...anySettings(root, form), format: to });
-    log(line("ok", `the home's files are of the form ${to}`));
-  }
-  if (settings.format >= form) log(line("ok", `the home's files are of the form ${form} already`));
-  else placeDocuments(root, log);
-  begin(root, anySettings(root, form), modules, log);
-  if (settings.format < form)
-    log("Read what changed with `git status` and `git diff` in the home's folder, and commit it there.");
-}
-
 /** Names the modules, what each is for, and which are off in the home, where there is one. */
 export function nameModules(log: Log): void {
   const all = allModules();
   const place = placeOfHub();
   const isThere = place !== null && isFolder(place);
-  const on = isThere ? modulesOn(anySettings(place), all) : all;
+  const on = isThere ? modulesOn(readSettings(place), all) : all;
   for (const module of all) {
     const { name, title, without, always, tracker } = module;
     log(line(on.includes(module) ? "on" : "off", `${name}: ${title}`));
@@ -194,7 +146,7 @@ export function nameModules(log: Log): void {
   }
   if (isThere) {
     const can = new Set(all.filter(({ always }) => always !== true).map(({ name }) => name));
-    for (const name of anySettings(place).modulesOff.filter((each) => !can.has(each)))
+    for (const name of readSettings(place).modulesOff.filter((each) => !can.has(each)))
       log(
         shown(
           line("wrong", `${HUB_FILE}: \`modulesOff\` names "${name}", which is no module that a home can turn off`),

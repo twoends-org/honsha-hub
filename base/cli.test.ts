@@ -57,8 +57,7 @@ test("a command where no home is, of a module that is off, or on files of anothe
   ] as const) {
     const other = machine();
     writeSettings(other.hub, { format, modulesOff: [] });
-    for (const args of [["projects"], ["backlog"], ["upgrade"]])
-      assert.ok(run(args, other).err.includes(said), args.join(" "));
+    for (const args of [["projects"], ["backlog"]]) assert.ok(run(args, other).err.includes(said), args.join(" "));
   }
   // A name that is of no module stops nothing, and is said where the modules are named.
   const unknown = machine({ modulesOff: ["tidy"] });
@@ -95,7 +94,6 @@ test("what is no command, and a command with the wrong words after it, end in an
     [["init", "one", "two"], 'honsha-hub: `init` takes one folder: "one two"'],
     [["init", "--with", "lessons"], "honsha-hub: `init` does not know --with"],
     [["modules", "now"], 'honsha-hub: `modules` takes nothing after it: "now"'],
-    [["upgrade", "now"], 'honsha-hub: `upgrade` takes nothing after it: "now"'],
     [["status", "now"], 'honsha-hub: `status` takes nothing after it: "now"'],
     [["cross-review", "shop", "blog"], 'honsha-hub: `cross-review` takes one project at most: "shop blog"'],
     [["cross-review", "--all"], "honsha-hub: `cross-review` does not know --all"],

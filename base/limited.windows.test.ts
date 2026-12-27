@@ -42,11 +42,15 @@ function runWith(script: string, folder: string, most: number, grace?: number): 
   }
 }
 
-test("a command of the plugin runs in the folder that is given, with its word alone", () => {
+test("a command of the plugin runs in the folder that is given, with its own words alone", () => {
   const project = realpathSync.native(temporaryFolder());
   const script =
     "console.log(process.cwd(), process.argv.slice(2).join()); console.error('why'); process.exitCode = 3;";
-  assert.deepEqual(runWith(script, project, 60_000), { status: 3, stdout: `${project} upkeep\n`, stderr: "why\n" });
+  assert.deepEqual(runWith(script, project, 60_000), {
+    status: 3,
+    stdout: `${project} upkeep,--json\n`,
+    stderr: "why\n",
+  });
 });
 
 test("a command of the plugin that takes too long is stopped, with what it started, and that is its failure", () => {

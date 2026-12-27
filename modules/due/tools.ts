@@ -1,11 +1,13 @@
 // The tools of the machine that have a newer version: what each is here, against the tags of the repository that it is
-// published from. A tag of a trial version counts for none.
+// published from. A tag of a trial version counts for none. The tags of one repository are asked by a run of this file:
+//
+//   node tools.ts <address>
 
 import { homedir } from "node:os";
-import { publishedTags, runGit } from "../../base/git.ts";
+import { askedRemote, runGit } from "../../base/git.ts";
 import { PLUGIN_ROOT } from "../../base/paths.ts";
-import { failure, runShell } from "../../base/plugin.ts";
-import { type Item } from "./printed.ts";
+import { failure, runShell, runTogether } from "../../base/plugin.ts";
+import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
 /** How long pnpm may take to say its version, in milliseconds. */
@@ -18,10 +20,20 @@ type Here = { version: string } | { unknown: string };
 export interface AskTools {
   git(): Here;
   pnpm(): Here;
-  tags(address: string): string[] | null;
+  /** The names of the tags of the repositories at these addresses, or null for one that does not answer in time. */
+  tags(addresses: string[]): (string[] | null)[];
 }
 
-const askTools: AskTools = {
+/** How long the host of a repository may take to name its tags, in milliseconds. */
+const TAGS_MS = 30_000;
+
+/** The names of the tags of the repository at an address, or null where it does not answer in time. */
+function publishedTags(address: string, most = TAGS_MS): string[] | null {
+  const said = askedRemote(["--tags", "--refs"], address, [], most);
+  return said === null ? null : [...said.matchAll(/^[0-9a-f]+\trefs\/tags\/(.+)$/gm)].map(([, name = ""]) => name);
+}
+
+export const askTools: AskTools = {
   git() {
     // Asked here and not read from the doctor, which leaves out the last number of git's version for Windows.
     const ran = runGit(PLUGIN_ROOT, ["--version"]);
@@ -32,7 +44,10 @@ const askTools: AskTools = {
     const ran = runShell("pnpm --version", homedir(), VERSION_MS);
     return ran.status === 0 ? { version: ran.stdout } : { unknown: failure(ran.stderr) };
   },
-  tags: (address) => publishedTags(address),
+  tags: (addresses) =>
+    runTogether(addresses.map((address) => ({ script: import.meta.filename, given: [address], most: TAGS_MS }))).map(
+      ({ status, stdout }) => (status === 0 ? (JSON.parse(stdout) as string[] | null) : null),
+    ),
 };
 
 /** A version by its numbers, with a fourth where it is git's for Windows. */
@@ -68,23 +83,15 @@ function newerThan(here: Version, tags: string[]): string[] {
   return [...new Set([same, last].flatMap((each) => (each === undefined ? [] : [each.text])))];
 }
 
-/**
- * The version of a tool as the doctor of Honsha says it, in a line as `ok       gh 2.106.0`, or as `old      gh 2.0.0: …` of one
- * that is too old for the plugin.
- */
+/** The version of a tool as the doctor of Honsha says it, one that is too old for the plugin among them. */
 function byDoctor(name: string, doctor: Item[]): Here | "missing" {
-  const said = doctor.find(({ word, text }) => (word === "ok" || word === "old") && text.startsWith(`${name} `));
-  if (said !== undefined) return { version: said.text };
-  if (doctor.some(({ word, text }) => word === "missing" && text.startsWith(`${name}:`))) return "missing";
-  return { unknown: "the doctor of Honsha did not say its version" };
+  const said = doctor.find((each) => each.about === "tool" && each.name === name);
+  if (said?.about !== "tool") return { unknown: "the doctor of Honsha did not say its version" };
+  return said.version === null ? "missing" : { version: said.version };
 }
 
-/**
- * Whether a line of the doctor's on the machine is of the version of a tool, or of the plugin Honsha: any other is of
- * something else that is old or wrong there.
- */
-export const isOfVersion = ({ text }: Item): boolean =>
-  /^(?:git|gh|gitleaks|osv-scanner) \d|^the plugin: |^whether a newer version of the plugin /.test(text);
+/** Whether a line on the machine is of the version of a tool, or of the plugin Honsha: any other is of something else. */
+export const isOfVersion = ({ about }: Item): boolean => about === "tool" || about === "plugin";
 
 /** The tools with a newer version than the one here. `doctor` is what the doctor of Honsha said of the machine. */
 export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
@@ -99,18 +106,19 @@ export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
     ["gitleaks", byDoctor("gitleaks", doctor), "gitleaks/gitleaks"],
     ["osv-scanner", byDoctor("osv-scanner", doctor), "google/osv-scanner"],
   ];
-  for (const [name, here, repository] of tools) {
+  const behind = tools.flatMap(([name, here, repository]) => {
     if (here === "missing") {
       found.lines.push(`${name} is not on this machine: \`honsha doctor\` says how it is installed`);
-      continue;
+      return [];
     }
     const version = "version" in here ? versionIn(here.version, false) : null;
-    if (version === null) {
-      found.unknown.push(`${name}: ${"unknown" in here ? here.unknown : "it printed no version"}`);
-      continue;
-    }
-    const address = `https://github.com/${repository}`;
-    const tags = ask.tags(address);
+    if (version !== null) return [{ name, version, address: `https://github.com/${repository}` }];
+    found.unknown.push(`${name}: ${"unknown" in here ? here.unknown : "it printed no version"}`);
+    return [];
+  });
+  const said = ask.tags(behind.map(({ address }) => address));
+  for (const [at, { name, version, address }] of behind.entries()) {
+    const tags = said[at] ?? null;
     if (tags === null || !tags.some((tag) => versionIn(tag, true) !== null)) {
       found.unknown.push(`${name} ${version.text}: ${address} did not say which versions are published`);
       continue;
@@ -123,3 +131,5 @@ export function toolsBehind(doctor: Item[], ask: AskTools = askTools): Found {
   }
   return found;
 }
+
+if (import.meta.main) process.stdout.write(JSON.stringify(publishedTags(process.argv[2] ?? "")));

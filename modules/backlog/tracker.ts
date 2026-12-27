@@ -1,11 +1,11 @@
 // Where the things to do of a home are kept: on the host of the home's own repository, by the module that knows that
 // host.
 
-import { originOf } from "./git.ts";
-import { HUB_FILE, readSettings } from "./hub.ts";
-import type { Module, StandIns, Tracker, TrackerModule } from "./module.ts";
-import { slashes } from "./printing.ts";
-import { allModules, modulesOn } from "./registry.ts";
+import { originOf } from "../../base/git.ts";
+import { HUB_FILE, readSettings } from "../../base/hub.ts";
+import type { Module, StandIns, Tracker, TrackerModule } from "../../base/module.ts";
+import { slashes } from "../../base/printing.ts";
+import { allModules, modulesOn } from "../../base/registry.ts";
 
 /** The modules that keep the things to do on a host. */
 export const trackers = (modules: Module[]): (TrackerModule & { name: string })[] =>

@@ -8,7 +8,7 @@
 - **Boundaries**: the base imports no module; a module imports the base and its own files alone.
 - **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
   `takes`, and what it means is checked by the module's command; what a hand wrote in a home, the
-  folder that holds what a person's projects have in common, by `readSettings` and `readLists`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
+  folder that holds what a person's projects have in common, by `readSettings`, `readLists` and, of what a machine needs, `needsIn`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
   refused, and nothing guesses.
 
 `CLAUDE.md` says how a change is made.

@@ -46,7 +46,7 @@ function unnamed(runs: ScheduledRun[], texts: string[]): ScheduledRun[] {
  */
 export function missingRuns(runs: ScheduledRun[], tasks: () => string[]): string[] {
   if (runs.length === 0) return [];
-  const off = `where the person does not want a run, or has it in another way, "schedule" in \`modulesOff\` of ${HUB_FILE} ends this line`;
+  const off = `who does not want it, or has it in another way, adds "schedule" to \`modulesOff\` of ${HUB_FILE}, and this is said no more`;
   let missing: ScheduledRun[];
   try {
     missing = unnamed(runs, tasks());

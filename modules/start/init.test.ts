@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { beforeEach, test } from "node:test";
-import { anySettings, FORMAT, HUB_FILE, hubFolder, placeFile, readSettings, writeSettings } from "../../base/hub.ts";
-import type { Module } from "../../base/module.ts";
+import { FORMAT, HUB_FILE, hubFolder, placeFile, readSettings } from "../../base/hub.ts";
 import { PLUGIN_ROOT } from "../../base/paths.ts";
 import { samePath } from "../../base/projects.ts";
-import { git, honshaThat, quiet, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
-import { init, nameModules, upgrade } from "./init.ts";
+import { git, honshaThat, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { init, nameModules } from "./init.ts";
 
 /** Has a `honsha` on the PATH that keeps where it was told to share the lessons of. */
 const shared = join(temporaryFolder(), "shared.txt");
@@ -98,17 +97,6 @@ test("another machine learns where the home is that is there already, and one ha
   assert.ok(samePath(hubFolder(), other));
 });
 
-test("a machine that does not know a home of an older form learns where it is, and that an upgrade comes first", () => {
-  const root = firstForm();
-  const lines = said((log) => init(temporaryFolder(), root, [], log, FORMAT + 1)).split("\n");
-  assert.deepEqual(lines, [
-    `ok       this machine's home is ${slashes(root)}`,
-    "old      its files are of an older form: `honsha-hub upgrade` brings them to this version's, and makes the rest",
-  ]);
-  assert.ok(samePath(hubFolder(), root));
-  assert.equal(git(root, "status", "--porcelain"), "");
-});
-
 test("no home is made inside the plugin, or inside another repository", () => {
   assert.match(
     refusal(() => make(PLUGIN_ROOT)),
@@ -145,82 +133,4 @@ test("where git does not run, no home is made, and no `.git` is blamed for it", 
   } finally {
     process.env.PATH = path;
   }
-});
-
-/** A home in the first form, whose files are in a commit. */
-function firstForm(): string {
-  const root = temporaryFolder();
-  repository(root);
-  writeSettings(root, { format: 1, modulesOff: [] });
-  writeFileSync(join(root, "a.txt"), "1\n");
-  git(root, "add", "--all");
-  git(root, "commit", "--quiet", "--message", "chore: a home");
-  return root;
-}
-
-const module = (steps: Module["steps"]): Module => ({
-  name: "a-module",
-  title: "",
-  competences: [],
-  without: "",
-  steps,
-  begins: () => ["begun"],
-});
-
-const step = (to: number): NonNullable<Module["steps"]>[number] => ({
-  to,
-  run(root) {
-    writeFileSync(join(root, "a.txt"), `${to}\n`);
-    return [`a.txt, to ${to}`];
-  },
-});
-
-test("an upgrade brings the files from one form to the next, in order, and one that was cut short goes on from there", () => {
-  const root = firstForm();
-  const failing: Module = module([
-    step(2),
-    {
-      to: 3,
-      run() {
-        throw new Error("the step failed");
-      },
-    },
-  ]);
-  // The settings of a form that is not this version's are not read as if they were: here the test's versions are to come.
-  assert.throws(() => upgrade(quiet, [failing], 3, root), /the step failed/);
-  assert.equal(JSON.parse(readFileSync(join(root, HUB_FILE), "utf8")).format, 2);
-  assert.equal(readFileSync(join(root, "a.txt"), "utf8"), "2\n");
-  // What it left is committed first, and the next run takes the form that is still to come, and no other.
-  const again = (): string => said((log) => upgrade(log, [module([step(2), step(3)])], 3, root));
-  assert.match(refusal(again), /where they are what an upgrade that stopped half-way left, commit them too/);
-  git(root, "commit", "--quiet", "--all", "--message", "chore: half an upgrade");
-  assert.deepEqual(again().split("\n"), [
-    "changed  a.txt, to 3",
-    "ok       the home's files are of the form 3",
-    "created  .gitattributes",
-    "created  CLAUDE.md",
-    "created  README.md",
-    "created  honsha.json",
-    "begun",
-    "Read what changed with `git status` and `git diff` in the home's folder, and commit it there.",
-  ]);
-});
-
-test("an upgrade of files with a change that is not committed changes nothing", () => {
-  const root = firstForm();
-  writeFileSync(join(root, "a.txt"), "mine\n");
-  assert.match(
-    refusal(() => upgrade(quiet, [module([step(2)])], 2, root)),
-    /^nothing was changed: .+ holds changes that are not committed/,
-  );
-  assert.equal(readFileSync(join(root, "a.txt"), "utf8"), "mine\n");
-});
-
-test("in the form of this version an upgrade makes what a module needs and the home lacks, and changes no form", () => {
-  const root = firstForm();
-  assert.deepEqual(said((log) => upgrade(log, [module([])], FORMAT, root)).split("\n"), [
-    `ok       the home's files are of the form ${FORMAT} already`,
-    "begun",
-  ]);
-  assert.deepEqual(anySettings(root), { format: FORMAT, modulesOff: [] });
 });

@@ -78,17 +78,6 @@ export interface TrackerModule {
   at(root: string, program?: StandIn): Tracker;
 }
 
-/** Brings the files of a home that a module keeps from one form to the next. */
-interface Step {
-  /** The form that the files are in once it ran. */
-  to: number;
-  /**
-   * Changes the files, and says each change in a line. A run that was cut short runs it again: what is in the new form
-   * already it leaves as it is.
-   */
-  run(root: string): string[];
-}
-
 /** A run that a module offers for a schedule of the person's: the plugin makes none by itself. */
 export interface ScheduledRun {
   /** The words that the task holds, as a session takes them. */
@@ -128,5 +117,4 @@ export interface Module {
    */
   lacks?(root: string): string[];
   tracker?: TrackerModule;
-  steps?: Step[];
 }

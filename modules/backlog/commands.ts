@@ -27,9 +27,9 @@ import {
 import { isFolder } from "../../base/files.ts";
 import { THE_HOME } from "../../base/hub.ts";
 import type { Tracker } from "../../base/module.ts";
-import { levelsIn } from "../../base/plugin.ts";
 import { line, printable, printed, shown, type Log } from "../../base/printing.ts";
-import { type Listed, nameProblem, noEntry, noProject, readLists, readProjects } from "../../base/projects.ts";
+import { type Listed, nameProblem, noProject, readLists, readProjects } from "../../base/projects.ts";
+import { levelsIn } from "./levels.ts";
 import { type Join, joinOf, landedIn } from "./project.ts";
 import { holdsSecret, type Gitleaks } from "./secrets.ts";
 
@@ -198,8 +198,8 @@ const OPENS: Record<Join, string> = {
 /** Where the session of a project starts, as the last line of the start says it. */
 const STARTS: Record<Join, string> = {
   joined: "in a worktree of its own",
-  begun: "in the folder itself and in no worktree: its join to Honsha did not end",
-  none: "in the folder itself and in no worktree: it has not joined Honsha",
+  begun: "in the project's folder, with no worktree: its join to Honsha was begun and did not end",
+  none: "in the project's folder, with no worktree: it has not joined Honsha yet",
 };
 
 /** The project of an entry and its folder, or the error that says why there is none to look in. */
@@ -289,7 +289,10 @@ export function backlogAdd(
   const problem = nameProblem(entry.project);
   if (problem !== null) throw new Error(problem);
   const { projects: listed, beside } = readLists(root);
-  if (beside.some(({ name }) => name === entry.project)) throw new Error(noEntry(entry.project));
+  if (beside.some(({ name }) => name === entry.project))
+    throw new Error(
+      `${entry.project} takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says`,
+    );
   if (!listed.some(({ name }) => name === entry.project)) throw new Error(noProject(listed, entry.project));
   const title = entry.title.trim();
   if (title === "") throw new Error("backlog add takes a title, and what it was given is empty");
@@ -443,7 +446,7 @@ export function backlogLanded(root: string, tracker: Tracker, number: number, lo
     log(
       line(
         "old",
-        `git fetch fails in ${folder}: what follows was asked of \`origin\` apart, and \`backlog start\` goes by the last fetch that did not`,
+        `git fetch fails in ${folder}. What follows was asked of \`origin\` all the same; \`backlog start\` goes by the last fetch that worked`,
       ),
     ),
   );
