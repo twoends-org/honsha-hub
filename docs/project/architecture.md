@@ -156,7 +156,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
   entry. An entry that was closed too early is opened again on the host.
 - **The machine's own values are never said**, nor the address of a remote: they may hold a secret. The home's are, since
-  they hold none, and are read through no symbolic link. `machine apply` alone says the address of the home's `origin`, without
+  they hold none, and are read through no symbolic link. Words of git that hold an `@` are not repeated: who signs in
+  at an address stands before one. `machine apply` alone says the address of the home's `origin`, without
   the name, the password or the token that signs in over http.
 - **What `machine apply` takes** is what the home's default branch holds on its remote at that moment. The clone is not
   believed: git reads what its store holds without a look at whether it was altered, and checks all that a remote gives it.

@@ -541,8 +541,8 @@ test("a project whose dependencies no scan reads is not known, and forgets nothi
   const run = (): string => said((log) => newVulnerabilities(hub, log, asked));
   run();
   Object.assign(shop, { upkeep: ["ok       nothing is left"], unscanned: true });
-  assert.equal(run(), `${DATA}\nunknown  shop: ${NO_SCAN}\nunknown  shop: ${NO_CODE}`);
-  assert.equal(run(), `${DATA}\nunknown  shop: ${NO_SCAN}`);
+  const unread = `${DATA}\nunknown  shop: ${NO_SCAN}\nunknown  shop: ${NO_CODE}`;
+  assert.deepEqual([run(), run()], [unread, unread]);
   assert.ok(
     said((log) => due(hub, log, asked)).includes(
       `${HOLES}\n    not known: ${NO_SCAN}\n${ALERTS}\n    not known: ${NO_CODE}\n`,
@@ -725,11 +725,12 @@ test("each day it is said once that the host does not warn there, until that cha
   assert.equal(by(turnedOff, HIGH), `hole     shop: ${HIGH.slice(9)}`);
 });
 
-test("that a plugin is older than the alerts is said once, and keeps no vulnerability from being told", () => {
+test("that a plugin says nothing of the alerts is said each time, and keeps no vulnerability from being told", () => {
   const { hub, asked } = homeOf({ shop: { upkeep: (folder) => saying(folder, [SCANNED, HIGH]) } });
   const run = (): string => said((log) => newVulnerabilities(hub, log, asked));
-  assert.equal(run(), `${DATA}\nhole     shop: ${HIGH.slice(9)}\nunknown  shop: ${NO_CODE}`);
-  assert.equal(run(), NOTHING_NEW);
+  const unread = `unknown  shop: ${NO_CODE}`;
+  assert.equal(run(), `${DATA}\nhole     shop: ${HIGH.slice(9)}\n${unread}`);
+  assert.equal(run(), `${DATA}\n${unread}`);
 });
 
 const CODE_OFF =

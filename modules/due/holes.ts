@@ -127,10 +127,7 @@ function readCode(items: Item[]): Read {
       said.holes.push({ id: `alert ${item.number}`, urgent, text: item.text });
     } else if (item.about === "code" && item.word !== "ok") addUnknown(said, item.text, item.stands);
   }
-  if (!items.some(({ about }) => about === "alert" || about === "code")) {
-    addUnknown(said, NO_CODE, true);
-    said.hostUnheard = true;
-  }
+  if (!items.some(({ about }) => about === "alert" || about === "code")) addUnknown(said, NO_CODE, false);
   said.isPartial = said.unknown.length + said.standing.length > 0;
   return said;
 }

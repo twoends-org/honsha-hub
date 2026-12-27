@@ -66,6 +66,54 @@ test("git is started with none of the variables that name another repository, an
   }
 });
 
+test("a git that fails without a word is said by how it ended, and not by what it had printed", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  assert.deepEqual(runGit(folder, ["-c", "alias.fails=!echo https://a-token@example.invalid/; exit 3", "fails"]), {
+    ok: false,
+    status: 3,
+    said: "git -c ended with 3",
+  });
+});
+
+const SIGNING_IN = [
+  "https://a-token@example.invalid/",
+  "https://a-name:a-token with/more@example.invalid/",
+  "a-token@example.invalid:",
+];
+
+test("the words of git that name an address where somebody signs in are not repeated", (context) => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const file = join(temporaryFolder(), "gitconfig");
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  context.after(() => {
+    process.env.GIT_CONFIG_GLOBAL = before;
+  });
+  process.env.GIT_CONFIG_GLOBAL = file;
+  for (const address of SIGNING_IN) {
+    // A key with no value, where git wants one: git names the key in its error.
+    writeFileSync(file, `[url "${address}"]\n\tinsteadOf\n`);
+    assert.ok(spawnSync("git", ["remote"], { cwd: folder, encoding: "utf8" }).stderr.includes(address));
+    assert.deepEqual(runGit(folder, ["remote"]), {
+      ok: false,
+      status: 128,
+      said: "git remote ended with 128, and its words are left out: they hold an `@`, as an address with a token in it does",
+    });
+  }
+});
+
+test("a setting that git is not run for is named without the address in it where somebody signs in there", () => {
+  for (const address of SIGNING_IN) {
+    const folder = temporaryFolder();
+    repository(folder);
+    git(folder, "config", `credential.${address}.helper`, "a-value");
+    const why = refusal(() => runGit(folder, ["status"]));
+    assert.ok(why.includes(' sets "credential.<an address>.helper", '), why);
+    assert.ok(!why.includes("a-token"), why);
+  }
+});
+
 test("no program asks for a password in the place of git, whoever names it", (context) => {
   const folder = temporaryFolder();
   repository(folder);

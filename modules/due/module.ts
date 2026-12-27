@@ -30,9 +30,10 @@ const module: Module = {
         "and the other tools that can be updated, which wait for the next periodic review where nothing that is due " +
         "asks for them, and how long the checks, the reviews and the publications took. With --vulnerabilities, only " +
         "the malicious packages, and the vulnerabilities and the alerts on the code of severity high, critical or not " +
-        "known, that it did not name before, and what could not be known of them: once where " +
-        "that is what the host finds and stays so until somebody changes something, as where its warnings or its scan are " +
-        "off, and else each time. It changes no file of a project, and gives no judgement.",
+        "known, that it did not name before, and what could not be known of them: each time, but once, until that " +
+        "changes, where the host answers that somebody has to change something first, as to turn its warnings or its " +
+        "scan of the code on, or where `honsha` does not know that host. It changes no file of a project, and gives no " +
+        "judgement.",
       takes: { says: "nothing after it but --vulnerabilities", words: [0, 0], flags: ["--vulnerabilities"] },
       run({ options }, { root, log }) {
         if (options.has("--vulnerabilities")) newVulnerabilities(root, log);

@@ -346,8 +346,8 @@ const NOTHING_NEW =
 
 /**
  * Only what `newHoles` tells: a vulnerability, or an alert on the code, once while it stands, and once more where its
- * severity was not known and is now grave. What the host does not say until somebody changes something is said once too,
- * and anything else that is not known at every run. Where the plugin ran in no folder it throws, after that.
+ * severity was not known and is now grave. What is not known of the host, and `stands`, is said once too, and anything
+ * else that is not known at every run. Where the plugin ran in no folder it throws, after that.
  */
 export function newVulnerabilities(root: string, log: Log, asked: Asked = askedOf(root)): void {
   const places = placesOf(root);

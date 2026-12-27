@@ -78,9 +78,15 @@ interface Failed {
   ok: false;
   /** Null where git did not run to its end. Some questions, as whether a key is set, are answered by it. */
   status: number | null;
-  /** What git said, or why it did not run: never empty. */
+  /** What git said on its error output where that `maySignIn` nowhere, or how it ended: never empty. */
   said: string;
 }
+
+/**
+ * Who signs in at an address, which may be a token, stands before its `@`, in whatever form the address is. Such a text
+ * is not repeated: what a sign-in may hold, and where it begins, is not the same for each form.
+ */
+const maySignIn = (text: string): boolean => text.includes("@");
 
 /**
  * The keys that say how a remote is reached: by which program, proxy or protocol, with whose certificates and sign-in.
@@ -98,8 +104,10 @@ const FOLDER_SCOPES = new Set(["local", "worktree"]);
 function refuseReach(folder: string, keys: { whose: string; key: string }[]): void {
   const found = keys.find(({ whose, key }) => FOLDER_SCOPES.has(whose) && REACHES.test(key));
   if (found === undefined) return;
+  const { key } = found;
+  const said = maySignIn(key) ? key.replace(/\..*\./s, ".<an address>.") : key;
   throw new Error(
-    `git is not run in ${slashes(folder)}: the configuration in its .git sets ${JSON.stringify(found.key)}, which says how git reaches a remote. ` +
+    `git is not run in ${slashes(folder)}: the configuration in its .git sets ${JSON.stringify(said)}, which says how git reaches a remote. ` +
       "Where someone handed the folder over, clone its repository anew. Where the person set it, it goes in their own " +
       "configuration of git, by an `includeIf` for that folder, and out of this one",
   );
@@ -180,15 +188,22 @@ function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): 
     // `GIT_CONFIG` would have `git config` alone read another file, and miss the hooks that the rest of git runs.
     env: { ...process.env, ...QUIET, ...ELSEWHERE, ...more, GIT_CONFIG: undefined },
   });
-  const out = (ran.stdout ?? "").trim();
   if (ran.error !== undefined) {
     return { ok: false, status: null, said: `git did not run to its end: ${ran.error.message}` };
   }
   const { status } = ran;
   if (status !== 0) {
-    return { ok: false, status, said: (ran.stderr ?? "").trim() || out || `git ${args[0]} ended with ${status}` };
+    const ended = `git ${args[0]} ended with ${status}`;
+    const words = (ran.stderr ?? "").trim();
+    // What it had printed before is never said: it may be a list of the configuration, or of addresses. Nor is a command
+    // named that shows the words left out: git run by hand starts programs that the folder's configuration names.
+    const said = maySignIn(words)
+      ? `${ended}, and its words are left out: they hold an \`@\`, as an address with a token in it does`
+      : words || ended;
+    return { ok: false, status, said };
   }
-  return { ok: true, out, whole: ran.stdout ?? "" };
+  const whole = ran.stdout ?? "";
+  return { ok: true, out: whole.trim(), whole };
 }
 
 /** Takes a real path: git goes up from where a link leads, and this from the path as it is written. */
