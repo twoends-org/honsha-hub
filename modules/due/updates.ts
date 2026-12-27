@@ -10,7 +10,7 @@ import { runTogether } from "../../base/plugin.ts";
 
 /** How old a version has to be to be named: one that was tampered with is most often withdrawn sooner. */
 export const DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 const PACKAGE_MS = 20_000;
 

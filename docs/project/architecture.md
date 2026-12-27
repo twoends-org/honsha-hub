@@ -49,14 +49,18 @@ Each script says how it does its part; what binds several is here.
   something to update, and named among what is due it would hide the rest. An update waits for the next periodic review,
   which `honsha:upkeep` makes of one project and the skill `cross-review` of them all; one that something due asks for,
   a known vulnerability or a tool that is too old for Honsha, is due with it. Nothing looks for the vulnerabilities of
-  the machine's tools, and the list says so. It says `none` only of what was read, and `not known`, with why, of what
-  failed and of what a part of Honsha that is off there would have said; where that is of what is left over, it says
-  `none` and names those parts. It lists the updates in a copy of what was merged into each project and the person has
-  brought to their clone, says no version of a package that is seven days old or younger, and holds the tools of the
-  machine against the tags of their repositories. With `--vulnerabilities` it names each malicious package and each
+  the machine's tools, and the list says so: a tool is due once the first of its newer versions has been out for more
+  than 30 days, whatever it changes, and till then it is information (`modules/due/tools.ts`). It says `none` only of
+  what was read, and `not known`, with why, of what failed and of what a part of Honsha that is off there would have
+  said; where that is of what is left over, it says `none` and names those parts. It lists the updates in a copy of what
+  was merged into each project and the person has brought to their clone, says no version of a package that is seven
+  days old or younger, and holds the tools of the machine against the tags of their repositories, whose days, as whoever
+  publishes them wrote them, it reads by fetching those that are newer, with no file, into a repository that it makes
+  among the system's temporary files and takes away. With `--vulnerabilities` it names each malicious package and each
   vulnerability that is high, critical or of no known severity once, for as long as the project has it, and once more
-  where one of no known severity is found to be grave (`modules/due/holes.ts`). The times that it says are held against
-  runs of the same key, commands and system alone.
+  where one of no known severity is found to be grave (`modules/due/holes.ts`); and by the same rule each alert of the
+  host's scan of the code that is high, critical or of a severity not known, while the others wait for the whole list.
+  The times that it says are held against runs of the same key, commands and system alone.
 - **What a person has to do by hand** is said, and done by no command: the settings of a host (`honsha host`), the scheduled runs,
   which a session makes with the app's tool, and the update of a plugin. The module `schedule` reads the words of the app's
   tasks, and says which run none of them names; whether a task is paused does not show there.
@@ -131,9 +135,9 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
   command is started by a git that was given it.
-- **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook in
-  place, and never the one that writes in its place, and fetches nothing, but where git is older than 2.45 and the clone was
-  made without some of its objects: git then brings by itself the ones that it is asked about.
+- **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook
+  in place, and never the one that writes in its place, and fetches nothing there, but where git is older than 2.45 and
+  the clone was made without some of its objects: git then brings by itself the ones that it is asked about.
 - **`honsha outdated` runs what a project's `honsha.json` names**, and `due` runs it with nobody looking where a schedule
   starts it. So it never runs in the project's folder, which may stand on a branch that someone pushed: it runs in a copy
   of the commit that the default branch of `origin`, asked then, stands on, and only where the person's own branch of that name

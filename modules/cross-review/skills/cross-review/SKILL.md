@@ -16,8 +16,8 @@ the updates of it, which wait for it.
    - `honsha-hub cross-review`: what Honsha finds in each and in the home, and the topics on which more than one learnt a
      lesson; then `honsha-hub cross-review <name>` for each one that has something to look at;
    - `honsha-hub baseline`: the shared configurations;
-   - `honsha-hub due`, with a wait of ten minutes: the updates, which it says for information, of each folder and of the
-     machine's tools.
+   - `honsha-hub due`, with a wait of ten minutes: the updates of each folder, which it says for information, and the
+     machine's tools that have a newer version, those that are due first.
 
    The last two are refused where their module is off: go on without them.
 
@@ -43,6 +43,7 @@ the updates of it, which wait for it.
    project, all together, becomes one entry with `honsha-hub backlog add`, its words from a file, or, where that module is off, one message to the
    person. What they set aside is dropped, and goes in no list.
 
-A hole in the security is told in the session at once, and goes in no file, commit or entry before it is closed. The same
-holds for a weak point that nobody corrected, where anyone can read the repository, as the plugins'. A `hole` that `honsha upkeep` names in a dependency is
-public already: the entry and the change that correct it name it.
+A hole in the security, as an open alert of the host's scan of the code, is told in the session at once, and goes in no
+file, commit or entry before it is closed. The same holds for a weak point that nobody corrected, where anyone can read
+the repository, as the plugins'. A `hole` that `honsha upkeep` names in a dependency is public already: the entry and
+the change that correct it name it.

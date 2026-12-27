@@ -122,7 +122,7 @@ test(
 );
 
 test("what the plugin prints of a project is read by `due`, each kind of it", { skip: NO_PLUGIN }, () => {
-  const none = { lines: [], unknown: [] };
+  const none = { lines: [], waiting: [], unknown: [], wrong: null };
   const out = said((log) =>
     due(hub, log, {
       run: runTogether,
@@ -147,6 +147,10 @@ test("what the plugin prints of a project is read by `due`, each kind of it", { 
   const holes = /\n {2}Known vulnerabilities in the dependencies:(.*(?:\n {4}.+)*)/.exec(shop)?.[1] ?? "";
   assert.match(holes, /\n {4}not known: what \S.* warns of in the dependencies: /, shop);
   assert.doesNotMatch(holes, /\n(?! {4}not known: (?:dependencies[,:] |what ))/, shop);
+  assert.match(
+    shop,
+    /\n {2}Open alerts of the host's scan of the code, .+:\n {4}not known: what \S.* finds in the code: /,
+  );
   // Nothing ran the checks of this project.
   assert.match(
     shop,

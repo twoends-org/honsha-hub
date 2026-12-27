@@ -21,14 +21,17 @@ repository answered that day to the copy at `asked`. Where it is not there or ca
 vulnerabilities that `due --vulnerabilities` named and that the project of that name, or `the home`, still has, at
 whatever severity, the package in small letters and with `-` between its words; ` ?` closes one that was named while its
 severity was not known. What opens with `the host's warnings: ` is why the host does not warn there, where that was said
-and still stands. Where the file is not there or cannot be read, none counts as named. It is written after they are said.
+and still stands. What opens with `the code: ` is of the host's scan of the code, and goes on with `alert <number>`, by
+which the host names it, or with why nothing is known of it, as above. Where the file is not there or cannot be read,
+none counts as named. It is written after they are said.
 
 `~/.honsha-hub-times.json`: `[{ "at": "<ISO 8601>", "took": <milliseconds>, "folders": <how many> }]`, how long the last 52 lists
 of `due` took. Where it is not there or cannot be read, no list came before.
 
 `~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one
 that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
-away, and can be deleted.
+away, and can be deleted. The same holds of `honsha-hub-tags-<six signs>/`, among the system's temporary files: the tags
+of the machine's tools, whose days it reads there.
 
 `scheduled-tasks/<task>/SKILL.md`, in Claude Code's user folder, is the Claude desktop app's, and only read: the words of
 each scheduled task. The app keeps elsewhere when a task runs, in which folder and whether it is paused, and leaves the

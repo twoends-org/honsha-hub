@@ -64,6 +64,17 @@ function copyMerged(folder: string, to: string): void {
   }
 }
 
+/** Null once the folder is gone, and else why it is still there. */
+export function takenAway(folder: string): string | null {
+  try {
+    // A program that was stopped may hold its folder for a moment after it is gone, on Windows.
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    return null;
+  } catch (error) {
+    return `${slashes(folder)} could not be taken away: ${wordsOf(error)}`;
+  }
+}
+
 /**
  * The copies go in the user's home directory and not among the system's temporary files: a package manager looks for
  * its settings in the folders above too, and those may be anyone's to write in.
@@ -82,13 +93,8 @@ export function copiesOf(folders: string[]): Copies {
     ran.status === 0 ? { at: join(parent, String(index)) } : { why: failure(ran.stderr) },
   );
   const remove = (): string | null => {
-    try {
-      // A program that was stopped may hold its folder for a moment after it is gone, on Windows.
-      rmSync(parent, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-      return null;
-    } catch (error) {
-      return `the copies in ${slashes(parent)} could not be taken away: ${wordsOf(error)}`;
-    }
+    const still = takenAway(parent);
+    return still === null ? null : `the copies in ${still}`;
   };
   return { made, remove };
 }

@@ -24,6 +24,10 @@ interface Facts {
   scan: object;
   /** Why it is not known what the project's host warns of; `stands` where it stays so until somebody changes something. */
   host: { stands: boolean };
+  /** One that the host's own scan of the code found, and nobody closed. */
+  alert: { number: string; severity: string };
+  /** What that scan found, where it is no alert: that there is none, or why it is not known, which `stands` as of `host`. */
+  code: { stands: boolean };
   lesson: { topic: string; lesson: string };
   /** A point of the standard of a project, which nothing asks for. */
   standard: { title: string };
@@ -46,6 +50,8 @@ const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boo
   gone: {},
   scan: {},
   host: { stands: (value) => typeof value === "boolean" },
+  alert: { number: isText, severity: isText },
+  code: { stands: (value) => typeof value === "boolean" },
   lesson: { topic: isText, lesson: isText },
   standard: { title: isText },
 };

@@ -31,9 +31,9 @@ import {
   type Said,
 } from "../../base/report.ts";
 import { type Copies, copiesOf } from "./copies.ts";
-import { holesIn, isOfHoles, newHoles, readNamed, writeNamed } from "./holes.ts";
+import { alertsIn, holesIn, isOfHoles, newHoles, readNamed, writeNamed } from "./holes.ts";
 import { listTook, timesIn, WEEK } from "./times.ts";
-import { toolsBehind } from "./tools.ts";
+import { type Behind, TOOL_DAYS, toolsBehind } from "./tools.ts";
 import { type AskDates, DAYS, type Found, OUTDATED_MS, updatesIn } from "./updates.ts";
 
 /** What others wrote reaches a session: the words that keep it from being read as a request. */
@@ -45,10 +45,12 @@ const LINE_LIMIT = 2000;
 
 const DEPENDENCIES = `Dependencies that can be updated, to a version of more than ${DAYS} days ago`;
 const HOLES = "Known vulnerabilities in the dependencies";
+const ALERTS = "Open alerts of the host's scan of the code, as CodeQL's on GitHub";
 const REVIEWS = "Assessments and reviews that are due, or were never made";
 const LEFT = "What is old, double, wrong, left open or left over, and the checks put off that are due";
 const TIMES = `How long the checks, the reviews and the publications took in the last ${WEEK} days, and before: the run in the middle`;
-const TOOLS = "Tools with a newer version";
+const TOOLS_DUE = `Tools with a newer version that came out more than ${TOOL_DAYS} days ago, by the day in its tag`;
+const TOOLS = "Newer versions of the other tools, and of the plugins";
 const LEFT_HERE = "What is missing, old, double, wrong, left open or left over";
 const SET_UP = "Set-up that differs from the home's";
 const THIS_LIST = "How long this list took to make";
@@ -56,7 +58,9 @@ const THIS_LIST = "How long this list took to make";
 /** There is always something to update: named among what is due, it would have the list never say that nothing is. */
 const INFORMATION =
   "For information, and not due. An update waits for the next periodic review, unless something above asks for it";
-const OF_MACHINE = `${INFORMATION}. Whether one of a tool closes a vulnerability is not looked at`;
+const OF_MACHINE =
+  `${INFORMATION}. Whether one of a tool closes a vulnerability is not looked at: so a tool is due once a newer ` +
+  `version has been out for more than ${TOOL_DAYS} days`;
 
 /**
  * What the commands ask of the plugin, the package managers, the machine and the hosts, which the tests answer in their
@@ -67,7 +71,7 @@ export interface Asked {
   run: (jobs: Job[]) => Ran[];
   copy: (folders: string[]) => Copies;
   dates?: AskDates;
-  tools: (doctor: Item[]) => Found;
+  tools: (doctor: Item[], now: Date) => Behind;
   /** Whether a newer version of this plugin is published. */
   newer: () => string[];
   /** What differs from the home's set-up: null where the module that compares them is off. */
@@ -94,7 +98,7 @@ const DOCTOR = "doctor --read-only";
 
 const unknown = (why: string): Found => ({ lines: [], unknown: [why] });
 
-function asking(ask: () => Found): Found {
+function asking<Answer extends Found>(ask: () => Answer): Answer | Found {
   try {
     return ask();
   } catch (error) {
@@ -154,7 +158,7 @@ function reviewsIn(doctor: Said): Found {
 /** Vulnerabilities and what is not known are said apart, and a lesson is nothing to do. */
 const NOT_LEFT = new Set(["hole", "lesson", "unknown"]);
 
-const leftBy = (items: Item[]): Item[] => notOk(items).filter(({ word }) => !NOT_LEFT.has(word));
+const leftBy = (items: Item[]): Item[] => notOk(items).filter((each) => !NOT_LEFT.has(each.word) && !isOfHoles(each));
 
 const unknownBy = (items: Item[]): string[] => [
   ...new Set(items.flatMap(({ word, text }) => (word === "unknown" ? [text] : []))),
@@ -234,7 +238,7 @@ function onMachine(command: ReportCommand, all: Said[]): OnMachine {
 
 const isOfPlugin = ({ about }: Item): boolean => about === "plugin";
 
-const isOfVersion = (item: Item): boolean => item.about === "tool" || isOfPlugin(item);
+const isOfTool = ({ about }: Item): boolean => about === "tool";
 
 function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log): void {
   const own = [...doctor.items.filter(({ word }) => word === "missing"), ...oldBy(doctor.items)];
@@ -242,7 +246,7 @@ function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log
   // An `old` tool is none of them: it is too old for the plugin Honsha, which is due.
   const updates = own.filter(isOfPlugin).map(lineOf);
   log(MACHINE);
-  const tools = asking(() => asked.tools(doctor.items));
+  const tools: Found & Partial<Behind> = asking(() => asked.tools(doctor.items, asked.now));
   const plugin = asking(() => ({ lines: asked.newer(), unknown: [] }));
   const setUp = asking(() => {
     const lines = asked.setUp();
@@ -255,19 +259,30 @@ function sayMachine(upkeep: OnMachine, doctor: OnMachine, asked: Asked, log: Log
     LEFT_HERE,
     {
       lines: [...left].filter((each) => !updates.includes(each)),
-      unknown: [...upkeep.unread, ...doctor.unread, ...unknownBy(unsaid.filter((each) => !isOfVersion(each)))],
+      unknown: [
+        ...upkeep.unread,
+        ...doctor.unread,
+        ...unknownBy(unsaid.filter((each) => !isOfTool(each) && !isOfPlugin(each))),
+      ],
     },
     log,
   );
+  const unknownTools = [...tools.unknown, ...unknownBy(unsaid.filter(isOfTool)), ...doctor.unread];
+  sayKind(TOOLS_DUE, { lines: tools.lines, unknown: unknownTools }, log);
   log(`  ${OF_MACHINE}:`);
   sayKind(
     TOOLS,
     {
-      lines: [...tools.lines, ...updates, ...plugin.lines],
-      unknown: [...tools.unknown, ...unknownBy(unsaid.filter(isOfVersion)), ...plugin.unknown, ...doctor.unread],
+      lines: [...(tools.waiting ?? []), ...updates, ...plugin.lines],
+      unknown: [
+        ...(unknownTools.length > 0 ? ["what is said above not to be known of the tools"] : []),
+        ...unknownBy(unsaid.filter(isOfPlugin)),
+        ...plugin.unknown,
+      ],
     },
     log,
   );
+  if (typeof tools.wrong === "string") log(`  Not in order: ${tools.wrong}`);
 }
 
 /**
@@ -309,6 +324,7 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
     doctors.push(doctor);
     log(`${name}, ${folder}:`);
     sayKind(HOLES, "why" in upkeep ? unknown(upkeep.why) : holesIn(upkeep.project), log);
+    sayKind(ALERTS, "why" in upkeep ? unknown(upkeep.why) : alertsIn(upkeep.project), log);
     sayKind(REVIEWS, reviewsIn(doctor), log);
     sayKind(LEFT, leftIn(upkeep, doctor), log);
     log(`  ${INFORMATION}:`);
@@ -325,12 +341,13 @@ function sayAll(places: ReturnType<typeof placesOf>, ended: Map<string, Ended>, 
 }
 
 const NOTHING_NEW =
-  "No malicious package, and no vulnerability of severity high, critical or not known, that was not named before.";
+  "No malicious package, and no vulnerability or alert on the code of severity high, critical or not known, that was not " +
+  "named before.";
 
 /**
- * Only what `newHoles` tells: a vulnerability once while it stands, and once more where its severity was not known and is
- * now grave. A reason of the host's that stays until somebody changes something is said once too, and anything else that
- * is not known at every run. Where the plugin ran in no folder it throws, after that.
+ * Only what `newHoles` tells: a vulnerability, or an alert on the code, once while it stands, and once more where its
+ * severity was not known and is now grave. What the host does not say until somebody changes something is said once too,
+ * and anything else that is not known at every run. Where the plugin ran in no folder it throws, after that.
  */
 export function newVulnerabilities(root: string, log: Log, asked: Asked = askedOf(root)): void {
   const places = placesOf(root);

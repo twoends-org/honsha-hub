@@ -20,6 +20,19 @@ const KNOWN: [is: RegExp, facts: (found: string[]) => object][] = [
     () => ({ about: "host", stands: true }),
   ],
   [/^unknown +what .+ warns of in the dependencies: /, () => ({ about: "host", stands: false })],
+  [
+    /^finding +\S+ \(\S+\), alert (\d+) \(([^()]+)\): /,
+    ([, number, severity]) => ({
+      about: "alert",
+      number,
+      severity: severity === "not of security" ? "none" : severity,
+    }),
+  ],
+  [/^unknown +what .+ finds in the code: .*must be enabled/, () => ({ about: "code", stands: true })],
+  [
+    /^\w+ +(?:what .+ finds in the code: |.+ on the code of the default branch$)/,
+    () => ({ about: "code", stands: false }),
+  ],
   [/^lesson +([a-z0-9-]+), (.+)$/, ([, topic, lesson]) => ({ about: "lesson", topic, lesson })],
   [/^missing +(git|gh|gitleaks|osv-scanner):/, ([, name]) => ({ about: "tool", name, version: null })],
   [

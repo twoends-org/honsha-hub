@@ -101,7 +101,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
 | `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                                                                    |
 | `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
 | `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                                                                          |
-| `due`           | Lists all that is due, in every project and on the computer, and apart from it the updates that can wait                                          | You look at one project at a time                                                                       |
+| `due`           | Lists all that is due, in every project and on the computer, and after it, for information, what can be updated                                   | You look at one project at a time                                                                       |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -119,14 +119,18 @@ Your home keeps the ones that you want: the first two are always on, and all the
   the current folder holds. Or have Claude Code do it by itself: `/plugin`, **Marketplaces**, `honsha`, auto-update.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
-  `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, which can wait until you look at
-  everything together, and how long the checks and the reviews took in the last week and before. The
-  other, each day, is `/honsha-hub:due vulnerabilities`, and tells you only of what it did not name before: a malicious
-  package, a grave vulnerability, or one that nobody says how grave it is; and of what it could not know, once where
-  the warnings of the host are off. They run while the app is open and the computer awake. Where no task of the app
+  `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, and how long the checks and the
+  reviews took in the last week and before. The other, each day, is `/honsha-hub:due vulnerabilities`, and tells you
+  only of what it did not name before: a malicious package; a vulnerability of any package, or an alert of the host's
+  own scan of your code, as CodeQL's on GitHub, that is grave or that nobody says how grave it is; and what it could not
+  know: once where that is what the host finds and stays so until you change something, as where its warnings or its
+  scan are off, and else each time. They run while the app is open and the computer awake. Where no task of the app
   names one of them, "How are the projects?" says so; it cannot see whether one that is there is paused, or was deleted.
-  If you do not want both, or schedule them in another way, have the session turn the module `schedule` off: the list
-  is yours to ask for all the same.
+  If you do not want both, or schedule them in another way, have the session turn the module `schedule` off: the list is
+  yours to ask for all the same.
+- **An update can wait** until you look at everything together, but not where something that is due asks for it: a known
+  vulnerability that it corrects, or a tool of the computer that is too old for Honsha. A tool is due too once a newer
+  version of it has been out for more than 30 days, since nothing looks whether that one closes a vulnerability.
 - **What the whole list runs**: the commands that each project's `honsha.json` names for the updates, with you not there
   where a schedule starts it. It runs them in a copy that it makes and takes away, of what was merged into the default
   branch of the project's remote, and only once you have pulled it: until then the list says that the updates of that project

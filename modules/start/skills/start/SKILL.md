@@ -50,8 +50,9 @@ and where it comes from, and the person installs it.
 A home that has the module `due` off has none to offer. With `schedule` off, the person said for every machine of the home that
 they want none: make the offer only where they ask.
 
-**Offer both**, at an hour of theirs: each day `/honsha-hub:due vulnerabilities`, which tells them only of what is new and
-grave; each Monday `/honsha-hub:due`, the whole list. Say with it:
+**Offer both**, at an hour of theirs: each day `/honsha-hub:due vulnerabilities`, which tells them only of what is new
+and grave, in the dependencies and in what the host's scan found in the code; each Monday `/honsha-hub:due`, the whole
+list. Say with it:
 
 - the whole list runs the commands that each project's `honsha.json` names for the updates, with nobody looking, in a copy
   of what was merged into the default branch of its remote, once the person has pulled it: until then it says that the
