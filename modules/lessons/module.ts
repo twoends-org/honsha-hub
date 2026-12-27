@@ -28,8 +28,8 @@ const module: Module = {
     const shared = judged("lesson share .", runPlugin("lesson share .", folder, RUN_MS));
     return [
       ...lines,
-      "says" in shared
-        ? line("wrong", `no project reads ${FOLDER}/ yet: ${shared.says}. Run \`honsha lesson share .\` in it`)
+      "why" in shared
+        ? line("wrong", `no project reads ${FOLDER}/ yet: ${shared.why}. Run \`honsha lesson share .\` in it`)
         : line(
             "ok",
             `every project of this machine reads ${FOLDER}/: \`honsha lesson add shared <topic>\` writes there`,
