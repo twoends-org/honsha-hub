@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { quiet, slashes, temporaryFolder } from "../../base/testing.ts";
+import { emptyHub, quiet, slashes, temporaryFolder } from "../../base/testing.ts";
 import { projectsAdd } from "./list.ts";
 
 test("on Windows a folder is one however its letters are written", { skip: process.platform !== "win32" }, () => {
-  const hub = temporaryFolder();
+  const hub = emptyHub();
   const from = temporaryFolder();
   mkdirSync(join(from, "shop"));
   projectsAdd(hub, from, { folder: "shop" }, quiet);

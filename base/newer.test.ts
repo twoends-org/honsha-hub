@@ -104,8 +104,8 @@ test("what is published is the head of the repository's default branch, and null
 test("an installed copy says it when a session starts in a home, and there alone", () => {
   const plugin = copyAt(RUNS, committed());
   cpSync(join(PLUGIN_ROOT, "base"), join(plugin, "base"), { recursive: true });
-  const startIn = (folder: string): string => {
-    const input = JSON.stringify({ cwd: folder, source: "startup" });
+  const startIn = (folder: string, source = "startup"): string => {
+    const input = JSON.stringify({ cwd: folder, source });
     const started = spawnSync(process.execPath, [join(plugin, "base", "start.mjs"), "hook-start"], {
       input,
       encoding: "utf8",
@@ -120,4 +120,6 @@ test("an installed copy says it when a session starts in a home, and there alone
     mkdirSync(join(folder, "lessons"));
   });
   assert.match(startIn(join(hub, "lessons")), /^A newer version of the plugin honsha-hub is published\. .+\n$/);
+  // One that goes on after its context was made shorter said it with its first answer.
+  assert.equal(startIn(hub, "compact"), "");
 });

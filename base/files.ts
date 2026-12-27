@@ -1,14 +1,21 @@
 // How the plugin reads files: those of a folder that it holds against another, and JSON that a hand may have written.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { slashes } from "./printing.ts";
 
-export function filesOf(folder: string): string[] {
-  return readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((each) => each.isFile())
-    .map((each) => slashes(relative(folder, join(each.parentPath, each.name))))
-    .toSorted();
+/**
+ * The files below a folder, by their paths from it. What is behind a symbolic link is not read, and a link is no file: the
+ * `recursive` of `readdirSync` would follow one out of the folder.
+ */
+export const filesOf = (folder: string): string[] => below(folder, "").toSorted();
+
+function below(folder: string, from: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((each) => {
+    const path = `${from}${each.name}`;
+    if (each.isDirectory()) return below(join(folder, each.name), `${path}/`);
+    return each.isFile() ? [path] : [];
+  });
 }
 
 /** Line ends become `\n`: git may write either kind, as a machine is set. */

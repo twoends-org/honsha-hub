@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Log } from "../../base/printing.ts";
 import { committed, published, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { machineApply } from "./apply.ts";
@@ -22,7 +22,11 @@ export function setUp(
 ): { hub: string; claude: string; at: (file: string) => string } {
   const hub = committed((made) => {
     mkdirSync(join(made, "machine", "claude"), { recursive: true });
-    for (const [file, text] of Object.entries(copies)) writeFileSync(join(made, "machine", "claude", file), text);
+    for (const [file, text] of Object.entries(copies)) {
+      const copy = join(made, "machine", "claude", file);
+      mkdirSync(dirname(copy), { recursive: true });
+      writeFileSync(copy, text);
+    }
   });
   published(hub);
   const claude = join(temporaryFolder(), ".claude");

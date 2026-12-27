@@ -649,15 +649,11 @@ const off = (name: string): string => `off      the module \`${name}\` (its titl
 
 test("where a project turned off what keeps things that are left, that nothing is left is said with it", () => {
   const { hub, asked } = homeOf({
-    shop: { doctor: ["flow", "guards", "lessons", "quality", "review", "security"].map(off).concat(CURRENT) },
+    // The doctor names each module that is off, and `upkeep` those whose part of it was not looked at.
+    shop: { upkeep: ["flow", "lessons"].map(off), doctor: ["flow", "guards", "lessons"].map(off).concat(CURRENT) },
   });
   const out = said((log) => due(hub, log, asked));
-  assert.ok(
-    out.includes(
-      `\n${LEFT} none, but for what is off there: \`flow\`, \`lessons\`, \`quality\`, \`review\`, \`security\`\n`,
-    ),
-    out,
-  );
+  assert.ok(out.includes(`\n${LEFT} none, but for what is off there: \`flow\`, \`lessons\`\n`), out);
 });
 
 const heldCopies: Asked["copy"] = (folders) => ({ made: folders.map((at) => ({ at })), remove: () => "they are held" });

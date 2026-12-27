@@ -167,7 +167,7 @@ test("the next entry is the first in that order that is not started, not wrong, 
 });
 
 test("an entry's project gives the folder of its session, where the home manages it", () => {
-  const projects = [{ name: "shop", path: "C:/projects/a-shop" }];
+  const projects = [{ name: "shop", path: "C:/projects/a-shop", baselines: [] }];
   assert.deepEqual(folderOf(entry(8), projects), { project: "shop", folder: "C:/projects/a-shop" });
   assert.throws(() => folderOf(entry(8, { project: "books" }), projects), {
     message: "0008 is of books, which the home does not manage: `honsha-hub projects add` takes it in",

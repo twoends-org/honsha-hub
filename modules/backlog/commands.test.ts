@@ -549,7 +549,7 @@ function withOrigin(): { own: string; from: string; shop: string } {
   const own = hubOf([]);
   const shop = join(temporaryFolder(), "shop");
   git(own, "clone", "--quiet", pathToFileURL(from).href, shop);
-  writeLists(own, { projects: [{ name: "shop", path: slashes(shop) }], beside: [] });
+  writeLists(own, { projects: [{ name: "shop", path: slashes(shop), baselines: [] }], beside: [] });
   return { own, from, shop };
 }
 
@@ -768,7 +768,7 @@ test("a list of the projects that a hand broke stops a close before anything is 
 test("a folder beside the projects takes no entry", () => {
   const own = hubOf(["shop"]);
   const path = slashes(temporaryFolder());
-  writeLists(own, { projects: [], beside: [{ name: "a-tool", path }] });
+  writeLists(own, { projects: [], beside: [{ name: "a-tool", path, baselines: [] }] });
   assert.equal(
     refusal(() =>
       backlogAdd(own, { project: "a-tool", title: "x" }, quiet, { tracker: () => memoryTracker([]), gitleaks: CLEAN }),

@@ -168,9 +168,6 @@ const unknownBy = (items: Item[]): string[] => [
 const oldBy = (items: Item[]): Item[] =>
   items.filter((each) => (each.word === "old" || each.word === "wrong") && !isReview(each));
 
-/** The modules of the plugin Honsha that name things which are left. */
-const NAMING = new Set(["flow", "lessons", "quality", "review", "security"]);
-
 function leftIn(upkeep: Said, doctor: Said): Found & { off: string[] } {
   const [found, looked] = [upkeep, doctor].map((each) => ("why" in each ? [] : each.project)) as [Item[], Item[]];
   return {
@@ -179,9 +176,8 @@ function leftIn(upkeep: Said, doctor: Said): Found & { off: string[] } {
       ...new Set([upkeep, doctor].flatMap((each) => ("why" in each ? [each.why] : []))),
       ...unknownBy(found.filter((each) => !isOfHoles(each))),
     ],
-    off: looked.flatMap((each) =>
-      each.word === "off" && each.about === "module" && NAMING.has(each.name) ? [each.name] : [],
-    ),
+    // `upkeep` names only those whose part of it was not looked at: the doctor names every module that is off.
+    off: found.flatMap((each) => (each.word === "off" && each.about === "module" ? [each.name] : [])),
   };
 }
 

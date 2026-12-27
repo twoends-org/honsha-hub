@@ -7,9 +7,11 @@ import { test } from "node:test";
 import { FORMAT, writeSettings } from "../../base/hub.ts";
 import { OLDER, type Ran } from "../../base/plugin.ts";
 import type { Log } from "../../base/printing.ts";
+import { readLists, writeLists } from "../../base/projects.ts";
+import { foundInProject } from "../../base/registry.ts";
 import { type Ask } from "../../base/report.ts";
 import { itemOf, joinedNowhere, printing, saying } from "../../base/report-testing.ts";
-import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { emptyHub as emptyHubWithout, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { projectsAdd } from "./list.ts";
 import { status } from "./status.ts";
 
@@ -22,11 +24,7 @@ const joined = (root: string, lines: string[], machine = MACHINE): Ran => saying
 const notJoined = (folder: string): Ran => joinedNowhere(folder, MACHINE);
 
 /** With the module `schedule` off, nothing is said of the scheduled runs. */
-function emptyHub(modulesOff = ["schedule"]): string {
-  const hub = temporaryFolder();
-  writeSettings(hub, { format: FORMAT, modulesOff });
-  return hub;
-}
+const emptyHub = (modulesOff = ["schedule"]): string => emptyHubWithout(modulesOff);
 
 function ofProjects(hub: string, run: (log: Log) => void): string {
   const lines = said(run).split("\n");
@@ -216,6 +214,62 @@ test("a word that is not known here, of the project or of the machine, is shown 
       "On this machine:",
       deferred,
     ].join("\n"),
+  );
+});
+
+test("a file that differs from a baseline of the project is said under it, whatever the doctor says there", () => {
+  const { hub, path, doctor } = hubOf(["shop", "blog", "new", "gone"]);
+  const text = "* text=auto eol=lf\n";
+  for (const [name, file] of [
+    ["typescript-7", ".gitattributes"],
+    ["a-plugin", "rules.md"],
+  ] as const) {
+    mkdirSync(join(hub, "baselines", name), { recursive: true });
+    writeFileSync(join(hub, "baselines", name, file), text);
+  }
+  const lists = readLists(hub);
+  const baselines = ["typescript-7", "a-plugin"];
+  writeLists(hub, { ...lists, projects: lists.projects.map((each) => ({ ...each, baselines })) });
+  writeFileSync(join(path("shop"), ".gitattributes"), "* text=auto\n");
+  for (const file of [".gitattributes", "rules.md"]) writeFileSync(join(path("blog"), file), text);
+  rmSync(path("gone"), { recursive: true });
+  const unknown = "unknown  whether GitHub protects `main`: gh could not ask";
+  const all = doctor({ shop: (at) => joined(at, [...OK, unknown]), blog: (at) => joined(at, OK), new: notJoined });
+  const out = ofProjects(hub, (log) => status(hub, log, all));
+  assert.equal(
+    out,
+    [
+      ...DATA,
+      `wrong    shop, ${path("shop")}:`,
+      `  ${unknown}`,
+      "  wrong    .gitattributes differs from the baseline typescript-7",
+      "  wrong    rules.md is missing, which the baseline a-plugin holds",
+      `ok       blog, ${path("blog")}`,
+      `off      new, ${path("new")}: it has not joined the plugin`,
+      "  wrong    .gitattributes is missing, which the baseline typescript-7 holds",
+      "  wrong    rules.md is missing, which the baseline a-plugin holds",
+      `missing  gone: the folder ${path("gone")} is not there`,
+    ].join("\n"),
+  );
+  // With the module off nothing is held against them.
+  writeSettings(hub, { format: FORMAT, modulesOff: ["schedule", "baselines"] });
+  assert.doesNotMatch(
+    said((log) => status(hub, log, all)),
+    /baseline/,
+  );
+});
+
+test("what a module of the home cannot look at in a project is not known, and the other modules still look", () => {
+  const module = { title: "", competences: [], without: "" };
+  const found = { word: "wrong", text: "a file differs" };
+  const project = { name: "shop", path: "C:/shop", baselines: [] };
+  assert.deepEqual(
+    foundInProject("", project, "C:/shop", [
+      { ...module, name: "one", project: () => assert.fail("it is held open") },
+      { ...module, name: "two" },
+      { ...module, name: "three", project: () => [found] },
+    ]),
+    [{ word: "unknown", text: "what the module `one` looks at there: it is held open" }, found],
   );
 });
 

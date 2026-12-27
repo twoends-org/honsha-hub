@@ -8,7 +8,8 @@
 - **Definitions**: `Settings` and `FORMAT` in `base/hub.ts`; `Listed` in `base/projects.ts`; `Kept` in `base/module.ts`;
   `Entry` in `modules/backlog/entries.ts`; `Found` in `modules/baselines/baselines.ts`; `Standing` in
   `modules/machine/set-up.ts`; `Issue` in `modules/github-issues/gh.ts`.
-- **The form** described here is 1, and there has been no other.
+- **The form** described here is 2. In the form 1 a project followed one baseline at most, whose name stood under `baseline`:
+  it is read still, and the first command that writes `projects.json` writes the form 2, and its number in `honsha-hub.json`.
 
 ## On a machine
 
@@ -53,10 +54,10 @@ writes the least of it, and it is the person's from then on.
 
 A project, one of the list under `projects` in `projects.json`, which is alike on every machine:
 
-| Field      | Type   | Note                                                                     |
-| ---------- | ------ | ------------------------------------------------------------------------ |
-| `name`     | string | small letters, digits and hyphens, the first a letter or a digit         |
-| `baseline` | string | the name of a folder of `baselines/`, only where the project follows one |
+| Field       | Type     | Note                                                                         |
+| ----------- | -------- | ---------------------------------------------------------------------------- |
+| `name`      | string   | small letters, digits and hyphens, the first a letter or a digit             |
+| `baselines` | string[] | the names of folders of `baselines/`, only where the project follows some    |
 
 `folders.json` holds where each is on this machine: an object with the name of a project, or of what stands beside them,
 and its folder, whole and with forward slashes. It is in no commit, by a line of the home's `.gitignore` that `init`
@@ -66,8 +67,9 @@ number of the form reaches a machine with the home's commits, and this file does
 The same file, `projects.json`, holds under `beside`, in the same form, what is looked at with the projects and is none: the tools of the
 projects. No project takes the name or the folder of one, and `backlog add` takes no entry for one.
 
-A baseline, the folder `baselines/<name>/`: its name says the technology and its version, as `typescript-7`, and each of
-its files is one that a project which follows it holds at the same path from its folder, with the same text.
+A baseline, the folder `baselines/<name>/`: its name says which projects it is of, as `typescript-7` those of a technology and
+its version, and each of its files is one that a project which follows it holds at the same path from its folder, with the
+same text.
 
 A copy of the machine's set-up, a file of `machine/claude/`: whole, as the file at the same path in Claude Code's user
 folder holds it. `settings.json` is Claude Code's settings, `CLAUDE.md` the instructions of every session of the machine.
@@ -82,8 +84,9 @@ nothing puts it right.
 | `gh`       | string[] | the accounts that gh is signed in with on github.com, the one that the sessions work as first |
 
 `accepted.md`, which `init` makes with an empty table: what was found, in the projects, beside them, in the home or on a machine,
-and stays as it is on the person's word. A line holds where it is, what stays and why, the day, and what opens it again. No
-command reads it: a session writes and reads it, by the home's `CLAUDE.md` and the skill `cross-review`.
+and stays as it is on the person's word. A line holds where it is, what stays and why it was not corrected, the day, and what
+opens it again. No command reads it: a session writes and reads it, by what the plugin says to it at its start
+(`modules/start/at-start.md`) and by the skill `cross-review`.
 
 A lesson, a `## ` heading of `lessons/<topic>.md` under the file's title `# Lessons: <topic>`, with three lines:
 `- Symptom: `, `- Cause: ` and `- Do: `. `honsha lesson add shared <topic>` writes it.
@@ -126,7 +129,7 @@ As an issue on GitHub, by `github-issues`:
 
 ## Relationships
 
-- A project follows one baseline at most, by its name.
+- A project follows any number of baselines, each by its name.
 - An entry names one project. The open ones of a project that the home manages no longer are to sort.
 - An entry waits for those of the entries that it depends on that are still open, and is not started while one is.
 - The work of a project that carries an entry out says `entry <four digits> of the hub` as its reference: the skill

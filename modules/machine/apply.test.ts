@@ -506,6 +506,33 @@ test("where a copy of the home does not parse it writes nothing, not even the ot
   assert.ok(!existsSync(join(claude, "CLAUDE.md")));
 });
 
+test("where the machine has a file in the place of a folder of the home it writes nothing, not even the others, and names it", () => {
+  const held = { rules: "mine\n" };
+  const { hub, claude, at } = setUp({ "CLAUDE.md": RULES, "rules/a.md": "- A.\n", "rules/more/b.md": "- B.\n" }, held);
+  const refused =
+    `nothing was written: this machine holds a file where the home keeps a folder: ${at("rules")}. The person looks at ` +
+    "what it holds and moves it away, or takes the folder out of the home, and runs this again";
+  assert.equal(
+    refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {})),
+    refused,
+  );
+  assert.deepEqual(readdirSync(claude), ["rules"]);
+  assert.equal(readFileSync(join(claude, "rules"), "utf8"), held.rules);
+
+  rmSync(join(claude, "rules"));
+  mkdirSync(join(claude, "rules"));
+  apply(hub, claude);
+  assert.equal(readFileSync(join(claude, "rules", "more", "b.md"), "utf8"), "- B.\n");
+
+  // Claude Code's own folder is one too.
+  rmSync(claude, { recursive: true });
+  writeFileSync(claude, "");
+  assert.match(
+    refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {})),
+    new RegExp(`where the home keeps a folder: ${RegExp.escape(slashes(claude))}\\. `),
+  );
+});
+
 test("where the machine holds the set-up it writes nothing and says so", () => {
   const { hub, claude } = setUp({ "settings.json": SETTINGS }, { "settings.json": SETTINGS });
   const out = said((log) => machineApply(hub, claude, OUTSIDE, log));

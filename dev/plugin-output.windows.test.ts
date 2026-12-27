@@ -191,13 +191,16 @@ test(
 );
 
 test(
-  "the tools and a module that is off are said with what they are, by the doctor that only looks",
+  "the tools and a module that is off are said with what they are, by the doctor that only looks and by the upkeep",
   { skip: NO_PLUGIN },
   () => {
     const without = committed((folder) => {
       // The doctor says gh where a project is on GitHub.
       const profile = { language: "en", defaultBranch: "main", provider: "github", verify: [], sensitivePaths: [] };
-      writeFileSync(join(folder, "honsha.json"), `${JSON.stringify({ ...profile, modulesOff: ["flow"] }, null, 2)}\n`);
+      writeFileSync(
+        join(folder, "honsha.json"),
+        `${JSON.stringify({ ...profile, modulesOff: ["flow", "guards"] }, null, 2)}\n`,
+      );
     });
     const command = "doctor --read-only";
     const seen = reportOf(command, without, runPlugin(command, without, RUN_MS));
@@ -206,6 +209,11 @@ test(
       [...seen.machine, ...seen.project].flatMap((each) => (each.about === about ? [each.name] : []));
     for (const tool of ["git", "gh", "gitleaks", "osv-scanner"]) assert.ok(names("tool").includes(tool), tool);
     assert.ok(names("module").includes("flow"));
+    // `due` takes from `upkeep` which modules that are off would have named what is left.
+    const kept = reportOf("upkeep", without, runPlugin("upkeep", without, RUN_MS));
+    assert.ok("project" in kept, "why" in kept ? kept.why : "");
+    const off = kept.project.flatMap((each) => (each.about === "module" ? [`${each.word} ${each.name}`] : []));
+    assert.deepEqual(off, ["off flow"]);
   },
 );
 

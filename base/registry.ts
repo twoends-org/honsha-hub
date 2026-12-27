@@ -5,8 +5,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { HUB_FILE, readSettings, type Settings } from "./hub.ts";
-import type { Module, ScheduledRun } from "./module.ts";
+import type { Finding, Module, ScheduledRun } from "./module.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
+import { wordsOf } from "./printing.ts";
+import type { Listed } from "./projects.ts";
 
 // Loaded with `require`, which gives a module at once: a command is one short run, with nothing to wait for.
 const load = createRequire(import.meta.url);
@@ -49,8 +51,33 @@ export function foundOnMachine(root: string): string[] | null {
 export const foundInHome = (root: string): string[] =>
   modulesOn(readSettings(root)).flatMap((module) => module.home?.(root) ?? []);
 
+/** A file that cannot be read is that project's trouble, and stops nothing. */
+export function foundInProject(
+  root: string,
+  project: Listed,
+  folder: string,
+  modules = modulesOn(readSettings(root)),
+): Finding[] {
+  return modules.flatMap((module) => {
+    try {
+      return module.project?.(root, project, folder) ?? [];
+    } catch (error) {
+      return [{ word: "unknown", text: `what the module \`${module.name}\` looks at there: ${wordsOf(error)}` }];
+    }
+  });
+}
+
 export const lackingOnMachine = (root: string): string[] =>
   modulesOn(readSettings(root)).flatMap((module) => module.lacks?.(root) ?? []);
+
+/**
+ * Of the modules that every home has, and of no other: so the hook reads nothing in a folder that only says that it is a
+ * home, as one that somebody else made.
+ */
+export const toldAtStart = (): string =>
+  allModules()
+    .map((module) => (module.always === true ? (module.atStart?.() ?? "") : ""))
+    .join("");
 
 export const runsOffered = (settings: Settings): ScheduledRun[] => modulesOn(settings).flatMap(({ runs = [] }) => runs);
 

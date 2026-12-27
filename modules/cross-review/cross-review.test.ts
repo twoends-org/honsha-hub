@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { OLDER, type Ran } from "../../base/plugin.ts";
 import type { Ask } from "../../base/report.ts";
 import { saying } from "../../base/report-testing.ts";
-import { quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { emptyHub, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { type Listed, writeLists } from "../../base/projects.ts";
 import { crossReview } from "./cross-review.ts";
 
@@ -28,11 +28,11 @@ function hubOf(answers: Record<string, (folder: string) => Ran>): {
   path: (name: string) => string;
   run: Ask;
 } {
-  const hub = temporaryFolder();
+  const hub = emptyHub();
   const from = temporaryFolder();
   const path = (name: string): string => slashes(join(from, name));
   const names = Object.keys(answers).filter((name) => name !== "the home");
-  const projects: Listed[] = names.map((name) => ({ name, path: path(name) }));
+  const projects: Listed[] = names.map((name) => ({ name, path: path(name), baselines: [] }));
   for (const { name } of projects) mkdirSync(join(from, name));
   writeLists(hub, { projects, beside: [] });
   const answered = (folder: string): Ran => {

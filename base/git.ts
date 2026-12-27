@@ -245,7 +245,7 @@ export function trackedAs(folder: string, name: string): string | undefined {
 
 /**
  * Null where the configuration gives none: git would then take the word `origin` for a path in the folder. The address
- * may hold a token: say it nowhere before `plainAddressOf` of `modules/machine/apply.ts` took that out.
+ * may hold a token: whoever says it takes out first all that may sign in there.
  */
 export function originOf(folder: string): string | null {
   // Asked first: where git refuses the repository, as one of another user, `git config` answers for the person's

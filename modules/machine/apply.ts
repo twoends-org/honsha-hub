@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { isFolder, opensAs, statOf, textIn } from "../../base/files.ts";
+import { anythingAt, isFolder, opensAs, statOf, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
 import { copiesIn, linesToWrite, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
@@ -201,6 +201,13 @@ function publishedCopies(root: string): { texts: Map<string, Buffer>; from: stri
   );
 }
 
+/** What this machine holds, as a file, where the way to a file of the set-up goes through a folder. */
+function inTheWay(claude: string, file: string): string[] {
+  const folders = file.split("/").slice(0, -1);
+  const way = [claude, ...folders.map((_, at) => join(claude, ...folders.slice(0, at + 1)))];
+  return way.filter((path) => anythingAt(path) && !isFolder(path)).map(slashes);
+}
+
 interface Change {
   file: string;
   told: string[];
@@ -235,8 +242,8 @@ function signOf(told: string[], texts: Map<string, Buffer>): string {
 /**
  * Without the `sign` of what stands now it says all that would change, and the line that writes it, and writes nothing:
  * so a yes holds for what the person was told, and not where that has changed since, by who published or on the machine.
- * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, and
- * where the folder's set-up is not the published one.
+ * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, where the
+ * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up.
  */
 export function machineApply(
   root: string,
@@ -261,6 +268,13 @@ export function machineApply(
   if (broken.length > 0) {
     const why = broken.map((found) => `${printable(`machine/claude/${found.file}`)}: ${found.what.join(" ")}`);
     throw new Error(`nothing was written: ${why.join("; ")}`);
+  }
+  const blocking = [...new Set(standing.flatMap(({ file }) => inTheWay(claude, file)))];
+  if (blocking.length > 0) {
+    throw new Error(
+      `nothing was written: this machine holds a file where the home keeps a folder: ${namesForError(blocking)}. The person ` +
+        "looks at what it holds and moves it away, or takes the folder out of the home, and runs this again",
+    );
   }
   if (standing.length === 0) {
     log(

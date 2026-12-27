@@ -14,10 +14,10 @@ export const THE_HOME =
 export const HUB_FILE = "honsha-hub.json";
 
 /**
- * A change of the form of a home's files counts one more here, and comes with the command that brings the homes that
- * are there to it.
+ * A change of the form of a home's files counts one more here, and comes with what brings the homes that are there to
+ * it: `writeLists` does, for those of the form 1.
  */
-export const FORMAT = 1;
+export const FORMAT = 2;
 
 export interface Settings {
   format: number;

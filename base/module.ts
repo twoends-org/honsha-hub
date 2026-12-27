@@ -2,6 +2,7 @@
 // name, and a module knows the base and no other module.
 
 import type { Log } from "./printing.ts";
+import type { Listed } from "./projects.ts";
 import type { Given, Takes } from "./words.ts";
 
 /** A program and its first words. */
@@ -95,6 +96,12 @@ export interface ScheduledRun {
   what: string;
 }
 
+/** A word as those of `honsha doctor`, as `wrong`, and what it is said of. */
+export interface Finding {
+  word: string;
+  text: string;
+}
+
 export interface Module {
   /** The name of its folder, and the word that turns it off. */
   name: string;
@@ -118,8 +125,12 @@ export interface Module {
   machine?(root: string): string[];
   /** What it finds in the home's folder that is not to be there, in lines as those of `machine`: `status` alone says it. */
   home?(root: string): string[];
+  /** What it finds not in order in the folder of a project, or of what stands beside them: `status` alone says it. */
+  project?(root: string, project: Listed, folder: string): Finding[];
   runs?: ScheduledRun[];
   /** What the person may have on this machine and has not. Nothing is out of order for that: `status` alone says it. */
   lacks?(root: string): string[];
   tracker?: TrackerModule;
+  /** What every session in the home is told at its start, as it is: of a module that is `always` on alone. */
+  atStart?(): string;
 }

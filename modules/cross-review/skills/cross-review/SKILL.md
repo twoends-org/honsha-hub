@@ -47,14 +47,14 @@ the updates of it, which wait for it.
    the proposal that are of its folder, as the person read them, and nothing of the files that you read here. What is of a
    project, all together, becomes one entry with `honsha-hub backlog add`, its words from a file, or, where that module is
    off, one message to the person. What they set aside is accepted, and is of the home: a line of `accepted.md` says where it
-   is, what stays and why, the day, and what opens it again, which you propose where they said nothing of it.
+   is, what stays, the reason why it is not corrected, the day, and what opens it again: propose what they said nothing of.
    `honsha-hub init <the home's folder>` makes the file where it is not there. A point that is settled is taken out.
 7. **Leave nothing open.** Before you end, go through all that the review found: each thing is corrected, planned as an
    entry, or accepted in that file. Name to the person what is none of the three, and why.
 
 A hole in the security, as an open alert of the host's scan of the code, is told in the session at once, and goes in no
-file, commit or entry before it is closed, `accepted.md` included: it is never accepted there. A weak point that nobody
-corrected goes in no file, commit or entry of a repository that others than the person can read, the home's included, before
-the person, told who reads it there, said yes: look on its host who can. In one that anyone can read, its `CLAUDE.md` must
-name a place for it too. A `hole` that `honsha upkeep` names in a dependency is public already: the entry and the change
-that correct it name it.
+file, commit or entry before it is closed, `accepted.md` included: it is never accepted there. A weak point is
+corrected, by an entry where it is a project's, or accepted in that file: there is no third way, and no README or other file
+declares it. Where others than the person can read the home's repository, neither the entry nor the line is written before
+the person, told who reads it there, said yes: look on its host who can. A `hole` that `honsha upkeep` names in a
+dependency is public already: the entry and the change that correct it name it.

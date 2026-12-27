@@ -28,13 +28,13 @@ const REACH_A_CONNECTOR = ["*Mcp*", "mcp__*"];
 
 /**
  * Claude Code takes a pattern as the name of a tool since 2.1.166, and corrected `mcp__*` in a list of denied tools in
- * 2.1.178. An earlier version passes over it without a word, so the README names the later of the two.
+ * 2.1.178. An earlier version passes over it without a word, so the README asks for the later of the two.
  */
 const TAKES_PATTERNS_SINCE = "2.1.178";
 
-test("the README names the version of Claude Code from which the patterns of the list hold", () => {
+test("the README asks for a version of Claude Code in which the patterns of the list hold", () => {
   const readme = readFileSync(join(PLUGIN_ROOT, "README.md"), "utf8").replaceAll(/\s+/g, " ");
-  assert.ok(readme.includes(`in Claude Code ${TAKES_PATTERNS_SINCE} or later`));
+  assert.ok(readme.includes(`[Claude Code](https://claude.com/claude-code) **${TAKES_PATTERNS_SINCE} or later**`));
 });
 
 test("the session that reads the list has no tool to write, to start something, or to reach a page or a connector, and keeps the shells", () => {

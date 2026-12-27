@@ -19,7 +19,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub projects`                                      | `projects`     | Names the projects, each with its folder                                         |
 | `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine. Also `--beside`        |
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
-| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
+| `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, the files that differ from its baselines among it, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole, and who opened it                                         |
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where not everybody can read the home's repository, and says who can; `--intent`, `--priority` and `--after` say more |
@@ -28,8 +28,8 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
-| `honsha-hub baseline`                                      | `baselines`    | Says which shared files each project lacks or holds otherwise                    |
-| `honsha-hub baseline follow <name> [baseline]`             | `baselines`    | Has a project follow a baseline, or none                                         |
+| `honsha-hub baseline`                                      | `baselines`    | Says which baselines each project follows, and which of their files it lacks or holds otherwise |
+| `honsha-hub baseline follow <name> [baseline]…`            | `baselines`    | Has a project follow the baselines that are given, in the place of those before, or none |
 | `honsha-hub machine apply [sign]`                          | `machine`      | Says all that would change to have the machine's files of Claude Code as your home keeps them, and gives the line that writes it, with the sign of what it said: both are yours to run |
 | `honsha-hub cross-review [project]`                        | `cross-review` | Counts what `honsha upkeep` finds in each, or shows every line of one            |
 | `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is due, in each project, in your home and on the machine, the open alerts of the host's scan of the code and the tools whose newer version has been out for more than 30 days among it, and after it, for information, what else can be updated and how long the checks and the reviews took there; or only the malicious packages, and the vulnerabilities and the alerts on the code that are grave, or of a severity not known, that it did not name before, and what could not be known of them: each time, but once, until that changes, where the host answers that somebody has to change something first, as to turn its warnings or its scan of the code on, or where `honsha` does not know that host |
@@ -56,14 +56,14 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | ----------------- | ----------- | -------------------------------------------------------------------------------- |
 | `honsha-hub.json` | `start`     | That the folder is a home, the form of its files, the modules that are off       |
 | `honsha.json`     | `start`     | That your home uses `honsha` too, for its lessons and the review of its changes  |
-| `projects.json`   | `projects`  | The projects, by name; and what stands beside them                               |
+| `projects.json`   | `projects`  | The projects, by name, each with the baselines that it follows; and what stands beside them |
 | `folders.json`    | `projects`  | Where each is on this machine: it is in no commit, and is not read where a commit holds it |
-| `baselines/`      | `baselines` | A folder for each technology and version, with the files that its projects share |
+| `baselines/`      | `baselines` | A folder for each kind of project, as a technology and its version, with the files that these share |
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |
 | `machine/claude/` | `machine`   | Whole copies of `settings.json` and `CLAUDE.md` of Claude Code's user folder     |
 | `machine/needs.json` | `machine` | What else a machine needs, which `honsha-hub status` looks at: `programs`, each with why and where from; `git`, the `user.name` and `user.email` that it signs commits with; `gh`, its accounts, the one that the sessions work as first. Yours to write |
-| `accepted.md` | `start` | What was found and you left as it is: where, why, the day, and what opens it again. `honsha-hub init <folder>` makes it in a home that lacks it |
-| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. In a home that is there already, ask a session to bring into yours what `modules/start/documents/CLAUDE.md` of the plugin says more, as how "What is open?" is answered |
+| `accepted.md` | `start` | What was found and you left as it is: where, why it was not corrected, the day, and what opens it again. `honsha-hub init <folder>` makes it in a home that lacks it |
+| `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. How "What is open?" is answered, and what becomes of a point of `accepted.md`, is in neither: the plugin says it to each session in your home at its start. Where your `CLAUDE.md` says it too, ask a session to take it out, since that copy stays as it was |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
 - **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the

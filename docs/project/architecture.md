@@ -8,7 +8,8 @@
   Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
   `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which speaks in a
-  person's home alone.
+  person's home alone: it says the rules of the home's sessions, which the modules that are always on give
+  (`atStart`), and that a newer version is there. It reads nothing in the folder.
 - **Newer versions**: each commit of the default branch is one. The hook asks for the last one once a day, and `status`
   whenever it runs (`base/newer.ts`). They only say it: the update is the person's to run.
 - **State**: none in the plugin. The **home** is a folder of the person's, a git repository, that holds what their
@@ -29,7 +30,7 @@
 Two rules, which `dev/shape.test.ts` holds: the base imports no module and has no file that one module alone uses; a
 module imports the base and its own files alone. What two modules need of each other goes through the base: `backlog` asks
 the registry for the module that has a `tracker`; `status` asks every module what it finds on the machine
-(`machine`, `lacks`) and in the home's folder (`home`); `schedule` learns there which runs the modules offer (`runs`). `dev/without.test.ts` runs the
+(`machine`, `lacks`), in the home's folder (`home`) and in that of a project (`project`); `schedule` learns there which runs the modules offer (`runs`). `dev/without.test.ts` runs the
 commands with each module's folder taken away.
 
 ## How the commands work
@@ -69,7 +70,7 @@ Each script says how it does its part; what binds several is here.
   tasks, and says which run none of them names; whether a task is paused does not show there.
 - **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
   writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a
-  copy does not parse, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
+  copy does not parse, where the machine has a file in the place of a folder that the set-up holds, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
   in one of the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else
   it says which one it asked and all that would change, each line that would come into a text among it, and last, with no
   published word, a file's name included, how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files;
@@ -118,9 +119,15 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
   not change its own: it is refused inside one, by the variable that Claude Code sets there. That stops a mistake, and no
   session that hides the variable and may run any command.
-- **A baseline is of a technology and its version.** The files that hold a project's own paths are no part of one.
-- **The form of the files is one number for the whole home**: a home is of one version of the plugin. The code that takes homes
-  from one form to the next is written with the first change of it, and not before.
+- **A baseline holds the files that projects of one kind have alike**, as those of a technology and its version, and a project
+  follows as many as it is of. The files that hold a project's own paths are no part of one. Two that hold the same path
+  have to hold the same text there: else a project that follows both differs from one of them, whatever it holds.
+- **What every home's session goes by is said by the plugin**, at the start of the session, and is copied into no home: a copy
+  in a `CLAUDE.md` stays as it was when the home was made.
+- **The form of the files is one number for the whole home**: a home is of one version of the plugin. A home of an
+  earlier form is read as it is, and the first command that writes the list of the projects brings it to the last one
+  (`writeLists` in `base/projects.ts`): so nothing stops on a machine that was updated, and one with an older version, which
+  the home's commits reach, says that it needs a later one.
 
 ## Trust
 
@@ -137,7 +144,7 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **What a project prints is data** too: it is cut, and shown after a line that says so.
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
   start something, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
-  Some are named by a pattern, which an earlier version of Claude Code than the README names passes over. The end of a
+  Some are named by a pattern, which a version of Claude Code earlier than the one that the README asks for passes over. The end of a
   command in the background begins another turn, with all of them: so the skill has the command waited for, and stopped
   where it goes on there. The session keeps the shell, which runs the command: there the words of the skill hold it, and
   the permission mode that the person gave the run. The home's answer to "What is open?" and the skill `cross-review` read the

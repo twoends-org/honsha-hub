@@ -83,7 +83,7 @@ export function projectsAdd(
     return;
   }
 
-  const added = { name: given, path };
+  const added: Listed = { name: given, path, baselines: [] };
   if (beside) writeLists(root, { ...lists, beside: [...lists.beside, added] });
   else writeLists(root, { ...lists, projects: [...lists.projects, added] });
   log(line("ok", `the home ${beside ? "looks beside the projects at" : "manages"} ${given}, ${path}`));

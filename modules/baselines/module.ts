@@ -1,22 +1,23 @@
-// The module of the baselines: the configurations that the projects of one technology share.
+// The module of the baselines: the files that projects of one kind share.
 
 import type { Module } from "../../base/module.ts";
-import { baseline, follow } from "./baseline.ts";
+import { apart, baseline, follow } from "./baseline.ts";
 
 const module: Module = {
   name: "baselines",
-  title: "the configurations that the projects of one technology share",
+  title: "the files that projects of one kind share",
   competences: [
-    "The baselines: the files that the projects of one technology and version have alike",
-    "Which baseline a project follows, and which of its files the project lacks or holds with another text",
+    "The baselines: the files that the projects of one kind have alike, as those of a technology and its version",
+    "Which baselines a project follows, and which of their files it lacks or holds with another text",
   ],
-  without: "the configurations of like projects drift apart, and nothing says so",
+  without: "what like projects share drifts apart, and nothing says so",
   keeps: ["baselines/"],
+  project: apart,
   commands: [
     {
       name: "baseline",
       usage: "baseline",
-      summary: "Say of each project which files of its baseline its folder lacks, or holds with another text.",
+      summary: "Say of each project which files of its baselines its folder lacks, or holds with another text.",
       takes: { says: "nothing after it but follow", words: [0, 0] },
       run(_, { root, log }) {
         baseline(root, log);
@@ -24,11 +25,13 @@ const module: Module = {
     },
     {
       name: "baseline follow",
-      usage: "baseline follow <name> [baseline]",
-      summary: "Have a project follow a baseline of the home, a folder of baselines/, or none where none is given.",
-      takes: { says: "one name, and one baseline at most", words: [1, 2] },
-      run({ words: [name = "", followed] }, { root, log }) {
-        follow(root, name, followed, log);
+      usage: "baseline follow <name> [baseline]…",
+      summary:
+        "Have a project follow the baselines of the home that are given, each a folder of baselines/, in the place of " +
+        "those that it followed: name all that it is to follow, and none where it is to follow none.",
+      takes: { says: "one name, and the baselines", words: [1, Infinity] },
+      run({ words: [name = "", ...baselines] }, { root, log }) {
+        follow(root, name, baselines, log);
       },
     },
   ],

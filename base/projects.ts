@@ -5,6 +5,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { isFolder, objectIn, objectOf, onlyKeys, refuseLink } from "./files.ts";
 import { trackedAs } from "./git.ts";
+import { FORMAT, HUB_FILE, readSettings, writeSettings } from "./hub.ts";
 import { slashes } from "./printing.ts";
 
 export const PROJECTS_FILE = "projects.json";
@@ -17,8 +18,8 @@ export interface Listed {
   name: string;
   /** Whole, with forward slashes; null where this machine was not told it. */
   path: string | null;
-  /** A folder of the home's `baselines/`. */
-  baseline?: string;
+  /** Folders of the home's `baselines/`. */
+  baselines: string[];
 }
 
 function canonicalPath(path: string): string {
@@ -56,8 +57,9 @@ export function folderHere({ name, path }: Listed): { folder: string } | { none:
 }
 
 /**
- * What git matches to a file of this name, for a line that is typed in a shell: a `?` stands for each byte of a sign that is
- * not seen, or that a shell may read.
+ * What git matches to a file of this name, for a line that is typed in a shell. Only the letters from A to Z, small or
+ * not, the digits, `_`, `.` and `-` stay: a `?` stands for each byte of any other sign, a letter with an accent too, since a
+ * shell may read it in its own way, or nobody see it.
  */
 const patternOf = (name: string): string =>
   [...name].map((sign) => (/[\w.-]/.test(sign) ? sign : "?".repeat(Buffer.byteLength(sign)))).join("");
@@ -94,22 +96,29 @@ function readFolders(root: string): Map<string, string> {
   }
 }
 
+/** The form 1 held one name at most, under `baseline`. */
+function baselinesOf(held: Record<string, unknown>, name: string): string[] {
+  const { baselines = [] } = held;
+  const names = "baseline" in held ? [held.baseline] : baselines;
+  if (!Array.isArray(names)) throw new Error(`${PROJECTS_FILE}: the baselines of ${name} are no list`);
+  return names.map((each, at) => {
+    if (typeof each !== "string" || !NAME.test(each))
+      throw new Error(`${PROJECTS_FILE}: a baseline of ${name} is no name: ${NAME_IS}`);
+    if (names.indexOf(each) !== at) throw new Error(`${PROJECTS_FILE}: ${name} names the baseline ${each} twice`);
+    return each;
+  });
+}
+
 function listed(each: unknown, position: number, folders: Map<string, string>): Listed {
   const held = objectOf(each);
   const { name } = held;
   if (typeof name !== "string" || name === "") {
     throw new Error(`${PROJECTS_FILE}: the project ${position} lacks its \`name\``);
   }
-  onlyKeys(held, ["name", "baseline"], `${PROJECTS_FILE}: the project ${position}`);
+  onlyKeys(held, ["name", "baseline" in held ? "baseline" : "baselines"], `${PROJECTS_FILE}: the project ${position}`);
   const problem = nameProblem(name);
   if (problem !== null) throw new Error(`${PROJECTS_FILE}: ${problem}`);
-  const path = folders.get(name) ?? null;
-  const { baseline } = held;
-  if (baseline === undefined) return { name, path };
-  if (typeof baseline !== "string" || !NAME.test(baseline)) {
-    throw new Error(`${PROJECTS_FILE}: the baseline of ${name} is no name: ${NAME_IS}`);
-  }
-  return { name, path, baseline };
+  return { name, path: folders.get(name) ?? null, baselines: baselinesOf(held, name) };
 }
 
 export interface Lists {
@@ -155,18 +164,25 @@ const HOME = "the home";
 export function readWithHome(root: string): Listed[] {
   const looked = readLooked(root);
   const isListed = looked.some(({ path }) => path !== null && samePath(path, root));
-  return isListed ? looked : [...looked, { name: HOME, path: slashes(root) }];
+  return isListed ? looked : [...looked, { name: HOME, path: slashes(root), baselines: [] }];
 }
 
-const named = ({ name, baseline }: Listed): object => ({ name, ...(baseline === undefined ? {} : { baseline }) });
+const named = ({ name, baselines }: Listed): object => ({ name, ...(baselines.length === 0 ? {} : { baselines }) });
 
+/**
+ * It writes them in the last form, and brings a home of an earlier one to it: last, since the lists in the new form are read
+ * under the number of the earlier one too.
+ */
 export function writeLists(root: string, { projects, beside }: Lists): void {
   const held = { projects: projects.map(named), ...(beside.length === 0 ? {} : { beside: beside.map(named) }) };
   const folders = [...projects, ...beside].flatMap(({ name, path }) => (path === null ? [] : [[name, path] as const]));
   const write = (file: string, data: object): void =>
     writeFileSync(join(root, file), `${JSON.stringify(data, null, 2)}\n`);
-  for (const file of [FOLDERS_FILE, PROJECTS_FILE]) refuseLink(root, file);
+  const settings = readSettings(root);
+  const isEarlier = settings.format < FORMAT;
+  for (const file of [FOLDERS_FILE, PROJECTS_FILE, ...(isEarlier ? [HUB_FILE] : [])]) refuseLink(root, file);
   // The folders first: cut short between the two, a folder of no project is left, which nothing reads.
   write(FOLDERS_FILE, Object.fromEntries(folders));
   write(PROJECTS_FILE, held);
+  if (isEarlier) writeSettings(root, { ...settings, format: FORMAT });
 }

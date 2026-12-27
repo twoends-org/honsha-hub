@@ -81,11 +81,7 @@ test("what is no command, and a command with the wrong words after it, end in an
     [["projects", "add"], "honsha-hub: `projects add` takes one folder, one name at most, and --beside"],
     [["projects", "remove"], "honsha-hub: `projects remove` takes one name"],
     [["projects", "all"], 'honsha-hub: `projects` takes nothing after it but add or remove: "all"'],
-    [["baseline", "follow"], "honsha-hub: `baseline follow` takes one name, and one baseline at most"],
-    [
-      ["baseline", "follow", "shop", "ts-7", "now"],
-      'honsha-hub: `baseline follow` takes one name, and one baseline at most: "shop ts-7 now"',
-    ],
+    [["baseline", "follow"], "honsha-hub: `baseline follow` takes one name, and the baselines"],
     [["projects", "add", "shop", "--besides"], "honsha-hub: `projects add` does not know --besides"],
     [["init"], "honsha-hub: `init` takes one folder"],
     [["init", "one", "two"], 'honsha-hub: `init` takes one folder: "one two"'],
@@ -143,9 +139,10 @@ test("what is no command, and a command with the wrong words after it, end in an
   assert.equal(git(own.hub, "status", "--porcelain"), "", "an error wrote in the home's folder");
 });
 
-test("a project follows a baseline, and `baseline` says how its files stand, from the command line", () => {
+test("a project follows baselines, and `baseline` says how its files stand, from the command line", () => {
   const own = machine();
   write(join(own.hub, "baselines", "ts-7", "tsconfig.json"), "{}\n");
+  write(join(own.hub, "baselines", "a-plugin", "rules.md"), "- A rule.\n");
   write(join(own.hub, "shop", "tsconfig.json"), "{}\r\n");
   assert.equal(run(["projects", "add", "shop"], own, own.hub).status, 0);
   assert.deepEqual(run(["baseline"], own, own.hub), { status: 0, out: "off      shop follows no baseline", err: "" });
@@ -155,9 +152,17 @@ test("a project follows a baseline, and `baseline` says how its files stand, fro
     err: "",
   });
   assert.deepEqual(run(["baseline"], own, own.hub), { status: 0, out: "ok       shop, ts-7", err: "" });
+  assert.deepEqual(run(["baseline", "follow", "shop", "ts-7", "a-plugin"], own, own.hub), {
+    status: 0,
+    out: "ok       shop follows the baselines ts-7, a-plugin",
+    err: "",
+  });
   // U+202E turns the text around on a terminal, and every system takes it in a file's name.
   write(join(own.hub, "baselines", "ts-7", "odd\u202E.json"), "{}\n");
-  assert.equal(run(["baseline"], own, own.hub).out, String.raw`wrong    shop, ts-7: odd\u202e.json is missing`);
+  assert.equal(
+    run(["baseline"], own, own.hub).out,
+    String.raw`wrong    shop, ts-7: odd\u202e.json is missing` + "\nwrong    shop, a-plugin: rules.md is missing",
+  );
   assert.deepEqual(run(["baseline", "follow", "shop"], own, own.hub), {
     status: 0,
     out: "ok       shop follows no baseline",

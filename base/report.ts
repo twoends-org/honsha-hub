@@ -123,7 +123,7 @@ export const lineOf = ({ word, text }: Item): string => line(word, text);
 export const onceEach = (items: Item[]): Item[] => [...new Map(items.map((item) => [lineOf(item), item])).values()];
 
 /** `none` is why nothing was asked there. */
-export type Looked = { name: string } & ({ none: string } | { folder: string; said: Said });
+export type Looked = Listed & ({ none: string } | { folder: string; said: Said });
 
 /** Runs a command in each of these folders, and gives back how each ended, in their order. */
 export type Ask = (folders: string[]) => Ran[];
@@ -134,14 +134,14 @@ export function lookAt(
   listed: Listed[],
   ask: Ask = (folders) => runTogether(folders.map((folder) => pluginJob(command, folder, RUN_MS))),
 ): { looked: Looked[]; nowhere: string | null } {
-  const places = listed.map((project) => ({ name: project.name, ...folderHere(project) }));
-  const ended = ask(places.flatMap((each) => ("none" in each ? [] : [each.folder])));
-  const looked = places.map((place): Looked => {
-    if ("none" in place) return place;
+  const places = listed.map((project) => ({ project, place: folderHere(project) }));
+  const ended = ask(places.flatMap(({ place }) => ("none" in place ? [] : [place.folder])));
+  const looked = places.map(({ project, place }): Looked => {
+    if ("none" in place) return { ...project, ...place };
     const ran = ended.shift();
     return ran === undefined
-      ? { name: place.name, none: "nothing ran there" }
-      : { ...place, said: reportOf(command, place.folder, ran) };
+      ? { ...project, none: "nothing ran there" }
+      : { ...project, ...place, said: reportOf(command, place.folder, ran) };
   });
   const said = looked.flatMap((each) => ("none" in each ? [] : [each.said]));
   const [first] = said;

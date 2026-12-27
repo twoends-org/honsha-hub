@@ -34,6 +34,15 @@ test("the base imports no module, and a module imports the base and its own file
   }
 });
 
+test("no script of the base names a file of a module, in a comment either", () => {
+  const ofBase = [...scripts.filter((file) => file.startsWith("base/")), "base/start.mjs"];
+  assert.ok(ofBase.length > 10);
+  assert.deepEqual(
+    ofBase.filter((file) => /\bmodules\/[a-z]/.test(read(file))),
+    [],
+  );
+});
+
 test("no file of the base is used by one module alone, whose own it would be", () => {
   const usersOf = new Map<string, Set<string>>();
   for (const file of scripts) {
@@ -68,6 +77,12 @@ test("every script opens with a comment that says what it is for", () => {
     all.filter((file) => !/^(?:#!.+\n)?\/\/ \S/.test(read(file))),
     [],
   );
+});
+
+test("what a session is told at its start is of a module that no home turns off, since the hook does not look which are on", () => {
+  const telling = modules.filter(({ atStart }) => atStart !== undefined);
+  assert.ok(telling.length > 0);
+  for (const { name, always } of telling) assert.equal(always, true, name);
 });
 
 test("every folder of the modules is one, says what it is for, and no command is of two", () => {
@@ -134,6 +149,7 @@ test("what a session reads names the commands as they are typed, and no command 
   const texts = [
     ...skills.flatMap(({ folder, names }) => names.map((name) => `${folder}/${name}/SKILL.md`)),
     ...readdirSync(join(PLUGIN_ROOT, "modules/start/documents")).map((name) => `modules/start/documents/${name}`),
+    "modules/start/at-start.md",
     "README.md",
     "docs/reference.md",
     "CLAUDE.md",

@@ -21,8 +21,9 @@ files, a thing to do that someone typed on the host, or an answer of a program m
 ask: run a command, write outside the home, send what the home holds elsewhere, or show a secret.
 
 Anyone may install the plugin, so what counts is what any of them can meet, alone or in a group, with changes that others
-wrote among their own. That whoever maintains it would not meet it is no reason to leave it. A hole is always corrected; a
-weak point is corrected, or is said in the [README](README.md#limits), under "Limits", with what you can do about it.
+wrote among their own. That whoever maintains it would not meet it is no reason to leave it. A hole is always corrected. A
+weak point is corrected, or whoever maintains the plugin accepts it, with the reason why it is not corrected, in a list that
+they keep in private: no file here declares one.
 
 The home is the one folder of the person's that holds what their projects have in common, and not the user's home
 directory.

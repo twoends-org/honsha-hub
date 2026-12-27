@@ -1,5 +1,7 @@
 // The module of the home itself: how a folder becomes one, and which modules are on in it.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Module } from "../../base/module.ts";
 import { init, nameModules } from "./init.ts";
 
@@ -9,10 +11,12 @@ const module: Module = {
   competences: [
     "The home's folder: its settings, its first files, and where each machine finds it",
     "The modules, which of them are on, and what a home goes without where one is off",
+    "What each session in the home is told at its start: what counts as open, and what becomes of an accepted point",
   ],
   without: "there is no home",
   always: true,
   keeps: ["honsha-hub.json", ".gitattributes", "CLAUDE.md", "README.md", "accepted.md", "honsha.json"],
+  atStart: () => readFileSync(join(import.meta.dirname, "at-start.md"), "utf8"),
   commands: [
     {
       name: "init",

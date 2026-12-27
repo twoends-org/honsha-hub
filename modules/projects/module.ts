@@ -27,7 +27,7 @@ const module: Module = {
   competences: [
     "The list of the projects, alike on every machine, and the folder of each on this one",
     "The folders beside the projects, which are looked at with them and take nothing to do",
-    "What `honsha doctor` finds in each and in the home, and what it and the home's modules find on the machine",
+    "What `honsha doctor` and the home's modules find in each, in the home and on the machine",
     "Which of a project's lines is worst, and what is shown of it",
   ],
   without: "the home knows no project",
@@ -73,7 +73,9 @@ const module: Module = {
     {
       name: "status",
       usage: "status",
-      summary: "Say what the plugin's `honsha doctor` finds in each project and in the home, and show what is not ok.",
+      summary:
+        "Say what the plugin's `honsha doctor` and the home's modules find in each project, in the home and on the " +
+        "machine, and show what is not ok.",
       run(_, { root, log }) {
         status(root, log);
       },

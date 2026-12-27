@@ -54,9 +54,9 @@ missing or old; `honsha-hub due`, which a schedule may run, does not. The work i
 
 ## Start
 
-You need [Claude Code](https://claude.com/claude-code), **Node.js 26 or later** and **git 2.41 or later**. To keep the
-things to do on GitHub you also need `gh`, signed in, and `gitleaks`, which searches each one for secrets before it is
-sent.
+You need [Claude Code](https://claude.com/claude-code) **2.1.178 or later**, **Node.js 26 or later** and **git 2.41 or
+later**. To keep the things to do on GitHub you also need `gh`, signed in, and `gitleaks`, which searches each one for
+secrets before it is sent.
 
 **1. Install the two plugins.** In a session of Claude Code; leave out `honsha` if you have it already:
 
@@ -98,7 +98,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
 | `projects`      | Keeps the list of your projects, and says how each one stands                                                                                     | It is always on                                                                                         |
 | `backlog`       | Keeps the things to do, and starts the session that does each one. It needs `github-issues`, or a module like it                                  | You keep your own list, and open each project's session by hand                                         |
 | `github-issues` | Writes the things to do as issues of your home's repository, where that is on GitHub                                                              | `backlog` has nowhere to write them. On another host, leave `backlog` off or add a module for that host |
-| `baselines`     | Keeps the configurations that projects of the same kind share, and says where one differs                                                         | They drift apart, and nobody notices                                                                    |
+| `baselines`     | Keeps the files that projects of the same kind share, and says where one differs                                                                  | They drift apart, and nobody notices                                                                    |
 | `lessons`       | Keeps the lessons that hold for all, and has every project on the computer read them                                                              | What one project learnt stays there                                                                     |
 | `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                                                                    |
 | `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
@@ -122,8 +122,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
   that was there, a key or a password too: delete it once you do not need it.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
-  the current folder holds. Claude Code can do it by itself too, by `/plugin`, **Marketplaces**, `honsha`, auto-update:
-  read first, under [Limits](#limits), what you then go without.
+  the current folder holds. Claude Code can do it by itself too, which for this marketplace is off until you
+  turn it on: `/plugin`, **Marketplaces**, `honsha`, auto-update.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
   `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, and how long the checks and the
@@ -153,37 +153,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
 
 [docs/reference.md](docs/reference.md) lists the commands, the skills and the files of a home.
 
-## Limits
-
-What the plugin does not hold by itself, and what you can do about it:
-
-- **Whoever you let into your home's repository has a say in your work.** Whoever can open an issue there, which on GitHub is
-  anyone who can read it, can add a thing to do; whoever can edit one can change its words after you read it. The session
-  that carries it out takes those words as data, and tells you who added it: that they changed since, only its page on
-  GitHub shows. And whoever can write in the repository can change what your home holds, as the list of what you left as it
-  is, and the settings that you then apply to your computers. So let in only whom you trust with that.
-- **Whoever can merge into a project of yours, or write in your home, can have programs run on your computer**, as you, once
-  you have pulled what they wrote. The `honsha.json` of each, your home's too, names commands that `honsha` runs: its checks,
-  and those that list the updates. The scheduled run of each Monday starts the second ones with you not there. So read what
-  changed before you pull it, the `honsha.json` above all; or go without that run, and ask "What is out of date?" while you
-  are there. The run of each day starts none of them.
-- **A new version of this plugin reaches you with no person having read it.** Its tests and a review by a model have to pass
-  before it is published, and nobody else looks at it; on your computer it runs as you. So leave the auto-update of the
-  marketplace `honsha` off, and read [what changed](https://github.com/twoends-org/honsha-hub/commits/main) before you take a
-  version.
-- **The list of what is out of date quotes what others wrote**, as projects, registries of packages and warnings. The session
-  that reads it to you goes without the tools that change files, open pages or use your connectors, as far as this plugin
-  knows them, in Claude Code 2.1.178 or later. It keeps the shell, which the command needs: so keep each scheduled task in a
-  permission mode that asks you, and allow always `honsha-hub due` alone. For "What is open?" and "Let's look at everything
-  together" a session reads the same list with all its tools: ask for those while you are there to follow it, and not on a
-  schedule.
-- **A session is told not to apply the settings of a computer, and is not locked out.** The command refuses to run where
-  Claude Code says that a session started it. That stops a mistake, and so do rules of yours under `permissions.deny` of
-  `settings.json`: `Edit(~/.claude/settings.json)`, `Edit(~/.claude/CLAUDE.md)`, `Bash(*machine apply*)` and
-  `PowerShell(*machine apply*)`. A session that is set on it, and may run any command, passes both: what stops that one is a
-  permission mode that asks you.
-
 ## Work on the plugin
 
-[CLAUDE.md](CLAUDE.md) says how the plugin itself is changed, and [docs/project/](docs/project/) how it is made. To
-report a vulnerability, follow [SECURITY.md](SECURITY.md). The licence is [MIT](LICENSE).
+[.claude/rules/plugin.md](.claude/rules/plugin.md) and [CLAUDE.md](CLAUDE.md) say how the plugin itself is changed, and
+[docs/project/](docs/project/) how it is made. To report a vulnerability, follow [SECURITY.md](SECURITY.md). The licence is
+[MIT](LICENSE).

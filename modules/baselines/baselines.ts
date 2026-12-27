@@ -1,10 +1,10 @@
-// The baselines: the files that the projects of one technology share, each set in a folder of `baselines/` named for
-// the technology and its version, since another version's files differ. The plugin reads a project's files to hold them
-// against its baseline, and writes none of them.
+// The baselines: the files that projects of one kind share, each set in a folder of `baselines/`. One of a technology is
+// named for it and its version, since another version's files differ. The plugin reads a project's files to hold them
+// against its baselines, and writes none of them.
 
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { filesOf, isFolder, plainFileIn, textOf } from "../../base/files.ts";
+import { filesOf, isFolder, isLink, plainFileIn, textOf } from "../../base/files.ts";
 
 const BASELINES = "baselines";
 
@@ -13,9 +13,13 @@ export function baselineFolder(root: string, name: string): string {
   return join(root, BASELINES, name);
 }
 
+/**
+ * By their exact names, capitals too, on every system alike. Whoever writes in the home's repository may have a link lead
+ * out of there: none is a baseline.
+ */
 export function baselinesHeld(root: string): string[] {
   const folder = join(root, BASELINES);
-  if (!isFolder(folder)) return [];
+  if (isLink(folder) || !isFolder(folder)) return [];
   return readdirSync(folder, { withFileTypes: true })
     .filter((each) => each.isDirectory())
     .map((each) => each.name)

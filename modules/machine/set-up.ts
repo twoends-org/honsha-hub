@@ -1,24 +1,15 @@
 // The machine's set-up: the files of Claude Code's user folder that the home keeps a copy of, in `machine/claude/`,
 // held here against the machine's own. Only `machine apply`, which the person runs, writes them.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { diff, isDeepStrictEqual } from "node:util";
-import { isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
+import { filesOf, isFolder, isLink, statOf, textIn, textOf } from "../../base/files.ts";
 import { line, printable, slashes, wordsOf } from "../../base/printing.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 
 export function setUpFolder(root: string): string {
   return join(root, "machine", "claude");
-}
-
-/** What is behind a symbolic link is not read, and a link is no file. */
-function below(folder: string, from = ""): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((each) => {
-    const path = `${from}${each.name}`;
-    if (each.isDirectory()) return below(join(folder, each.name), `${path}/`);
-    return each.isFile() ? [path] : [];
-  });
 }
 
 /** Null where they can be read. What the copies hold is said, and what is behind a link is none of the home's. */
@@ -30,8 +21,8 @@ export function unreadCopies(root: string): string | null {
 export function copiesIn(root: string): Map<string, Buffer> {
   const unread = unreadCopies(root);
   if (unread !== null) throw new Error(unread);
-  const files = isFolder(setUpFolder(root)) ? below(setUpFolder(root)) : [];
-  return new Map(files.toSorted().map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
+  const files = isFolder(setUpFolder(root)) ? filesOf(setUpFolder(root)) : [];
+  return new Map(files.map((file) => [file, readFileSync(join(setUpFolder(root), file))]));
 }
 
 export interface Standing {

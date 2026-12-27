@@ -101,10 +101,17 @@ export function published(folder: string): string {
   return git(folder, "remote", "get-url", "origin");
 }
 
+/** The least that is a home. */
+export function emptyHub(modulesOff: string[] = []): string {
+  const hub = temporaryFolder();
+  writeSettings(hub, { format: FORMAT, modulesOff });
+  return hub;
+}
+
 export function hubOf(names: string[], settings: Partial<Settings> = {}, hub = temporaryFolder()): string {
   repository(hub);
   writeSettings(hub, { format: FORMAT, modulesOff: [], ...settings });
-  const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(hub, name)) }));
+  const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(hub, name)), baselines: [] }));
   for (const name of names) mkdirSync(join(hub, name), { recursive: true });
   writeLists(hub, { projects, beside: [] });
   writeFileSync(join(hub, ".gitignore"), "/folders.json\n");
