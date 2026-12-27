@@ -24,7 +24,7 @@ function kindOf(): string {
 const refused = (said: string): GhAnswer => ({ fail: `${said}\n` });
 
 function ofIssues(kind: string, input: string): GhAnswer | undefined {
-  if (kind === "repository") return { private: true };
+  if (kind === "repository") return { visibility: "private", owner: { type: "User" } };
   if (kind === "issues") {
     const state = /state=(\w+)/.exec(path)?.[1];
     return [issues.filter((each) => state === "all" || each.state === state)];

@@ -106,8 +106,8 @@ test("a new thing to do is an issue with the labels of its project and of a prio
   const gh = ghThat({ issues: [anIssue(6, "An older one")] });
   const tracker = githubIssues(hub, gh.command);
   const text = "Depends on: none\n\nBefore the fair, in $HOME and `date`.\n";
-  assert.equal(tracker.open({ title: "Sell $HOME", text, project: "shop", priority: "high" }), 7);
-  assert.equal(tracker.open({ title: "Another", text: "", project: "shop", priority: "normal" }), 8);
+  assert.equal(tracker.open({ title: "Sell $HOME", text, project: "shop", priority: "high" }).number, 7);
+  assert.equal(tracker.open({ title: "Another", text: "", project: "shop", priority: "normal" }).number, 8);
   const create = ["issue", "create", "--repo", HUB, "--title"];
   assert.deepEqual(gh.calls(), [
     ["api", "repos/an-owner/a-hub"],
@@ -122,7 +122,7 @@ test("a new thing to do is an issue with the labels of its project and of a prio
 });
 
 test("nothing is opened in a repository that anyone can read, and what is there already is still read", () => {
-  const gh = ghThat({ issues: [anIssue(6, "An older one")], says: { repository: { private: false } } });
+  const gh = ghThat({ issues: [anIssue(6, "An older one")], says: { repository: { visibility: "public" } } });
   const tracker = githubIssues(hub, gh.command);
   assert.equal(
     refusal(() => tracker.open({ title: "Sell", text: "", project: "shop", priority: "normal" })),
@@ -131,6 +131,23 @@ test("nothing is opened in a repository that anyone can read, and what is there 
   );
   assert.deepEqual(gh.calls(), [["api", "repos/an-owner/a-hub"]]);
   assert.equal(tracker.read("open").length, 1);
+});
+
+function readBy(visibility: string, type: string): string {
+  const gh = ghThat({ issues: [], says: { repository: { visibility, owner: { type } } } });
+  return githubIssues(hub, gh.command).open({ title: "Sell", text: "", project: "shop", priority: "normal" }).readers;
+}
+
+test("what is opened comes with who can read it there, a whole organization or company too", () => {
+  assert.equal(readBy("private", "User"), "an-owner, and whom they invited to the repository");
+  assert.equal(
+    readBy("private", "Organization"),
+    "whom the organization an-owner lets into the repository: by its settings on GitHub that may be all its members",
+  );
+  assert.equal(
+    readBy("internal", "Organization"),
+    "every member of the company that an-owner belongs to, since the repository is internal on GitHub and not private",
+  );
 });
 
 test("a change of the priority or of the start is one edit of the labels, and what stands already asks nothing", () => {

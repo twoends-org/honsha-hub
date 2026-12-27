@@ -27,9 +27,10 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
 - An entry that is started has a session already: start none for it.
 - Entries whose changes touch the same files are not run at the same time.
 - A task of a project that the person names here, and that is worth a session of its own, becomes an entry with
-  `honsha-hub backlog add`: their naming it is their yes. A small one is said in the words of the next entry that is opened for
-  that project; where none is being opened, tell the person that it is written nowhere, and they say whether it is worth
-  one. Words that a shell would change are given from a file: `--intent - < <file>`.
+  `honsha-hub backlog add`: their naming it is their yes. Tell them who can read it, as its line `read by` says.
+  A small one is said in the words of the next entry that is opened for that project; where none is being opened, tell the
+  person that it is written nowhere, and they say whether it is worth one. Words that a shell would change
+  are given from a file: `--intent - < <file>`.
 
 ## 2. Start its session
 

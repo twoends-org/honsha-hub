@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { isFolder, objectIn, objectOf, onlyKeys } from "./files.ts";
+import { isFolder, objectIn, objectOf, onlyKeys, refuseLink } from "./files.ts";
 import { slashes } from "./printing.ts";
 
 export const PROJECTS_FILE = "projects.json";
@@ -146,6 +146,7 @@ export function writeLists(root: string, { projects, beside }: Lists): void {
   const folders = [...projects, ...beside].flatMap(({ name, path }) => (path === null ? [] : [[name, path] as const]));
   const write = (file: string, data: object): void =>
     writeFileSync(join(root, file), `${JSON.stringify(data, null, 2)}\n`);
+  for (const file of [FOLDERS_FILE, PROJECTS_FILE]) refuseLink(root, file);
   // The folders first: cut short between the two, a folder of no project is left, which nothing reads.
   write(FOLDERS_FILE, Object.fromEntries(folders));
   write(PROJECTS_FILE, held);

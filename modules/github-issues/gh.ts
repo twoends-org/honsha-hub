@@ -78,14 +78,21 @@ function parsed(text: string, unreadable: (what: string) => Error): unknown {
   }
 }
 
-/** Also true of a repository that only its company reads. */
-export function isPrivate(folder: string, repository: string, command: Gh = GH): boolean {
+/** By the repository's kind, and not by name: GitHub gives the names only to an account that has the right to them. */
+export type Readers = "anyone" | "company" | "organization" | "invited";
+
+export function readersOf(folder: string, repository: string, command: Gh = GH): Readers {
   const unreadable = (what: string): Error =>
     new Error(`gh answered what honsha-hub cannot read as the repository ${repository}: ${what}`);
   const answer = parsed(run(folder, ["api", `repos/${repository}`], command), unreadable);
-  if (!isRecord(answer) || typeof answer.private !== "boolean")
-    throw unreadable("it does not say whether it is private");
-  return answer.private;
+  const { visibility, owner } = isRecord(answer) ? answer : {};
+  if (visibility === "public") return "anyone";
+  if (visibility === "internal") return "company";
+  const type = isRecord(owner) ? owner.type : undefined;
+  if (visibility !== "private" || (type !== "Organization" && type !== "User")) {
+    throw unreadable("it does not say who can read it");
+  }
+  return type === "User" ? "invited" : "organization";
 }
 
 /**

@@ -39,7 +39,9 @@ Each script says how it does its part; what binds several is here.
 - **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is, and how a
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
-  in the user's home directory or a folder that holds it.
+  in the user's home directory or a folder that holds it. In the home it writes at no name that is a symbolic link, also one
+  that leads nowhere, which seems not to be there, and nor does what writes the list of the projects (`refuseLink` in
+  `base/files.ts`): whoever writes in the home's repository may have put it there, and it may lead anywhere on the machine.
 - **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
   home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command
@@ -72,7 +74,8 @@ Each script says how it does its part; what binds several is here.
   whole at every moment, and keeps the one that it replaces.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
-  says that the home's repository is private.
+  says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
+  GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
   joined Honsha is worked on in a worktree; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
   the default branch that `origin` stands on now, by the words that this text gave, and closes nothing.

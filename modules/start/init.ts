@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { isFolder } from "../../base/files.ts";
+import { isFolder, refuseLink } from "../../base/files.ts";
 import { holderOfGit, runGit } from "../../base/git.ts";
 import {
   FORMAT,
@@ -27,6 +27,11 @@ const DOCUMENTS = join(import.meta.dirname, "documents");
 
 function begin(root: string, settings: Settings, modules: Module[], log: Log): void {
   for (const { begins } of modulesOn(settings, modules)) begins?.(root).forEach((each) => log(each));
+}
+
+/** What is there is kept, a link that leads to something too: only at a name that is written is one refused. */
+function refuseLinks(root: string): void {
+  for (const name of [HUB_FILE, ...readdirSync(DOCUMENTS)]) if (!existsSync(join(root, name))) refuseLink(root, name);
 }
 
 function placeDocuments(root: string, log: Log): void {
@@ -99,6 +104,7 @@ export function init(from: string, folder: string, without: string[], log: Log):
   }
   // Read before anything is written: a home in a form that this version does not know is left as it is.
   if (isHub) readSettings(root);
+  refuseLinks(root);
   ownRepository(root, log);
   if (isHub) log(line("kept", HUB_FILE));
   else {

@@ -9,11 +9,12 @@ import {
   ensureLabel,
   type Gh,
   type Issue,
-  isPrivate,
   issue,
   issues,
   labelIssue,
   openIssue,
+  type Readers,
+  readersOf,
   repositoryOf,
 } from "./gh.ts";
 
@@ -54,6 +55,14 @@ export function keptOf({ number, title, body, labels, open, reason, closed, auth
   };
 }
 
+const READ_BY: Record<Exclude<Readers, "anyone">, (owner: string) => string> = {
+  invited: (owner) => `${owner}, and whom they invited to the repository`,
+  organization: (owner) =>
+    `whom the organization ${owner} lets into the repository: by its settings on GitHub that may be all its members`,
+  company: (owner) =>
+    `every member of the company that ${owner} belongs to, since the repository is internal on GitHub and not private`,
+};
+
 export function githubIssues(root: string, gh?: Gh): Tracker {
   const origin = originOf(root);
   const repository = origin === null ? null : repositoryOf(origin);
@@ -77,14 +86,17 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
     },
     open({ title, text, project, priority }) {
       // Asked each time: a repository may be made public at any moment, by a hand on GitHub.
-      if (!isPrivate(root, repository, gh)) {
+      const readers = readersOf(root, repository, gh);
+      if (readers === "anyone") {
         throw new Error(
           `${repository} is public on GitHub, and no entry is opened there: anyone would read the names of the person's ` +
             "projects, and the entry's words. The person makes it private, in its settings on GitHub",
         );
       }
       const labels = ensured([projectLabel(project), ...priorityLabels(priority)]);
-      return openIssue(root, repository, { title, body: text, labels }, gh);
+      const number = openIssue(root, repository, { title, body: text, labels }, gh);
+      const [owner = ""] = repository.split("/");
+      return { number, readers: READ_BY[readers](owner) };
     },
     change({ number, marks }, { priority, started }) {
       const wanted = [

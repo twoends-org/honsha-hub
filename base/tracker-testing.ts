@@ -75,7 +75,7 @@ export function memoryTracker(
       const number = Math.max(0, ...taken, ...items.map((each) => each.number)) + 1;
       items.push(kept({ ...item, number }));
       written.push(`open ${number} ${item.project} ${item.priority}`);
-      return number;
+      return { number, readers: "whoever runs the test" };
     },
     change({ number }, changes) {
       ask("change");

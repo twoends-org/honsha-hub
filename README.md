@@ -80,7 +80,8 @@ sent.
 Then it makes the folder, takes the projects in and says what is missing in each, and in your home. Where the warnings of
 vulnerable dependencies are off on GitHub, it gives you the line that turns them on: you run it, and no session does.
 
-**3. Check that the repository is private**, since it names your projects and says where they are weak.
+**3. Check that the repository is private**, since it names your projects and says where they are weak. In an organization
+on GitHub, look at who reads it too: that may be every member. The command that adds a thing to do says who can read it.
 
 **From then on**, open a session in that folder when you want to talk about all the projects together.
 

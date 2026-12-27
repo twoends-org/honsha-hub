@@ -1,12 +1,23 @@
 // What a home is by its files, and where a file of the user's home directory says that it is.
 
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace } from "./hub.ts";
+import { FORMAT, HUB_FILE, hubFolder, placeFile, placeOfHub, readSettings, writePlace, writeSettings } from "./hub.ts";
 import { allModules, modulesOn } from "./registry.ts";
 import { refusal, slashes, temporaryFolder } from "./testing.ts";
+
+test("the settings of a home are written through no link", () => {
+  const [hub, elsewhere] = [temporaryFolder(), join(temporaryFolder(), "not-there")];
+  // Windows lets every user make a link of this kind.
+  symlinkSync(elsewhere, join(hub, HUB_FILE), "junction");
+  assert.match(
+    refusal(() => writeSettings(hub, { format: FORMAT, modulesOff: [] })),
+    /^honsha-hub\.json in the home, .+, is a symbolic link, and nothing is written through one: /,
+  );
+  assert.ok(!existsSync(elsewhere));
+});
 
 test("the user's home directory says where the home is, and what it says is a whole path of a folder that is there", () => {
   const [home, hub] = [temporaryFolder(), temporaryFolder()];

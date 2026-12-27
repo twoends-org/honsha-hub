@@ -77,7 +77,8 @@ for (const tracker of known) {
       for (const priority of PRIORITIES) {
         const title = `Sell "the first" & $HOME, ${priority}`;
         const text = "Depends on: none\n\nBefore the fair, in $HOME and `date`.\n";
-        const number = kept.open({ title, text, project: "paint-shop", priority });
+        const { number, readers } = kept.open({ title, text, project: "paint-shop", priority });
+        assert.match(readers, /\S/);
         const found = kept.one(number) as Kept;
         assert.deepEqual(
           { ...found, marks: [], text: found.text.trimEnd(), openedBy: null },

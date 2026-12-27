@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { closeIssue, ensureLabel, isPrivate, issue, issues, labelIssue, openIssue, repositoryOf } from "./gh.ts";
+import { closeIssue, ensureLabel, issue, issues, labelIssue, openIssue, readersOf, repositoryOf } from "./gh.ts";
 import { temporaryFolder } from "../../base/testing.ts";
 import { anIssue, ghThat, type HeldIssue } from "./gh-testing.ts";
 
@@ -205,18 +205,29 @@ test("an issue that GitHub answers from another repository, as one that was move
   }
 });
 
-test("a repository is private or public as GitHub says it, and an answer that says neither is an error", () => {
+test("who reads a repository is as GitHub says it, and an answer that does not say it is an error", () => {
   const where = temporaryFolder();
   const asked = ghThat({ issues: [] });
-  assert.equal(isPrivate(where, HUB, asked.command), true);
+  assert.equal(readersOf(where, HUB, asked.command), "invited");
   assert.deepEqual(asked.calls(), [["api", "repos/an-owner/a-hub"]]);
-  assert.equal(isPrivate(where, HUB, ghThat({ says: { repository: { private: false } } }).command), false);
+  const [organization, user] = [{ type: "Organization" }, { type: "User" }];
+  for (const [answer, readers] of [
+    [{ visibility: "public", owner: user }, "anyone"],
+    [{ visibility: "internal", owner: organization }, "company"],
+    [{ visibility: "private", owner: organization }, "organization"],
+    [{ visibility: "private", owner: user }, "invited"],
+  ] as const) {
+    assert.equal(readersOf(where, HUB, ghThat({ says: { repository: answer } }).command), readers);
+  }
   for (const [answer, what] of [
     ["private", "it is no JSON"],
-    [[], "it does not say whether it is private"],
-    [{ private: "true" }, "it does not say whether it is private"],
+    [[], "it does not say who can read it"],
+    [{ private: true, owner: user }, "it does not say who can read it"],
+    [{ visibility: "of a new kind", owner: user }, "it does not say who can read it"],
+    [{ visibility: "private", owner: null }, "it does not say who can read it"],
+    [{ visibility: "private", owner: { type: "of a new kind" } }, "it does not say who can read it"],
   ] as const) {
-    assert.throws(() => isPrivate(where, HUB, ghThat({ says: { repository: answer } }).command), {
+    assert.throws(() => readersOf(where, HUB, ghThat({ says: { repository: answer } }).command), {
       message: `gh answered what honsha-hub cannot read as the repository an-owner/a-hub: ${what}`,
     });
   }

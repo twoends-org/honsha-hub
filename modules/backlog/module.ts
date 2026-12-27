@@ -78,7 +78,7 @@ const module: Module = {
       summary:
         "Open a thing to do on a project, with how soon it is to be done and the entries that it waits for; its words " +
         "in a few plain ones, or from a file. gitleaks reads the title and the words first, and nothing is opened " +
-        "where it finds a secret, or does not run.",
+        "where it finds a secret, or does not run, nor where anyone could read it. It says who can.",
       takes: {
         says: "one project and one title, in quotes",
         words: [2, 2],

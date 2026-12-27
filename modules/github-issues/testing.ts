@@ -41,5 +41,5 @@ export const EXAMPLES: TrackerExamples = {
   ],
   standIn: (given, taken) =>
     ghThat({ issues: [...held(given), anIssue(taken, "feat: a change", [], { pull_request: {} })] }).command,
-  inPublic: (given) => ghThat({ issues: held(given), says: { repository: { private: false } } }).command,
+  inPublic: (given) => ghThat({ issues: held(given), says: { repository: { visibility: "public" } } }).command,
 };

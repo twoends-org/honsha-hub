@@ -56,11 +56,11 @@ const list = (tracker: Tracker, options: { project?: string; all?: boolean } = {
 const close = (tracker: Tracker, number: number, dropped = false): string =>
   said((log) => backlogClose(hub, number, dropped, log, () => tracker));
 
-test("an entry is opened with what it waits for and its words, and its number is said in four digits", () => {
+test("an entry is opened with what it waits for and its words, and its number is said in four digits, with who can read it", () => {
   const tracker = memoryTracker([{ number: 6, title: "An older one" }]);
   assert.equal(
     add({ project: "blog", title: "  Già: le città, più «virgolette» & $HOME!  " }, tracker),
-    "ok       0007 is opened for blog",
+    "ok       0007 is opened for blog\nread by  whoever runs the test",
   );
   assert.deepEqual(
     [tracker.items.at(-1)?.title, tracker.items.at(-1)?.text],

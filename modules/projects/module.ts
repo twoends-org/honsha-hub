@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { refuseLink } from "../../base/files.ts";
 import type { Module } from "../../base/module.ts";
 import { line } from "../../base/printing.ts";
 import { FOLDERS_FILE, PROJECTS_FILE, writeLists } from "../../base/projects.ts";
@@ -10,6 +11,8 @@ import { status } from "./status.ts";
 
 /** The folders of the projects are this machine's alone: git leaves them out. */
 function ignoreFolders(root: string): string {
+  // Refused also where the line is behind it: git reads no `.gitignore` through a link.
+  refuseLink(root, ".gitignore");
   const file = join(root, ".gitignore");
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
   const wanted = `/${FOLDERS_FILE}`;

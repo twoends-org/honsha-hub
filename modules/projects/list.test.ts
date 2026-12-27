@@ -1,7 +1,7 @@
 // Tests of the list of the projects: how it is read, and how a project comes and goes.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { NONE, readLooked } from "../../base/projects.ts";
@@ -266,3 +266,38 @@ test("the folders of a machine are in no commit of the home: a line of `.gitigno
   assert.equal(git(hub, "ls-files", "--others", "--exclude-standard"), ".gitignore\nprojects.json");
   assert.deepEqual(module.begins?.(hub), ["kept     .gitignore", "kept     projects.json"]);
 });
+
+test("the list, also of a project that is added, and the line of `.gitignore` are written through no link", () => {
+  const elsewhere = temporaryFolder();
+  for (const name of ["projects.json", "folders.json", ".gitignore"]) {
+    const hub = temporaryFolder();
+    // Windows lets every user make a link to a folder of this kind, and only some make one to a file.
+    symlinkSync(join(elsewhere, "not-there"), join(hub, name), "junction");
+    const refused = {
+      message:
+        `${name} in the home, ${slashes(hub)}, is a symbolic link, and nothing is written through one: the person looks ` +
+        "at where it leads, and deletes it or puts a file in its place",
+    };
+    assert.throws(() => module.begins?.(hub), refused);
+    if (name === ".gitignore") continue;
+    const project = temporaryFolder();
+    repository(project);
+    assert.throws(() => projectsAdd(hub, hub, { folder: project, name: "shop" }, quiet), refused);
+  }
+  assert.deepEqual(readdirSync(elsewhere), []);
+});
+
+test(
+  "a `.gitignore` that is a link to a file is refused, with the line in that file too, and the file stays as it is",
+  // Windows lets only some users make one.
+  { skip: process.platform === "win32" },
+  () => {
+    for (const text of ["of another folder\n", "/folders.json\n"]) {
+      const [hub, elsewhere] = [temporaryFolder(), join(temporaryFolder(), "a-file")];
+      writeFileSync(elsewhere, text);
+      symlinkSync(elsewhere, join(hub, ".gitignore"));
+      assert.throws(() => module.begins?.(hub), /\.gitignore in the home, .+, is a symbolic link, /);
+      assert.equal(readFileSync(elsewhere, "utf8"), text);
+    }
+  },
+);

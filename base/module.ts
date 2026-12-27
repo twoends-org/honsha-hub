@@ -58,6 +58,12 @@ export interface Kept {
   openedBy: string | null;
 }
 
+interface Opened {
+  number: number;
+  /** Who can read it there, in words that follow "read by", as far as the host tells it. */
+  readers: string;
+}
+
 /** Where the things to do of one home are kept. Each call asks the host, and throws where that fails. */
 export interface Tracker {
   /** In words, as "the issues of an-owner/a-hub". */
@@ -65,7 +71,7 @@ export interface Tracker {
   read(which: "open" | "all"): Kept[];
   /** Null where the host gave that number to something else, as a pull request. */
   one(number: number): Kept | null;
-  open(item: Pick<Kept, "title" | "text" | "priority"> & { project: string }): number;
+  open(item: Pick<Kept, "title" | "text" | "priority"> & { project: string }): Opened;
   change(item: Kept, changes: Partial<Pick<Kept, "priority" | "started">>): void;
   close(item: Kept, done: boolean): void;
 }

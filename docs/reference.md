@@ -22,7 +22,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
 | `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole, and who opened it                                         |
-| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where the home is private; `--intent`, `--priority` and `--after` say more |
+| `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where not everybody can read the home's repository, and says who can; `--intent`, `--priority` and `--after` say more |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |

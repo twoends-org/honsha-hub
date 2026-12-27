@@ -1,12 +1,12 @@
-// Tests of where no home is made, also where a link leads there, which Windows makes in its own way. The user's home
-// directory is the tests' own.
+// Tests of where no home is made, also where a link leads there, and of what `init` does with a link in the home:
+// Windows makes one in its own way. The user's home directory is the tests' own.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { test } from "node:test";
 import { HUB_FILE, placeFile } from "../../base/hub.ts";
-import { honshaThat, quiet, refusal, slashes, temporaryFolder } from "../../base/testing.ts";
+import { honshaThat, quiet, refusal, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { init } from "./init.ts";
 
 process.env.PATH = `${honshaThat("")}${delimiter}${process.env.PATH}`;
@@ -66,4 +66,37 @@ test("no home is made of the user's home directory, or of a folder that holds it
   } finally {
     Object.assign(process.env, { HOME: home, USERPROFILE: profile });
   }
+});
+
+test("a file of the home that is a link to nothing is refused before anything is written, and nothing is made where it leads", () => {
+  const elsewhere = join(temporaryFolder(), "not-there");
+  const refused = (root: string, name: string): void =>
+    assert.equal(
+      refusal(() => make(root)),
+      `${name} in the home, ${slashes(root)}, is a symbolic link, and nothing is written through one: the person looks ` +
+        "at where it leads, and deletes it or puts a file in its place",
+    );
+  for (const name of [HUB_FILE, "CLAUDE.md", "accepted.md"]) {
+    const root = temporaryFolder();
+    symlinkSync(elsewhere, join(root, name), "junction");
+    refused(root, name);
+    assert.deepEqual(readdirSync(root), [name]);
+  }
+  rmSync(placeFile(), { force: true });
+  const home = join(temporaryFolder(), "home");
+  make(home);
+  rmSync(join(home, "accepted.md"));
+  symlinkSync(elsewhere, join(home, "accepted.md"), "junction");
+  refused(home, "accepted.md");
+  assert.ok(!existsSync(elsewhere));
+  rmSync(placeFile());
+});
+
+test("a document of the home that is a link to something is kept, and nothing is written where it leads", () => {
+  const [root, elsewhere] = [temporaryFolder(), temporaryFolder()];
+  symlinkSync(elsewhere, join(root, "README.md"), "junction");
+  const lines = said((log) => init(temporaryFolder(), root, [], log)).split("\n");
+  assert.ok(lines.includes("kept     README.md") && lines.includes("created  accepted.md"), lines.join("\n"));
+  assert.deepEqual(readdirSync(elsewhere), []);
+  rmSync(placeFile());
 });

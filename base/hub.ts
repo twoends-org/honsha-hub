@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { isFolder, objectIn, onlyKeys } from "./files.ts";
+import { isFolder, objectIn, onlyKeys, refuseLink } from "./files.ts";
 import { terminalFor } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
@@ -76,5 +76,6 @@ export function readSettings(root: string): Settings {
 }
 
 export function writeSettings(root: string, settings: Settings): void {
+  refuseLink(root, HUB_FILE);
   writeFileSync(join(root, HUB_FILE), `${JSON.stringify(settings, null, 2)}\n`);
 }

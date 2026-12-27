@@ -291,8 +291,9 @@ export function backlogAdd(
   refuseSecret(title, body, gitleaks);
   const kept = tracker();
   for (const number of after) readEntry(kept, number);
-  const number = kept.open({ title, text: body, project: entry.project, priority });
+  const { number, readers } = kept.open({ title, text: body, project: entry.project, priority });
   log(line("ok", `${numbered(number)} is opened for ${entry.project}`));
+  log(line("read by", readers));
 }
 
 /**

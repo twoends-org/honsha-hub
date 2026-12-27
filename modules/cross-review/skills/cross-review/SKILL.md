@@ -36,10 +36,11 @@ the updates of it, which wait for it.
    recorded there by the skill `honsha:upkeep`, and not from here.
 5. **Propose**, as one short numbered list that one yes can answer, with what matters most first: what it is, where you
    saw it, what you would do, and of what you would leave as it is, what would open it again. The small things together are
-   one item, and so are the updates that are worth it. Where others than the person can read the home's repository, as its
-   host shows, say who, beside the weak points that would be written there: the one yes covers that too. The person installs those of the machine's tools and of the plugins:
-   give them the lines. The last item says which notes this settles, those of what they accept included, to be taken out of
-   the `docs/notes.md` of each folder. Where nothing is worth their time, say so in a line.
+   one item, and so are the updates that are worth it. The person installs those of the machine's tools and of the plugins:
+   give them the lines. Where others than the person can read the home's repository, as its host shows, say who, beside the
+   weak points that would be written there: the one yes covers that too. The last item says which notes this
+   settles, those of what they accept included, to be taken out of the `docs/notes.md` of each folder. Where nothing is
+   worth their time, say so in a line.
 6. **Do it, at once**: their yes to the proposal is the one approval. What is of the home, and of each folder that stands
    beside the projects, is changed by one session for each, side by side, as the skill `honsha-hub:dispatch` says of a change
    in more than one repository: this session is the home's, where it works there. The first message of each holds the items of
