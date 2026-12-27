@@ -27,12 +27,14 @@ it changes nothing. The plain list that a schedule of theirs reads out is the sk
    `honsha.json`: `honsha upkeep` there ends with the `honsha upkeep record <commit>` to run. A project's own review is
    recorded there by the skill `honsha:upkeep`, and not from here.
 5. **Propose**, as one short numbered list that one yes can answer, with what matters most first: what it is, where you
-   saw it, what you would do. The small things together are one item. Where nothing is worth their time, say so in a line.
-6. **Do it, at once**: their yes to the proposal is the one approval. What is of the home's own files, and then of each folder
-   beside the projects, one folder after the other, is changed in this session, as that folder's `CLAUDE.md` says; where the
-   session cannot work in that folder, give the person the folder and the words to open one there with. What is of a project,
-   all together, becomes one entry with `honsha-hub backlog add`, or, where that module is off, one message to the person.
-   Empty the `docs/notes.md` of what is settled. What they set aside is dropped, and goes in no list.
+   saw it, what you would do. The small things together are one item. The last item says which notes this settles, to be taken
+   out of the `docs/notes.md` of each folder. Where nothing is worth their time, say so in a line.
+6. **Do it, at once**: their yes to the proposal is the one approval. What is of the home, and of each folder that stands
+   beside the projects, is changed by one session for each, side by side, as the skill `honsha-hub:dispatch` says of a change
+   in more than one repository: this session is the home's, where it works there. The first message of each holds the items of
+   the proposal that are of its folder, as the person read them, and nothing of the files that you read here. What is of a
+   project, all together, becomes one entry with `honsha-hub backlog add`, its words from a file, or, where that module is off, one message to the
+   person. What they set aside is dropped, and goes in no list.
 
 A hole in the security is told in the session at once, and goes in no file, commit or entry before it is closed. A `hole` that
 `honsha upkeep` names in a dependency is public already: the entry and the change that correct it name it.

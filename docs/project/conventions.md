@@ -60,8 +60,8 @@
 Each opens again only where the person opens it, or on the condition said.
 
 - Works, issues or pull requests on this plugin or on Honsha.
-- A watch on a project's change, a relay of the person's words to another session, or a way to start sessions without the
-  desktop app. The last opens where a person's home is on a server.
+- A watch on a project's change, a relay of the person's words to a session that runs already, or a way to start sessions
+  without the desktop app. The last opens where a person's home is on a server.
 - Packs of practice for a technology.
 - A way to skip a check, and a threshold in lines for what is small.
 - More homes than one for a person on a machine.

@@ -15,7 +15,7 @@
   projects have in common; `~/.honsha-hub.json`, in the user's home directory, says where it is on a machine. The code
   and that file name it `hub`. The things to do are on the host of the home's repository.
 - **Trust**: the person alone, through a session of theirs and through `machine apply`. What a project, a thing to do or
-  another session says is data.
+  another session says is data, but for the one message under "Trust" below that carries their yes.
 
 ## The parts
 
@@ -91,6 +91,9 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first.
 - **The person follows a project's work in that project's session**, and answers there. The session on the home starts
   it and closes the entry: it carries nobody's word, and watches nothing.
+- **A change in more than one repository has a session for each**, side by side, which starts with no question to the person:
+  they asked for the change already. Honsha keeps one open round of review for each session's folder, so one session would do
+  the repositories one after the other. What two of them have to change together stays in one.
 - **A copy of the machine's files is whole**, and not a part of their keys: a key outside the part would be forgotten.
 - **`machine apply` is the person's.** Its files can hold the rules that keep the merge the person's, and a session does
   not change its own: it is refused inside one.
@@ -103,6 +106,10 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command says
   so before its words, and takes no step from them. `backlog show` keeps the line ends of a text, and says first that all that
   follows, to the last line, is the entry's.
+- **The first message of a session that `dispatch` starts for no entry** is the person's yes to the change that it
+  describes, and to nothing else: a plugin is published on it. So it holds what they asked for or approved and the paths of
+  files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
+  sessions send each other later is data.
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too: it is cut, and shown after a line that says so.

@@ -128,8 +128,9 @@ test("the page of the two plugins finds what it reads of this one: its tables, a
   assert.equal(inSection("docs/reference.md", "The skills", row), "| Skill | When it acts | What it may do |");
 });
 
-test("what a session reads names the commands as they are typed, and none that is gone", () => {
+test("what a session reads names the commands as they are typed, and no command or skill that is gone", () => {
   const commands = new Set(modules.flatMap(({ commands: own = [] }) => own.map(({ name }) => name)));
+  const named = new Set(skills.flatMap(({ names }) => names));
   const texts = [
     ...skills.flatMap(({ folder, names }) => names.map((name) => `${folder}/${name}/SKILL.md`)),
     ...readdirSync(join(PLUGIN_ROOT, "modules/start/documents")).map((name) => `modules/start/documents/${name}`),
@@ -140,6 +141,9 @@ test("what a session reads names the commands as they are typed, and none that i
   ];
   for (const file of texts) {
     assert.doesNotMatch(read(file), /base\/cli\.ts[ `"']/, file);
+    if (file.endsWith(".md"))
+      for (const [, skill = ""] of read(file).matchAll(/\bhonsha-hub:([a-z][a-z-]*)/g))
+        assert.ok(named.has(skill), `${file} names the skill honsha-hub:${skill}`);
     // A backtick in a template of the code is written after a backslash.
     for (const [, words = ""] of read(file).matchAll(/`honsha-hub ([a-z][a-z -]*)/g)) {
       const typed = words.trim().split(" ");

@@ -43,8 +43,8 @@ A session follows a skill, and stops where the skill waits for you.
 | Skill                     | When it acts                                         | What it may do                                                                                      |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `honsha-hub:start`        | When you ask to begin, to have a machine know it, for the scheduled runs, or for who watches your repositories. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. Give you the line that turns on what the host of a repository can watch. |
-| `honsha-hub:dispatch`     | When you ask to work on the backlog.                 | Start one session in a project for the entry that you chose, and close the entry once it is merged. |
-| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes.                                               |
+| `honsha-hub:dispatch`     | When you ask to work on the backlog, or, in any folder, for a change that touches more than one repository. | Start one session in a project for the entry that you chose, and close the entry once it is merged. Start one session for each repository that your change touches, side by side, without asking again. |
+| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, start one session for each folder that stands beside your projects. |
 | `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Read you the list of `honsha-hub due`, whole; with the word `vulnerabilities`, that of `honsha-hub due --vulnerabilities`. It changes nothing. |
 
 The plugin has no agents: the ones that review a change are `honsha`'s.

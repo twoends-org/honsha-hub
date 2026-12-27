@@ -33,8 +33,9 @@ const module: Module = {
     "What is refused in an entry: a secret, a sign that hides or turns a line",
     "The brief of the session that carries an entry out, and the mark that one is started",
     "Whether the change of an entry is on the default branch, and the close of the entry once it is",
+    "The sessions of a change that touches more than one repository, one for each and side by side",
   ],
-  without: "nothing keeps what is to be done, and the person opens each session by hand",
+  without: "nothing keeps what is to be done, and the person opens each project's session by hand",
   begins(root) {
     try {
       const { label } = trackerModule(root);
