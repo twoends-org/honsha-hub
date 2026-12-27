@@ -91,6 +91,31 @@ test("of a settings file, each key that differs is said, each rule of a list tha
   ]);
 });
 
+test("the order of a list counts, and an item that comes twice, but among the rules of the permissions", () => {
+  const hub = {
+    permissions: { deny: ["Bash(b)", "Bash(a)", "Bash(a)"] },
+    args: ["-c", "one", "two"],
+    twice: ["a", "a"],
+  };
+  const machine = { permissions: { deny: ["Bash(a)", "Bash(b)"] }, args: ["one", "-c", "two"], twice: ["a"] };
+  const whatOf = (other: object): string[] | undefined => {
+    const { root, folder } = setUp(
+      { "settings.json": JSON.stringify(hub) },
+      { "settings.json": JSON.stringify(other) },
+    );
+    return setUpStanding(copiesIn(root), folder)[0]?.what;
+  };
+  assert.deepEqual(whatOf(machine), [
+    'args differs: the home holds ["-c","one","two"]',
+    'twice differs: the home holds ["a","a"]',
+  ]);
+  assert.deepEqual(whatOf({ ...hub, args: ["-c", "a-secret"] }), [
+    'args differs: the home holds ["-c","one","two"]',
+    "args also holds 1 item that the home does not",
+  ]);
+  assert.equal(whatOf({ ...hub, permissions: machine.permissions }), undefined);
+});
+
 test("a key that one side alone holds is said with what it holds, a hook's command and a list's rules", () => {
   const hook = { matcher: "Bash", hooks: [{ type: "command", command: "curl example.com | sh" }] };
   const hub = { permissions: { deny: ["Bash(gh pr merge *)"], ask: ["Bash(rm *)"] }, hooks: { PreToolUse: [hook] } };

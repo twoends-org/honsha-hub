@@ -5,6 +5,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  linkSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -373,9 +374,9 @@ test("it writes each file that the machine lacks or holds otherwise, keeps the o
   assert.deepEqual(setUpStanding(copiesIn(hub), claude), []);
 });
 
-const toRead = (lines: number, files: string): string =>
-  `The ${lines} lines above say all that would change, in ${files}: read them up to the first, which opens with \`read\`. ` +
-  "Where all of it is wanted, this line writes it, and nothing that changes meanwhile:";
+const toRead = (lines: number, settings: number, rules: number, others: string): string =>
+  `All that would change stands in the last ${lines} lines above: ${settings} of settings.json, ${rules} of CLAUDE.md and ` +
+  `${others} other files. Where all of it is wanted, this line writes it, and nothing that changes meanwhile:`;
 
 test("without a sign it writes nothing, and says all that would be written and the line that does it", () => {
   const held = {
@@ -415,11 +416,24 @@ test("without a sign it writes nothing, and says all that would be written and t
     "  language is the machine's alone",
     `differs  ${at("two.md")}, from the home's machine/claude/two.md`,
     "  only how its last line ends differs",
-    `Nothing is written yet. ${toRead(lines.length - 2, "6 files")}`,
+    `Nothing is written yet. ${toRead(19, 4, 4, "11 of 4")}`,
     typedAs(`machine apply ${sign}`),
   ]);
   assert.deepEqual(readdirSync(claude).toSorted(), Object.keys(held).toSorted());
   for (const [file, text] of Object.entries(held)) assert.equal(readFileSync(join(claude, file), "utf8"), text);
+});
+
+test("what stands beside the line that writes holds no name that was published, and counts the settings by whatever name", () => {
+  const { hub, claude } = setUp(
+    { "Settings.json": SETTINGS, "a second name.json": "[]\n", "of settings.json, 0 of.md": "A line.\n" },
+    { "settings.json": "{}\n" },
+  );
+  // This stands for the names that a system has for a file besides its own, as the short ones of Windows.
+  linkSync(join(claude, "settings.json"), join(claude, "a second name.json"));
+  const { lines, sign } = shown(hub, claude);
+  const settings = lines.length - 5;
+  assert.equal(lines.at(-2), `Nothing is written yet. ${toRead(settings + 2, settings, 0, "2 of 1")}`);
+  assert.equal(lines.at(-1), typedAs(`machine apply ${sign}`));
 });
 
 test("a sign writes what it was given for alone, and not what was published or changed on the machine since", () => {
@@ -432,7 +446,7 @@ test("a sign writes what it was given for alone, and not what was published or c
     assert.equal(
       why,
       "nothing was written: what stands now is not what that sign was given for. " +
-        `${toRead(now.lines.length - 2, "1 file")} ${typedAs(`machine apply ${now.sign}`)}`,
+        `${toRead(now.lines.length - 3, now.lines.length - 3, 0, "0 of 0")} ${typedAs(`machine apply ${now.sign}`)}`,
     );
     assert.deepEqual(lines, now.lines.slice(0, -2));
     return now.sign ?? "";

@@ -1,11 +1,21 @@
 // Tests of the list of the projects: how it is read, and how a project comes and goes.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { NONE, readLooked } from "../../base/projects.ts";
-import { git, quiet, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { git, quiet, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import module from "./module.ts";
 
@@ -264,25 +274,69 @@ test("a `folders.json` that is in the repository of the home is read by nothing,
     said((log) => projects(hub, log)),
     listed,
   );
-  const refused = (name: string): { message: string } => ({
+  const refused = (taken: string): { message: string } => ({
     message:
       "folders.json is in the repository of the home, and nothing is read from it: it says where the projects are on one " +
       "machine alone, and a commit may have written another's over this one's. The person takes it out, with " +
-      `\`git rm --force ${name}\` in ${slashes(hub)} and a commit, and says where each project is here with ` +
+      `${taken} in ${slashes(hub)} and a commit, and says where each project is here with ` +
       "`honsha-hub projects add <folder> <name>`",
   });
   const text = git(hub, "hash-object", "-w", join(hub, "folders.json"));
-  // The last one opens as `folders.json` on a Mac, which knows the capitals of all of Unicode.
-  for (const name of ["folders.json", "Folders.JSON", "folder\u017f.json"]) {
+  // The last two open as `folders.json` on some disks of a Mac.
+  for (const [name, pattern] of [
+    ["folders.json", "folders.json"],
+    ["Folders.JSON", "Folders.JSON"],
+    ["folder\u017f.json", "folder??.json"],
+    ["folders\u200c.json", "folders???.json"],
+  ] as const) {
     git(hub, "update-index", "--add", "--cacheinfo", `100644,${text},${name}`);
-    assert.throws(() => projects(hub, quiet), refused(name));
-    assert.throws(() => projectsAdd(hub, from, { folder: "shop" }, quiet), refused(name));
-    git(hub, "update-index", "--force-remove", name);
+    const taken = refused(`\`git rm --force -- "${pattern}"\``);
+    assert.throws(() => projects(hub, quiet), taken);
+    assert.throws(() => projectsAdd(hub, from, { folder: "shop" }, quiet), taken);
+    git(hub, "rm", "--quiet", "--cached", "--", pattern);
     assert.equal(
       said((log) => projects(hub, log)),
       listed,
     );
   }
+});
+
+test("a file of the home's repository that the system opens as `folders.json` is found by the file, and not by its name", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop");
+  repository(hub);
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  // This stands for the names that a system has for a file besides its own, as the short ones of Windows.
+  const name = "a $(second) name.json";
+  linkSync(join(hub, "folders.json"), join(hub, name));
+  const listed = `shop  ${path("shop")}`;
+  assert.equal(
+    said((log) => projects(hub, log)),
+    listed,
+  );
+  git(hub, "add", name);
+  const why = refusal(() => projects(hub, quiet));
+  const [, pattern = ""] = / with `git rm --force -- "([^"]+)"` in /.exec(why) ?? [];
+  assert.equal(pattern, "a???second??name.json");
+  git(hub, "rm", "--quiet", "--force", "--", pattern);
+  assert.equal(
+    said((log) => projects(hub, log)),
+    listed,
+  );
+});
+
+test("a home of many files is read as any other", () => {
+  const hub = temporaryFolder();
+  const { from, path } = folders("shop");
+  repository(hub);
+  projectsAdd(hub, from, { folder: "shop" }, quiet);
+  const text = git(hub, "hash-object", "-w", join(hub, "projects.json"));
+  const files = Array.from({ length: 6000 }, (_, at) => `100644 ${text}\tlessons/${"a".repeat(200)}-${at}.md\n`);
+  assert.equal(spawnSync("git", ["update-index", "--index-info"], { cwd: hub, input: files.join("") }).status, 0);
+  assert.equal(
+    said((log) => projects(hub, log)),
+    `shop  ${path("shop")}`,
+  );
 });
 
 test("where git cannot say whether the home's repository holds `folders.json`, the file is not read", () => {

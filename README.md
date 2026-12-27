@@ -116,10 +116,10 @@ Your home keeps the ones that you want: the first two are always on, and all the
   so where it finds one. Look at them yourself as well.
 - **You alone apply the settings of a computer**, in a terminal outside Claude Code and in two steps. Where they differ,
   "How are the projects?" gives you the exact line to paste, on Windows in PowerShell: it shows you all that would change
-  and writes nothing. Its last line is the one that writes it, and works only while that is still what would change: read
-  first what you were shown. What it replaces is kept beside it, in a file
-  `<name>.hub.bak`, with a number after it where one is there already. That file holds all that was there, a key or a
-  password too: delete it once you do not need it.
+  and writes nothing. At the end it says how many of the lines above are of `settings.json`, of `CLAUDE.md` and of other files:
+  read them all. Its last line is the one that writes, and works only while that is still what would change. What it replaces
+  is kept beside it, in a file `<name>.hub.bak`, with a number after it where one is there already. That file holds all
+  that was there, a key or a password too: delete it once you do not need it.
 - **A newer version**: a session in your home tells you when it starts. You take it with
   `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell: cmd would first run a `claude` that
   the current folder holds. Claude Code can do it by itself too, by `/plugin`, **Marketplaces**, `honsha`, auto-update:

@@ -110,10 +110,9 @@ function beyond(path: string, items: string[]): string[] {
   return [`${path} also holds ${count} ${count === 1 ? "item" : "items"} that the home does not`];
 }
 
-/**
- * Lists of strings, as the rules of the permissions are, are compared by their items: Claude Code reads them in no
- * order.
- */
+/** Claude Code reads the rules of the permissions in no order. In any other list, as the words of a command, it may count. */
+const isOfNoOrder = (path: string): boolean => path.startsWith("permissions.");
+
 function differences(hub: unknown, machine: unknown, at = ""): string[] {
   const named = at === "" ? "the file" : at;
   if (isRecord(hub) && isRecord(machine)) {
@@ -125,15 +124,16 @@ function differences(hub: unknown, machine: unknown, at = ""): string[] {
       return differences(hub[key], machine[key], path);
     });
   }
-  if (isStrings(hub) && isStrings(machine)) {
-    const more = machine.filter((each) => !hub.includes(each));
+  const areStrings = isStrings(hub) && isStrings(machine);
+  const more = areStrings ? machine.filter((each) => !hub.includes(each)) : [];
+  const besides = more.length === 0 ? [] : beyond(named, more);
+  if (areStrings && isOfNoOrder(at))
     return [
       ...hub.filter((each) => !machine.includes(each)).map((each) => `${named} lacks ${JSON.stringify(each)}`),
-      ...(more.length === 0 ? [] : beyond(named, more)),
+      ...besides,
     ];
-  }
   if (isDeepStrictEqual(hub, machine)) return [];
-  return [`${named} differs: the home holds ${JSON.stringify(hub)}`];
+  return [`${named} differs: the home holds ${JSON.stringify(hub)}`, ...besides];
 }
 
 function standingOf(copy: string, file: string, path: string): Standing | undefined {

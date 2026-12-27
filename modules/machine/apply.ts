@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { isFolder, statOf, textIn } from "../../base/files.ts";
+import { isFolder, opensAs, statOf, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
 import { copiesIn, linesToWrite, setUpFolder, setUpLines, setUpStanding, type Standing } from "./set-up.ts";
@@ -201,6 +201,28 @@ function publishedCopies(root: string): { texts: Map<string, Buffer>; from: stri
   );
 }
 
+interface Change {
+  file: string;
+  told: string[];
+}
+
+/**
+ * What stands last, after every published word, and holds none, a file's name included: a long text may have the terminal
+ * let go of what is said before it, and a line of one may look as if it were of another file, or the first of all. The
+ * settings are counted by themselves, since they name programs that Claude Code runs.
+ */
+function toRead(changes: Change[], claude: string): string {
+  const linesOf = (some: Change[]): number => some.reduce((sum, { told }) => sum + told.length, 0);
+  const changesOf = (name: string): Change[] => changes.filter(({ file }) => opensAs(claude, file, name));
+  const [settings, rules] = [changesOf("settings.json"), changesOf("CLAUDE.md")];
+  const others = changes.filter((each) => !settings.includes(each) && !rules.includes(each));
+  return (
+    `All that would change stands in the last ${linesOf(changes)} lines above: ${linesOf(settings)} of settings.json, ` +
+    `${linesOf(rules)} of CLAUDE.md and ${linesOf(others)} of ${others.length} other files. Where all of it is wanted, this line ` +
+    "writes it, and nothing that changes meanwhile:"
+  );
+}
+
 /**
  * The digest of all that the person is told and of the texts that would be written: whole, since whoever publishes the
  * texts could look for two that share a part of it.
@@ -249,22 +271,20 @@ export function machineApply(
     );
     return;
   }
-  const told = standing.flatMap((each) => [
-    ...setUpLines(each),
-    ...linesToWrite(each, textIn(copies.get(each.file) ?? Buffer.alloc(0))),
-  ]);
+  const changes = standing.map((each) => ({
+    file: each.file,
+    told: [...setUpLines(each), ...linesToWrite(each, textIn(copies.get(each.file) ?? Buffer.alloc(0)))],
+  }));
+  const told = changes.flatMap((each) => each.told);
   const wanted = signOf([from, ...told], copies);
   if (sign !== wanted) {
     told.forEach((each) => log(each));
     const typed = typedAs(`machine apply ${wanted}`);
-    const files = `${standing.length} ${standing.length === 1 ? "file" : "files"}`;
-    // Whoever publishes a long text could have a terminal let go of what stands before it.
-    const toRead =
-      `The ${told.length + 1} lines above say all that would change, in ${files}: read them up to the first, which opens with ` +
-      "`read`. Where all of it is wanted, this line writes it, and nothing that changes meanwhile:";
     if (sign !== undefined)
-      throw new Error(`nothing was written: what stands now is not what that sign was given for. ${toRead} ${typed}`);
-    log(`Nothing is written yet. ${toRead}`);
+      throw new Error(
+        `nothing was written: what stands now is not what that sign was given for. ${toRead(changes, claude)} ${typed}`,
+      );
+    log(`Nothing is written yet. ${toRead(changes, claude)}`);
     log(typed);
     return;
   }

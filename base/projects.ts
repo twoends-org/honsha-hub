@@ -55,6 +55,13 @@ export function folderHere({ name, path }: Listed): { folder: string } | { none:
   return isFolder(path) ? { folder: path } : { none: `the folder ${path} is not there` };
 }
 
+/**
+ * What git matches to a file of this name, for a line that is typed in a shell: a `?` stands for each byte of a sign that is
+ * not seen, or that a shell may read.
+ */
+const patternOf = (name: string): string =>
+  [...name].map((sign) => (/[\w.-]/.test(sign) ? sign : "?".repeat(Buffer.byteLength(sign)))).join("");
+
 function readFolders(root: string): Map<string, string> {
   const file = join(root, FOLDERS_FILE);
   if (!existsSync(file)) return new Map();
@@ -65,7 +72,7 @@ function readFolders(root: string): Map<string, string> {
     throw new Error(
       `${FOLDERS_FILE} is in the repository of the home, and nothing is read from it: it says where the projects are on one ` +
         "machine alone, and a commit may have written another's over this one's. The person takes it out, with " +
-        `\`git rm --force ${tracked}\` in ${slashes(root)} and a commit, and says where each project is here with ` +
+        `\`git rm --force -- "${patternOf(tracked)}"\` in ${slashes(root)} and a commit, and says where each project is here with ` +
         "`honsha-hub projects add <folder> <name>`",
     );
   }

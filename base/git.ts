@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { anythingAt } from "./files.ts";
+import { anythingAt, opensAs } from "./files.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { slashes } from "./printing.ts";
 
@@ -64,6 +64,12 @@ const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, 
 export function onThePathAlone(): void {
   process.env[PATH_ALONE] = "1";
 }
+
+/** More than any file that is read here holds: git's answer is then an error, and not a part of the file. */
+const OUTPUT_LIMIT_BYTES = 1024 * 1024;
+
+/** A repository of many years holds some thousand tags, and as many files. */
+const NAMES_LIMIT_BYTES = 32 * 1024 * 1024;
 
 /** There is no `out` where git failed, so that it is not read as one that found nothing. */
 type Ran =
@@ -186,12 +192,13 @@ export function runGit(folder: string, args: string[], more: NodeJS.ProcessEnv =
   return ran;
 }
 
-function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): Ran {
+function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}, limitBytes = OUTPUT_LIMIT_BYTES): Ran {
   onThePathAlone();
   const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,
+    maxBuffer: limitBytes,
     windowsHide: true,
     // `GIT_CONFIG` would have `git config` alone read another file, and miss the hooks that the rest of git runs.
     env: { ...process.env, ...QUIET, ...ELSEWHERE, ...more, GIT_CONFIG: undefined },
@@ -222,17 +229,18 @@ export function holderOfGit(folder: string): string | null {
 }
 
 /**
- * The name by which the repository of `folder` holds, in that folder itself, a file that some system opens by `name`: some
- * tell no two names apart by their capitals, of all of Unicode, where git knows those of ASCII alone.
+ * The name by which the repository of `folder` holds, in that folder itself, the file that is opened by `name`, on
+ * this system or on another.
  * git reads its index for this, with no hook, no program that watches and no remote: so it is asked where `runGit` refuses
  * to run too. Throws where git does not answer.
  */
 export function trackedAs(folder: string, name: string): string | undefined {
   if (holderOfGit(realpathSync(folder)) === null) return undefined;
-  const asked = started(folder, ["ls-files", "-z"], NOT_FROM_THE_REMOTE);
+  const asked = started(folder, ["ls-files", "-z"], NOT_FROM_THE_REMOTE, NAMES_LIMIT_BYTES);
   if (!asked.ok)
     throw new Error(`git did not say whether ${name} is in the repository of ${slashes(folder)}: ${asked.said}`);
-  return asked.whole.split("\0").find((each) => each.toUpperCase() === name.toUpperCase());
+  const here = asked.whole.split("\0").filter((each) => each !== "" && !each.includes("/"));
+  return here.find((each) => opensAs(folder, each, name));
 }
 
 /**
@@ -262,9 +270,6 @@ export function originOf(folder: string): string | null {
 /** A session waits for this before it starts. */
 const PUBLISHED_MS = 6000;
 
-/** A repository of many years holds some thousand tags. */
-const REFS_LIMIT_BYTES = 32 * 1024 * 1024;
-
 /**
  * Null where the repository gives no answer, or not in time. It is asked from the plugin's own folder, since the git of
  * a project may send an address elsewhere.
@@ -275,7 +280,7 @@ export function askedRemote(options: string[], address: string, refs: string[], 
     cwd: PLUGIN_ROOT,
     encoding: "utf8",
     timeout: limitMs,
-    maxBuffer: REFS_LIMIT_BYTES,
+    maxBuffer: NAMES_LIMIT_BYTES,
     windowsHide: true,
     stdio: ["ignore", "pipe", "ignore"],
     env: { ...process.env, ...QUIET, ...ELSEWHERE },

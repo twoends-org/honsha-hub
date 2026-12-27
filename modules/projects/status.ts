@@ -4,7 +4,7 @@
 import { newerLines } from "../../base/newer.ts";
 import { bounded, line, shown, type Log } from "../../base/printing.ts";
 import { NONE, readLooked, readWithHome } from "../../base/projects.ts";
-import { foundOnMachine, lackingOnMachine } from "../../base/registry.ts";
+import { foundInHome, foundOnMachine, lackingOnMachine } from "../../base/registry.ts";
 import { type Ask, type Item, lineOf, lookAt, MACHINE, onceEach } from "../../base/report.ts";
 
 /** What the projects' files hold reaches a session here, which could read it as a request. */
@@ -49,7 +49,12 @@ export function status(
   root: string,
   log: Log,
   ask?: Ask,
-  machineLines: () => string[] = () => [...newerLines(), ...(foundOnMachine(root) ?? []), ...lackingOnMachine(root)],
+  machineLines: () => string[] = () => [
+    ...newerLines(),
+    ...foundInHome(root),
+    ...(foundOnMachine(root) ?? []),
+    ...lackingOnMachine(root),
+  ],
 ): void {
   if (readLooked(root).length === 0) log(NONE);
   log(DATA);

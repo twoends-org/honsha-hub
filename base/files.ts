@@ -66,6 +66,23 @@ export function refuseLink(root: string, name: string): void {
   );
 }
 
+function isSameFile(one: string, other: string): boolean {
+  const [first, second] = [one, other].map((path) => lstatSync(path, { bigint: true, throwIfNoEntry: false }));
+  // A file system that numbers no file gives 0 for each.
+  if (first === undefined || second === undefined || first.ino === 0n) return false;
+  return first.ino === second.ino && first.dev === second.dev;
+}
+
+/** Some systems pass over the capitals of a name, and some over the signs that nobody sees. */
+const folded = (name: string): string => name.replaceAll(/\p{DI}/gu, "").toUpperCase();
+
+/**
+ * Whether what stands at `path` in a folder is what some system opens there by `name`. This one is asked too, since it may
+ * have a name of its own for a file, as the short ones of Windows.
+ */
+export const opensAs = (folder: string, path: string, name: string): boolean =>
+  folded(path) === folded(name) || isSameFile(join(folder, path), join(folder, name));
+
 /** Whether anything is at a path, a symbolic link that leads nowhere included. */
 export const anythingAt = (path: string): boolean => thereOf(() => lstatSync(path)) !== undefined;
 

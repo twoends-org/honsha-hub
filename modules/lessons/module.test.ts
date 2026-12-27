@@ -1,7 +1,7 @@
 // Tests of what the module says where a home begins: whether the projects of the machine read its lessons.
 
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { honshaThat, refusal, temporaryFolder } from "../../base/testing.ts";
@@ -37,6 +37,19 @@ test("a `lessons/` that is a link is refused, and Honsha is not told of the fold
     );
   }
   assert.deepEqual(readdirSync(elsewhere), []);
+});
+
+test("a `lessons/` that became a link since is said, and a folder, or none, is not", () => {
+  const root = temporaryFolder();
+  assert.deepEqual(lessons.home?.(root), []);
+  mkdirSync(join(root, "lessons"));
+  assert.deepEqual(lessons.home?.(root), []);
+  const linked = temporaryFolder();
+  symlinkSync(temporaryFolder(), join(linked, "lessons"), "junction");
+  assert.deepEqual(lessons.home?.(linked), [
+    "wrong    lessons/ in the home is a symbolic link, and a shared lesson that a project writes goes where it leads: " +
+      "the person looks at where that is, and puts a folder in its place",
+  ]);
 });
 
 test("where Honsha does not take it, no project is said to read it, and why, with what to run", () => {

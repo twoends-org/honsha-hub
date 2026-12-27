@@ -76,7 +76,7 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
   line `Depends on:` cannot be read; neither is ever the next one.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
   terminal of your own, in two steps. The first asks the remote, says which one and all that would change, with every line that
-  would come into a `CLAUDE.md`, and ends with the line of the second, which holds the sign of what was said. That one asks and
+  would come into a `CLAUDE.md`, then says how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files, and ends with the line of the second, which holds the sign of what was said. That one asks and
   compares again, and writes only where the sign is still the same. Both take only what your home's default branch holds there
   now: where your folder is behind, or holds something else, nothing is written and the files are named. What it replaces is kept beside it,
   as `<name>.hub.bak`, with a number after it where one is there already: it may hold a key, and is yours to delete.

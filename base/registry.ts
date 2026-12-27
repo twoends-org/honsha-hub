@@ -46,6 +46,9 @@ export function foundOnMachine(root: string): string[] | null {
   return looking.length === 0 ? null : looking.flatMap((machine) => machine(root));
 }
 
+export const foundInHome = (root: string): string[] =>
+  modulesOn(readSettings(root)).flatMap((module) => module.home?.(root) ?? []);
+
 export const lackingOnMachine = (root: string): string[] =>
   modulesOn(readSettings(root)).flatMap((module) => module.lacks?.(root) ?? []);
 

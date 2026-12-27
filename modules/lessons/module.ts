@@ -3,7 +3,7 @@
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { isFolder, refuseLink } from "../../base/files.ts";
+import { isFolder, isLink, refuseLink } from "../../base/files.ts";
 import type { Module } from "../../base/module.ts";
 import { judged, RUN_MS, runPlugin } from "../../base/plugin.ts";
 import { line } from "../../base/printing.ts";
@@ -16,6 +16,7 @@ const module: Module = {
   competences: [
     "The folder of the lessons that every project of the machine reads, with its history under git",
     "That the plugin Honsha knows the folder on this machine",
+    "Whether the folder is a symbolic link, which would take the lessons elsewhere",
   ],
   without: "what one project learnt is found in that project alone",
   keeps: [`${FOLDER}/`],
@@ -38,6 +39,17 @@ const module: Module = {
           ),
     ];
   },
+  // Honsha was told of the folder once: a commit of the home may have put a link in its place since.
+  home: (root) =>
+    isLink(join(root, FOLDER))
+      ? [
+          line(
+            "wrong",
+            `${FOLDER}/ in the home is a symbolic link, and a shared lesson that a project writes goes where it leads: ` +
+              "the person looks at where that is, and puts a folder in its place",
+          ),
+        ]
+      : [],
 };
 
 export default module;

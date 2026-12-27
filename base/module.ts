@@ -116,6 +116,8 @@ export interface Module {
   begins?(root: string): string[];
   /** What it finds not in order on this machine, as lines of a word and its text: none where all is. */
   machine?(root: string): string[];
+  /** What it finds in the home's folder that is not to be there, in lines as those of `machine`: `status` alone says it. */
+  home?(root: string): string[];
   runs?: ScheduledRun[];
   /** What the person may have on this machine and has not. Nothing is out of order for that: `status` alone says it. */
   lacks?(root: string): string[];
