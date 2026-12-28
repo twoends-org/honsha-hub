@@ -1,12 +1,14 @@
 // Runs the tests, with their coverage: on Linux where they are, and elsewhere in a Linux container, since git takes
 // many times as long to start on Windows, where the files `*.windows.test.ts` run too.
-// The container tests the last commit, with no network and nothing of the machine to write in. Where Docker does not do
-// its part all the tests run here, and the last line says so.
+// The container tests the last commit, with no network and nothing of the machine to write in. A Docker Desktop that is
+// off is started for it, which is said first. Where Docker does not do its part all the tests run here, and the last line
+// says so.
 // Usage: `node dev/tests.ts`
 
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { onThePathAlone, runGit } from "../base/git.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 
@@ -32,6 +34,10 @@ const LONGEST_SECONDS = 600;
 /** A docker that does not start may never end. */
 const ANSWER_MS = 30_000;
 const BUILD_MS = 300_000;
+
+/** It takes some ten seconds, and longer while the machine itself is starting. */
+const DESKTOP_MINUTES = 3;
+const LOOK_EVERY_MS = 1000;
 
 /** How long what a program printed is waited for once it ended: what it started may hold its output. */
 const LEFT_MS = 3000;
@@ -81,7 +87,9 @@ export const started = (
   { input = "", limitMs }: { input?: string; limitMs?: number } = {},
 ): Promise<Ended> =>
   new Promise((resolve) => {
-    const child = spawn(program, args, { cwd: PLUGIN_ROOT, windowsHide: true, timeout: limitMs });
+    // A program may go on after the signal that asks it to end, and be waited for all the same.
+    const ending = { timeout: limitMs, killSignal: "SIGKILL" } as const;
+    const child = spawn(program, args, { cwd: PLUGIN_ROOT, windowsHide: true, ...ending });
     const printed = { stdout: "", stderr: "" };
     for (const name of ["stdout", "stderr"] as const) {
       child[name].setEncoding("utf8").on("data", (text: string) => {
@@ -111,6 +119,8 @@ export interface Machine {
   platform: NodeJS.Platform;
   run: typeof started;
   say(line: string): void;
+  now(): number;
+  pause(ms: number): Promise<unknown>;
 }
 
 function asked(root: string, ...args: string[]): string {
@@ -119,9 +129,42 @@ function asked(root: string, ...args: string[]): string {
   return ran.out;
 }
 
-async function container(root: string, { run }: Machine): Promise<{ why: string } | { words: string[] }> {
-  const asking = ["info", "--format", "{{.OSType}} {{.NCPU}} {{.MemTotal}}"];
-  const info = await run("docker", asking, { limitMs: ANSWER_MS });
+const information = ({ run }: Machine): Promise<Ended> =>
+  run("docker", ["info", "--format", "{{.OSType}} {{.NCPU}} {{.MemTotal}}"], { limitMs: ANSWER_MS });
+
+/** Where an engine that is starting answers with an error, docker ends with 0 all the same, and names no system. */
+const isAnswer = ({ status, stdout }: Ended): boolean => status === 0 && /^\w/.test(stdout);
+
+async function waited(machine: Machine, until: number): Promise<Ended> {
+  await machine.pause(LOOK_EVERY_MS);
+  const info = await information(machine);
+  return isAnswer(info) || machine.now() >= until ? info : waited(machine, until);
+}
+
+/** What docker says of itself, once a Docker Desktop that is here and off was started. */
+async function answered(machine: Machine): Promise<Ended> {
+  const { run, say, now } = machine;
+  const first = await information(machine);
+  // A docker with no Docker Desktop does not know the word, and fails.
+  if (isAnswer(first) || (await run("docker", ["desktop", "version"], { limitMs: ANSWER_MS })).status !== 0)
+    return first;
+  say(
+    `Docker does not answer: Docker Desktop is started now, and waited for about ${DESKTOP_MINUTES} minutes at most. ` +
+      "It is left running after the tests.",
+  );
+  const until = now() + DESKTOP_MINUTES * 60_000;
+  // How this ends decides nothing, since another session may be starting it too: what counts is that docker answers.
+  const start = await run("docker", ["desktop", "start", "--detach"], { limitMs: ANSWER_MS });
+  const info = await waited(machine, until);
+  if (isAnswer(info)) return info;
+  const why = `Docker Desktop was asked to start, and did not answer in about ${DESKTOP_MINUTES} minutes`;
+  const stderr = `${why}\n${start.stderr}${info.stderr}`;
+  return { ...info, stderr };
+}
+
+async function container(root: string, machine: Machine): Promise<{ why: string } | { words: string[] }> {
+  const { run } = machine;
+  const info = await answered(machine);
   const [system = "", processors = "", memory = ""] = info.stdout.trim().split(" ");
   if (info.status !== 0 || system !== "linux")
     return { why: `Docker does not run here, or runs no Linux: ${info.stderr.trim() || system}` };
@@ -210,5 +253,7 @@ if (import.meta.main) {
     platform: process.platform,
     run: started,
     say: (line) => console.log(line),
+    now: Date.now,
+    pause,
   });
 }

@@ -20,15 +20,26 @@ const IMAGE = `sha256:${"0f".repeat(32)}`;
 
 const ended = (status: number | null, stdout = "", stderr = ""): Ended => ({ status, stdout, stderr });
 
+const WELL = ended(0, "linux 33 1000\n");
+/** As docker ends where there is no engine, and where one that is starting answers with an error. */
+const OFF = ended(1, " 0 0\n", "no such pipe\n");
+const STARTING = ended(0, " 0 0\n", "the engine is starting\n");
+
 /**
- * `docker` gives how each program ends, by docker's first word, or by `all` and `of Windows` for the tests that run
- * here.
+ * `docker` gives how each program ends, by docker's first word, or its first two for Docker Desktop, or by `all` and
+ * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
+ * Desktop unless it says so, and the clock moves by the pauses alone.
  */
-async function on(platform: NodeJS.Platform, docker: Record<string, Ended> = {}, folder = committed(ignoring)) {
+async function on(
+  platform: NodeJS.Platform,
+  docker: Record<string, Ended | Ended[]> = {},
+  folder = committed(ignoring),
+) {
   const said: string[] = [];
-  const ran: { what: string; args: string[]; input: string | undefined; limitMs: number | undefined }[] = [];
-  const answers: Record<string, Ended> = {
-    info: ended(0, "linux 33 1000\n"),
+  const ran: { what: string; args: string[]; input?: string; limitMs?: number; linesSaid: number }[] = [];
+  const clock = { ms: 0 };
+  const answers: Record<string, Ended | Ended[]> = {
+    info: WELL,
     build: ended(0, `${IMAGE}\n`),
     run: ended(0, "SF:of-linux\n"),
     "of Windows": ended(0, "SF:of-windows\n"),
@@ -38,16 +49,20 @@ async function on(platform: NodeJS.Platform, docker: Record<string, Ended> = {},
   const status = await runTests(folder, {
     platform,
     say: (line) => said.push(line),
-    run(program, args, { input, limitMs } = {}) {
+    now: () => clock.ms,
+    pause: (ms) => Promise.resolve((clock.ms += ms)),
+    run(program, args, more = {}) {
       const here = args.at(-1) === "**/*.windows.test.ts" ? "of Windows" : "all";
-      const what = program === "docker" ? (args[0] ?? "") : here;
-      ran.push({ what, args, input, limitMs });
-      return Promise.resolve(answers[what] ?? ended(1));
+      const what = program === "docker" ? args.slice(0, args[0] === "desktop" ? 2 : 1).join(" ") : here;
+      const inTurn = [answers[what] ?? []].flat();
+      const answer = inTurn[ran.filter((each) => each.what === what).length] ?? inTurn.at(-1) ?? ended(1);
+      ran.push({ what, args, ...more, linesSaid: said.length });
+      return Promise.resolve(answer);
     },
   });
   const file = join(folder, "coverage", "lcov.info");
   const report = existsSync(file) ? readFileSync(file, "utf8") : null;
-  return { status, said: said.join("\n"), ran, words: ran.map(({ what }) => what), folder, report };
+  return { status, said: said.join("\n"), ran, words: ran.map(({ what }) => what), folder, report, ms: clock.ms };
 }
 
 /** The report is no change of the folder, as in this repository. */
@@ -100,7 +115,8 @@ test("a program that is not there, or that does not end in time, gives no status
   const none = await started("no-such-program-of-honsha-hub", []);
   assert.deepEqual([none.status, none.stdout], [null, ""]);
   assert.match(none.stderr, /ENOENT/);
-  const slow = await started(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], { limitMs: 500 });
+  const stays = "process.on('SIGTERM', () => {}); setTimeout(() => {}, 60_000);";
+  const slow = await started(process.execPath, ["-e", stays], { limitMs: 500 });
   assert.equal(slow.status, null);
   assert.match(slow.stderr, / had not ended in 0\.5 seconds, and was stopped\n$/);
   // Nor is what it started waited for, where that outlives it and holds its output.
@@ -138,6 +154,67 @@ test("where Docker does not do its part all the tests run on this machine, and t
     assert.deepEqual([status, words.at(-1), report], [0, "all", "SF:of-all\n"]);
   }
   assert.equal((await on("win32", { info: ended(1), all: ended(7) })).status, 7);
+});
+
+test("a Docker Desktop that is off is started, which is said first, and the tests run in Linux once it answers", async () => {
+  // Another session may be starting it too: how the start ends does not count.
+  const starts = [ended(0), ended(1, "", "it is starting"), ended(null)];
+  const all = await Promise.all(
+    starts.map((start) =>
+      on("win32", { info: [OFF, OFF, STARTING, WELL], "desktop version": ended(0), "desktop start": start }),
+    ),
+  );
+  for (const { status, said, ran, words } of all) {
+    assert.equal(status, 0);
+    assert.deepEqual(
+      [words.slice(0, 3), words.slice(3)],
+      [
+        ["info", "desktop version", "desktop start"],
+        ["info", "info", "info", "build", "run", "of Windows"],
+      ],
+    );
+    assert.deepEqual([ran[1]?.linesSaid, ran[2]?.linesSaid], [0, 1]);
+    assert.match(
+      said,
+      /^Docker does not answer: Docker Desktop is started now, .+ about 3 minutes at most\. .+ left run/,
+    );
+    assert.match(said, /^All the tests, in Linux: they passed\.$/m);
+    // A docker that is starting may hold a question for good.
+    assert.ok(ran.slice(0, 6).every(({ limitMs = 0 }) => limitMs > 0));
+  }
+});
+
+test("an engine that answers with an error, as one that another session is starting, is waited for", async () => {
+  const desktop = { "desktop version": ended(0), "desktop start": ended(0) };
+  const starting = await on("win32", { info: [STARTING, STARTING, WELL], ...desktop });
+  assert.deepEqual(starting.words.slice(0, 5), ["info", "desktop version", "desktop start", "info", "info"]);
+  assert.match(starting.said, /^All the tests, in Linux: they passed\.$/m);
+  const stuck = await on("win32", { info: STARTING, ...desktop });
+  assert.deepEqual([stuck.ms, stuck.words.at(-1)], [180_000, "all"]);
+  assert.match(stuck.said, /: Docker Desktop was asked to start, .+ 3 minutes\nthe engine is starting$/m);
+});
+
+test("a Docker Desktop that does not answer in time is waited for no longer, and all the tests run on this machine", async () => {
+  const { status, said, words, ms } = await on("win32", {
+    info: OFF,
+    "desktop version": ended(0),
+    "desktop start": ended(1, "", "it is broken\n"),
+  });
+  assert.deepEqual([status, ms, words.at(-1)], [0, 180_000, "all"]);
+  assert.equal(words.filter((each) => each === "desktop start").length, 1);
+  assert.match(
+    said,
+    /: Docker Desktop was asked to start, and did not answer in about 3 minutes\nit is broken\nno such pipe$/m,
+  );
+  assert.match(said, /\nAll the tests, on this machine and not in Linux, .+: they passed\.$/);
+});
+
+test("nothing is started where there is no Docker Desktop, or where Docker answers and runs no Linux", async () => {
+  const off = await on("win32", { info: OFF });
+  assert.deepEqual(off.words, ["info", "desktop version", "all"]);
+  const windows = await on("win32", { info: ended(0, "windows 32 1000"), "desktop version": ended(0) });
+  assert.deepEqual(windows.words, ["info", "all"]);
+  for (const { said } of [off, windows]) assert.doesNotMatch(said, /Docker Desktop/);
 });
 
 test("tests that fail in either place fail, with what they said, and are not tried again", async () => {

@@ -50,7 +50,9 @@ this plugin alone.
   to three quarters. Where all are taken, each weighs less than another container of the machine does.
 - What fails on Windows alone outside those files is found by no check, and is seen in use: the defect is then
   corrected with a test in one of them.
-- Where Docker does not run, all the tests run on the machine, and the last line says so.
+- A Docker Desktop that is there and off is started, on the machine of whoever runs the script, which says so first, and
+  is left running. Where Docker does not answer, in about three minutes from that start, all the tests run on the machine, and
+  the last line says so.
 - No test reaches a host, or starts `claude`. The container has no network, which holds the tests that run in it to
   this; those that run on a machine are held to it by no check. `base/testing.ts` gives them a user's home directory of
   their own, lets git take no remote but a folder, and gives gh an empty configuration and no token. The backlog's
