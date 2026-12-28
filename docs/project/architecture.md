@@ -169,11 +169,13 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   or publishes it.
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
   start something, send a file, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
-  Some are named by a pattern, which a version of Claude Code earlier than the one that the README asks for passes over. The end of a
+  Some are named by a pattern, which an old version of Claude Code passes over: the README asks for one that does not. The end of a
   command in the background begins another turn, with all of them: so a hook refuses the command there (`waited` in
-  `base/module.ts`), in every session. It starts before every command of the shell, with no `if` in `hooks/hooks.json`:
-  Claude Code does not look there at all that a command holds, as the body of a here-document. That stops a mistake, and
-  no session that hides the words from the hook, which the words of the skill hold. Nor does the hook tell a command of
+  `base/module.ts`), in every session. That hook has no `if` in `hooks/hooks.json`, the pattern with which Claude Code starts
+  a hook before some commands alone: Claude Code does not match it against all that a command holds, as the body of a
+  here-document, and a command that holds the words there would pass. So the hook starts before every command of the
+  shell, and reads all of it. It stops a mistake, and no session that hides the words from it: such a session is held by
+  the words of the skill. Nor does the hook tell a command of
   the tool `Monitor` from one that is waited for: the skill turns that tool off. The skill has the command stopped too
   where it outlasts its wait and goes on there by itself, which no hook sees. The session keeps the shell, which runs
   the command: there the words of the skill hold it, and the permission mode that the person gave the run. The home's
