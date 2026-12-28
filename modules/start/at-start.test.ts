@@ -39,6 +39,25 @@ test("a session in the home, or in a folder of it, is told its rules at each sta
   assert.equal(toldIn(committed()), "");
 });
 
+test("what goes in the accepted points is said to each session, and at the head of the file that a new home gets", () => {
+  const head = readFileSync(join(import.meta.dirname, "documents", "accepted.md"), "utf8");
+  for (const text of [RULES, head].map((each) => each.replaceAll(/\s+/g, " "))) {
+    assert.match(
+      text,
+      /lets somebody do a thing that they could not do already, and costs more to correct than it is worth/,
+    );
+    assert.match(
+      text,
+      /What bears on the security and lets nobody do anything new is told to (?:them|the person), and written nowhere\./,
+    );
+    assert.match(
+      text,
+      /A fault with no bearing on the security .*is written where the instructions of its repository say/,
+    );
+    assert.match(text, /A hole in the security is never accepted/);
+  }
+});
+
 test("a folder that holds the file of a home, and is not the one that the machine names, is told nothing", () => {
   const other = hubOf([]);
   rmSync(placeFile(), { force: true });

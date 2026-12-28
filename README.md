@@ -41,7 +41,7 @@ You open a session in your home, and ask in your own words:
 | "What is next? Let's do it"                    | It opens a session in the right project, which does the work with you. Once you have merged, it is ticked off     |
 | "Put the new logo in the shop and in the blog" | It opens a session in each of the two, at the same time, and gives you a link to each                             |
 | "Take in this new project"                     | It adds it to the list                                                                                            |
-| "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and writes down what you leave as it is |
+| "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and keeps the weak points you accept    |
 | "What is out of date?"                         | It makes a page on this computer, with a row for each project, tells you what waits for you, and corrects nothing |
 | "What is open?"                                | It tells you only what waits for you, for something to do or to decide, and how many things are planned           |
 

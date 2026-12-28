@@ -93,9 +93,9 @@ nothing puts it right.
 | `git`      | object   | whom git signs commits as: under `user.name` and `user.email`, the value of each                                  |
 | `gh`       | string[] | the accounts that gh is signed in with on github.com, the one that the sessions work as first |
 
-`accepted.md`, which `init` makes with an empty table: what was found, in the projects, beside them, in the home or on a machine,
-and stays as it is on the person's word. A line holds where it is, what stays and why it was not corrected, the day, and what
-opens it again. No command reads it: a session writes and reads it, by what the plugin says to it at its start
+`accepted.md`, which `init` makes with an empty table: the weak points of the security that were found, in the projects, beside
+them, in the home or on a machine, and stay as they are on the person's word. A line holds where it is, what stays and why
+it was not corrected, the day, and what opens it again. No command reads it: a session writes and reads it, by what the plugin says to it at its start
 (`modules/start/at-start.md`) and by the skill `cross-review`.
 
 A lesson, a `## ` heading of `lessons/<topic>.md` under the file's title `# Lessons: <topic>`, with three lines:

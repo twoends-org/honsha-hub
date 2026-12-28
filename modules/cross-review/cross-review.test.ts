@@ -1,7 +1,7 @@
 // Tests of what `cross-review` gathers from the projects of a home.
 
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { OLDER, type Ran } from "../../base/plugin.ts";
@@ -17,6 +17,19 @@ const OK_MACHINE = [
   "ok       no file of the machine's lessons is wrong",
   "ok       no symptom is in two lessons of the machine and the hub",
 ];
+
+test("of what the person leaves as it is, the skill has a weak point of the security alone written in the accepted points", () => {
+  const skill = readFileSync(join(import.meta.dirname, "skills", "cross-review", "SKILL.md"), "utf8");
+  const text = skill.replaceAll(/\s+/g, " ");
+  assert.match(
+    text,
+    /Of what they set aside, a weak point of the security is accepted, .+ That file takes nothing else: a fault /,
+  );
+  assert.match(
+    text,
+    /What bears on the security and lets nobody do anything new is told to the person, and written nowhere\./,
+  );
+});
 
 const printed = (root: string, lines: string[], machine = OK_MACHINE): Ran => saying(root, lines, machine);
 

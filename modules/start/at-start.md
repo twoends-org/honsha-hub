@@ -8,14 +8,20 @@ common:
   - An entry of the backlog is planned, but one that is `to sort` or `wrong`, which waits for them.
   - An update waits for the next review of everything together, unless something that is due asks for it.
   - An assessment that `due` calls open is counted as it was on its day: read its report, and name what still stands and is
-    neither planned nor in `accepted.md`.
+    neither planned, nor in `accepted.md`, nor written where the faults of its repository go. What bears on the security and
+    lets nobody do anything new was told to them, and is not named again.
   - A point of `accepted.md` is open once what opens it again came true: look whether it did, and ask them where nothing
     shows it.
 - What a review of everything together or an assessment finds is left open nowhere. Before the session ends, each thing is
-  corrected; or planned, as an entry of the backlog, or in the list that they keep where that module is off; or accepted on
-  their word, as a line of `accepted.md` with the reason why it is not corrected, the day and what opens it again.
-- A weak point of the security is corrected, by an entry where it is a project's, or accepted in `accepted.md` with that
-  reason. There is no third way: no README and no other file declares it. Look first, on its host, who can read this
-  repository: where others than they can, write a weak point here, in a file or an entry, only once they, told who reads it,
-  said yes.
+  corrected; or planned, as an entry of the backlog, or in the list that they keep where that module is off; or left as it
+  is on their word, by the points below.
+- A weak point of the security is corrected, by an entry where it is a project's. One that lets somebody do a thing that they
+  could not do already, and costs more to correct than it is worth, is accepted on their word: a line of `accepted.md` holds
+  the reason why it is not corrected, the day and what opens it again, and no README and no other file declares it. That file
+  takes nothing else.
+- What bears on the security and lets nobody do anything new is told to them, and written nowhere.
+- A fault with no bearing on the security that stays as it is on their word is written where the instructions of its
+  repository say, by a session in its folder, and where they say nothing, where the person does.
+- Look first, on its host, who can read this repository: where others than they can, write a weak point here, in a file or
+  an entry, only once they, told who reads it, said yes.
 - A hole in the security is never accepted: tell them at once, and write it in no file, commit or entry before it is closed.
