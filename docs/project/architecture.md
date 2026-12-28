@@ -45,9 +45,12 @@ Each script says how it does its part; what binds several is here.
   symbolic link it keeps, and says that it is one.
 - **No command of this plugin follows a link in the home**: whoever writes in the home's repository may have put it there,
   and it may lead anywhere, on the machine or to another one. Nothing is read or written through one, nor does a command ask
-  whether it leads to anything: what each says is the same in either case. What it has to read or write behind one it
-  refuses, and says so (`refuseLink` and `plainFileIn` in `base/files.ts`), and Honsha is told of no `lessons/` that is one.
-  `status` says of a `lessons/` that became one since, which Honsha was told of.
+  whether it leads to anything: what each says is the same in either case. A file that it reads or writes by its name it refuses
+  behind one, and says so (`refuseLink` and `plainFileIn` in `base/files.ts`), and Honsha is told of no `lessons/` that is
+  one. Where it takes all that a folder holds, a link in it is passed over and nothing says so: one among the baselines, in a
+  baseline or in `machine/claude/` (`filesOf`). A `baselines/` that is one counts as empty in the same way. `status` says of
+  a `lessons/` that became one since, which Honsha was told of, and of a document that is one, which the sessions in the home
+  read.
 - **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
   home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command

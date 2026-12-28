@@ -39,6 +39,20 @@ function placeDocuments(root: string, log: Log): void {
   }
 }
 
+/** `init` made them as files: a commit of the home may have put a link in the place of one since. */
+export function linkedDocuments(root: string): string[] {
+  return readdirSync(DOCUMENTS)
+    .toSorted()
+    .filter((name) => isLink(join(root, name)))
+    .map((name) =>
+      line(
+        "wrong",
+        `${name} in the home is a symbolic link, and a session that reads it reads what stands where it leads: the person ` +
+          "looks at where that is, and puts a file in its place",
+      ),
+    );
+}
+
 function holds(folder: string, inner: string): boolean {
   const above = dirname(inner);
   return samePath(folder, inner) || (above !== inner && holds(folder, above));

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Module } from "../../base/module.ts";
-import { init, nameModules } from "./init.ts";
+import { init, linkedDocuments, nameModules } from "./init.ts";
 
 const module: Module = {
   name: "start",
@@ -16,6 +16,7 @@ const module: Module = {
   without: "there is no home",
   always: true,
   keeps: ["honsha-hub.json", ".gitattributes", "CLAUDE.md", "README.md", "accepted.md", "honsha.json"],
+  home: linkedDocuments,
   atStart: () => readFileSync(join(import.meta.dirname, "at-start.md"), "utf8"),
   commands: [
     {

@@ -1,10 +1,12 @@
 // Whoever writes in the home's repository may put a link at any name there, and it may lead anywhere, to another computer
-// too. So no command asks where one leads: what each says is the same, whether the link leads to what stood there or to
+// too. So no command looks through one: what each says is the same, whether the link leads to what stood there or to
 // nothing. What a link of Windows is, the `*.windows.test.ts` of the modules hold.
 
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, symlinkSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import childProcess, { spawnSync } from "node:child_process";
+import fs, { existsSync, lstatSync, readdirSync, readFileSync, renameSync, statSync, symlinkSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+import { delimiter, isAbsolute, join, sep } from "node:path";
 import { test, type TestContext } from "node:test";
 import { type Machine, machine, write } from "../base/cli-testing.ts";
 import { main } from "../base/cli.ts";
@@ -59,7 +61,7 @@ function everyCommand(hub: string, shop: string): string[][] {
       const typed = after[name] ?? [];
       const { words, flags = [], valued = [], repeated = [] } = takes;
       const counts = typed.map((args) => given(name, args, takes).words.length);
-      const most = Math.min(words[1], words[0] + 1);
+      const most = words[1] === Infinity ? words[0] + 1 : words[1];
       const lacking = [
         ...[words[0], most].filter((count) => !counts.some((each) => each === count)).map((count) => `${count} words`),
         ...[...flags, ...valued, ...repeated].filter((option) => !typed.flat().includes(option)),
@@ -67,6 +69,77 @@ function everyCommand(hub: string, shop: string): string[][] {
       assert.deepEqual(lacking, [], `what is typed here after \`${name}\` lacks some of what it takes`);
       return typed.map((args) => [...name.split(" "), ...args]);
     });
+}
+
+type Call = (...args: unknown[]) => unknown;
+
+/** These ask a link for itself: only a path that goes on after it takes them through. */
+const OF_THE_LINK = new Set(["lstatSync", "readlinkSync", "renameSync", "rmSync", "unlinkSync"]);
+
+/** Asked for all that is below a folder, these go through each link there. */
+const LISTING = new Set(["opendirSync", "readdirSync"]);
+
+const STARTING = ["exec", "execFile", "execFileSync", "execSync", "fork", "spawn", "spawnSync"];
+
+const textsIn = (value: unknown): string[] =>
+  typeof value === "string" ? [value] : Array.isArray(value) ? value.flatMap(textsIn) : [];
+
+const optionsIn = (args: unknown[]): { cwd?: string; recursive?: boolean } =>
+  args.findLast((each) => typeof each === "object") ?? {};
+
+const isBehind = (link: string, path: string): boolean => path.startsWith(`${link}${sep}`);
+
+const lookedAt = (link: string, name: string, args: unknown[]): string[] =>
+  textsIn(args).filter(
+    (path) =>
+      isBehind(link, path) ||
+      (path === link && !OF_THE_LINK.has(name)) ||
+      (LISTING.has(name) && optionsIn(args).recursive === true && link.startsWith(join(path, sep))),
+  );
+
+function startedWith(link: string, _: string, args: unknown[]): string[] {
+  const { cwd = "" } = optionsIn(args);
+  const isThrough = (path: string): boolean => path === link || isBehind(link, path);
+  if (isThrough(cwd)) return [cwd];
+  return textsIn(args)
+    .map((word) => (isAbsolute(word) ? word : join(cwd, word)))
+    .filter(isThrough);
+}
+
+/**
+ * What goes through a link while `run` does: by the functions of Node.js that look at files and wait for the answer, and
+ * by the folder that a program is started in and each word that it is given. What that program looks at by itself, as what
+ * its input names, is not seen.
+ */
+function watched<T>(context: TestContext, link: string, run: () => T): { gave: T; through: string[] } {
+  const through: string[] = [];
+  const watch = (owner: object, names: string[], pathsIn: typeof lookedAt) =>
+    names.map((name) => {
+      const all = owner as Record<string, Call>;
+      const real = all[name] as Call;
+      return context.mock.method(all, name, (...args: unknown[]) => {
+        through.push(...pathsIn(link, name, args).map((path) => `${name} ${path}`));
+        return real(...args);
+      });
+    });
+  // Some of them are there on some systems alone.
+  const waiting = Object.entries(fs).filter(([name, held]) => name.endsWith("Sync") && typeof held === "function");
+  const mocks = [
+    ...watch(fs.realpathSync, ["native"], lookedAt),
+    ...watch(
+      fs,
+      waiting.map(([name]) => name),
+      lookedAt,
+    ),
+    ...watch(childProcess, STARTING, startedWith),
+  ];
+  syncBuiltinESMExports();
+  try {
+    return { gave: run(), through };
+  } finally {
+    for (const { mock } of mocks.toReversed()) mock.restore();
+    syncBuiltinESMExports();
+  }
 }
 
 const honsha = honshaThat(`
@@ -107,8 +180,50 @@ const heldAt = (path: string): string[] =>
     ? [readFileSync(path, "utf8")]
     : readdirSync(path, { recursive: true, encoding: "utf8" }).toSorted();
 
+const node = (args: string[], cwd?: string): unknown => spawnSync(process.execPath, ["--version", ...args], { cwd });
+
+test("each way of looking through a link is seen here, and a look at the link itself is not", (context) => {
+  const folder = temporaryFolder();
+  const [link, further] = [join(folder, "a-link"), join(folder, "a-link", "a-file")];
+  symlinkSync(temporaryFolder(), link, "junction");
+  const seen = (run: () => unknown): string[] => watched(context, link, run).through;
+
+  assert.deepEqual(
+    watched(context, link, () => existsSync(link)),
+    { gave: true, through: [`existsSync ${link}`] },
+  );
+  assert.deepEqual(
+    seen(() => existsSync(further)),
+    [`existsSync ${further}`],
+  );
+  assert.deepEqual(
+    seen(() => fs.realpathSync.native(link)),
+    [`native ${link}`],
+  );
+  assert.deepEqual(
+    seen(() => readdirSync(folder, { recursive: true })),
+    [`readdirSync ${folder}`],
+  );
+  assert.deepEqual(
+    seen(() => node([], link)),
+    [`spawnSync ${link}`],
+  );
+  assert.deepEqual(
+    seen(() => node([further])),
+    [`spawnSync ${further}`],
+  );
+  assert.deepEqual(
+    seen(() => node([join("a-link", "a-file")], folder)),
+    [`spawnSync ${further}`],
+  );
+  assert.deepEqual(
+    seen(() => [lstatSync(link), readdirSync(folder), existsSync(`${link}-of-another-name`), node(["a-word"], folder)]),
+    [],
+  );
+});
+
 test(
-  "what the commands say of a link in the home is the same, whether it leads to what stood there or to nothing",
+  "no command looks through a link in the home, nor says whether it leads to what stood there or to nothing",
   // Windows lets only some users make a link to a file.
   { skip: process.platform === "win32" },
   (context) => {
@@ -125,15 +240,23 @@ test(
       // What the home lacks is made first, so that the two runs below find the same.
       said(context, own, [["init", own.hub]]);
       const elsewhere = temporaryFolder();
-      const [led, gone] = [join(elsewhere, "led"), join(elsewhere, "gone")];
-      assert.ok(existsSync(join(own.hub, path)), `${path} is written above, since \`init\` does not make it`);
-      renameSync(join(own.hub, path), led);
-      symlinkSync(led, join(own.hub, path));
+      const [link, led, gone] = [join(own.hub, path), join(elsewhere, "led"), join(elsewhere, "gone")];
+      assert.ok(
+        existsSync(link),
+        `the home here lacks ${path}: \`init\` does not make it, so it is to be written above`,
+      );
+      renameSync(link, led);
+      symlinkSync(led, link);
       const held = heldAt(led);
-      const toWhatStoodThere = said(context, own, typed);
+      const toWhatStoodThere = watched(context, link, () => said(context, own, typed));
+      assert.deepEqual(toWhatStoodThere.through, [], path);
       assert.deepEqual(heldAt(led), held, path);
       renameSync(led, gone);
-      assert.deepEqual(said(context, own, typed), toWhatStoodThere, path);
+      assert.deepEqual(
+        watched(context, link, () => said(context, own, typed)),
+        toWhatStoodThere,
+        path,
+      );
       assert.ok(!existsSync(led), path);
     }
   },

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { test } from "node:test";
+import { machine, run } from "../../base/cli-testing.ts";
 import { HUB_FILE, placeFile } from "../../base/hub.ts";
 import { honshaThat, quiet, refusal, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { init } from "./init.ts";
@@ -97,4 +98,20 @@ test("a document of the home that is a link is kept and said to be one, and noth
   assert.deepEqual(readdirSync(elsewhere), []);
   assert.ok(!existsSync(nowhere));
   rmSync(placeFile());
+});
+
+test("`status` says of each document of the home that is a link, and of no other", () => {
+  const own = machine();
+  symlinkSync(temporaryFolder(), join(own.hub, "accepted.md"), "junction");
+  symlinkSync(join(temporaryFolder(), "not-there"), join(own.hub, "CLAUDE.md"), "junction");
+  writeFileSync(join(own.hub, "README.md"), "# A home\n");
+  const told = run(["status"], own).out.split("\n");
+  assert.deepEqual(
+    told.filter((each) => each.includes("a session that reads it")),
+    ["CLAUDE.md", "accepted.md"].map(
+      (name) =>
+        `wrong    ${name} in the home is a symbolic link, and a session that reads it reads what stands where it leads: ` +
+        "the person looks at where that is, and puts a file in its place",
+    ),
+  );
 });
