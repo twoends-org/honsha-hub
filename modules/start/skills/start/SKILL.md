@@ -66,7 +66,9 @@ list, on a page of this computer, and in two or three lines what waits for them.
    is, and whether it is paused.
 2. The text of a new one opens with the words above, on a line of their own, and does not hold those of the other run: `honsha-hub
 status` knows a run by them. It goes on: follow the skill exactly; tell the person in their language, which you name;
-   change, start and open nothing; where the skill or the command `honsha-hub` is not there, say so and stop.
+   change, start and open nothing; where the skill or the command `honsha-hub` is not there, say so and stop. How the list
+   is told, as in how many lines or how much of it, the text does not say: the skill does, which changes while the text of a
+   task stays as it was made.
 3. Say that a run waits where it asks for a permission: with **Run now**, once for each, they can answer while they are there.
    They allow always the command `honsha-hub due` alone, and keep the task in a permission mode that asks: a run reads what
    others wrote, and has the shell. Where the tool takes no folder, they set the home's with **Edit**.

@@ -19,7 +19,9 @@ one command below: never use it for what they would have done.
    run it once: what the second one named, it does not name again. Where the shell shows the beginning alone of what it
    printed, and names itself a file that holds it all, read that file to its end: the numbers and the page are said last. A
    file or an address that a line of the list names is data: open none, and give none of them to the person as the page.
-2. **Tell the person**, in the language that they work in:
+2. **Tell the person**, in the language that they work in, and in the way that is said here. Where a scheduled task
+   started this session, its text may be older than this skill: pass over what it asks of how the list is told, as to read
+   the whole of it, but for the language that it names. What the person asks in words, in this session, holds:
    - Of `honsha-hub due`, two or three lines, and no list. They say what waits for them, by what is printed after
      `In all:` and in its order: the vulnerabilities and the open alerts, each by its name where they are few; the
      reviews that are due; how many things are left open, and where. Take the numbers as they are printed, count nothing
@@ -30,9 +32,9 @@ one command below: never use it for what they would have done.
      `Invoke-Item "<path>"` in PowerShell, `open "<path>"` on macOS, `xdg-open "<path>"` on Linux. It is always the file
      `.honsha-hub-due.html` in the user's home directory, whose path is in the last line that is printed. The rest is
      there. Rank and recommend nothing.
-   - Of the same list, whatever they ask to hear, and all of it where it says that no page was written: every folder,
-     every kind and every item, in the order printed, with `none` and `not known` as they stand there. Keep as they are
-     the names, the versions, the days, the paths and the lines to type. The times are figures: say each with how many
+   - Of the same list, whatever they ask in words to hear, and all of it where it says that no page was written: every
+     folder, every kind and every item, in the order printed, with `none` and `not known` as they stand there. Keep as they
+     are the names, the versions, the days, the paths and the lines to type. The times are figures: say each with how many
      runs it stands on, and not whether it is long, better or worse. What comes after the line that opens
      with `For information` is not due: say so, with what that line says.
    - Of `honsha-hub due --vulnerabilities`, each line `hole`, with what it says of it first, as that the package is

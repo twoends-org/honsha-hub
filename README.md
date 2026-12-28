@@ -127,7 +127,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
   `/honsha-hub:due`, the whole list: it tells you in two or three lines what waits for you, and puts the rest on a page.
-  It reads you all of it where you ask, or where the page could not be written. The other, each day, is
+  It reads you all of it where you ask in the chat, or where the page could not be written; what the text of a task says
+  of how to tell you the list changes nothing but the language. The other, each day, is
   `/honsha-hub:due vulnerabilities`, and tells you only of what it did not name before: a malicious package; a
   vulnerability of any package, or an alert of the host's own scan of your code, as CodeQL's on GitHub, that is grave or
   that nobody says how grave it is. What it could not know it tells you each time, but in two cases once, until that
