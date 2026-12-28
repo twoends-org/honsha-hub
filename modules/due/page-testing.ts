@@ -4,8 +4,8 @@ const SIGNS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "
 
 export const textOfPage = (page: string): string =>
   page
-    .replace(/<style>.*?<\/style>/s, "")
-    .replaceAll(/<[^>]*>/g, "")
+    .split(/<style>.*?<\/style>|<[^>]*>/s)
+    .join("")
     .replaceAll(/&([a-z]+|#39);/g, (_, name: string) => SIGNS[name] ?? assertNever(name));
 
 function assertNever(name: string): never {
