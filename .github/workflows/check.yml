@@ -1,24 +1,23 @@
-# The plugin's checks on a clean machine: the commands of `verify` in honsha.json. A branch `publish/…` holds a commit
-# that `honsha publish` moves `main` to once this passed, since `publishChecks` in honsha.json names it.
-# It runs on `main` too, where a push may come by another way. It reads, and holds no secret.
+# The plugin's checks on a clean machine: what the commands of `verify` in honsha.json do. A branch `publish/…` holds a
+# commit that `honsha publish` moves `main` to once this passed, since `publishChecks` in honsha.json names `check`. A push
+# to `main` begins none: the host's rule on it asks for `check`, so what lands there has passed already. It reads, and
+# holds no secret.
 
 name: check
 
 on:
   push:
-    branches: [main, "publish/**"]
+    branches: ["publish/**"]
 
 permissions:
   contents: read
 
+# `honsha publish` gives up where `check` has not begun after five minutes, and `check` waits for the other jobs: so each
+# of them has four, which leave one for GitHub to find it a machine.
 jobs:
-  check:
+  scripts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    defaults:
-      run:
-        # Named, bash runs with pipefail: a profile that Node cannot read fails the step, and does not pass it empty.
-        shell: bash
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,12 +33,36 @@ jobs:
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
       - name: Install the packages, from the lockfile as it is
         run: pnpm install --frozen-lockfile
-      - name: Run the commands of verify, from honsha.json
-        # Each command gets no input: one that read it would swallow the commands after it, and the run would pass.
-        run: |
-          node -e 'for (const command of require("./honsha.json").verify) console.log(command)' |
-            while IFS= read -r command; do
-              echo "::group::$command"
-              sh -c "$command" < /dev/null
-              echo "::endgroup::"
-            done
+      - run: pnpm check
+
+  # The tests wait for the programs that they start, so each part of their files runs on a machine of its own. More parts
+  # would take as long, since one file alone takes most of the time of its part. The coverage is not measured here: the
+  # review of the change measures it, and holds the change to it.
+  tests:
+    strategy:
+      # Every test that fails is said at once, and not those of the first part that ends.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # GitHub takes a required job that was skipped for one that passed, so this one runs however the others ended.
+  check:
+    needs: [scripts, tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - run: test "$SCRIPTS" = success && test "$TESTS" = success
+        env:
+          SCRIPTS: ${{ needs.scripts.result }}
+          TESTS: ${{ needs.tests.result }}

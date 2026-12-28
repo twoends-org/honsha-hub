@@ -31,9 +31,8 @@ test("the pipeline holds each action to a commit, and runs no pnpm but the one t
     .map((line) => line.trim());
   assert.deepEqual(
     lines.flatMap((line) => /\buses: (.*)$/.exec(line)?.[1]?.replace(/@[0-9a-f]{40} # v[\d.]+$/, " at a commit") ?? []),
-    ["actions/checkout at a commit", "actions/setup-node at a commit"],
+    ["scripts", "tests"].flatMap(() => ["actions/checkout at a commit", "actions/setup-node at a commit"]),
   );
-  // Every other line that a shell runs, but for the loop on the commands of `verify`: a new one is written here too.
   const from = lines.findIndex((line) => line.startsWith("- name: Take pnpm, "));
   assert.deepEqual(lines.slice(from + 1, from + 8), [
     "run: |",
@@ -44,7 +43,17 @@ test("the pipeline holds each action to a commit, and runs no pnpm but the one t
     "- name: Install the packages, from the lockfile as it is",
     "run: pnpm install --frozen-lockfile",
   ]);
-  assert.equal(lines.filter((line) => /\brun:/.test(line)).length, 4);
+  // All that a shell runs: a new line is written here too.
+  assert.deepEqual(
+    lines.flatMap((line) => /\brun: *(.*)$/.exec(line)?.[1] ?? []),
+    [
+      "|",
+      "pnpm install --frozen-lockfile",
+      "pnpm check",
+      "node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }}",
+      'test "$SCRIPTS" = success && test "$TESTS" = success',
+    ],
+  );
 });
 
 test("the lockfile holds the digest of the pnpm that package.json names", () => {

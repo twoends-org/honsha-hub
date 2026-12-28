@@ -29,16 +29,20 @@ this plugin alone.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only to a commit that the pipeline passed: `publishChecks` in
-  `honsha.json` names the pipeline's job, and `honsha host` says whether the host's rule on `main` asks for it too. A check is
-  taken away in the order that Honsha's [reference](https://github.com/twoends-org/honsha/blob/main/docs/reference.md) gives.
+  `honsha.json` names the pipeline's job `check`, which passes where all the others did, and `honsha host` says whether the
+  host's rule on `main` asks for it too. That rule is what holds a push that comes by another way: the pipeline runs on the
+  branch `publish/…` alone, and not again on `main`. A check is taken away in the order that Honsha's
+  [reference](https://github.com/twoends-org/honsha/blob/main/docs/reference.md) gives.
 - pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
   and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
 
 ## Tests
 
-- All the tests run in Linux: in the pipeline, and in the round of a change by `node dev/tests.ts`, which starts a
-  container where the machine is not Linux. On Windows only the files `*.windows.test.ts` run beside it, in about a
-  minute.
+- All the tests run in Linux: in the pipeline, in parts of their files on machines that run side by side, and in the round
+  of a change by `node dev/tests.ts`, which starts a container where the machine is not Linux. On Windows only the files
+  `*.windows.test.ts` run beside it, in about a minute.
+- The coverage is measured in the round alone, where `honsha review` holds to it the lines that the change adds: the
+  pipeline measures none.
 - What another system does in its own way is tested in such a file: how a program is found, started and ended, paths
   and their letters, the shells, files that are held open, links and rights, what only a git newer than the container's
   does, and a real run of the commands and of Honsha's. That every program is started hidden is read in the scripts, by

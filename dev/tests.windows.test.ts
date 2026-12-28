@@ -12,7 +12,9 @@ import { type Ended, runTests, started } from "./tests.ts";
 const read = (...path: string[]): string => readFileSync(join(PLUGIN_ROOT, ...path), "utf8").replaceAll("\r\n", "\n");
 
 test("the image is the Node.js of the pipeline, by its digest", () => {
-  const [, major = "none"] = /node-version: (\d+)/.exec(read(".github", "workflows", "check.yml")) ?? [];
+  const named = read(".github", "workflows", "check.yml").matchAll(/node-version: (.+)/g);
+  const [major = "none", ...others] = new Set([...named].map(([, version]) => version));
+  assert.deepEqual(others, []);
   assert.match(read("dev", "linux.Dockerfile"), new RegExp(`^FROM node:${major}-\\S+@sha256:[0-9a-f]{64}$`, "m"));
 });
 

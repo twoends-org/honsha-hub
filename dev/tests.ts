@@ -28,7 +28,7 @@ const TESTS = [
 const OF_WINDOWS = "**/*.windows.test.ts";
 
 /**
- * As long as the pipeline has. The container holds this limit itself, since it goes on where what started it is ended.
+ * Several times as long as they take. The container holds this limit itself, since it goes on where what started it is ended.
  */
 const LONGEST_SECONDS = 600;
 
