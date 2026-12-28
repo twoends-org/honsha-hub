@@ -2,11 +2,11 @@
 // saw what would change. They run it, in a terminal of their own: the files may hold the rules that keep the merge the
 // person's, and a session of Claude Code does not change its own.
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { anythingAt, isFolder, opensAs, statOf, textIn } from "../../base/files.ts";
+import { anythingAt, isFolder, opensAs, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
 import {
@@ -26,11 +26,11 @@ export const BY_HAND = typedAs("machine apply");
 /** From the home's root, as git names it. */
 const COPIES = "machine/claude";
 
-/** Never the name of an earlier backup: the first one holds the machine's own file. */
+/** Never the name of an earlier backup, since the first one holds the machine's own file, nor that of a link. */
 function keptAs(path: string): string {
   let number = 1;
   const at = (each: number): string => `${path}.hub${each === 1 ? "" : `.${each}`}.bak`;
-  while (statOf(at(number)) !== undefined) number += 1;
+  while (anythingAt(at(number))) number += 1;
   return at(number);
 }
 
@@ -44,9 +44,14 @@ function write(found: Standing, text: Buffer): string {
     kept = `the one before kept as ${backup}`;
   }
   // A session that reads the file meanwhile finds the old one or the new one, never a part of either.
-  const written = `${found.machinePath}.hub.tmp`;
-  writeFileSync(written, text);
-  renameSync(written, found.machinePath);
+  // The name is a new one each time, and `wx` takes none that is there: the text is written through no link.
+  const written = `${found.machinePath}.hub.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(written, text, { flag: "wx" });
+    renameSync(written, found.machinePath);
+  } finally {
+    rmSync(written, { force: true });
+  }
   return printable(line("written", `${found.machinePath}, from the home's ${copy}, ${kept}`));
 }
 
