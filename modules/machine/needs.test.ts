@@ -16,10 +16,10 @@ function homeThatNeeds(list: object | string): string {
   return root;
 }
 
-const ghThatSays = (printed: string, status = 0): string[] => [
+const ghThatSays = (printed: string, status = 0, stream: "stdout" | "stderr" = "stdout"): string[] => [
   process.execPath,
   "-e",
-  `process.stdout.write(${JSON.stringify(printed)}); process.exitCode = ${status};`,
+  `process.${stream}.write(${JSON.stringify(printed)}); process.exitCode = ${status};`,
   "--",
 ];
 
@@ -108,10 +108,20 @@ test("a gh that is not there, or that answers in no form that is known, is not k
   const root = homeThatNeeds({ gh: ["agent"], programs: { "no-such-program": "It is of a test." } });
   const lines = needsLines(root, () => accountsOf([join(temporaryFolder(), "no-gh")]));
   assert.match(lines.join("\n"), /^missing {2}no-such-program, .+\nunknown {2}the accounts of gh: .*ENOENT/);
-  for (const printed of ["unknown flag: --json", '{"hosts":{"github.com":3}}'])
-    assert.deepEqual(accountsOf(ghThatSays(printed, 1)), {
-      why: "it ended with 1 and printed nothing that can be read",
-    });
+  for (const gh of [
+    ghThatSays("of no form", 1),
+    ghThatSays('{"hosts":{"github.com":3}}', 1),
+    ghThatSays("unknown flag: --hostname\n", 1, "stderr"),
+  ])
+    assert.deepEqual(accountsOf(gh), { why: "it ended with 1 and printed nothing that can be read" });
+});
+
+test("a gh that is too old to list its accounts is said to be so, with the version that does", () => {
+  const usage = "unknown flag: --json\n\nUsage:  gh auth status [flags]\n\nFlags:\n  -a, --active\n";
+  assert.deepEqual(
+    needsLines(homeThatNeeds({ gh: ["agent"] }), () => accountsOf(ghThatSays(usage, 1, "stderr"))),
+    ["unknown  the accounts of gh: this gh is too old to list them, which 2.81 or later does"],
+  );
 });
 
 test("a sign that a terminal obeys, in a reason or in a value, is printed as an escape", () => {

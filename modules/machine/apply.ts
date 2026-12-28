@@ -210,10 +210,20 @@ function publishedCopies(root: string): { texts: Map<string, Buffer>; from: stri
 }
 
 /** What this machine holds, as a file, where the way to a file of the set-up goes through a folder. */
-function inTheWay(claude: string, file: string): string[] {
+function filesInTheWay(claude: string, file: string): string[] {
   const folders = file.split("/").slice(0, -1);
   const way = [claude, ...folders.map((_, at) => join(claude, ...folders.slice(0, at + 1)))];
   return way.filter((path) => anythingAt(path) && !isFolder(path)).map(slashes);
+}
+
+function inTheWay(claude: string, files: string[]): string[] {
+  const kinds: [string, string[]][] = [
+    ["a file where the home keeps a folder", files.flatMap((file) => filesInTheWay(claude, file))],
+    ["a folder where the home keeps a file", files.map((file) => slashes(join(claude, file))).filter(isFolder)],
+  ];
+  return kinds
+    .filter(([, paths]) => paths.length > 0)
+    .map(([what, paths]) => `${what}: ${namesForError([...new Set(paths)])}`);
 }
 
 interface Change {
@@ -251,7 +261,8 @@ function signOf(told: string[], texts: Map<string, Buffer>): string {
  * Without the `sign` of what stands now it says all that would change, and the line that writes it, and writes nothing:
  * so a yes holds for what the person was told, and not where that has changed since, by who published or on the machine.
  * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, where the
- * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up.
+ * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up, or
+ * a folder in the place of a file.
  */
 export function machineApply(
   root: string,
@@ -278,11 +289,14 @@ export function machineApply(
     const why = broken.map((found) => `${printable(`machine/claude/${found.file}`)}: ${found.what.join(" ")}`);
     throw new Error(`nothing was written: ${why.join("; ")}`);
   }
-  const blocking = [...new Set(standing.flatMap(({ file }) => inTheWay(claude, file)))];
+  const blocking = inTheWay(
+    claude,
+    standing.map(({ file }) => file),
+  );
   if (blocking.length > 0) {
     throw new Error(
-      `nothing was written: this machine holds a file where the home keeps a folder: ${namesForError(blocking)}. The person ` +
-        "looks at what it holds and moves it away, or takes the folder out of the home, and runs this again",
+      `nothing was written: this machine holds ${blocking.join("; ")}. The person looks at what is there and moves it ` +
+        "away, or takes what the home keeps in its place out of the home, and runs this again",
     );
   }
   if (standing.length === 0) {

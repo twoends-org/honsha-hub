@@ -90,7 +90,7 @@ Each script says how it does its part; what binds several is here.
   tasks, and says which run none of them names; whether a task is paused does not show there.
 - **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
   writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a
-  copy does not parse, where the machine has a file in the place of a folder that the set-up holds, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
+  copy does not parse, where the machine has a file in the place of a folder that the set-up holds, or a folder in the place of a file, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
   in one of the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else
   it says which one it asked and all that would change, each line that would come into a text among it, and last, with no
   published word, a file's name included, how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files;

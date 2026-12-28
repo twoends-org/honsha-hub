@@ -511,7 +511,7 @@ test("where the machine has a file in the place of a folder of the home it write
   const { hub, claude, at } = setUp({ "CLAUDE.md": RULES, "rules/a.md": "- A.\n", "rules/more/b.md": "- B.\n" }, held);
   const refused =
     `nothing was written: this machine holds a file where the home keeps a folder: ${at("rules")}. The person looks at ` +
-    "what it holds and moves it away, or takes the folder out of the home, and runs this again";
+    "what is there and moves it away, or takes what the home keeps in its place out of the home, and runs this again";
   assert.equal(
     refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {})),
     refused,
@@ -531,6 +531,36 @@ test("where the machine has a file in the place of a folder of the home it write
     refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {})),
     new RegExp(`where the home keeps a folder: ${RegExp.escape(slashes(claude))}\\. `),
   );
+});
+
+test("where the machine has a folder in the place of a file of the home it writes nothing, not even the others, and names it", () => {
+  const { hub, claude, at } = setUp({ "CLAUDE.md": RULES, "rules/a.md": "- A.\n", "settings.json": SETTINGS });
+  const { sign } = shown(hub, claude);
+  mkdirSync(join(claude, "settings.json"));
+  const refused =
+    `nothing was written: this machine holds a folder where the home keeps a file: ${at("settings.json")}. The person looks ` +
+    "at what is there and moves it away, or takes what the home keeps in its place out of the home, and runs this again";
+  // The line that writes, given before the folder was there, writes no more than the first step.
+  for (const given of [undefined, sign])
+    assert.equal(
+      refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {}, given)),
+      refused,
+    );
+  assert.deepEqual(readdirSync(claude), ["settings.json"]);
+
+  writeFileSync(join(claude, "rules"), "mine\n");
+  assert.match(
+    refusalOf(() => machineApply(hub, claude, OUTSIDE, () => {})),
+    new RegExp(
+      `a file where the home keeps a folder: ${RegExp.escape(at("rules"))}; ` +
+        `a folder where the home keeps a file: ${RegExp.escape(at("settings.json"))}\\. `,
+    ),
+  );
+
+  rmSync(join(claude, "rules"));
+  rmSync(join(claude, "settings.json"), { recursive: true });
+  apply(hub, claude);
+  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
 });
 
 test("where the machine holds the set-up it writes nothing and says so", () => {

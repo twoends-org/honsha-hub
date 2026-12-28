@@ -95,6 +95,8 @@ export function accountsOf(command = ["gh"]): Account[] | { why: string } {
     env: { ...process.env, GH_PROMPT_DISABLED: "1" },
   });
   if (ran.error !== undefined) return { why: ran.error.message };
+  if (/^unknown flag: --json$/m.test(ran.stderr))
+    return { why: "this gh is too old to list them, which 2.81 or later does" };
   try {
     // With no account at all gh names no host.
     const there = objectOf(objectIn(ran.stdout, "gh").hosts)["github.com"] ?? [];
