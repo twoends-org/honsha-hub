@@ -22,6 +22,8 @@ const START = [
   "ScheduleWakeup",
   "EnterWorktree",
 ];
+/** The page of the list names weak points: it is for the machine that it was made on alone. */
+const SEND_A_FILE = ["SendUserFile"];
 const REACH_A_PAGE = ["Artifact*", "Web*"];
 /** Claude Code's own tools for what a connector holds, as `ReadMcpResourceTool`, and those that each connector gives. */
 const REACH_A_CONNECTOR = ["*Mcp*", "mcp__*"];
@@ -37,6 +39,6 @@ test("the README asks for a version of Claude Code in which the patterns of the 
   assert.ok(readme.includes(`[Claude Code](https://claude.com/claude-code) **${TAKES_PATTERNS_SINCE} or later**`));
 });
 
-test("the session that reads the list has no tool to write, to start something, or to reach a page or a connector, and keeps the shells", () => {
-  assert.deepEqual(denied, [...WRITE, ...START, ...REACH_A_PAGE, ...REACH_A_CONNECTOR]);
+test("the session that reads the list has no tool to write, to start something, to send a file, or to reach a page or a connector, and keeps the shells", () => {
+  assert.deepEqual(denied, [...WRITE, ...START, ...SEND_A_FILE, ...REACH_A_PAGE, ...REACH_A_CONNECTOR]);
 });

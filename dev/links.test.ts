@@ -164,8 +164,14 @@ function said(context: TestContext, { hub, env }: Machine, typed: string[][]): [
   delete process.env.CLAUDECODE;
   const lines: string[] = [];
   const mocks = (["log", "error"] as const).map((name) =>
-    // How long the list of what is due took is another each time.
-    context.mock.method(console, name, (text = "") => lines.push(String(text).replace(/(this one took) [^,]+/, "$1"))),
+    // How long the list of what is due took is another each time, and so is the home directory that holds its page.
+    context.mock.method(console, name, (text = "") =>
+      lines.push(
+        String(text)
+          .replace(/(this one took) [^,]+/, "$1")
+          .replace(slashes(home), "~"),
+      ),
+    ),
   );
   const all = typed.map((args): [string, number, string[]] => {
     const status = main(args, standIns);

@@ -30,6 +30,10 @@ none counts as named. It is written after they are said.
 `~/.honsha-hub-times.json`: `[{ "at": "<ISO 8601>", "took": <milliseconds>, "folders": <how many> }]`, how long the last 52 lists
 of `due` took. Where it is not there or cannot be read, no list came before.
 
+`~/.honsha-hub-due.html`: the page of the last list of `due` that was whole, with the day and the hour of it. It holds what the
+list holds, the weak points of the projects among it, so nobody but the person reads it where the system keeps the files of
+one user from the others. No command reads it, and it can be deleted.
+
 `~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one
 that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
 away, and can be deleted. The same holds of `honsha-hub-tags-<six signs>/`, among the system's temporary files: the tags

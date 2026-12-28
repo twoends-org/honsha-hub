@@ -1,0 +1,362 @@
+/* The look of the page of `due`, light and dark as the system is set. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f6f5, #111111);
+  --surface: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --quiet: light-dark(#5f5f5f, #a3a3a3);
+  --hairline: light-dark(#e7e7e7, #303030);
+  --hover: light-dark(#fafafa, #202020);
+  --critical: #dc3c3d;
+  --warning: #fbb315;
+  --good: #0aac23;
+  --neutral: light-dark(#257de0, #338ced);
+  --columns: minmax(8rem, 1.2fr) minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) 1.25rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+header p {
+  margin-top: 0.5rem;
+  max-width: 46rem;
+  color: var(--quiet);
+}
+
+/* The four numbers. */
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.75rem 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.125rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 0.75rem;
+}
+
+.tile dt {
+  color: var(--quiet);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.tile .value {
+  order: -1;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.note {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.note:empty {
+  display: none;
+}
+
+.tile .note {
+  margin-top: 0.375rem;
+}
+
+/* A mark beside the words, which say the same: full where something is there, a ring where it is not known. */
+.value::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--mark, transparent);
+  vertical-align: 0.0625rem;
+}
+
+.tile .value::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  vertical-align: 0.375rem;
+}
+
+.none {
+  --mark: var(--good);
+}
+
+.some {
+  --mark: var(--warning);
+}
+
+.some.security {
+  --mark: var(--critical);
+}
+
+.some.updates {
+  --mark: var(--neutral);
+}
+
+.unknown > .value::before {
+  background: none;
+  border: 1.5px solid var(--quiet);
+}
+
+.away > .value {
+  color: var(--quiet);
+}
+
+.away > .value::before {
+  display: none;
+}
+
+.rows {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.heads,
+summary {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 1rem;
+  padding: 0.875rem 1.125rem;
+}
+
+.heads {
+  padding-block: 0.625rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+details {
+  border-top: 1px solid var(--hairline);
+}
+
+summary {
+  align-items: baseline;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: "";
+  align-self: center;
+  justify-self: end;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--quiet);
+  border-bottom: 2px solid var(--quiet);
+  transform: rotate(45deg);
+}
+
+details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+summary:hover {
+  background: var(--hover);
+}
+
+summary:focus-visible {
+  outline: 2px solid var(--neutral);
+  outline-offset: -2px;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The words stand clear of the mark, on their second line too. */
+.cell .value {
+  display: block;
+  padding-left: 1rem;
+  text-indent: -1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell .note {
+  padding-left: 1rem;
+}
+
+.cell.away .value {
+  padding-left: 0;
+  text-indent: 0;
+}
+
+.cell.some .value {
+  font-weight: 600;
+}
+
+.cell .note {
+  display: block;
+}
+
+.cell .note:empty {
+  display: none;
+}
+
+/* The row of the heads says it to the eye; a reader of the screen hears it in each cell. */
+.cell .head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What a row opens on. */
+.inside {
+  padding: 0.25rem 1.125rem 1.5rem;
+}
+
+.folder,
+.opens {
+  color: var(--quiet);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.opens {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+}
+
+section {
+  margin-top: 1rem;
+}
+
+h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+ul {
+  margin-top: 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* As the command prints them: a list of another program lines up its columns with spaces. */
+li {
+  padding: 0.375rem 0 0.375rem 0.75rem;
+  border-left: 2px solid var(--hairline);
+  font:
+    0.8125rem/1.5 ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+li.unknown {
+  border-left-style: dashed;
+  border-left-color: var(--quiet);
+  color: var(--quiet);
+}
+
+.wrong {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  margin-top: 1.25rem;
+  max-width: 46rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+footer p + p {
+  margin-top: 0.375rem;
+}
+
+@media (max-width: 46rem) {
+  main {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .heads {
+    display: none;
+  }
+
+  summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.625rem 1rem;
+    position: relative;
+  }
+
+  h2 {
+    grid-column: 1 / -1;
+    padding-right: 1.5rem;
+  }
+
+  summary::after {
+    position: absolute;
+    top: 1.125rem;
+    right: 1.25rem;
+  }
+
+  .cell .head {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+  }
+}
+
+@media print {
+  .rows {
+    overflow: visible;
+  }
+}

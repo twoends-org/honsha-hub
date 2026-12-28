@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { programThat, temporaryFolder } from "../../base/testing.ts";
-import { type AskDates, datesByPnpm, updatesIn } from "./updates.ts";
+import { type AskDates, datesByPnpm, type Found, updatesIn } from "./updates.ts";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
 const ranAs = (lines: string[], command = "pnpm outdated", status: number | null = 1, more: object = {}): object => ({
@@ -36,10 +36,30 @@ const datesOf =
 
 const unasked: AskDates = () => assert.fail("a date was asked for");
 
+/** Without how many updates it counts, which has a test of its own. */
+function saidOf(...given: Parameters<typeof updatesIn>): Found | null {
+  const updates = updatesIn(...given);
+  return updates === null ? null : { lines: updates.lines, unknown: updates.unknown };
+}
+
+test("the updates are counted in pnpm's table alone, and a list as another program printed it is said not to be", () => {
+  const table = [HEAD, "│ knip │ 1.0.0 │ 2.0.0 │", "│ tsx │ 1.0.0 │ 2.0.0 │", "WARN something else"];
+  const ask = datesOf({});
+  const count = (...ran: object[]): (number | boolean | undefined)[] => {
+    const updates = updatesIn({ state: "ran", commands: ran }, temporaryFolder(), NOW, ask);
+    return [updates?.count, updates?.uncounted];
+  };
+  assert.deepEqual(count(ranAs(table)), [2, false]);
+  assert.deepEqual(count(ranAs(["left-pad  1.0.0  2.0.0"], "npm outdated")), [0, true]);
+  assert.deepEqual(count(ranAs(table), ranAs(["left-pad  1.0.0  2.0.0"], "npm outdated")), [2, true]);
+  assert.deepEqual(count(ranAs(["WARN something else"], "pnpm outdated", 0)), [0, false]);
+  assert.deepEqual(count(ranAs([], "pnpm outdated", 0)), [0, false]);
+});
+
 test("each package of pnpm's list is named with its two versions and the day of the new one", () => {
   const rows = [HEAD, "│ knip (dev) │ 6.56.2 │ 6.57.0 │", "│ @hono/node-server │ 2.1.13 │ 3.0.0 │"];
   const ask = datesOf({ knip: { "6.57.0": "2026-12-10" }, "@hono/node-server": { "3.0.0": "2026-11-02" } });
-  assert.deepEqual(updatesIn(printed(rows), temporaryFolder(), NOW, ask), {
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, ask), {
     lines: ["knip (dev) 6.56.2, to 6.57.0 of 2026-12-10", "@hono/node-server 2.1.13, to 3.0.0 of 2026-11-02"],
     unknown: [],
   });
@@ -60,7 +80,7 @@ test("a version of seven days or fewer is not named, and the last before it that
     // Seven days to the minute are not more than seven.
     edge: { "1.0.1": "2026-12-19" },
   });
-  assert.deepEqual(updatesIn(printed(rows), temporaryFolder(), NOW, ask), {
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, ask), {
     lines: ["busy 1.0.0, to 1.9.0 of 2026-11-01"],
     unknown: [],
   });
@@ -68,7 +88,7 @@ test("a version of seven days or fewer is not named, and the last before it that
 
 test("a version that nobody dated is named, and its age is said not to be known", () => {
   const rows = [HEAD, "│ ours │ 1.0.0 │ 2.0.0 │", "│ other │ 1.0.0 │ 2.0.0 │"];
-  assert.deepEqual(updatesIn(printed(rows), temporaryFolder(), NOW, datesOf({ other: { "1.0.0": "2026-01-01" } })), {
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, datesOf({ other: { "1.0.0": "2026-01-01" } })), {
     lines: [
       "ours 1.0.0, to 2.0.0, whose age is not known: pnpm did not say it",
       "other 1.0.0, to 2.0.0, whose age is not known: pnpm did not say it",
@@ -109,7 +129,7 @@ test("a row of pnpm's table that goes on over more lines is one package", () => 
     "│ │ │ │ shop-web │",
   ];
   const ask = datesOf({ young: { "1.1.0": "2026-12-24" }, old: { "2.0.0": "2026-10-01" } });
-  assert.deepEqual(updatesIn(printed(rows, "pnpm outdated -r"), temporaryFolder(), NOW, ask), {
+  assert.deepEqual(saidOf(printed(rows, "pnpm outdated -r"), temporaryFolder(), NOW, ask), {
     lines: ["old 1.0.0, to 2.0.0 of 2026-10-01"],
     unknown: [],
   });
@@ -132,7 +152,7 @@ test("pnpm is asked in the folder of its command, and in none outside the projec
 
 test("the list of another package manager is shown as it was printed, with what is not known of it", () => {
   const rows = ["Package  Current  Wanted  Latest", "left-pad  1.0.0  1.0.0  2.0.0"];
-  assert.deepEqual(updatesIn(printed(rows, "npm outdated"), temporaryFolder(), NOW, unasked), {
+  assert.deepEqual(saidOf(printed(rows, "npm outdated"), temporaryFolder(), NOW, unasked), {
     lines: [
       "`npm outdated` ended with status 1 and printed this, where nothing is installed, and whether it lists updates, and how old each is, is not known:",
       `  ${rows[0]}`,
@@ -144,8 +164,8 @@ test("the list of another package manager is shown as it was printed, with what 
 
 test("a command that found nothing says nothing, and one that failed without a word is not known", () => {
   const folder = temporaryFolder();
-  assert.deepEqual(updatesIn(printed([], "pnpm outdated", 0), folder, NOW, unasked), { lines: [], unknown: [] });
-  assert.deepEqual(updatesIn(printed([], "pnpm outdated", 1), folder, NOW, unasked), {
+  assert.deepEqual(saidOf(printed([], "pnpm outdated", 0), folder, NOW, unasked), { lines: [], unknown: [] });
+  assert.deepEqual(saidOf(printed([], "pnpm outdated", 1), folder, NOW, unasked), {
     lines: [],
     unknown: ["`pnpm outdated` ended with status 1 and printed nothing"],
   });
@@ -172,9 +192,9 @@ test("a list that the plugin cut is read whole from the file that it names, or h
       "`pnpm outdated`: 2 more of its lines, which could not be read: `honsha outdated`, typed in the project, says the file that holds them",
     ],
   };
-  assert.deepEqual(updatesIn(given, folder, NOW, ask), unread);
+  assert.deepEqual(saidOf(given, folder, NOW, ask), unread);
   writeFileSync(file, `${HEAD}\n│ knip │ 1.0.0 │ 2.0.0 │\n`);
-  assert.deepEqual(updatesIn(given, folder, NOW, ask), unread, "the file was written again, or cut");
+  assert.deepEqual(saidOf(given, folder, NOW, ask), unread, "the file was written again, or cut");
   const table = [
     "┌─────────┐",
     HEAD,
@@ -184,7 +204,7 @@ test("a list that the plugin cut is read whole from the file that it names, or h
     "WARN  more",
   ];
   writeFileSync(file, `${table.join("\n")}\n└─────────┘\n`);
-  assert.deepEqual(updatesIn(given, folder, NOW, ask), {
+  assert.deepEqual(saidOf(given, folder, NOW, ask), {
     lines: ["knip 1.0.0, to 2.0.0 of 2026-01-01", "tsx 1.0.0, to 2.0.0 of 2026-01-01", "WARN  more"],
     unknown: unread.unknown.slice(0, 1),
   });
@@ -192,16 +212,16 @@ test("a list that the plugin cut is read whole from the file that it names, or h
 
 test("a project that holds no file of dependencies has nothing to update, and that is known", () => {
   const given = { state: "nothing", commands: [] };
-  assert.deepEqual(updatesIn(given, temporaryFolder(), NOW, unasked), { lines: [], unknown: [] });
+  assert.deepEqual(saidOf(given, temporaryFolder(), NOW, unasked), { lines: [], unknown: [] });
 });
 
 test("a command that was stopped, or that no profile names, is not known, and stops no other", () => {
   const commands = [ranAs(["a beginning"], "pip list", null, { why: STOPPED }), ranAs([], "pnpm outdated", 0)];
-  assert.deepEqual(updatesIn({ state: "ran", commands }, temporaryFolder(), NOW, unasked), {
+  assert.deepEqual(saidOf({ state: "ran", commands }, temporaryFolder(), NOW, unasked), {
     lines: [],
     unknown: [`\`pip list\`: ${STOPPED}`],
   });
-  assert.deepEqual(updatesIn({ state: "missing", commands: [] }, "a", NOW, unasked), {
+  assert.deepEqual(saidOf({ state: "missing", commands: [] }, "a", NOW, unasked), {
     lines: [],
     unknown: ["`outdated` in its honsha.json names no command that lists them"],
   });
@@ -249,7 +269,7 @@ test("pnpm dates the versions that are still published, and one that fails or sa
 test("a trial version in use is held against the versions that came after it, and one in no known form is said", () => {
   const rows = [HEAD, "│ trial │ 2.0.0-rc.1 │ 2.1.0 │", "│ odd │ link:../odd │ 2.1.0 │"];
   const versions = { "1.9.0": "2026-10-01", "2.0.0": "2026-10-20", "2.1.0": "2026-12-24", "2.1.0-rc.1": "2026-11-20" };
-  assert.deepEqual(updatesIn(printed(rows), temporaryFolder(), NOW, datesOf({ trial: versions, odd: versions })), {
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, datesOf({ trial: versions, odd: versions })), {
     lines: [
       "trial 2.0.0-rc.1, to 2.0.0 of 2026-10-20",
       "odd link:../odd, to 2.1.0, which is too young: whether an older one can be taken is not known",
@@ -269,7 +289,7 @@ test("what pnpm prints in another form than its table is shown whole, and said n
     [failed, "pnpm outdated || true", 0],
     [json, "pnpm dlx another-lister", 0],
   ] as const)
-    assert.deepEqual(updatesIn(printed([...rows], command, status), folder, NOW, unasked), {
+    assert.deepEqual(saidOf(printed([...rows], command, status), folder, NOW, unasked), {
       lines: [
         `\`${command}\` ended with status ${status} and printed this, where nothing is installed, and whether it lists updates, and how old each is, is not known:`,
         ...rows.map((row) => `  ${row}`),
@@ -281,7 +301,7 @@ test("what pnpm prints in another form than its table is shown whole, and said n
 test("where pnpm finds nothing to update and warns of something, both are said", () => {
   const warned = ["WARN  the setting x is not known"];
   for (const command of ["pnpm outdated", "pnpm --dir app -r outdated --long"])
-    assert.deepEqual(updatesIn(printed(warned, command, 0), temporaryFolder(), NOW, unasked), {
+    assert.deepEqual(saidOf(printed(warned, command, 0), temporaryFolder(), NOW, unasked), {
       lines: [`\`${command}\` found nothing to update, and printed this:`, `  ${warned[0]}`],
       unknown: [],
     });
@@ -315,13 +335,10 @@ test("a newer trial version of a trial one is named, by the order of semantic ve
 
 test("a word where a newer version would stand is said as it is, and is no version", () => {
   const rows = [HEAD, "│ given-up │ 1.0.0 │ Deprecated │"];
-  assert.deepEqual(
-    updatesIn(printed(rows), temporaryFolder(), NOW, datesOf({ "given-up": { "1.0.0": "2026-01-01" } })),
-    {
-      lines: ['given-up 1.0.0: in the place of a newer version pnpm says "Deprecated"'],
-      unknown: [],
-    },
-  );
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, datesOf({ "given-up": { "1.0.0": "2026-01-01" } })), {
+    lines: ['given-up 1.0.0: in the place of a newer version pnpm says "Deprecated"'],
+    unknown: [],
+  });
 });
 
 test("where pnpm names what is not installed, the version in use is the lockfile's, and one at its last or past it is not named", () => {
@@ -338,7 +355,7 @@ test("where pnpm names what is not installed, the version in use is the lockfile
     young: { "1.1.0": "2026-12-24" },
     old: { "2.0.0": "2026-10-01" },
   });
-  assert.deepEqual(updatesIn(printed(rows), temporaryFolder(), NOW, ask), {
+  assert.deepEqual(saidOf(printed(rows), temporaryFolder(), NOW, ask), {
     lines: ["old 1.0.0, to 2.0.0 of 2026-10-01"],
     unknown: [],
   });

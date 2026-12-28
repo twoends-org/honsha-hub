@@ -52,7 +52,7 @@ they want none: make the offer only where they ask.
 
 **Offer both**, at an hour of theirs: each day `/honsha-hub:due vulnerabilities`, which tells them only of what is new
 and grave, in the dependencies and in what the host's scan found in the code; each Monday `/honsha-hub:due`, the whole
-list. Say with it:
+list, on a page of this computer, and in two or three lines what waits for them. Say with it:
 
 - the whole list runs the commands that each project's `honsha.json` names for the updates, with nobody looking, in a copy
   of what was merged into the default branch of its remote, once the person has pulled it: until then it says that the

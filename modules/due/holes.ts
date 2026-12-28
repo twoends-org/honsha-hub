@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { objectIn } from "../../base/files.ts";
+import { line } from "../../base/printing.ts";
 import type { Item } from "../../base/report.ts";
 import type { Found } from "./updates.ts";
 
@@ -58,8 +59,6 @@ const OF_HOST = "the host's warnings: ";
 
 interface Read {
   holes: Hole[];
-  /** Those that the person took and that are not found any more: their entry can leave the profile. */
-  gone: string[];
   /** Why something is not known, today. */
   unknown: string[];
   /**
@@ -75,7 +74,6 @@ interface Read {
 
 const nothingRead = (): Read => ({
   holes: [],
-  gone: [],
   unknown: [],
   standing: [],
   hostUnheard: false,
@@ -100,7 +98,6 @@ function readDependencies(items: Item[]): Read {
         urgent: urgencyOf(item.vulnerability, item.severity),
         text,
       });
-    else if (item.about === "gone") said.gone.push(text);
     else if (item.about === "scan" && item.word !== "ok") said.unknown.push(text);
     else if (item.about === "host") addUnknown(said, text, item.stands);
     // A kind of vulnerability that a newer plugin names, and that is not known here, is said as such and never passed over.
@@ -117,8 +114,8 @@ function readDependencies(items: Item[]): Read {
 
 /**
  * An alert whose severity is `none` is not of security, and waits for the whole list. The host alone says what is in the
- * code: where it does not, for whatever reason, nothing of it is known. That a private repository goes
- * without that scan Honsha says as `ok`, and nothing is told of it.
+ * code: where it does not, for whatever reason, nothing of it is known. That a private repository goes without that scan
+ * Honsha says as `ok`, and it is nothing to tell each day.
  */
 function readCode(items: Item[]): Read {
   const said = nothingRead();
@@ -133,14 +130,34 @@ function readCode(items: Item[]): Read {
   return said;
 }
 
-const foundIn = ({ holes, gone, unknown, standing }: Read): Found => ({
-  lines: [...holes.map(({ text }) => text), ...gone],
+const foundIn = ({ holes, unknown, standing }: Read): Found => ({
+  lines: holes.map(({ text }) => text),
   unknown: [...unknown, ...standing.map(({ text }) => text)],
 });
 
 export const holesIn = (items: Item[]): Found => foundIn(readDependencies(items));
 
-export const alertsIn = (items: Item[]): Found => foundIn(readCode(items));
+/**
+ * Those that the person took and that are not found any more: no vulnerability, but an entry that can leave the profile.
+ * Where the scan did not run none is known: `holesIn` says so, and here it would be said twice.
+ */
+export const goneIn = (items: Item[]): string[] =>
+  items.flatMap(({ about, text }) => (about === "gone" ? [line("left", text)] : []));
+
+const UNSAID_SCAN =
+  "whether a scan read the code there: this `honsha` does not say it, and a newer one does, which `claude plugin update honsha@honsha` brings";
+
+/**
+ * That there is no alert says nothing of the code where no scan read it, as in a private repository without one:
+ * `unlooked` is then why, since that is no lack.
+ */
+export function alertsIn(items: Item[]): Found & { unlooked: string | null } {
+  const found = foundIn(readCode(items));
+  const clean = items.find((item) => item.about === "code" && item.word === "ok");
+  if (clean?.about !== "code" || clean.scanned === true) return { ...found, unlooked: null };
+  if (clean.scanned === false) return { ...found, unlooked: clean.text };
+  return { ...found, unknown: [...found.unknown, UNSAID_SCAN], unlooked: null };
+}
 
 /** By project, the ids that were already named. */
 type Named = Record<string, string[]>;

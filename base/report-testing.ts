@@ -28,11 +28,12 @@ const KNOWN: [is: RegExp, facts: (found: string[]) => object][] = [
       severity: severity === "not of security" ? "none" : severity,
     }),
   ],
-  [/^unknown +what .+ finds in the code: .*must be enabled/, () => ({ about: "code", stands: true })],
+  [/^unknown +what .+ finds in the code: .*must be enabled/, () => ({ about: "code", stands: true, scanned: false })],
   [
-    /^\w+ +(?:what .+ finds in the code: |.+ on the code of the default branch$|.+ is not on in this repository, which is private: )/,
-    () => ({ about: "code", stands: false }),
+    /^(?:unknown +what .+ finds in the code: |ok +.+ is not on in this repository, which is private: )/,
+    () => ({ about: "code", stands: false, scanned: false }),
   ],
+  [/^ok +.+ on the code of the default branch$/, () => ({ about: "code", stands: false, scanned: true })],
   [/^lesson +([a-z0-9-]+), (.+)$/, ([, topic, lesson]) => ({ about: "lesson", topic, lesson })],
   [/^missing +(git|gh|gitleaks|osv-scanner):/, ([, name]) => ({ about: "tool", name, version: null })],
   [

@@ -20,6 +20,13 @@ export interface Found {
   unknown: string[];
 }
 
+export interface Updates extends Found {
+  /** How many of the lines name a package, to update or that was given up. */
+  count: number;
+  /** Whether a list was shown as it was printed, in which nothing could be counted. */
+  uncounted: boolean;
+}
+
 /** By version, when it came out. */
 type Dates = Map<string, Date>;
 
@@ -220,20 +227,24 @@ function wholeLines({ lines, more, file }: Ran): string[] | null {
   return all.length < lines.length + more ? null : all;
 }
 
-function linesOf({ command, status, lines: rows }: Ran, folder: string, now: Date, ask: AskDates): Found {
+const NOTHING: Updates = { lines: [], unknown: [], count: 0, uncounted: false };
+
+function linesOf({ command, status, lines: rows }: Ran, folder: string, now: Date, ask: AskDates): Updates {
   if (rows.length === 0) {
     const silent = `\`${command}\` ended with status ${status} and printed nothing`;
-    return { lines: [], unknown: status === 0 ? [] : [silent] };
+    return { ...NOTHING, unknown: status === 0 ? [] : [silent] };
   }
   const at = folderOf(command, folder);
   const found = at === null ? null : tableIn(rows);
-  if (at !== null && found !== null)
-    return { lines: [...dated(found.table, at, now, ask), ...found.others], unknown: [] };
-  const as =
-    status === 0 && PNPM_OUTDATED.test(command)
-      ? `\`${command}\` found nothing to update, and printed this:`
-      : `\`${command}\` ended with status ${status} and printed this, where nothing is installed, and whether it lists updates, and how old each is, is not known:`;
-  return { lines: [as, ...rows.map((row) => `  ${row}`)], unknown: [] };
+  if (at !== null && found !== null) {
+    const updates = dated(found.table, at, now, ask);
+    return { ...NOTHING, lines: [...updates, ...found.others], count: updates.length };
+  }
+  const isNone = status === 0 && PNPM_OUTDATED.test(command);
+  const as = isNone
+    ? `\`${command}\` found nothing to update, and printed this:`
+    : `\`${command}\` ended with status ${status} and printed this, where nothing is installed, and whether it lists updates, and how old each is, is not known:`;
+  return { ...NOTHING, lines: [as, ...rows.map((row) => `  ${row}`)], uncounted: !isNone };
 }
 
 /** Reads the object of `honsha outdated`: null where it is in no form that is known here. */
@@ -242,22 +253,27 @@ export function updatesIn(
   folder: string,
   now: Date,
   ask: AskDates = datesByPnpm,
-): Found | null {
-  if (state === "nothing") return { lines: [], unknown: [] };
+): Updates | null {
+  if (state === "nothing") return NOTHING;
   if (state === "missing")
-    return { lines: [], unknown: ["`outdated` in its honsha.json names no command that lists them"] };
+    return { ...NOTHING, unknown: ["`outdated` in its honsha.json names no command that lists them"] };
   const ran = Array.isArray(commands) ? commands.map(ranIn) : [];
   if (state !== "ran" || ran.length === 0 || !ran.every((each) => each !== null)) return null;
-  const found = ran.map((each): Found => {
+  const found = ran.map((each): Updates => {
     // What a command that was stopped had printed is the beginning of a list, and no list.
-    if (each.why !== null) return { lines: [], unknown: [`\`${each.command}\`: ${each.why}`] };
+    if (each.why !== null) return { ...NOTHING, unknown: [`\`${each.command}\`: ${each.why}`] };
     const all = each.more === 0 ? each.lines : wholeLines(each);
-    const { lines, unknown } = linesOf({ ...each, lines: all ?? each.lines }, folder, now, ask);
-    if (all !== null) return { lines, unknown };
+    const updates = linesOf({ ...each, lines: all ?? each.lines }, folder, now, ask);
+    if (all !== null) return updates;
     const cut = `\`${each.command}\`: ${each.more} more of its lines, which could not be read: \`honsha outdated\`, typed in the project, says the file that holds them`;
-    return { lines, unknown: [...unknown, cut] };
+    return { ...updates, unknown: [...updates.unknown, cut] };
   });
-  return { lines: found.flatMap((each) => each.lines), unknown: found.flatMap((each) => each.unknown) };
+  return {
+    lines: found.flatMap((each) => each.lines),
+    unknown: found.flatMap((each) => each.unknown),
+    count: found.reduce((sum, { count }) => sum + count, 0),
+    uncounted: found.some(({ uncounted }) => uncounted),
+  };
 }
 
 /** `honsha outdated` stops each command of the profile after two minutes. */

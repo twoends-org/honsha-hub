@@ -28,9 +28,10 @@ interface Facts {
   alert: { number: string; severity: string };
   /**
    * What that scan found, where it is no alert: that there is none, which is `ok` too where nothing looks and that is no
-   * lack, or why it is not known, which `stands` as of `host`.
+   * lack, or why it is not known, which `stands` as of `host`. `scanned` is whether a scan read the code, and an older
+   * Honsha does not say it.
    */
-  code: { stands: boolean };
+  code: { stands: boolean; scanned?: boolean };
   lesson: { topic: string; lesson: string };
   /** A point of the standard of a project, which nothing asks for. */
   standard: { title: string };
@@ -54,7 +55,10 @@ const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boo
   scan: {},
   host: { stands: (value) => typeof value === "boolean" },
   alert: { number: isText, severity: isText },
-  code: { stands: (value) => typeof value === "boolean" },
+  code: {
+    stands: (value) => typeof value === "boolean",
+    scanned: (value) => value === undefined || typeof value === "boolean",
+  },
   lesson: { topic: isText, lesson: isText },
   standard: { title: isText },
 };

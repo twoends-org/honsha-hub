@@ -4,6 +4,7 @@ common:
 - The person asks what is open: read `honsha-hub due` and `honsha-hub backlog`, where their modules are on, and
   `accepted.md`, and name only what waits for an action or a decision of theirs. Where nothing does, say so, with how many
   entries are planned.
+  - The page that `due` names holds the weak points of the projects: publish, send or copy it nowhere.
   - An entry of the backlog is planned, but one that is `to sort` or `wrong`, which waits for them.
   - An update waits for the next review of everything together, unless something that is due asks for it.
   - An assessment that `due` calls open is counted as it was on its day: read its report, and name what still stands and is

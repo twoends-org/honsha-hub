@@ -62,17 +62,28 @@ Each script says how it does its part; what binds several is here.
   a known vulnerability or a tool that is too old for Honsha, is due with it. Nothing looks for the vulnerabilities of
   the machine's tools, and the list says so: a tool is due once the first of its newer versions has been out for more
   than 30 days, whatever it changes, and till then it is information (`modules/due/tools.ts`). It says `none` only of
-  what was read, and `not known`, with why, of what failed and of what a part of Honsha that is off there would have
-  said; where that is of what is left over, it says `none` and names those parts. Of the host's scan of the code it says
-  `none` too in a private repository where that scan is not on, which Honsha counts as no lack. It lists the updates in a
-  copy of what was merged into each project and the person has brought to their clone, says no version of a package that is seven
-  days old or younger, and holds the tools of the machine against the tags of their repositories, whose days, as whoever
-  publishes them wrote them, it reads by fetching those that are newer, with no file, into a repository that it makes
-  among the system's temporary files and takes away. With `--vulnerabilities` it names each malicious package and each
+  what was read, or of what nothing is to look at, and `not known`, with why, of what failed and of what a part of Honsha
+  that is off there would have said; where that is of what is left over, it names those parts beside `none` or what it
+  found. It lists the updates in a copy of what was merged into each project and the person has brought to their clone, says
+  no version of a package that is seven days old or younger, and holds the tools of the machine against the tags of their
+  repositories, whose days, as whoever publishes them wrote them, it reads by fetching those that are newer, with no file,
+  into a repository that it makes among the system's temporary files and takes away. With `--vulnerabilities` it names each malicious package and each
   vulnerability that is high, critical or of no known severity once, for as long as the project has it, and once more
   where one of no known severity is found to be grave (`modules/due/holes.ts`); and by the same rule each alert of the
   host's scan of the code that is high, critical or of a severity not known, while the others wait for the whole list.
   The times that it says are held against runs of the same key, commands and system alone.
+- **The list of `due` is data first** (`modules/due/sections.ts`): a section for each folder and one for the machine, each
+  with its kinds. The lines that the command prints, the numbers after `In all:` and the page (`modules/due/page.ts`) are
+  all made of it. The lines stay whole beside the page, since the skill `cross-review` and the answer to "What is open?"
+  read them, as the skill `due` does where no page could be written. A number counts what is due apart from what can wait:
+  a tool that is due is of what is left open. It counts what each kind names, and not its lines: of the set-up, one for
+  each file that differs. What two kinds name counts in both, as a tool that is too old for Honsha and long behind too.
+  Beside it stands where not all is known, and where a module is off that would have said more.
+- **That no alert on the code is open says nothing of a code that no scan read**, as in a private repository without one,
+  which Honsha's key `scanned` tells. That is no lack, so the lines say `none` there. The page says more: the row, that there
+  is none in the dependencies, and that the code is not looked at; the number of all the rows, in how many of them.
+- **The page of `due` is of the last list that was whole**, with its day: where Honsha ran nowhere none is written, and the
+  last one stays. One that cannot be written is said after the list, and is no error.
 - **What a person has to do by hand** is said, and done by no command: the settings of a host (`honsha host`), the scheduled runs,
   which a session makes with the app's tool, and the update of a plugin. The module `schedule` reads the words of the app's
   tasks, and says which run none of them names; whether a task is paused does not show there.
@@ -150,8 +161,13 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
 - **What a project prints is data** too: it is cut, and shown after a line that says so.
+- **The page of `due`** quotes what others wrote, and names weak points. Every text in it is escaped by the one function
+  that makes a piece of it. It has no script, and its own policy (`Content-Security-Policy`) lets it run none and load
+  nothing. That policy stops no link, so no address that others wrote is made one. It is written in the user's home
+  directory, for that user alone, and not in the person's home, whose repository others may read; no command opens, sends
+  or publishes it.
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
-  start something, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
+  start something, send a file, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
   Some are named by a pattern, which a version of Claude Code earlier than the one that the README asks for passes over. The end of a
   command in the background begins another turn, with all of them: so the skill has the command waited for, and stopped
   where it goes on there. The session keeps the shell, which runs the command: there the words of the skill hold it, and

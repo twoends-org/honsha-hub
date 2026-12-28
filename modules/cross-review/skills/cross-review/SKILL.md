@@ -8,7 +8,7 @@ description: The review across all the projects that the person follows from the
 The home is the folder of the person's that holds what their projects have in common.
 
 It looks at what happened since the last one, and asks first what can go. It blocks nothing, and until the person answers
-it changes nothing. The plain list that a schedule of theirs reads out is the skill `honsha-hub:due`: this review takes
+it changes nothing. The plain list that a schedule of theirs asks for is the skill `honsha-hub:due`: this review takes
 the updates of it, which wait for it.
 
 1. **Gather.** Run these, each with a wait of several minutes, and read all that they print:
@@ -17,7 +17,8 @@ the updates of it, which wait for it.
      lesson; then `honsha-hub cross-review <name>` for each one that has something to look at;
    - `honsha-hub baseline`: the shared configurations;
    - `honsha-hub due`, with a wait of ten minutes: the updates of each folder, which it says for information, and the
-     machine's tools that have a newer version, those that are due first.
+     machine's tools that have a newer version, those that are due first. The page that it names holds the weak points of
+     the projects: publish, send or copy it nowhere.
 
    The last two are refused where their module is off: go on without them. Read also `accepted.md` in the home, where it is:
    what the person accepted as it is, each point with what opens it again.

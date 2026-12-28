@@ -42,7 +42,7 @@ You open a session in your home, and ask in your own words:
 | "Put the new logo in the shop and in the blog" | It opens a session in each of the two, at the same time, and gives you a link to each                             |
 | "Take in this new project"                     | It adds it to the list                                                                                            |
 | "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and writes down what you leave as it is |
-| "What is out of date?"                         | It reads you what is due, in every project and on this computer, then what can wait, and corrects nothing         |
+| "What is out of date?"                         | It makes a page on this computer, with a row for each project, tells you what waits for you, and corrects nothing |
 | "What is open?"                                | It tells you only what waits for you, for something to do or to decide, and how many things are planned           |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
@@ -103,7 +103,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
 | `machine`       | Keeps a copy of Claude Code's settings and instructions and the list of what else a computer needs, and says where one differs. Only you apply it | You set each computer up from memory                                                                    |
 | `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
 | `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                                                                          |
-| `due`           | Lists all that is due, in every project and on the computer, and after it, for information, what can be updated                                   | You look at one project at a time                                                                       |
+| `due`           | Lists all that is due, in every project and on the computer, and after it, for information, what can be updated, on one page of the computer      | You look at one project at a time                                                                       |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -126,17 +126,25 @@ Your home keeps the ones that you want: the first two are always on, and all the
   turn it on: `/plugin`, **Marketplaces**, `honsha`, auto-update.
 - **To hear what is out of date without asking**: `/honsha-hub:start` offers you two scheduled tasks of the Claude
   desktop app, and makes them if you say yes; without your yes nothing starts by itself. One, each Monday, is
-  `/honsha-hub:due`, the whole list: what is due, then, for information, the updates, and how long the checks and the
-  reviews took in the last week and before. The other, each day, is `/honsha-hub:due vulnerabilities`, and tells you
-  only of what it did not name before: a malicious package; a vulnerability of any package, or an alert of the host's
-  own scan of your code, as CodeQL's on GitHub, that is grave or that nobody says how grave it is. What it could not
-  know it tells you each time, but in two cases once, until that changes: where the host answers that somebody has to
-  change something first, as to turn its warnings or its scan of the code on, and where `honsha` does not know that
-  host. That the scan of the code is not on in a private repository, where GitHub sells it, neither tells you. They run
-  while the app is open and the computer awake. Where no task of the app names one of them, "How are the projects?" says
-  so; it cannot see whether one that is there is paused, or was deleted.
+  `/honsha-hub:due`, the whole list: it tells you in two or three lines what waits for you, and puts the rest on a page.
+  It reads you all of it where you ask, or where the page could not be written. The other, each day, is
+  `/honsha-hub:due vulnerabilities`, and tells you only of what it did not name before: a malicious package; a
+  vulnerability of any package, or an alert of the host's own scan of your code, as CodeQL's on GitHub, that is grave or
+  that nobody says how grave it is. What it could not know it tells you each time, but in two cases once, until that
+  changes: where the host answers that somebody has to change something first, as to turn its warnings or its scan of the
+  code on, and where `honsha` does not know that host. That the scan of the code is not on in a private repository, where
+  GitHub sells it, neither tells you: the page does. They run while the app is open and the computer awake. Where no task
+  of the app names one of them, "How are the projects?" says so; it cannot see whether one that is there is paused, or was
+  deleted.
   If you do not want both, or schedule them in another way, have the session turn the module `schedule` off: the list is
   yours to ask for all the same.
+- **The page of what is due** is `.honsha-hub-due.html`, in your user folder: the session gives you the line that opens it.
+  It has a row for each project, for your home and for the computer, with what is known of its security, the reviews that
+  are due, what is left open and the updates that can wait. A row opens on all that was found there, and on how long the
+  checks and the reviews took in the last week and before. Each list writes it anew. It says where your projects are weak:
+  so it stays on that computer, nothing publishes it, and you can delete it when you like.
+  Of a project whose code no scan of the host's reads, as in a private repository where that scan is not on, it says "none in
+  the dependencies" and not "none": nothing looks at the code there.
 - **An update can wait** until you look at everything together, but not where something that is due asks for it: a known
   vulnerability that it corrects, or a tool of the computer that is too old for Honsha. A tool is due too once a newer
   version of it has been out for more than 30 days, since nothing looks whether that one closes a vulnerability.
