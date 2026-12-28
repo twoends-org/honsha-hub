@@ -2,11 +2,12 @@
 // warnings, and the open alerts of the host's scan of the code; and which of them are urgent and were not named before,
 // by a file in the user's home directory.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { objectIn } from "../../base/files.ts";
 import { line } from "../../base/printing.ts";
 import type { Item } from "../../base/report.ts";
+import { writeOwnFile } from "./own-file.ts";
 import type { Found } from "./updates.ts";
 
 interface Hole {
@@ -182,7 +183,7 @@ export function readNamed(home: string): Named {
 }
 
 export const writeNamed = (home: string, named: Named): void =>
-  writeFileSync(namedFile(home), `${JSON.stringify(named, null, 2)}\n`);
+  writeOwnFile(namedFile(home), `${JSON.stringify(named, null, 2)}\n`);
 
 /** What closes the name of one that was told while its severity was not known: it is told again once that is grave. */
 const WAS_UNRATED = " ?";

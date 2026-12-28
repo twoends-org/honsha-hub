@@ -84,6 +84,7 @@ const inAll = ({ home }: Asked, security = "0", reviews = "0", open = "0", updat
 ];
 
 const pageAt = (home: string): string => join(home, ".honsha-hub-due.html");
+const namedAt = (home: string): string => join(home, ".honsha-hub-named.json");
 
 const OF_THE_CODE = /^finding +GitHub |finds in the code: |is not on in this repository/;
 
@@ -565,7 +566,7 @@ test("where the vulnerabilities of a project are not known, that is said, and wh
 
 test("a file of what was named that cannot be read has every one named, and is written anew", () => {
   const { hub, asked } = homeOf({ shop: { upkeep: [HIGH] } });
-  const file = join(asked.home, ".honsha-hub-named.json");
+  const file = namedAt(asked.home);
   for (const text of ["{", '{ "shop": 3 }']) {
     writeFileSync(file, text);
     assert.match(
@@ -801,23 +802,28 @@ test("a page that cannot be written is said, and the list is whole all the same"
   assert.match(out, /\n {2}Updates that can wait: 0\nNo page was written: .+$/);
 });
 
-test("a page is a file of its own, and never the one that was there, which others may have a way to", () => {
-  const { hub, asked } = homeOf({});
-  const other = join(asked.home, "another name of it");
-  writeFileSync(pageAt(asked.home), "an earlier page");
-  linkSync(pageAt(asked.home), other);
-  said((log) => due(hub, log, asked));
-  assert.equal(readFileSync(other, "utf8"), "an earlier page");
-  assert.ok(readFileSync(pageAt(asked.home), "utf8").startsWith("<!doctype html>"));
-});
+for (const [what, fileAt, write, opens] of [
+  ["the page", pageAt, due, "<!doctype html>"],
+  ["the file of what was named", namedAt, newVulnerabilities, "{"],
+] as const) {
+  test(`${what} is a file of its own, and never the one that was there, which others may have a way to`, () => {
+    const { hub, asked } = homeOf({});
+    const other = join(asked.home, "another name of it");
+    writeFileSync(fileAt(asked.home), "an earlier one");
+    linkSync(fileAt(asked.home), other);
+    said((log) => write(hub, log, asked));
+    assert.equal(readFileSync(other, "utf8"), "an earlier one");
+    assert.ok(readFileSync(fileAt(asked.home), "utf8").startsWith(opens));
+  });
 
-test("nobody else who uses the machine reads the page", { skip: process.platform === "win32" }, () => {
-  const { hub, asked } = homeOf({});
-  writeFileSync(pageAt(asked.home), "a page that all may read");
-  chmodSync(pageAt(asked.home), 0o644);
-  said((log) => due(hub, log, asked));
-  assert.equal(statSync(pageAt(asked.home)).mode & 0o777, 0o600);
-});
+  test(`nobody else who uses the machine reads ${what}`, { skip: process.platform === "win32" }, () => {
+    const { hub, asked } = homeOf({});
+    writeFileSync(fileAt(asked.home), "one that all may read");
+    chmodSync(fileAt(asked.home), 0o644);
+    said((log) => write(hub, log, asked));
+    assert.equal(statSync(fileAt(asked.home)).mode & 0o777, 0o600);
+  });
+}
 
 test("a scan that the plugin says it does not know the end of is said among the vulnerabilities alone, by both lists", () => {
   const why = "dependencies, osv-scanner: it did not run to its end, so nothing is known";

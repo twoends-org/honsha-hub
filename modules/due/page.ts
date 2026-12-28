@@ -1,9 +1,10 @@
 // The page of `due`: one row for each folder and for the machine, which opens on all that was found there. It quotes what
 // others wrote and names weak points: so it runs no script, loads nothing, and stays on the machine.
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { printable, shown, slashes } from "../../base/printing.ts";
+import { writeOwnFile } from "./own-file.ts";
 import {
   type Cell,
   cellOf,
@@ -191,13 +192,9 @@ ${LEGEND.map((each) => markup`<p>${each}</p>`)}
 /** In the user's home directory and not in the person's home, whose repository others may read. */
 const pageFile = (home: string): string => join(home, ".honsha-hub-due.html");
 
-/**
- * Gives back where it is. Where others use the machine too, none of them reads it: a file that is there would keep the
- * rights that it has, so it goes first.
- */
+/** Gives back where it is. */
 export function writePage(home: string, page: string): string {
   const file = pageFile(home);
-  rmSync(file, { force: true });
-  writeFileSync(file, page, { mode: 0o600, flag: "wx" });
+  writeOwnFile(file, page);
   return slashes(file);
 }

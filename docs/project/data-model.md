@@ -25,7 +25,7 @@ whatever severity, the package in small letters and with `-` between its words; 
 severity was not known. What opens with `the host's warnings: ` is why the host does not warn there, where that was said
 and still stands. What opens with `the code: ` is of the host's scan of the code, and goes on with `alert <number>`, by
 which the host names it, or with why nothing is known of it, as above. Where the file is not there or cannot be read,
-none counts as named. It is written after they are said.
+none counts as named. It is written after they are said. Nobody but the person reads it, as the page of `due` below.
 
 `~/.honsha-hub-times.json`: `[{ "at": "<ISO 8601>", "took": <milliseconds>, "folders": <how many> }]`, how long the last 52 lists
 of `due` took. Where it is not there or cannot be read, no list came before.
