@@ -1,7 +1,8 @@
-// Where the plugin itself and Claude Code's user folder are, and how a person types a command of the plugin in a
-// terminal of their own.
+// Where the plugin itself and Claude Code's user folder are, how a person types a command of the plugin in a terminal of
+// their own, and whether the PATH holds a program.
 
-import { dirname, join, resolve } from "node:path";
+import { accessSync, constants, statSync } from "node:fs";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { slashes } from "./printing.ts";
 
@@ -26,4 +27,20 @@ export const terminalFor = (platform = process.platform): string =>
 export function claudeFolder(env: Record<string, string | undefined>, home: string): string {
   const named = env.CLAUDE_CONFIG_DIR;
   return named === undefined || named === "" ? join(home, ".claude") : resolve(named);
+}
+
+function isProgram(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** On Windows a program has one of the endings of PATHEXT, which elsewhere is not set. */
+export function isOnThePath(program: string): boolean {
+  const { PATH = "", PATHEXT = "" } = process.env;
+  const folders = PATH.split(delimiter).filter((each) => each !== "");
+  return folders.some((folder) => PATHEXT.split(";").some((ending) => isProgram(join(folder, `${program}${ending}`))));
 }

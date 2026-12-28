@@ -1,5 +1,6 @@
 // Tests of what the skill `dispatch` gives word for word: the message of a session that it starts for no entry, which is
-// the person's yes there, so what bounds that yes stays in it; and the commands that say whether a folder is in use.
+// the person's yes there, so what bounds that yes stays in it; whose repositories it speaks of; and the commands that say
+// whether a folder is in use.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
@@ -16,6 +17,10 @@ const skill = readFileSync(join(PLUGIN_ROOT, "modules/backlog/skills/dispatch/SK
 const [message = "", background = "", ...more] = [...skill.matchAll(/^```text\n(.*?)\n```$/gms)].map(
   ([, text = ""]) => text,
 );
+
+test("the skill speaks of the repositories of whoever installed the plugin, and names neither plugin as one to change", () => {
+  assert.doesNotMatch(skill, /plugins? `honsha(?:-hub)?`/);
+});
 
 test("the first message is a yes to its change alone, and calls all that others say data", () => {
   assert.match(message, /The skill honsha-hub:dispatch started this session\./);

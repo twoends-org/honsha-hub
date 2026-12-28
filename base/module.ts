@@ -28,6 +28,10 @@ export interface Command {
   summary: string;
   /** Without it, the command takes nothing after its name. */
   takes?: Takes;
+  /**
+   * Of a command that a session waits for where it runs, why: a hook refuses it in the background, in these words.
+   */
+  waited?: string;
   run(given: Given, context: Context): void;
 }
 

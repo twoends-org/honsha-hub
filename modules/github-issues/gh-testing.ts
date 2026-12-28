@@ -23,7 +23,7 @@ export interface GhAnswers {
   /** An issue is given no label that is not here: `gh label create` adds one. */
   labels?: string[];
   /**
-   * Answers that count before the stand-in's own, by the kind of call: `issues` for the list, `issue` for one,
+   * Answers that count before the stand-in's own, by the kind of call: `issues` for the list, by its pages, `issue` for one,
    * `repository` for the repository, and gh's own two words for a call that writes, as `issue close`.
    */
   says?: Record<string, GhAnswer>;

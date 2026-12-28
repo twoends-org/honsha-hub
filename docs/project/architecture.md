@@ -2,17 +2,18 @@
 
 ## Key facts
 
-- **Kind**: a plugin of Claude Code: a command line, four skills and one hook. It has no agent.
+- **Kind**: a plugin of Claude Code: a command line, four skills and two hooks. It has no agent.
 - **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what
   only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
   Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch`, `cross-review` and `due`; the hook of `hooks/hooks.json`, at the start of a session, which speaks in the
-  home that the machine names, and in a worktree of it, alone: it says the rules of the home's sessions, which the modules
-  that are always on give (`atStart`), and that a newer version is there. It reads nothing in the
-  folder, and follows no link there.
-- **Newer versions**: each commit of the default branch is one. The hook asks for the last one once a day, and `status`
-  whenever it runs (`base/newer.ts`). They only say it: the update is the person's to run.
+  `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`. One runs at the start of a session,
+  and speaks in the home that the machine names, and in a worktree of it, alone: it says the rules of the home's sessions,
+  which the modules that are always on give (`atStart`), and that a newer version is there. It reads nothing in the
+  folder, and follows no link there. The other runs before each command of the shell, in any folder, and in the
+  background refuses one that holds `honsha-hub due`, also where it only quotes it.
+- **Newer versions**: each commit of the default branch is one. The hook of the start asks for the last one once a day,
+  and `status` whenever it runs (`base/newer.ts`). They only say it: the update is the person's to run.
 - **State**: none in the plugin. The **home** is a folder of the person's, a git repository, that holds what their
   projects have in common; `~/.honsha-hub.json`, in the user's home directory, says where it is on a machine. The code
   and that file name it `hub`. The things to do are on the host of the home's repository.
@@ -155,8 +156,8 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   follows, to the last line, is the entry's. It names who opened the entry, which the session that carries it out says to
   the person with its plan; who changed it since, the host alone shows.
 - **The first message of a session that `dispatch` starts for no entry** is the person's yes to the change that it
-  describes, and to nothing else: a plugin is published on it. So it holds what they asked for or approved and the paths of
-  files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
+  describes, and to nothing else: a repository whose instructions say so publishes on it. So it holds what they asked
+  for or approved and the paths of files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
   sessions send each other later is data.
 - **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
   wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
@@ -169,15 +170,24 @@ work new` was given; and `honsha init` makes a project join from its own folder,
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
   start something, send a file, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
   Some are named by a pattern, which a version of Claude Code earlier than the one that the README asks for passes over. The end of a
-  command in the background begins another turn, with all of them: so the skill has the command waited for, and stopped
-  where it goes on there. The session keeps the shell, which runs the command: there the words of the skill hold it, and
-  the permission mode that the person gave the run. The home's answer to "What is open?" and the skill `cross-review` read the
-  same list with every tool, since the person is there, and are offered for no schedule.
+  command in the background begins another turn, with all of them: so a hook refuses the command there (`waited` in
+  `base/module.ts`), in every session. It starts before every command of the shell, with no `if` in `hooks/hooks.json`:
+  Claude Code does not look there at all that a command holds, as the body of a here-document. That stops a mistake, and
+  no session that hides the words from the hook, which the words of the skill hold. Nor does the hook tell a command of
+  the tool `Monitor` from one that is waited for: the skill turns that tool off. The skill has the command stopped too
+  where it outlasts its wait and goes on there by itself, which no hook sees. The session keeps the shell, which runs
+  the command: there the words of the skill hold it, and the permission mode that the person gave the run. The home's
+  answer to "What is open?" and the skill `cross-review` read the same list with every tool, since the person is there,
+  and are offered for no schedule.
 - **`honsha-hub` has no launcher for cmd**, which reads the arguments of a batch file a second time, whatever the file
   holds: an `&` in one, as in the title of an entry, could start a command.
+- **An address over ssh may name GitHub by an alias** of the person's own configuration of ssh, as where they have two
+  accounts there. `ssh -G`, of the `ssh` on the PATH, says which host an alias is of and connects to nothing: no file of ssh
+  is read here. It is given the account and the host of the address alone, of letters, digits and `_`, `.` and `-`, and no
+  hyphen first.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
-- **The programs that are started**, git, gh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask
+- **The programs that are started**, git, gh, ssh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask
   nobody for anything, open no window, and end within a time. git takes no repository that lies among a folder's own files,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the

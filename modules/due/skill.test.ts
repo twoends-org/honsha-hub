@@ -39,6 +39,12 @@ test("the README asks for a version of Claude Code in which the patterns of the 
   assert.ok(readme.includes(`[Claude Code](https://claude.com/claude-code) **${TAKES_PATTERNS_SINCE} or later**`));
 });
 
+test("the skill has the command waited for in words too, since the hook that refuses it in the background sees what is typed alone", () => {
+  const words = skill.replaceAll(/\s+/g, " ");
+  assert.ok(words.includes("Run it where you wait for it, and never in the background"));
+  assert.ok(words.includes("Where it outlasts its wait and goes on there by itself, stop it before you end your turn"));
+});
+
 test("the session that reads the list has no tool to write, to start something, to send a file, or to reach a page or a connector, and keeps the shells", () => {
   assert.deepEqual(denied, [...WRITE, ...START, ...SEND_A_FILE, ...REACH_A_PAGE, ...REACH_A_CONNECTOR]);
 });

@@ -89,4 +89,8 @@ if (typeof answer === "object" && "fail" in answer) {
   process.stderr.write(String(answer.fail));
   process.exit("status" in answer ? Number(answer.status) : 1);
 }
-process.stdout.write(typeof answer === "string" ? answer : JSON.stringify(answer));
+if (kind === "issues" && Array.isArray(answer)) {
+  for (const page of answer) process.stdout.write(`${JSON.stringify(page)}\n`);
+} else {
+  process.stdout.write(typeof answer === "string" ? answer : JSON.stringify(answer));
+}

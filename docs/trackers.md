@@ -37,7 +37,8 @@ it goes and comes back as it was given.
 
 ## How to make one
 
-1. Copy `modules/github-issues/`, and rename what is GitHub's.
+1. Copy `modules/github-issues/`, and rename what is GitHub's. An address over ssh may name the host by an alias of the
+   person's: `hostBySsh` in its `gh.ts` asks ssh which host that is.
 2. Write `EXAMPLES` first: the addresses, and a program that stands in for the host's own, as `standin.ts` does for gh. Run
    `node --test dev/trackers.test.ts`, and go on until it passes.
 3. Start the host's program as `run` does in `modules/github-issues/gh.ts`: `onThePathAlone()` first, then `spawnSync` with

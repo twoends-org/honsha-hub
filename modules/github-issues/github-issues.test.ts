@@ -98,6 +98,7 @@ test("the issues are those of the repository that the home's own remote names, a
   for (const address of ["https://someone:a-token@example.invalid/an-owner/a-hub.git", null]) {
     const said = refusal(() => githubIssues(hubAt(address), []));
     assert.match(said, /^the home's folder, .+, has no remote `origin` that names a repository on GitHub, /);
+    assert.match(said, /by an alias of ssh, the `ssh` on the PATH has to say so, by `ssh -G <alias>`$/);
     assert.ok(!said.includes("a-token"), said);
   }
 });

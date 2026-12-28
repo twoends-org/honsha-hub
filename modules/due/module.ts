@@ -39,6 +39,9 @@ const module: Module = {
         "private repository neither says: the whole list has `none` under its alerts, and its page says that nothing " +
         "looks at the code. It changes no file of a project, and gives no judgement.",
       takes: { says: "nothing after it but --vulnerabilities", words: [0, 0], flags: ["--vulnerabilities"] },
+      waited:
+        "the end of a command in the background begins another turn, and the skill `due` takes away the tools that write, " +
+        "start or send something for the turn that it is called in alone. The wait to give it is ten minutes",
       run({ options }, { root, log }) {
         if (options.has("--vulnerabilities")) newVulnerabilities(root, log);
         else due(root, log);

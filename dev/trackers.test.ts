@@ -25,6 +25,7 @@ test("the plugin holds a tracker, and a home whose repository is on no host that
   git(hub, "remote", "add", "origin", "https://someone:a-token@example.invalid/a-hub.git");
   const said = refusal(() => trackerModule(hub));
   assert.match(said, /docs\/trackers\.md/);
+  assert.match(said, /an alias of ssh, the `ssh` on the PATH has to say which host that is, by `ssh -G <alias>`/);
   assert.ok(!said.includes("a-token"), said);
   assert.match(
     refusal(() => trackerModule(hubOf([], { tracker: "nowhere" }))),

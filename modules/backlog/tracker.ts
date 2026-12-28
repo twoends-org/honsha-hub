@@ -24,7 +24,9 @@ export function trackerModule(root: string, modules = allModules()): TrackerModu
   if (found !== undefined) return found;
   throw new Error(
     `the things to do are kept on the host of the home's own repository, and ${slashes(root)} has no remote \`origin\` ` +
-      `on one that this honsha-hub knows (${knows}). docs/trackers.md of honsha-hub says how another is made`,
+      `on one that this honsha-hub knows (${knows}). Where its address names the host by an alias of ssh, the \`ssh\` on the ` +
+      "PATH has to say which host that is, by `ssh -G <alias>`. docs/trackers.md of honsha-hub says how a module for " +
+      "another host is made",
   );
 }
 

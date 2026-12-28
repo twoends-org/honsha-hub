@@ -23,17 +23,52 @@ const SAID_LIMIT = 300;
 /** The issues of a repository, each with its text, are more than Node.js takes by default. */
 const ANSWER_LIMIT_BYTES = 64 * 1024 * 1024;
 
+const PATH = String.raw`([\w.-]+)/([\w.-]+?)(?:\.git)?/?$`;
+
+/** Neither the account nor the host opens with a hyphen, which ssh would read as an option. */
+const SSH_SERVER = String.raw`((?:\w[\w.-]*@)?\w[\w.-]*)`;
+
+/** Each captures the server, the owner and the name. */
+const FORMS = [
+  new RegExp(String.raw`^https://(?:[^@/\s]+@)?(github\.com)/${PATH}`),
+  new RegExp(String.raw`^ssh://${SSH_SERVER}(?::\d+)?/${PATH}`),
+  new RegExp(String.raw`^${SSH_SERVER}:${PATH}`),
+];
+
 /**
  * As `owner/name`, or null where the address names none on GitHub. The address may hold a token: no message says it.
  */
-export function repositoryOf(address: string): string | null {
-  const found =
-    /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(
-      address.trim(),
-    );
-  const [, owner = "", name = ""] = found ?? [];
+export function repositoryOf(address: string, ssh: readonly string[] = SSH): string | null {
+  const plain = address.trim();
+  const found = FORMS.map((form) => form.exec(plain)).find((each) => each !== null);
+  const [, server = "", owner = "", name = ""] = found ?? [];
   // A name of dots alone is no repository's, and would be a step up in the path that gh asks GitHub for.
-  return found === null || /^\.+$/.test(owner) || /^\.+$/.test(name) ? null : `${owner}/${name}`;
+  if (server === "" || /^\.+$/.test(owner) || /^\.+$/.test(name)) return null;
+  const isGitHub = server.replace(/^.*@/, "") === "github.com" || GITHUB_BY_SSH.has(hostBySsh(server, ssh) ?? "");
+  return isGitHub ? `${owner}/${name}` : null;
+}
+
+const SSH = ["ssh"];
+
+const SSH_MS = 10_000;
+
+/** GitHub answers ssh by the second name too, on the port of https, for a network that lets no other through. */
+const GITHUB_BY_SSH = new Set(["github.com", "ssh.github.com"]);
+
+/**
+ * The host that ssh would connect to for this server: the person's own configuration may give a host another name, as
+ * where they have two accounts on it. ssh connects to none here. Null where the PATH holds none, or it fails, though git
+ * may have an ssh of its own: each error in which the backlog then ends says how an alias is looked for.
+ */
+function hostBySsh(server: string, [program = "ssh", ...before]: readonly string[]): string | null {
+  onThePathAlone();
+  const ran = spawnSync(program, [...before, "-G", server], {
+    encoding: "utf8",
+    timeout: SSH_MS,
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return ran.status === 0 ? (/^hostname (\S+)$/m.exec(ran.stdout)?.[1]?.toLowerCase() ?? null) : null;
 }
 
 /**
@@ -203,8 +238,13 @@ export function issues(folder: string, repository: string, which: "open" | "all"
   const unreadable = (what: string): Error =>
     new Error(`gh answered what honsha-hub cannot read as the issues of ${repository}: ${what}`);
   const path = `repos/${repository}/issues?state=${which}&per_page=100`;
-  const pages = parsed(run(folder, ["api", "--paginate", "--slurp", path], command), unreadable);
-  if (!Array.isArray(pages) || !pages.every((page) => Array.isArray(page))) throw unreadable("it is no list of pages");
+  // With `--jq .` gh prints each page on a line of its own. `--slurp`, which joins them, is of gh 2.48 and later.
+  const printed = run(folder, ["api", "--paginate", "--jq", ".", path], command);
+  const pages = printed
+    .trim()
+    .split("\n")
+    .map((page) => parsed(page, unreadable));
+  if (!pages.every((page) => Array.isArray(page))) throw unreadable("a page that is no list");
   return (pages as unknown[][])
     .flat()
     .map((each) => issueOf(each, repository, unreadable))

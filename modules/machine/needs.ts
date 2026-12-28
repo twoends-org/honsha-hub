@@ -1,11 +1,12 @@
 // What a machine needs beside Claude Code's files, by the home's list, `machine/needs.json`: programs on the PATH, whom
 // git signs commits as and the accounts of gh. The list holds no command: the person puts right what is not as it says.
 
-import { accessSync, constants, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { anythingAt, linkIn, objectIn, objectOf, onlyKeys, plainFileIn } from "../../base/files.ts";
 import { onThePathAlone, runGit } from "../../base/git.ts";
+import { isOnThePath } from "../../base/paths.ts";
 import { line, printable, wordsOf } from "../../base/printing.ts";
 
 export const NEEDS_FILE = "machine/needs.json";
@@ -47,22 +48,6 @@ function needsIn(root: string): Needs {
     git: textsIn(held.git, "git", /^user\.(?:name|email)$/),
     gh: gh as string[],
   };
-}
-
-function isProgram(path: string): boolean {
-  try {
-    accessSync(path, constants.X_OK);
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/** On Windows a program has one of the endings of PATHEXT, which elsewhere is not set. */
-function isOnThePath(program: string): boolean {
-  const { PATH = "", PATHEXT = "" } = process.env;
-  const folders = PATH.split(delimiter).filter((each) => each !== "");
-  return folders.some((folder) => PATHEXT.split(";").some((ending) => isProgram(join(folder, `${program}${ending}`))));
 }
 
 /**

@@ -1,5 +1,5 @@
 {
-  "description": "The hook of honsha-hub: at the start of a session in a person's home, the folder from which they follow all their projects, it says what counts as open there and what becomes of an accepted point, and where a newer version of the plugin is published.",
+  "description": "The hooks of honsha-hub. At the start of a session in a person's home, the folder from which they follow all their projects, one says what counts as open there and what becomes of an accepted point, and where a newer version of the plugin is published. Before each command of the shell, in any folder, the other refuses `honsha-hub due` in the background.",
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +9,19 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/base/start.mjs", "hook-start"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/base/start.mjs", "hook-shell"],
             "timeout": 15
           }
         ]

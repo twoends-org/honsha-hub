@@ -22,6 +22,14 @@ test("on a Node.js too old for the plugin, the command says which one it needs, 
   );
 });
 
+test("on a Node.js too old for the plugin a hook says nothing, and lets the session go on", () => {
+  for (const hook of ["hook-start", "hook-shell"]) {
+    const start = join(PLUGIN_ROOT, "base", "start.mjs");
+    const ran = spawnSync(process.execPath, ["--import", OLDER, start, hook], { input: "{}", encoding: "utf8" });
+    assert.deepEqual([ran.status, ran.stdout, ran.stderr], [0, "", ""], hook);
+  }
+});
+
 test("the Node.js that the plugin asks for is one, wherever it is written", () => {
   const asked = /"node": ">=(\d+)"/.exec(read("package.json"))?.[1];
   assert.match(asked ?? "", /^\d+$/);

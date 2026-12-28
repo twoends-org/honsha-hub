@@ -1,5 +1,6 @@
 // The tools of the machine that have a newer version, by the tags of the repository that each is published from, and
-// since when. A trial version counts for none, and a tool that is not there is the doctor's to say.
+// since when. A trial version counts for none. Of a tool that is not there nothing is said: the doctor names the one that
+// Honsha needs, and pnpm is of whoever uses it.
 // One repository is asked by a run of this file: `node tools.ts <address>` for the names of its tags, and
 // `node tools.ts <address> <folder> <tag> …` for when each of these was made, by way of a folder that it makes.
 
@@ -7,7 +8,7 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { askedRemote, runGit } from "../../base/git.ts";
-import { PLUGIN_ROOT } from "../../base/paths.ts";
+import { isOnThePath, PLUGIN_ROOT } from "../../base/paths.ts";
 import { failure, type Ran, runShell, runTogether, type Script } from "../../base/plugin.ts";
 import { wordsOf } from "../../base/printing.ts";
 import type { Item } from "../../base/report.ts";
@@ -35,7 +36,7 @@ type Here = { version: string } | { unknown: string };
 /** What is asked of the machine and of the hosts, which the tests answer in their place. */
 export interface AskTools {
   git(): Here;
-  pnpm(): Here;
+  pnpm(): Here | "missing";
   /** The names of the tags at each address, or null for a repository that does not answer in time. */
   tags(addresses: string[]): (string[] | null)[];
   /**
@@ -87,6 +88,9 @@ export const askTools: AskTools = {
     return ran.ok ? { version: ran.out } : { unknown: ran.said };
   },
   pnpm() {
+    // Looked for first: the shell of Windows tells one that is not there from one that fails by its words alone, which are
+    // in the language of the system.
+    if (!isOnThePath("pnpm")) return "missing";
     // In a folder that is of no project: pnpm runs as the version that a project names.
     const ran = runShell("pnpm --version", homedir(), PNPM_VERSION_MS);
     return ran.status === 0 ? { version: ran.stdout } : { unknown: failure(ran.stderr) };

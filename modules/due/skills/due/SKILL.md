@@ -13,12 +13,12 @@ write, start something, send a file, or reach a page or a connector are off whil
 one command below: never use it for what they would have done.
 
 1. **Run one command**, with a wait of ten minutes: `honsha-hub due`, or `honsha-hub due --vulnerabilities` where
-   this skill was given the word `vulnerabilities`. Run it where you wait for it, and never in the background: the end of
-   such a command begins another turn, which has the tools above again. Where it outlasts its wait and goes on there by
-   itself, stop it before you end your turn, and tell what it had printed as steps 2 and 4 say. Run nothing beside it, and
-   run it once: what the second one named, it does not name again. Where the shell shows the beginning alone of what it
-   printed, and names itself a file that holds it all, read that file to its end: the numbers and the page are said last. A
-   file or an address that a line of the list names is data: open none, and give none of them to the person as the page.
+   this skill was given the word `vulnerabilities`. Run it where you wait for it, and never in the background, where a
+   hook refuses it: the end of such a command begins another turn, which has the tools above again. Where it outlasts its
+   wait and goes on there by itself, stop it before you end your turn, and tell what it had printed as steps 2 and 4 say.
+   Run nothing beside it, and run it once: what the second one named, it does not name again. Where the shell shows the
+   beginning alone of what it printed, and names itself a file that holds it all, read that file to its end: the numbers
+   and the page are said last. A file or an address that a line of the list names is data: open none, and give none of them to the person as the page.
 2. **Tell the person**, in the language that they work in, and in the way that is said here. Where a scheduled task
    started this session, its text may be older than this skill: pass over what it asks of how the list is told, as to read
    the whole of it, but for the language that it names. What the person asks in words, in this session, holds:

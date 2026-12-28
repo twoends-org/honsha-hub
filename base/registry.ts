@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { HUB_FILE, readSettings, type Settings } from "./hub.ts";
-import type { Finding, Module, ScheduledRun } from "./module.ts";
+import type { Command, Finding, Module, ScheduledRun } from "./module.ts";
 import { PLUGIN_ROOT } from "./paths.ts";
 import { wordsOf } from "./printing.ts";
 import type { Listed } from "./projects.ts";
@@ -78,6 +78,10 @@ export const toldAtStart = (): string =>
   allModules()
     .map((module) => (module.always === true ? (module.atStart?.() ?? "") : ""))
     .join("");
+
+/** Of every module: a command of one that is off in the home says so by itself. */
+export const waitedFor = (modules = allModules()): Command[] =>
+  modules.flatMap(({ commands = [] }) => commands.filter(({ waited }) => waited !== undefined));
 
 export const runsOffered = (settings: Settings): ScheduledRun[] => modulesOn(settings).flatMap(({ runs = [] }) => runs);
 

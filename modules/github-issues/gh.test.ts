@@ -10,6 +10,20 @@ import { anIssue, ghThat, type HeldIssue } from "./gh-testing.ts";
 const REPOSITORY = "an-owner/a-shop";
 const HUB = "an-owner/a-hub";
 
+/** An ssh that says of each server which host its configuration gives it, among other things, and fails on any other. */
+const sshThat = (hosts: Record<string, string>): string[] => [
+  process.execPath,
+  "-e",
+  `const [option, server] = process.argv.slice(-2);
+  const host = option === "-G" ? ${JSON.stringify(hosts)}[server] : undefined;
+  if (host === undefined) process.exit(255);
+  console.log("host " + server + "\\nuser git\\n" + (host === "" ? "" : "hostname " + host + "\\n") + "port 22");`,
+  "--",
+];
+
+const NO_SSH = [join(temporaryFolder(), "no-such-program")];
+const CALLS_ALL_GITHUB = [process.execPath, "-e", 'console.log("hostname github.com");', "--"];
+
 test("a remote's address names a repository on GitHub in each form that git writes one, and nothing else does", () => {
   for (const address of [
     "https://github.com/an-owner/a-shop.git",
@@ -19,9 +33,9 @@ test("a remote's address names a repository on GitHub in each form that git writ
     "git@github.com:an-owner/a-shop.git",
     "ssh://git@github.com/an-owner/a-shop.git\n",
   ]) {
-    assert.equal(repositoryOf(address), REPOSITORY, address);
+    assert.equal(repositoryOf(address, NO_SSH), REPOSITORY, address);
   }
-  assert.equal(repositoryOf("https://github.com/an-owner/a.shop.git"), "an-owner/a.shop");
+  assert.equal(repositoryOf("https://github.com/an-owner/a.shop.git", NO_SSH), "an-owner/a.shop");
   for (const address of [
     "https://gitlab.com/an-owner/a-shop.git",
     "https://github.com.example.invalid/an-owner/a-shop.git",
@@ -30,11 +44,38 @@ test("a remote's address names a repository on GitHub in each form that git writ
     "https://github.com/an-owner/..",
     "https://github.com/../a-shop.git",
     "https://github.com/an-owner/..git",
+    "https://github-work/an-owner/a-shop.git",
+    "github-work:an-owner/..",
+    "-oProxyCommand=x:an-owner/a-shop",
+    "ssh://-oProxyCommand=x/an-owner/a-shop",
+    "ssh://git@-oProxyCommand/an-owner/a-shop",
+    "github-work;x:an-owner/a-shop",
     "C:/a/folder",
     "",
   ]) {
-    assert.equal(repositoryOf(address), null, address);
+    assert.equal(repositoryOf(address, CALLS_ALL_GITHUB), null, address);
   }
+});
+
+test("a host that the person's configuration of ssh gives to GitHub is GitHub, and one that it gives to another is not", () => {
+  const github = sshThat({
+    "github-work": "github.com",
+    "git@github-work": "GitHub.com",
+    "git@by-https": "ssh.github.com",
+  });
+  for (const address of [
+    "github-work:an-owner/a-shop.git",
+    "git@github-work:an-owner/a-shop.git",
+    "ssh://git@github-work/an-owner/a-shop",
+    "ssh://git@by-https:443/an-owner/a-shop.git",
+  ]) {
+    assert.equal(repositoryOf(address, github), REPOSITORY, address);
+  }
+  const others = sshThat({ "git@gitlab.com": "gitlab.com", "git@like": "github.com.example.invalid", "git@none": "" });
+  for (const server of ["git@gitlab.com", "git@like", "git@none", "git@not-there"]) {
+    assert.equal(repositoryOf(`${server}:an-owner/a-shop.git`, others), null, server);
+  }
+  assert.equal(repositoryOf("git@github-work:an-owner/a-shop.git", NO_SSH), null);
 });
 
 test("a gh that is not signed in, that fails or that is not there ends in an error that says so", () => {
@@ -86,8 +127,8 @@ test("the issues of a repository are read page after page, the open ones or all,
     },
   ]);
   assert.deepEqual(gh.calls(), [
-    ["api", "--paginate", "--slurp", "repos/an-owner/a-hub/issues?state=open&per_page=100"],
-    ["api", "--paginate", "--slurp", "repos/an-owner/a-hub/issues?state=all&per_page=100"],
+    ["api", "--paginate", "--jq", ".", "repos/an-owner/a-hub/issues?state=open&per_page=100"],
+    ["api", "--paginate", "--jq", ".", "repos/an-owner/a-hub/issues?state=all&per_page=100"],
   ]);
   const pages = ghThat({ says: { issues: [[anIssue(1, "One")], [], [anIssue(2, "Two"), PULL]] } });
   assert.deepEqual(
@@ -153,8 +194,10 @@ test("an issue that gh answers in a form that is not known here is an error, and
   }
   for (const [answer, what] of [
     ["none", "it is no JSON"],
-    [{ issues: [] }, "it is no list of pages"],
-    [[closed], "it is no list of pages"],
+    // That nothing was printed is no list with nothing in it.
+    ["", "it is no JSON"],
+    [{ issues: [] }, "a page that is no list"],
+    [[[], closed], "a page that is no list"],
     [[[closed, "another"]], "no object where an issue is to be"],
     // A pull request is read as strictly as an issue, before it is left out.
     [[[{ ...PULL, state: "merged" }]], "an issue whose `state` is none that honsha-hub knows"],

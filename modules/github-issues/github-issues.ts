@@ -69,7 +69,8 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
   if (repository === null) {
     throw new Error(
       `the home's folder, ${slashes(root)}, has no remote \`origin\` that names a repository on GitHub, and the things ` +
-        "to do are the issues of that repository",
+        "to do are the issues of that repository. Where its address names GitHub by an alias of ssh, the `ssh` on the PATH " +
+        "has to say so, by `ssh -G <alias>`",
     );
   }
   /** GitHub gives an issue no label that its repository does not hold. */

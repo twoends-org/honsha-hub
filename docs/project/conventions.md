@@ -60,11 +60,11 @@ this plugin alone.
   this; those that run on a machine are held to it by no check. `base/testing.ts` gives them a user's home directory of
   their own, lets git take no remote but a folder, and gives gh an empty configuration and no token. The backlog's
   tests keep the things to do in memory (`base/tracker-testing.ts`); those of `github-issues` use its stand-in for gh.
-  The whole run passes on a machine that holds neither gh nor gitleaks.
+  The whole run passes on a machine that holds none of gh, ssh and gitleaks.
 - What a file does is tested beside it. What is seen only through a command is tested through the command, in the module
   that has it: `base/projects.ts`, by `modules/projects/list.test.ts`.
 - `base/cli.test.ts` and `base/cli.windows.test.ts` type the commands on homes made for each test, with a PATH that
-  holds git and neither of the two.
+  holds git, and neither gh nor gitleaks.
 - `dev/plugin-output.windows.test.ts` runs Honsha's own commands and holds the readers against what they print. Where
   Honsha does not run, as in the pipeline and in the container, it is skipped and says why.
 - No test starts PowerShell: a change of `bin/honsha-hub.ps1` gives the person one line to run there, with what it should

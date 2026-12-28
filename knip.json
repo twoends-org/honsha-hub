@@ -3,7 +3,7 @@
   "entry": [
     "base/cli.ts",
     "base/start.mjs",
-    "base/hook-start.ts",
+    "base/hook-{shell,start}.ts",
     "base/{limited,together}.ts",
     "dev/skipped.ts",
     "modules/*/{module,testing}.ts",

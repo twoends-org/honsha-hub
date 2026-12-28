@@ -2,10 +2,10 @@
 
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import type { Item } from "../../base/report.ts";
-import { git, repository, slashes, temporaryFolder } from "../../base/testing.ts";
+import { git, programThat, repository, slashes, temporaryFolder } from "../../base/testing.ts";
 import { askTools, type AskTools, toolsBehind } from "./tools.ts";
 
 const tool = (name: string, version: string | null, word = "ok"): Item => ({
@@ -125,6 +125,25 @@ test("what did not answer is not known, a tool that is not there has no newer ve
     ],
     wrong: null,
   });
+});
+
+test("of a pnpm that is not on the PATH nothing is said, and of one that is there and fails that it is not known", (context) => {
+  const path = process.env.PATH;
+  context.after(() => {
+    process.env.PATH = path;
+  });
+  process.env.PATH = temporaryFolder();
+  assert.equal(askTools.pnpm(), "missing");
+  assert.deepEqual(toolsBehind(DOCTOR, NOW, asking({}, { pnpm: askTools.pnpm })), {
+    lines: [],
+    waiting: [],
+    unknown: [],
+    wrong: null,
+  });
+  process.env.PATH = `${programThat("pnpm", 'console.log("12.30.1");')}${delimiter}${process.env.PATH}`;
+  assert.deepEqual(askTools.pnpm(), { version: "12.30.1\n" });
+  process.env.PATH = programThat("pnpm", 'console.error("no network"); process.exitCode = 1;');
+  assert.deepEqual(askTools.pnpm(), { unknown: "no network" });
 });
 
 test("a tool that the plugin calls too old is held against the last version as any other", () => {

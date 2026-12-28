@@ -55,8 +55,8 @@ missing or old; `honsha-hub due`, which a schedule may run, does not. The work i
 ## Start
 
 You need [Claude Code](https://claude.com/claude-code) **2.1.178 or later**, **Node.js 26 or later** and **git 2.41 or
-later**. To keep the things to do on GitHub you also need `gh`, signed in, and `gitleaks`, which searches each one for
-secrets before it is sent.
+later**. To keep the things to do on GitHub you also need `gh` 2.45 or later, signed in, and `gitleaks`, which
+searches each one for secrets before it is sent.
 
 **1. Install the two plugins.** In a session of Claude Code; leave out `honsha` if you have it already:
 
