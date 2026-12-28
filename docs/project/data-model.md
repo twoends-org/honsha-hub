@@ -39,6 +39,11 @@ that is there while no `due` runs was left by one that was ended from outside, o
 away, and can be deleted. The same holds of `honsha-hub-tags-<six signs>/`, among the system's temporary files: the tags
 of the machine's tools, whose days it reads there.
 
+`<file>.hub.<signs>.tmp`, beside a file of Claude Code's user folder: the text that `machine apply` was putting in that
+file's place. One that is there while no apply runs was left by one that was ended from outside, or that said that it could
+not take it away, and can be deleted. Where that apply was replacing a file, the last of the file's `.hub.bak` copies may
+be left over from it too, and the file itself still stands.
+
 `scheduled-tasks/<task>/SKILL.md`, in Claude Code's user folder, is the Claude desktop app's, and only read: the words of
 each scheduled task. The app keeps elsewhere when a task runs, in which folder and whether it is paused, and leaves the
 file where the task is deleted.

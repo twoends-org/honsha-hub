@@ -96,7 +96,8 @@ Each script says how it does its part; what binds several is here.
   published word, a file's name included, how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files;
   and gives the line that writes it: the same command with a sign, the digest of what it said and of the texts. Given that sign it does all of this
   again, and only where the digest is the same writes each file that the machine lacks or holds otherwise, whole at every
-  moment, and keeps the one that it replaces.
+  moment, and keeps the one that it replaces (`modules/machine/write.ts`). On Linux and macOS both are then for that user alone, whoever could read
+  the file before; on Windows the folder says who reads them. Where the system stops it at a file, that one stays as it was, and what was made beside it is taken away, or named where that fails.
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on

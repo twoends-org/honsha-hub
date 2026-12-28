@@ -2,10 +2,10 @@
 // saw what would change. They run it, in a terminal of their own: the files may hold the rules that keep the merge the
 // person's, and a session of Claude Code does not change its own.
 
-import { createHash, randomUUID } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { anythingAt, isFolder, opensAs, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
@@ -20,39 +20,17 @@ import {
 } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
+import { putInPlace } from "./write.ts";
 
 export const BY_HAND = typedAs("machine apply");
 
 /** From the home's root, as git names it. */
 const COPIES = "machine/claude";
 
-/** Never the name of an earlier backup, since the first one holds the machine's own file, nor that of a link. */
-function keptAs(path: string): string {
-  let number = 1;
-  const at = (each: number): string => `${path}.hub${each === 1 ? "" : `.${each}`}.bak`;
-  while (anythingAt(at(number))) number += 1;
-  return at(number);
-}
-
 function write(found: Standing, text: Buffer): string {
-  const copy = `${COPIES}/${found.file}`;
-  mkdirSync(dirname(found.machinePath), { recursive: true });
-  let kept = "which the machine lacked";
-  if (found.state !== "missing") {
-    const backup = keptAs(found.machinePath);
-    copyFileSync(found.machinePath, backup);
-    kept = `the one before kept as ${backup}`;
-  }
-  // A session that reads the file meanwhile finds the old one or the new one, never a part of either.
-  // The name is a new one each time, and `wx` takes none that is there: the text is written through no link.
-  const written = `${found.machinePath}.hub.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(written, text, { flag: "wx" });
-    renameSync(written, found.machinePath);
-  } finally {
-    rmSync(written, { force: true });
-  }
-  return printable(line("written", `${found.machinePath}, from the home's ${copy}, ${kept}`));
+  const copy = putInPlace(found.machinePath, text, found.state !== "missing");
+  const kept = copy === undefined ? "which the machine lacked" : `the one before kept as ${copy}`;
+  return printable(line("written", `${found.machinePath}, from the home's ${COPIES}/${found.file}, ${kept}`));
 }
 
 /** How many names of files an error holds, and how much of each. */

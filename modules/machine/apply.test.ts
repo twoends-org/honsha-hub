@@ -11,7 +11,6 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -595,45 +594,6 @@ test("an apply after another keeps each file that it replaced, the first include
   assert.equal(readFileSync(join(claude, "settings.json.hub.bak"), "utf8"), first);
   assert.equal(readFileSync(join(claude, "settings.json.hub.2.bak"), "utf8"), SETTINGS);
   assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), next);
-});
-
-test("a link or a folder beside a file, by a name that one was written by before, is left as it is", () => {
-  const { hub, claude } = setUp({ "CLAUDE.md": RULES, "settings.json": SETTINGS });
-  const elsewhere = temporaryFolder();
-  // Windows lets every user make a link of this kind.
-  symlinkSync(join(elsewhere, "not-there"), join(claude, "settings.json.hub.tmp"), "junction");
-  mkdirSync(join(claude, "CLAUDE.md.hub.tmp"));
-  apply(hub, claude);
-  assert.deepEqual(readdirSync(elsewhere), []);
-  assert.deepEqual(readdirSync(claude).toSorted(), [
-    "CLAUDE.md",
-    "CLAUDE.md.hub.tmp",
-    "settings.json",
-    "settings.json.hub.tmp",
-  ]);
-  assert.equal(readFileSync(join(claude, "settings.json"), "utf8"), SETTINGS);
-});
-
-test("the file that is replaced is kept through no link, and under the next name where one stands", () => {
-  const before = `${JSON.stringify({ language: "English" })}\n`;
-  const { hub, claude } = setUp({ "settings.json": SETTINGS }, { "settings.json": before });
-  const elsewhere = temporaryFolder();
-  symlinkSync(join(elsewhere, "not-there"), join(claude, "settings.json.hub.bak"), "junction");
-  apply(hub, claude);
-  assert.deepEqual(readdirSync(elsewhere), []);
-  assert.equal(readFileSync(join(claude, "settings.json.hub.2.bak"), "utf8"), before);
-});
-
-test("an apply that the system stops at a file leaves nothing half done beside it", () => {
-  const { hub, claude } = setUp({ "CLAUDE.md": RULES, "settings.json": SETTINGS });
-  assert.throws(
-    () =>
-      apply(hub, claude, (each) => {
-        if (each.startsWith("written ")) mkdirSync(join(claude, "settings.json"));
-      }),
-    { syscall: "rename" },
-  );
-  assert.deepEqual(readdirSync(claude).toSorted(), ["CLAUDE.md", "settings.json"]);
 });
 
 test("what it says of a file's name says nothing to a terminal", () => {
