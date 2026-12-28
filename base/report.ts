@@ -26,7 +26,10 @@ interface Facts {
   host: { stands: boolean };
   /** One that the host's own scan of the code found, and nobody closed. */
   alert: { number: string; severity: string };
-  /** What that scan found, where it is no alert: that there is none, or why it is not known, which `stands` as of `host`. */
+  /**
+   * What that scan found, where it is no alert: that there is none, which is `ok` too where nothing looks and that is no
+   * lack, or why it is not known, which `stands` as of `host`.
+   */
   code: { stands: boolean };
   lesson: { topic: string; lesson: string };
   /** A point of the standard of a project, which nothing asks for. */

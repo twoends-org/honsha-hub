@@ -132,8 +132,9 @@ Your home keeps the ones that you want: the first two are always on, and all the
   own scan of your code, as CodeQL's on GitHub, that is grave or that nobody says how grave it is. What it could not
   know it tells you each time, but in two cases once, until that changes: where the host answers that somebody has to
   change something first, as to turn its warnings or its scan of the code on, and where `honsha` does not know that
-  host. They run while the app is open and the computer awake. Where no task of the app names one of them, "How are the
-  projects?" says so; it cannot see whether one that is there is paused, or was deleted.
+  host. That the scan of the code is not on in a private repository, where GitHub sells it, neither tells you. They run
+  while the app is open and the computer awake. Where no task of the app names one of them, "How are the projects?" says
+  so; it cannot see whether one that is there is paused, or was deleted.
   If you do not want both, or schedule them in another way, have the session turn the module `schedule` off: the list is
   yours to ask for all the same.
 - **An update can wait** until you look at everything together, but not where something that is due asks for it: a known

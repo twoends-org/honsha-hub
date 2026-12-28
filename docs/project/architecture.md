@@ -63,8 +63,9 @@ Each script says how it does its part; what binds several is here.
   the machine's tools, and the list says so: a tool is due once the first of its newer versions has been out for more
   than 30 days, whatever it changes, and till then it is information (`modules/due/tools.ts`). It says `none` only of
   what was read, and `not known`, with why, of what failed and of what a part of Honsha that is off there would have
-  said; where that is of what is left over, it says `none` and names those parts. It lists the updates in a copy of what
-  was merged into each project and the person has brought to their clone, says no version of a package that is seven
+  said; where that is of what is left over, it says `none` and names those parts. Of the host's scan of the code it says
+  `none` too in a private repository where that scan is not on, which Honsha counts as no lack. It lists the updates in a
+  copy of what was merged into each project and the person has brought to their clone, says no version of a package that is seven
   days old or younger, and holds the tools of the machine against the tags of their repositories, whose days, as whoever
   publishes them wrote them, it reads by fetching those that are newer, with no file, into a repository that it makes
   among the system's temporary files and takes away. With `--vulnerabilities` it names each malicious package and each

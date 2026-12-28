@@ -117,7 +117,8 @@ function readDependencies(items: Item[]): Read {
 
 /**
  * An alert whose severity is `none` is not of security, and waits for the whole list. The host alone says what is in the
- * code: where it does not, for whatever reason, nothing of it is known.
+ * code: where it does not, for whatever reason, nothing of it is known. That a private repository goes
+ * without that scan Honsha says as `ok`, and nothing is told of it.
  */
 function readCode(items: Item[]): Read {
   const said = nothingRead();

@@ -30,7 +30,7 @@ const KNOWN: [is: RegExp, facts: (found: string[]) => object][] = [
   ],
   [/^unknown +what .+ finds in the code: .*must be enabled/, () => ({ about: "code", stands: true })],
   [
-    /^\w+ +(?:what .+ finds in the code: |.+ on the code of the default branch$)/,
+    /^\w+ +(?:what .+ finds in the code: |.+ on the code of the default branch$|.+ is not on in this repository, which is private: )/,
     () => ({ about: "code", stands: false }),
   ],
   [/^lesson +([a-z0-9-]+), (.+)$/, ([, topic, lesson]) => ({ about: "lesson", topic, lesson })],

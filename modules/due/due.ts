@@ -106,7 +106,10 @@ function asking<Answer extends Found>(ask: () => Answer): Answer | Found {
   }
 }
 
-/** `none` is said only where all of it is known, and names the modules turned off there, which would have said more. */
+/**
+ * `none` is said where all of it is known, and under the alerts of the host's scan of the code also where a private
+ * repository goes without that scan. It names the modules turned off there, which would have said more.
+ */
 function sayKind(title: string, found: Found & { off?: string[] }, log: Log): void {
   const lines = [...found.lines, ...found.unknown.map((why) => `not known: ${why}`)];
   const { off = [] } = found;

@@ -32,8 +32,9 @@ const module: Module = {
         "the malicious packages, and the vulnerabilities and the alerts on the code of severity high, critical or not " +
         "known, that it did not name before, and what could not be known of them: each time, but once, until that " +
         "changes, where the host answers that somebody has to change something first, as to turn its warnings or its " +
-        "scan of the code on, or where `honsha` does not know that host. It changes no file of a project, and gives no " +
-        "judgement.",
+        "scan of the code on, or where `honsha` does not know that host. That the scan of the code is not on in a " +
+        "private repository neither says: the whole list has `none` under its alerts. It changes no file of a project, " +
+        "and gives no judgement.",
       takes: { says: "nothing after it but --vulnerabilities", words: [0, 0], flags: ["--vulnerabilities"] },
       run({ options }, { root, log }) {
         if (options.has("--vulnerabilities")) newVulnerabilities(root, log);

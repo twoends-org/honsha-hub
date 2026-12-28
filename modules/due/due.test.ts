@@ -71,7 +71,7 @@ const thisList = (folders: string): string[] => [
   `    this one took 1m 5s, and those before it that looked at ${folders} too not known (0 runs)`,
 ];
 
-const OF_THE_CODE = /^finding +GitHub |finds in the code: /;
+const OF_THE_CODE = /^finding +GitHub |finds in the code: |is not on in this repository/;
 
 function answerOf(says: Says, { words, folder }: Job): Ran {
   const machine = says.machine ?? ["ok       git 2.56.1"];
@@ -772,6 +772,29 @@ test("that nothing reads the code there is said once by the run of each day, and
   assert.equal(run(), NOTHING_NEW);
   const out = said((log) => due(hub, log, asked));
   assert.ok(out.includes(`\n${ALERTS}\n    not known: ${CODE_OFF}\n${REVIEWS} none\n${LEFT} none\n`), out);
+});
+
+test("of a private repository where the scan of the code is not on nothing is said, until it is public", () => {
+  const notOn =
+    "ok       GitHub (CodeQL) is not on in this repository, which is private: the host sells it there, so nothing asks for it";
+  const shop: Says = {};
+  const { hub, asked } = homeOf({ shop });
+  const by = (line: string): { eachDay: string; list: string } => {
+    shop.upkeep = [line];
+    return {
+      eachDay: said((log) => newVulnerabilities(hub, log, asked)),
+      list: said((log) => due(hub, log, asked)),
+    };
+  };
+  // Public, private, and public again: what was said of it before does not keep it from being said.
+  for (const _ of ["first", "again"]) {
+    const isPublic = by(`unknown  ${CODE_OFF}`);
+    assert.equal(isPublic.eachDay, `${DATA}\nunknown  shop: ${CODE_OFF}`);
+    assert.ok(isPublic.list.includes(`\n${ALERTS}\n    not known: ${CODE_OFF}\n`), isPublic.list);
+    const isPrivate = by(notOn);
+    assert.equal(isPrivate.eachDay, NOTHING_NEW);
+    assert.ok(isPrivate.list.includes(`\n${ALERTS} none\n`), isPrivate.list);
+  }
 });
 
 test("a day on which the plugin says nothing of the code has nothing forgotten of its scan that is off", () => {
