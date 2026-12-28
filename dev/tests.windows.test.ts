@@ -28,12 +28,13 @@ const STARTING = ended(0, " 0 0\n", "the engine is starting\n");
 /**
  * `docker` gives how each program ends, by docker's first word, or its first two for Docker Desktop, or by `all` and
  * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
- * Desktop unless it says so, and the clock moves by the pauses alone.
+ * Desktop unless it says so, and the clock moves by the pauses alone. `meanwhile` is what happens in the first of them.
  */
 async function on(
   platform: NodeJS.Platform,
   docker: Record<string, Ended | Ended[]> = {},
   folder = committed(ignoring),
+  meanwhile: () => void = () => {},
 ) {
   const said: string[] = [];
   const ran: { what: string; args: string[]; input?: string; limitMs?: number; linesSaid: number }[] = [];
@@ -50,7 +51,10 @@ async function on(
     platform,
     say: (line) => said.push(line),
     now: () => clock.ms,
-    pause: (ms) => Promise.resolve((clock.ms += ms)),
+    pause(ms) {
+      if (clock.ms === 0) meanwhile();
+      return Promise.resolve((clock.ms += ms));
+    },
     run(program, args, more = {}) {
       const here = args.at(-1) === "**/*.windows.test.ts" ? "of Windows" : "all";
       const what = program === "docker" ? args.slice(0, args[0] === "desktop" ? 2 : 1).join(" ") : here;
@@ -244,6 +248,43 @@ test("what is not committed is tested by no container, and on Linux all the test
   assert.match(said, /changes that are not committed:\n\?\? two\.txt/);
   const linux = await on("linux", {}, folder);
   assert.deepEqual([linux.status, linux.words, linux.report], [0, ["all"], "SF:of-all\n"]);
+});
+
+/** A Docker Desktop that is off, and answers as `after` once it was waited for. */
+const waitedFor = (after: Ended) => ({ info: [OFF, after], "desktop version": ended(0), "desktop start": ended(0) });
+
+const another = (folder: string): string => git(folder, "commit", "--quiet", "--allow-empty", "--message", "another");
+
+test("the commit that the container tests is the last one of before Docker was waited for", async () => {
+  const folder = committed(ignoring);
+  const chosen = git(folder, "rev-parse", "HEAD");
+  const { status, ran, words } = await on("darwin", waitedFor(WELL), folder, () => another(folder));
+  assert.notEqual(git(folder, "rev-parse", "HEAD"), chosen);
+  assert.deepEqual([status, words.at(-1), ran.at(-1)?.args.at(-1)], [0, "run", chosen]);
+});
+
+test("no test runs on this machine where its folder left the chosen commit while Docker was waited for", async () => {
+  const changes = [
+    { change: another, how: /, and is now at [0-9a-f]{40}\. Run them again\.$/ },
+    {
+      change: (folder: string) => writeFileSync(join(folder, "two.txt"), "two\n"),
+      how: /, and is now at [0-9a-f]{40}, with changes that are not committed:\n\?\? two\.txt$/,
+    },
+  ];
+  const cases = changes.flatMap((each) => [WELL, OFF].map((after) => ({ ...each, after })));
+  const all = await Promise.all(
+    cases.map(async ({ change, how, after }) => {
+      const folder = committed(ignoring);
+      const chosen = git(folder, "rev-parse", "HEAD");
+      return { how, chosen, ...(await on("win32", waitedFor(after), folder, () => change(folder))) };
+    }),
+  );
+  for (const { how, chosen, status, said, words, report } of all) {
+    assert.deepEqual([status, report], [1, null]);
+    assert.ok(!words.some((each) => ["run", "of Windows", "all"].includes(each)), words.join(" "));
+    assert.ok(said.includes(`which held the commit ${chosen} alone, and is now at `), said);
+    assert.match(said, how);
+  }
 });
 
 const files = ["base", "dev", "modules"].flatMap((folder) =>

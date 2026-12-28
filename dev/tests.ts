@@ -1,8 +1,9 @@
 // Runs the tests, with their coverage: on Linux where they are, and elsewhere in a Linux container, since git takes
 // many times as long to start on Windows, where the files `*.windows.test.ts` run too.
-// The container tests the last commit, with no network and nothing of the machine to write in. A Docker Desktop that is
-// off is started for it, which is said first. Where Docker does not do its part all the tests run here, and the last line
-// says so.
+// The container tests the commit that is the last one as this starts, with no network and nothing of the machine to write
+// in. A Docker Desktop that is off is started for it, which is said first. Where Docker does not do its part all the tests
+// run here, and the last line says so. What runs here reads the folder: where that changed while Docker was waited for, no
+// test runs here, and this says so and fails.
 // Usage: `node dev/tests.ts`
 
 import { spawn } from "node:child_process";
@@ -162,7 +163,11 @@ async function answered(machine: Machine): Promise<Ended> {
   return { ...info, stderr };
 }
 
-async function container(root: string, machine: Machine): Promise<{ why: string } | { words: string[] }> {
+async function container(
+  root: string,
+  commit: string,
+  machine: Machine,
+): Promise<{ why: string } | { words: string[] }> {
   const { run } = machine;
   const info = await answered(machine);
   const [system = "", processors = "", memory = ""] = info.stdout.trim().split(" ");
@@ -197,7 +202,7 @@ async function container(root: string, machine: Machine): Promise<{ why: string 
       "-c",
       INSIDE,
       "sh",
-      asked(root, "rev-parse", "HEAD"),
+      commit,
     ],
   };
 }
@@ -225,10 +230,23 @@ export async function runTests(root: string, machine: Machine): Promise<number> 
     say(`What the container tests is a commit, and there are changes that are not committed:\n${uncommitted}`);
     return 1;
   }
-  const made = await container(root, machine);
+  const commit = asked(root, "rev-parse", "HEAD");
+  /** The tests that run on this machine read the folder, which another session may change while Docker is waited for. */
+  const stillThere = (): boolean => {
+    const last = asked(root, "rev-parse", "HEAD");
+    const changes = asked(root, "status", "--porcelain");
+    if (last === commit && changes === "") return true;
+    const how = changes === "" ? ". Run them again." : `, with changes that are not committed:\n${changes}`;
+    say(
+      `The tests on this machine read its folder, which held the commit ${commit} alone, and is now at ${last}${how}`,
+    );
+    return false;
+  };
+  const made = await container(root, commit, machine);
   let why: string;
   if ("why" in made) ({ why } = made);
   else {
+    if (platform === "win32" && !stillThere()) return 1;
     const [linux, windows] = await Promise.all([
       run("docker", made.words, { limitMs: (LONGEST_SECONDS + 60) * 1000 }),
       platform === "win32" ? run(process.execPath, [...TESTS, OF_WINDOWS]) : null,
@@ -243,7 +261,9 @@ export async function runTests(root: string, machine: Machine): Promise<number> 
     }
     why = `Docker did not run the container to its end: ${linux.stderr.trim()}`;
   }
-  say(`${why}\nAll the tests run on this machine, which takes many times as long.`);
+  say(why);
+  if (!stillThere()) return 1;
+  say("All the tests run on this machine, which takes many times as long.");
   return allHere("All the tests, on this machine and not in Linux, since Docker did not do its part");
 }
 
