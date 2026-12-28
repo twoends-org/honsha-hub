@@ -1,4 +1,5 @@
-// Tests of what a session in a home is told at its start, by the hook that Claude Code runs.
+// Tests of what a session in a home is told at its start, by the hook that Claude Code runs, and of what its rule on the
+// accepted points has in common with the head of the file that holds them.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -56,6 +57,25 @@ test("what goes in the accepted points is said to each session, and at the head 
     );
     assert.match(text, /A hole in the security is never accepted/);
   }
+});
+
+test("a session is told that a weak point is corrected, and declared nowhere, and written only as the person says", () => {
+  const text = RULES.replaceAll(/\s+/g, " ");
+  assert.match(
+    text,
+    /is corrected, by an entry where it is a project's, and no README and no other file declares it\./,
+  );
+  assert.match(
+    text,
+    /where others than they can, write a weak point here, .+, only once they, told who reads it, said yes\./,
+  );
+});
+
+test("of an assessment a session leaves out what is written as a fault, and gives the number of what changes nothing", () => {
+  assert.match(
+    RULES.replaceAll(/\s+/g, " "),
+    /neither planned nor in `accepted\.md`\. Leave out a fault with no bearing on the security that is written where those of its repository go\. Of what bears on the security and lets nobody do anything new, say only how many there are\./,
+  );
 });
 
 test("a folder that holds the file of a home, and is not the one that the machine names, is told nothing", () => {

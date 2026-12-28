@@ -43,7 +43,7 @@ You open a session in your home, and ask in your own words:
 | "Take in this new project"                     | It adds it to the list                                                                                            |
 | "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and keeps the weak points you accept    |
 | "What is out of date?"                         | It makes a page on this computer, with a row for each project, tells you what waits for you, and corrects nothing |
-| "What is open?"                                | It tells you only what waits for you, for something to do or to decide, and how many things are planned           |
+| "What is open?"                                | It says what waits for you, to do or to decide, how many things are planned, and how many findings change nothing |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
 paste.

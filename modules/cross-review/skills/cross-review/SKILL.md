@@ -47,19 +47,20 @@ the updates of it, which wait for it.
    in more than one repository: this session is the home's, where it works there. The first message of each holds the items of
    the proposal that are of its folder, as the person read them, and nothing of the files that you read here. What is of a
    project, all together, becomes one entry with `honsha-hub backlog add`, its words from a file, or, where that module is
-   off, one message to the person. Of what they set aside, a weak point of the security is accepted, and is of the home: a line
-   of `accepted.md` says where it is, what stays, the reason why it is not corrected, the day, and what opens it again:
-   propose what they said nothing of. `honsha-hub init <the home's folder>` makes the file where it is not there. A point that
-   is settled is taken out. That file takes nothing else: a fault with no bearing on the security is written where the
-   instructions of its repository say, with what else is of its folder, and where they say nothing, where the person does.
+   off, one message to the person. Of what they set aside, a weak point of the security that costs more to correct than it is
+   worth is accepted, and is of the home: a line of `accepted.md` says where it is, what stays, the reason why it is not
+   corrected, the day, and what opens it again: propose what they said nothing of. `honsha-hub init <the home's folder>`
+   makes the file where it is not there. A point that is settled is taken out. That file takes nothing else: a fault with no
+   bearing on the security is written where the instructions of its repository say, with what else is of its folder, and
+   where they say nothing, where the person does.
 7. **Leave nothing open.** Before you end, go through all that the review found: each thing is corrected, planned as an
    entry, or left as it is by step 6 and by what follows. Name to the person what is none of the three, and why.
 
 A hole in the security, as an open alert of the host's scan of the code, is told in the session at once, and goes in no
 file, commit or entry before it is closed, `accepted.md` included: it is never accepted there. A weak point is
-corrected, by an entry where it is a project's. One that lets somebody do a thing that they could not do already, and costs
-more to correct than it is worth, is accepted in that file, and no README or other file declares it. What bears on the
-security and lets nobody do anything new is told to the person, and written nowhere. Where others than the person can read the home's
-repository, neither the entry nor the line is written before the person, told who reads it there, said yes: look on its host
-who can. A `hole` that `honsha upkeep` names in a dependency is public already: the entry and the change that correct it
-name it.
+corrected, by an entry where it is a project's, and no README or other file declares it. One that lets somebody do a thing
+that they could not do already, and costs more to correct than it is worth, is accepted in that file. What bears on the
+security and lets nobody do anything new is told to the person, and written nowhere. Where others than the person can read
+the home's repository, neither the entry nor the line is written before the person, told who reads it there, said yes: look
+on its host who can. A `hole` that `honsha upkeep` names in a dependency is public already: the entry and the change that
+correct it name it.

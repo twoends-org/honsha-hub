@@ -48,7 +48,7 @@ test("the job `check` runs however the others ended, and passes only where each 
   assert.equal([...afterJobs.matchAll(/\bif:/g)].length, 1);
 });
 
-test("each job ends before `honsha publish` gives up on `check`, which waits for the others", () => {
+test("each job has four minutes at most, since `honsha publish` gives up on a `check` that waits for five", () => {
   for (const [name, lines] of linesOfJob) assert.match(lines, /^ {4}timeout-minutes: [1-4]$/m, name);
 });
 

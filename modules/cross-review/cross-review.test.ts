@@ -1,4 +1,4 @@
-// Tests of what `cross-review` gathers from the projects of a home.
+// Tests of what `cross-review` gathers from the projects of a home, and of what its skill has written of what stays.
 
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -23,12 +23,14 @@ test("of what the person leaves as it is, the skill has a weak point of the secu
   const text = skill.replaceAll(/\s+/g, " ");
   assert.match(
     text,
-    /Of what they set aside, a weak point of the security is accepted, .+ That file takes nothing else: a fault /,
+    /Of what they set aside, a weak point of the security that costs more to correct than it is worth is accepted, .+ That file takes nothing else: a fault /,
   );
   assert.match(
     text,
     /What bears on the security and lets nobody do anything new is told to the person, and written nowhere\./,
   );
+  assert.match(text, /A hole in the security, .+ `accepted\.md` included: it is never accepted there\./);
+  assert.match(text, /is corrected, by an entry where it is a project's, and no README or other file declares it\./);
 });
 
 const printed = (root: string, lines: string[], machine = OK_MACHINE): Ran => saying(root, lines, machine);

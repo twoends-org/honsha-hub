@@ -22,10 +22,10 @@ this plugin alone.
 - Of two forms of a check, the simpler. No check decides by a number where a judgement is asked.
 - A path in the home is read by `textInHome` or `plainFileIn`, and written after `refuseLink`, which follow no link in any
   part of it. `anythingAt` and `isLink` look at the last part alone: for a path with a folder in it, `linkIn` is asked first.
-  What a module keeps there it names under `keeps`: `dev/links.test.ts` puts a link at each of these paths, types every
-  command, and holds that none looks through the link, and that what each says does not tell whether it leads to anything. What
-  a program that a command starts looks at by itself it does not see. It names what it lacks of a new command, or of a path
-  that `init` does not make.
+  What a module keeps there it names under `keeps`: the files `dev/links-<number>.test.ts`, which divide these paths among
+  them, put a link at each, type every command, and hold that none looks through the link, and that what each says does not
+  tell whether it leads to anything. What a program that a command starts looks at by itself they do not see. They name what
+  they lack of a new command, or of a path that `init` does not make.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only to a commit that the pipeline passed: `publishChecks` in
