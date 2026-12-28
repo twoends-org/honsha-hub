@@ -1,18 +1,20 @@
 // Tests of what `honsha-hub` reads against the plugin that runs, where the other tests put an object of their own in
-// its place: a form that the plugin changed fails here first. They run on Windows too, where the plugin is: where it
-// does not run, as in the pipeline and in the container of `dev/tests.ts`, or is too old, they are skipped and say why.
+// its place: a form that the plugin changed fails here first. So does a README that asks for an older Claude Code than
+// the plugin's. They run on Windows too, where the plugin is: where it does not run, as in the pipeline and in the
+// container of `dev/tests.ts`, or is too old, they are skipped and say why.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { PATH_ALONE } from "../base/git.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
+import { PLUGIN_ROOT } from "../base/paths.ts";
 import { judged, objectFrom, OLDER, RUN_MS, runPlugin, runShell, runTogether } from "../base/plugin.ts";
 import { reportOf } from "../base/report.ts";
-import { committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
+import { claudeCodeAskedIn, committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
 import { levelsIn } from "../modules/backlog/levels.ts";
 import { landedIn } from "../modules/backlog/project.ts";
 import { projectsAdd } from "../modules/projects/list.ts";
@@ -56,6 +58,16 @@ const first = objectFrom("levels", runPlugin("levels", made, RUN_MS));
 const NO_PLUGIN = "why" in first && (!first.ran || first.why === OLDER) ? first.why : false;
 
 const isState = (line: string): boolean => STATES.test(line);
+
+test("the README asks for no older Claude Code than the README of the plugin does", { skip: NO_PLUGIN }, () => {
+  // The plugin prints nowhere which one it needs. Its launchers are in the folder `bin` of its own.
+  const bin = process.env.PATH?.split(delimiter).find((folder) => existsSync(join(folder, "honsha")));
+  assert.ok(bin !== undefined);
+  const needed = claudeCodeAskedIn(dirname(bin));
+  const asked = claudeCodeAskedIn(PLUGIN_ROOT);
+  const enough = asked.localeCompare(needed, "en", { numeric: true }) >= 0;
+  assert.ok(enough, `the README asks for ${asked}, and the plugin's for ${needed}: ask for that one here too`);
+});
 
 test("the levels that the plugin says are read: a line of `plan` and a line of `code`", { skip: NO_PLUGIN }, () => {
   const found = levelsIn(made);

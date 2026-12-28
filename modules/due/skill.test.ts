@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { PLUGIN_ROOT } from "../../base/paths.ts";
+import { claudeCodeAskedIn } from "../../base/testing.ts";
 
 const skill = readFileSync(join(PLUGIN_ROOT, "modules/due/skills/due/SKILL.md"), "utf8").replaceAll("\r\n", "\n");
 const [, frontmatter = ""] = /^---\n(.*?)\n---\n/s.exec(skill) ?? [];
@@ -35,9 +36,7 @@ const REACH_A_CONNECTOR = ["*Mcp*", "mcp__*"];
 const TAKES_PATTERNS_SINCE = "2.1.178";
 
 test("the README asks for a version of Claude Code in which the patterns of the list hold", () => {
-  const readme = readFileSync(join(PLUGIN_ROOT, "README.md"), "utf8").replaceAll(/\s+/g, " ");
-  const asked =
-    /\[Claude Code\]\(https:\/\/claude\.com\/claude-code\) \*\*([\d.]+) or later\*\*/.exec(readme)?.[1] ?? "";
+  const asked = claudeCodeAskedIn(PLUGIN_ROOT);
   assert.ok(asked.localeCompare(TAKES_PATTERNS_SINCE, "en", { numeric: true }) >= 0, `the README asks for "${asked}"`);
 });
 

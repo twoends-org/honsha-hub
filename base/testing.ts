@@ -1,7 +1,7 @@
 // What the tests share: folders of their own, which are gone when the tests end, and what a command says.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FORMAT, type Settings, writeSettings } from "./hub.ts";
@@ -135,6 +135,15 @@ export function said(run: (log: Log) => void): string {
 }
 
 export const quiet: Log = () => {};
+
+/** Reads the README in the folder of a plugin: this one's and Honsha's ask for Claude Code in the same words. */
+export function claudeCodeAskedIn(plugin: string): string {
+  const readme = join(plugin, "README.md");
+  const text = readFileSync(readme, "utf8").replaceAll(/\s+/g, " ");
+  const asked = /\[Claude Code\]\(https:\/\/claude\.com\/claude-code\) \*\*([\d.]+) or later\*\*/.exec(text)?.[1];
+  if (asked === undefined) throw new Error(`${slashes(readme)} asks for Claude Code in words that are not known here`);
+  return asked;
+}
 
 const quotedForSh = (word: string): string => `'${word.replaceAll("'", "'\\''")}'`;
 

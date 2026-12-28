@@ -112,6 +112,7 @@ fixed strings, with nothing of a project in them. What they print is in Honsha's
 [What other programs read](https://github.com/twoends-org/honsha/blob/main/docs/programs.md): a change of a key is made
 in both repositories, and a key that is not known here is passed over. `dev/plugin-output.windows.test.ts` runs the
 Honsha that is installed and holds the readers to what it prints. `honsha lesson share .` is run for what it does.
+The README of that Honsha is read by the same tests alone: the one here asks for no older Claude Code than it does.
 
 Six facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
 default branch holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that
