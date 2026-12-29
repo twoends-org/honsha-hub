@@ -90,7 +90,8 @@ Each script says how it does its part; what binds several is here.
   tasks, and says which run none of them names; whether a task is paused does not show there.
 - **`machine apply`** asks `origin` for its default branch, at every run, into an empty store that it makes for it, and
   writes nothing where a file of `machine/claude/` there differs from the home's folder or is on one side alone, where a
-  copy does not parse, where the machine has a file in the place of a folder that the set-up holds, or a folder in the place of a file, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
+  copy does not parse, where the machine has a file in the place of a folder that the set-up holds, or a folder in the place of a file, where a file
+  that it is to replace is read-only on Windows, which lets nothing replace one, where `machine/` or `machine/claude/` is a symbolic link, or where the address of `origin` is not
   in one of the plain forms that show which repository git asks (`plainAddressOf` in `modules/machine/apply.ts`). Else
   it says which one it asked and all that would change, each line that would come into a text among it, and last, with no
   published word, a file's name included, how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files;
@@ -212,9 +213,9 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   for a look at the index of the home and one at its worktrees, which ask no remote, runs no git in a folder whose own names
   a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
   helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
-  it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. Honsha's own commands run git in
-  every folder of the lists with no such look: `runShell` in `base/plugin.ts` turns `core.fsmonitor` off for them, by the
-  environment, and what else the configuration names they may start, a `clean` filter too.
+  it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. For Honsha's own
+  commands, which run git in every folder of the lists, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
+  environment.
 - **Where the projects are on a machine** is that machine's alone to say. git writes a `folders.json` that a commit brings over
   the one that it was told to ignore, and whoever writes in the home's repository would then say in which folders the commands
   run and the sessions start: where the home's repository holds one, in whatever capitals or by another name that

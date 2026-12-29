@@ -2,7 +2,7 @@
 // kept beside it, and with no file of its own left where the system stops it.
 
 import { randomUUID } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { anythingAt } from "../../base/files.ts";
 import { printable, wordsOf } from "../../base/printing.ts";
@@ -46,6 +46,10 @@ function undo(made: string[], stopped: unknown): unknown {
   });
   return left.length === 0 ? stopped : new Error([wordsOf(stopped), ...left].join(". "), { cause: stopped });
 }
+
+/** Whether what is at a path is read-only on Windows, which then lets nothing take its place. Linux and macOS do. */
+export const isReadOnlyOnWindows = (path: string): boolean =>
+  process.platform === "win32" && ((lstatSync(path, { throwIfNoEntry: false })?.mode ?? 0o200) & 0o200) === 0;
 
 /** Gives the path of the copy of the file that was there, where `isThere` says that one was. */
 export function putInPlace(path: string, text: Buffer, isThere: boolean): string | undefined {

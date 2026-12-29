@@ -20,7 +20,7 @@ import {
 } from "./set-up.ts";
 import { line, printable, shown, slashes, type Log } from "../../base/printing.ts";
 import { terminalFor, typedAs } from "../../base/paths.ts";
-import { putInPlace } from "./write.ts";
+import { isReadOnlyOnWindows, putInPlace } from "./write.ts";
 
 export const BY_HAND = typedAs("machine apply");
 
@@ -200,13 +200,18 @@ function filesInTheWay(claude: string, file: string): string[] {
 }
 
 function inTheWay(claude: string, files: string[]): string[] {
+  const paths = files.map((file) => slashes(join(claude, file)));
   const kinds: [string, string[]][] = [
     ["a file where the home keeps a folder", files.flatMap((file) => filesInTheWay(claude, file))],
-    ["a folder where the home keeps a file", files.map((file) => slashes(join(claude, file))).filter(isFolder)],
+    ["a folder where the home keeps a file", paths.filter(isFolder)],
+    [
+      "a read-only file, which Windows lets nothing replace until the person makes it writable",
+      paths.filter((path) => !isFolder(path) && isReadOnlyOnWindows(path)),
+    ],
   ];
   return kinds
-    .filter(([, paths]) => paths.length > 0)
-    .map(([what, paths]) => `${what}: ${namesForError([...new Set(paths)])}`);
+    .filter(([, found]) => found.length > 0)
+    .map(([what, found]) => `${what}: ${namesForError([...new Set(found)])}`);
 }
 
 interface Change {
@@ -244,8 +249,8 @@ function signOf(told: string[], texts: Map<string, Buffer>): string {
  * Without the `sign` of what stands now it says all that would change, and the line that writes it, and writes nothing:
  * so a yes holds for what the person was told, and not where that has changed since, by who published or on the machine.
  * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, where the
- * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up, or
- * a folder in the place of a file.
+ * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up, a
+ * folder in the place of a file, or, on Windows, a read-only file that it is to replace.
  */
 export function machineApply(
   root: string,

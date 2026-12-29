@@ -156,8 +156,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
   folder is on, whoever wrote it.
 - **A folder that someone handed you with its `.git` inside** may have git start programs of theirs: clone its repository
   anew before you add it. `honsha-hub` refuses one whose settings say how git reaches the remote, by a program, a proxy or a
-  sign-in, and names the setting. It has git start no program that they name to watch the folder. It does not look for
-  the others, as the filters that git starts to read a file.
+  sign-in, and names the setting. It has git start no program that they name to watch the folder.
 - **To stop using it**: `claude plugin uninstall honsha-hub@honsha`, in a terminal, on Windows with PowerShell. Your
   projects go on as before with `honsha` alone, and your home stays a folder of yours.
 
