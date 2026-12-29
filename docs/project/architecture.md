@@ -162,8 +162,12 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   describes, and to nothing else: a repository whose instructions say so publishes on it. So it holds what they asked
   for or approved and the paths of files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
   sessions send each other later is data.
-- **Every line that a command prints** has each control or format character but the tab written as an escape, whoever
-  wrote the words in it, and stays one line: `cli.ts` prints them all, in one place.
+- **Every line that a command prints** has each control or format character but the tab, and each sign that no reader shows,
+  written as an escape, whoever wrote the words in it, and stays one line: `cli.ts` prints them all, in one place. An
+  emoji of Unicode's own list stays whole, though it may be written with some of these signs, and so does the selector
+  of the colours after one that the list has with none in it: these are a closed number, so no words can be hidden in one.
+  What is said of the text of the machine's files, but for `CLAUDE.md`, has the signs of an emoji escaped too, since two
+  rules on tools may differ by one alone.
 - **What a project prints is data** too: it is cut, and shown after a line that says so.
 - **The page of `due`** quotes what others wrote, and names weak points. Every text in it is escaped by the one function
   that makes a piece of it. It has no script, and its own policy (`Content-Security-Policy`) lets it run none and load

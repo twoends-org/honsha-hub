@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { terminalFor } from "../../base/paths.ts";
 import { BY_HAND } from "./apply.ts";
 import ofMachine from "./module.ts";
-import { copiesIn, copyLines, setUpLines, setUpStanding } from "./set-up.ts";
+import { copiesIn, copyLines, linesToWrite, setUpLines, setUpStanding } from "./set-up.ts";
 import { gitleaksThat } from "../../base/gitleaks-testing.ts";
 import { slashes, temporaryFolder } from "../../base/testing.ts";
 
@@ -161,6 +161,44 @@ test("no value of the machine's own is said, where it may be a secret, and a key
   ]);
   assert.ok(!what.join("\n").includes("s3cret"), "a value of the machine's was said");
   assert.ok(!/[\p{Cc}\p{Cf}]/u.test(what.join("")), "a control or format character reached the terminal as it is");
+});
+
+const denying = (folder: string): string => JSON.stringify({ permissions: { deny: [`Read(~/${folder}/**)`] } });
+
+test("two rules that differ by a sign of an emoji alone are told apart, and one that the machine lacks is said with it", () => {
+  const { root, folder } = setUp({ "settings.json": denying("\u2764\ufe0f") }, { "settings.json": denying("\u2764") });
+  assert.deepEqual(setUpStanding(copiesIn(root), folder)[0]?.what, [
+    `permissions.deny lacks "Read(~/\u2764${String.raw`\ufe0f`}/**)"`,
+    'permissions.deny also holds "Read(~/\u2764/**)"',
+  ]);
+
+  const [missing] = setUpStanding(copiesIn(root), temporaryFolder());
+  assert.ok(missing !== undefined);
+  assert.deepEqual(linesToWrite(missing, denying("\u2764\ufe0f")), [
+    `  permissions.deny lacks "Read(~/\u2764${String.raw`\ufe0f`}/**)"`,
+  ]);
+});
+
+test("an emoji stays whole in a line of `CLAUDE.md`, and shows its signs in one of any other file, as an agent or settings by another name", () => {
+  const heart = "\u2764\ufe0f";
+  const copies = {
+    "agents/a.md": `tools: Read(~/${heart}/**)\n`,
+    "broken.json": `${heart}\n`,
+    "CLAUDE.md": `- ${heart}\n`,
+    "settings.JSON": `${denying(heart)}\n`,
+  };
+  const { root, folder } = setUp(copies, { "settings.JSON": "{}\n" });
+  const [agent, broken, rules, settings] = setUpStanding(copiesIn(root), folder).toSorted((one, other) =>
+    one.file.toLowerCase() < other.file.toLowerCase() ? -1 : 1,
+  );
+  assert.ok(agent !== undefined && broken !== undefined && rules !== undefined && settings !== undefined);
+  assert.deepEqual(linesToWrite(rules, copies["CLAUDE.md"]), [`  + - ${heart}`]);
+  assert.deepEqual(linesToWrite(agent, copies["agents/a.md"]), [`  + tools: Read(~/\u2764${String.raw`\ufe0f`}/**)`]);
+  assert.deepEqual(linesToWrite(settings, copies["settings.JSON"]), [
+    "  - 1 line that the machine's file alone holds",
+    `  + {"permissions":{"deny":["Read(~/\u2764${String.raw`\ufe0f`}/**)"]}}`,
+  ]);
+  assert.ok(!broken.what.join("").includes(heart), broken.what.join(""));
 });
 
 test("a settings file that does not parse is said, and whose it is", () => {

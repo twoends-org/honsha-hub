@@ -155,7 +155,7 @@ As an issue on GitHub, by `github-issues`:
 - The title of a new entry is one line of 100 signs at most. Its words are 32,000 signs at most. Neither holds a control
   sign, but tab and line ends in the words, nor a sign that turns the direction of a line, a tag, or a selector of a
   variation, as an emoji may. `backlog add` refuses them. What a hand writes on the host is not checked, and is printed
-  escaped.
+  with these signs escaped, but where they are part of an emoji.
 - The line `Depends on:` is the first of the text that `backlog add` writes, so that no line of the words is read in its
   place.
 - Only an open entry is closed, started, stopped or given another priority; one is started once, and only where its

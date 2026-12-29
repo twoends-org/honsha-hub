@@ -16,16 +16,28 @@ export function slashes(path: string): string {
   return sep === "/" ? path : path.replaceAll(sep, "/");
 }
 
+/** What could move the cursor, erase the line above or turn the text around, and what no reader shows. */
+const UNSEEN = String.raw`[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]`;
+const EACH_UNSEEN = new RegExp(UNSEEN, "gv");
+const EACH_OR_EMOJI = new RegExp(String.raw`(\p{RGI_Emoji})(\ufe0f?)|${UNSEEN}`, "gv");
+
+const escaped = (sign: string): string => `\\u${(sign.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}`;
+
 /**
- * Escapes what could move the cursor, erase the line above or turn the text around, and the selectors of a variation,
- * which no reader shows. The letters of every language stay.
+ * Escapes each sign of `UNSEEN`, in an emoji too: of two texts held against each other, such a sign may be all that
+ * differs. The letters of every language stay.
  */
-export function printable(text: string): string {
-  return text.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Variation_Selector}]/gu, (each) => {
-    const code = (each.codePointAt(0) ?? 0).toString(16).padStart(4, "0");
-    return `\\u${code}`;
+export const exact = (text: string): string => text.replaceAll(EACH_UNSEEN, escaped);
+
+/**
+ * `exact`, but for each emoji that Unicode lists, which stays whole: the list is closed, so nobody hides words in one.
+ * Some keyboards write the selector of the colours after one that the list has with none: there it stays too.
+ */
+export const printable = (text: string): string =>
+  text.replaceAll(EACH_OR_EMOJI, (each, emoji: string | undefined, selector: string | undefined) => {
+    if (emoji === undefined) return escaped(each);
+    return emoji.includes("\ufe0f") ? emoji + exact(selector ?? "") : each;
   });
-}
 
 /**
  * Every line that a command prints goes through this, whoever wrote the words in it. Tabs stay, since an entry's text
@@ -35,13 +47,17 @@ export const printed = (text: string): string => text.split("\t").map(printable)
 
 /**
  * Cut after `signs` characters, with a `…`. One beyond the first plane, which the text holds in two units, stays whole.
+ * A cut inside an emoji goes back until it leaves no sign that would be escaped where the text is printed.
  */
 export function shown(text: string, signs: number): string {
   const safe = printable(text);
   // A text never holds more characters than units: only a longer one is counted.
   if (safe.length <= signs) return safe;
   const all = [...safe];
-  return all.length > signs ? `${all.slice(0, signs).join("")}…` : safe;
+  if (all.length <= signs) return safe;
+  const kept = all.slice(0, signs);
+  while (printable(kept.join("")) !== kept.join("")) kept.pop();
+  return `${kept.join("")}…`;
 }
 
 /** The longest list of paths that a command names fits, and no flood does. */

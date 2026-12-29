@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { diff, isDeepStrictEqual } from "node:util";
 import { filesOf, isFolder, linkIn, statOf, textIn, textOf } from "../../base/files.ts";
-import { line, printable, slashes, wordsOf } from "../../base/printing.ts";
+import { exact, line, printable, slashes, wordsOf } from "../../base/printing.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 
 export function setUpFolder(root: string): string {
@@ -30,7 +30,7 @@ export interface Standing {
   file: string;
   machinePath: string;
   state: "missing" | "differs" | "wrong";
-  /** Of a settings file that differs, what differs; where a file does not parse, why: as `printable` writes them. */
+  /** Of a settings file that differs, what differs; where a file does not parse, why: as `exact` writes them. */
   what: string[];
   /** Whether it is the home's copy that cannot be read, which nothing is then to be written from. */
   ofHub: boolean;
@@ -132,7 +132,7 @@ function standingOf(copy: string, file: string, path: string): Standing | undefi
   // The home's copy is read first: a copy that does not parse is never to be written, where the machine lacks it too.
   const hub = file.endsWith(".json") ? parsed(copy, "hub") : undefined;
   if (hub !== undefined && "problem" in hub) {
-    return { ...at, state: "wrong", what: [printable(hub.problem)], ofHub: true };
+    return { ...at, state: "wrong", what: [exact(hub.problem)], ofHub: true };
   }
   const stat = statOf(path);
   if (stat === undefined || !stat.isFile()) return { ...at, state: "missing", what: [], ofHub: false };
@@ -141,7 +141,7 @@ function standingOf(copy: string, file: string, path: string): Standing | undefi
   }
   const machine = parsed(textOf(path), "machine");
   if ("problem" in machine) return { ...at, state: "wrong", what: [machine.problem], ofHub: false };
-  const what = differences(hub.value, machine.value).map(printable);
+  const what = differences(hub.value, machine.value).map(exact);
   return what.length === 0 ? undefined : { ...at, state: "differs", what, ofHub: false };
 }
 
@@ -160,8 +160,11 @@ const linesIn = (text: string): string[] => text.replace(/\n$/, "").split("\n");
 /**
  * What an apply would write of the home's copy and `setUpLines` does not say, for whoever is about to say yes to it: every
  * line that the machine's file lacks, where it would stand. Of the machine's own lines only how many go is said.
+ * An emoji stays whole in `CLAUDE.md` alone: any other file may hold rules on tools, where each sign counts, as the settings
+ * by whatever name a system opens them, or the head of an agent.
  */
 export function linesToWrite({ file, machinePath, state }: Standing, copy: string): string[] {
+  const said = (text: string): string => `  ${file === "CLAUDE.md" ? printable(text) : exact(text)}`;
   if (file.endsWith(".json")) return state === "differs" ? [] : alone(JSON.parse(copy), "", "hub").map(said);
   if (state === "missing") return linesIn(copy).map((each) => said(`+ ${each}`));
   const lines: string[] = [];
@@ -179,8 +182,6 @@ export function linesToWrite({ file, machinePath, state }: Standing, copy: strin
   // One that ends its last line, and one that does not, hold the same lines.
   return lines.length === 0 ? [said("only how its last line ends differs")] : lines;
 }
-
-const said = (text: string): string => `  ${printable(text)}`;
 
 /**
  * How the machine's files stand against the home's copies, as lines, and what gitleaks finds in these: they are in the
