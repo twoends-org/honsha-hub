@@ -1,7 +1,7 @@
 // How the plugin reads files: those of a folder that it holds against another, and JSON that a hand may have written.
 
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync, type Stats } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { slashes } from "./printing.ts";
 
 /**
@@ -94,7 +94,7 @@ function isSameFile(one: string, other: string): boolean {
 }
 
 /** Some systems pass over the capitals of a name, and some over the signs that nobody sees. */
-const folded = (name: string): string => name.replaceAll(/\p{DI}/gu, "").toUpperCase();
+export const folded = (name: string): string => name.replaceAll(/\p{DI}/gu, "").toUpperCase();
 
 /**
  * Whether what stands at `path` in a folder is what some system opens there by `name`. This one is asked too, since it may
@@ -102,6 +102,36 @@ const folded = (name: string): string => name.replaceAll(/\p{DI}/gu, "").toUpper
  */
 export const opensAs = (folder: string, path: string, name: string): boolean =>
   folded(path) === folded(name) || isSameFile(join(folder, path), join(folder, name));
+
+/**
+ * The name that this system says it opened a file by: Windows and macOS give the file's own, Linux the one that was asked
+ * for, and some disks none. Of a link each says where it leads, which is no name of it.
+ */
+function nameSaid(path: string): string | undefined {
+  if (isLink(path)) return undefined;
+  try {
+    return basename(realpathSync.native(path));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The path with the name that its folder holds for what this system opens there: it may be opened by others, and what is
+ * put in its place under one of them takes its own name away. No name is guessed, since each system has its own rules for
+ * those that it takes for one: undefined where neither the system nor the file's number tells it.
+ */
+export function pathAsHeld(path: string): string | undefined {
+  if (!anythingAt(path)) return path;
+  const folder = dirname(path);
+  const names = readdirSync(folder);
+  if (names.includes(basename(path))) return path;
+  const said = nameSaid(path);
+  if (said !== undefined && names.includes(said)) return join(folder, said);
+  // The names of one file, as hard links are, have one number.
+  const [own, another] = names.filter((each) => isSameFile(path, join(folder, each)));
+  return own === undefined || another !== undefined ? undefined : join(folder, own);
+}
 
 /** Whether anything is at a path, a symbolic link that leads nowhere included. */
 export const anythingAt = (path: string): boolean => thereOf(() => lstatSync(path)) !== undefined;

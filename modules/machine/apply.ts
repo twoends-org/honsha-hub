@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { anythingAt, isFolder, opensAs, textIn } from "../../base/files.ts";
 import { originOf, runGit, withStore } from "../../base/git.ts";
 import { bring, defaultOnOrigin, type Tip } from "../../base/origin.ts";
@@ -199,10 +199,10 @@ function filesInTheWay(claude: string, file: string): string[] {
   return way.filter((path) => anythingAt(path) && !isFolder(path)).map(slashes);
 }
 
-function inTheWay(claude: string, files: string[]): string[] {
-  const paths = files.map((file) => slashes(join(claude, file)));
+function inTheWay(claude: string, standing: Standing[]): string[] {
+  const paths = standing.map(({ machinePath }) => machinePath);
   const kinds: [string, string[]][] = [
-    ["a file where the home keeps a folder", files.flatMap((file) => filesInTheWay(claude, file))],
+    ["a file where the home keeps a folder", standing.flatMap(({ file }) => filesInTheWay(claude, file))],
     ["a folder where the home keeps a file", paths.filter(isFolder)],
     [
       "a read-only file, which Windows lets nothing replace until the person makes it writable",
@@ -215,6 +215,7 @@ function inTheWay(claude: string, files: string[]): string[] {
 }
 
 interface Change {
+  /** From Claude Code's folder, by the name that it has there. */
   file: string;
   told: string[];
 }
@@ -250,7 +251,8 @@ function signOf(told: string[], texts: Map<string, Buffer>): string {
  * so a yes holds for what the person was told, and not where that has changed since, by who published or on the machine.
  * It throws before it writes anything inside a session of Claude Code, where a copy of the home cannot be read, where the
  * folder's set-up is not the published one, and where the machine has a file in the place of a folder of the set-up, a
- * folder in the place of a file, or, on Windows, a read-only file that it is to replace.
+ * folder in the place of a file, a file that it opens by another name and does not say which, or, on Windows, a read-only
+ * file that it is to replace.
  */
 export function machineApply(
   root: string,
@@ -277,10 +279,7 @@ export function machineApply(
     const why = broken.map((found) => `${printable(`machine/claude/${found.file}`)}: ${found.what.join(" ")}`);
     throw new Error(`nothing was written: ${why.join("; ")}`);
   }
-  const blocking = inTheWay(
-    claude,
-    standing.map(({ file }) => file),
-  );
+  const blocking = inTheWay(claude, standing);
   if (blocking.length > 0) {
     throw new Error(
       `nothing was written: this machine holds ${blocking.join("; ")}. The person looks at what is there and moves it ` +
@@ -297,7 +296,7 @@ export function machineApply(
     return;
   }
   const changes = standing.map((each) => ({
-    file: each.file,
+    file: relative(claude, each.machinePath),
     told: [...setUpLines(each), ...linesToWrite(each, textIn(copies.get(each.file) ?? Buffer.alloc(0)))],
   }));
   const told = changes.flatMap((each) => each.told);

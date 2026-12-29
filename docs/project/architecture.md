@@ -99,6 +99,9 @@ Each script says how it does its part; what binds several is here.
   again, and only where the digest is the same writes each file that the machine lacks or holds otherwise, whole at every
   moment, and keeps the one that it replaces (`modules/machine/write.ts`). On Linux and macOS both are then for that user alone, whoever could read
   the file before; on Windows the folder says who reads them. Where the system stops it at a file, that one stays as it was, and what was made beside it is taken away, or named where that fails.
+  Where the system opens a copy's path as a file of another name, as `settings.JSON` where capitals do not count, that file is
+  the one held against the copy, named and replaced, under the name that it has; where neither the system nor the file's
+  number says which it is, that is said and nothing is written (`pathAsHeld` in `base/files.ts`).
 - **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on

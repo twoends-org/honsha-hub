@@ -91,6 +91,27 @@ test("of a settings file, each key that differs is said, each rule of a list tha
   ]);
 });
 
+test("a settings file in other capitals is held key by key too, and the machine's own rules that would go are named", () => {
+  const machine = { permissions: { deny: ["Bash(gh pr merge *)", "Read(./private/**)"], ask: ["Bash(git tag *)"] } };
+  const hub = JSON.stringify({ permissions: { deny: ["Bash(gh pr merge *)", "Bash(git push *)"] } });
+  const { root, folder } = setUp({ "settings.JSON": hub }, { "settings.JSON": JSON.stringify(machine) });
+  const [found] = setUpStanding(copiesIn(root), folder);
+  assert.ok(found !== undefined);
+  assert.deepEqual(found.what, [
+    'permissions.deny lacks "Bash(git push *)"',
+    'permissions.deny also holds "Read(./private/**)"',
+    'permissions.ask also holds "Bash(git tag *)"',
+  ]);
+  assert.deepEqual(linesToWrite(found, hub), []);
+
+  const [missing] = setUpStanding(copiesIn(root), temporaryFolder());
+  assert.ok(missing !== undefined);
+  assert.deepEqual(linesToWrite(missing, hub), [
+    '  permissions.deny lacks "Bash(gh pr merge *)"',
+    '  permissions.deny lacks "Bash(git push *)"',
+  ]);
+});
+
 test("the order of a list counts, and an item that comes twice, but among the rules of the permissions", () => {
   const hub = {
     permissions: { deny: ["Bash(b)", "Bash(a)", "Bash(a)"] },
@@ -179,25 +200,18 @@ test("two rules that differ by a sign of an emoji alone are told apart, and one 
   ]);
 });
 
-test("an emoji stays whole in a line of `CLAUDE.md`, and shows its signs in one of any other file, as an agent or settings by another name", () => {
+test("an emoji stays whole in a line of `CLAUDE.md`, and shows its signs in one of any other file, as an agent", () => {
   const heart = "\u2764\ufe0f";
   const copies = {
     "agents/a.md": `tools: Read(~/${heart}/**)\n`,
     "broken.json": `${heart}\n`,
     "CLAUDE.md": `- ${heart}\n`,
-    "settings.JSON": `${denying(heart)}\n`,
   };
-  const { root, folder } = setUp(copies, { "settings.JSON": "{}\n" });
-  const [agent, broken, rules, settings] = setUpStanding(copiesIn(root), folder).toSorted((one, other) =>
-    one.file.toLowerCase() < other.file.toLowerCase() ? -1 : 1,
-  );
-  assert.ok(agent !== undefined && broken !== undefined && rules !== undefined && settings !== undefined);
+  const { root, folder } = setUp(copies);
+  const [rules, agent, broken] = setUpStanding(copiesIn(root), folder);
+  assert.ok(agent !== undefined && broken !== undefined && rules !== undefined);
   assert.deepEqual(linesToWrite(rules, copies["CLAUDE.md"]), [`  + - ${heart}`]);
   assert.deepEqual(linesToWrite(agent, copies["agents/a.md"]), [`  + tools: Read(~/\u2764${String.raw`\ufe0f`}/**)`]);
-  assert.deepEqual(linesToWrite(settings, copies["settings.JSON"]), [
-    "  - 1 line that the machine's file alone holds",
-    `  + {"permissions":{"deny":["Read(~/\u2764${String.raw`\ufe0f`}/**)"]}}`,
-  ]);
   assert.ok(!broken.what.join("").includes(heart), broken.what.join(""));
 });
 
