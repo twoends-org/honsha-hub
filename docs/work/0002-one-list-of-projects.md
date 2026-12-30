@@ -120,6 +120,11 @@ Approved: the person approved this plan and its lane on 2026-12-30, with the mig
 - `projects add` no longer knows `--beside`, and `backlog add` takes an entry for any project of the home.
 - `backlog start` has the session of a project with `flow` and `guards` off, in its folder and in the merged profile, work in that
   folder, on the default branch, and open no work. Everywhere else its words are the same.
+- Of criterion 4, which the review could not verify from the code in one point: `its default branch` is the one that the usual
+  default branch confirms. Where the clone does not know `origin`'s default branch, or that one holds no profile, a branch
+  that the profile alone names gives a worktree, as the plan asks of any doubt. The proof is in the code of the Honsha that is
+  installed, read on 2026-12-30: with a remote, `defaultFor` and `ownDefault` in its `base/project.ts` stop there and ask the
+  person, so that nothing could be published either.
 - `cross-review` has what is of any project become an entry, and records a review in the home alone. `dispatch` looks at a folder
   before any session that takes no worktree, and still treats the home as before where the list names it.
 - Of the trials: on a home made for it, `projects` printed the two lists as one and left the file as it was; `projects add … --beside` ended in
