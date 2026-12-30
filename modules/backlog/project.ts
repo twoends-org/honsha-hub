@@ -116,8 +116,40 @@ export function joinOf(folder: string): Join {
   const known = knownOf(folder, [`${ORIGIN}${branch.name}`, `refs/heads/${branch.name}`]);
   const [branchRef] = known;
   if (branchRef === undefined) return "joined";
-  if (known.every((name) => holdsProfile(folder, name) === false)) return "begun";
+  if (known.every((name) => holdsProfile(folder, name) === false)) {
+    // The folder's own profile may name a branch that is not the default one: where that one holds a profile, or cannot
+    // be read, the join ended.
+    const [usual] = knownOf(folder, USUAL);
+    return usual === undefined || holdsProfile(folder, usual) === false ? "begun" : "joined";
+  }
   return publishes(folder, profile, branch.name, branchRef) ? "publishes" : "joined";
+}
+
+/** Null where git does not know the default branch, or cannot read what the profile there says of it. */
+function defaultOf(folder: string): string | null {
+  const [usual] = knownOf(folder, USUAL);
+  if (usual === undefined) return null;
+  if (holdsProfile(folder, usual) !== false) {
+    const named = namedIn(profileOn(folder, usual) ?? "");
+    return named === "wrong" ? null : named.name;
+  }
+  const points = runGit(folder, ["for-each-ref", "--format=%(symref)", usual]);
+  if (!points.ok) return null;
+  return (points.out.trim() || usual).replace(/^refs\/(?:heads|remotes\/origin)\//, "");
+}
+
+/**
+ * Whether the folder stands on the project's default branch. The merged profile says which that is, and never the folder's
+ * own, which comes with the branch that is asked about. Whatever is not known makes the answer no.
+ */
+export function standsOnDefault(folder: string): boolean {
+  const head = runGit(folder, ["symbolic-ref", "--quiet", "HEAD"]);
+  if (!head.ok) return false;
+  const any = runGit(folder, ["for-each-ref", "--count=1"]);
+  // With no commit yet, there is one branch and nothing on it.
+  if (any.ok && any.out === "") return true;
+  const branch = defaultOf(folder);
+  return branch !== null && head.out.trim() === `refs/heads/${branch}`;
 }
 
 export interface Landed {

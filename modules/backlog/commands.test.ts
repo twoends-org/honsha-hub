@@ -545,6 +545,45 @@ test("an entry of a project that publishes from its default branch is worked on 
   assert.doesNotMatch(written, /honsha work|honsha:work|EnterWorktree|merge/);
 });
 
+const lastOf = (own: string): string => startedIn(own).split("\n").at(-1) ?? "";
+
+test("a session that takes no worktree starts at the person's word where the folder is not on the default branch", () => {
+  const off = '{ "modulesOff": ["flow", "guards"] }';
+  // What the default branch holds, and what the folder's branch adds: not joined, a join begun, one that publishes.
+  for (const [there, here] of [
+    [null, null],
+    [null, "{}"],
+    [off, null],
+  ] as const) {
+    const { own, shop } = withShop();
+    const hold = (profile: string | null): void => {
+      if (profile === null) return;
+      writeFileSync(join(shop, "honsha.json"), profile);
+      commitAll(shop);
+    };
+    hold(there);
+    assert.match(lastOf(own), /^Start the session of 0001 now, in /);
+    git(shop, "switch", "--quiet", "--create", "somebody-s");
+    hold(here);
+    const last = lastOf(own);
+    for (const part of [
+      "Start the session of 0001 only at the person's word, in ",
+      IN_FOLDER,
+      "`git remote set-head origin --auto`",
+      "tell them first which branch it stands on and who made its commits: start the session once they say so. Where none ",
+    ]) {
+      assert.ok(last.includes(part), last);
+    }
+    assert.ok(!last.includes("somebody-s"), last);
+  }
+  // One that takes a worktree starts at once, wherever the folder stands.
+  const { own, shop } = withShop();
+  writeFileSync(join(shop, "honsha.json"), "{}");
+  commitAll(shop);
+  git(shop, "switch", "--quiet", "--create", "somebody-s");
+  assert.match(lastOf(own), IN_WORKTREE);
+});
+
 test("a start whose project has no levels to read says so in a line, and the session still starts", () => {
   const tracker = memoryTracker([{ number: 1, title: "Sell the first book", project: "shop" }]);
   const folder = slashes(join(hub, "shop"));
