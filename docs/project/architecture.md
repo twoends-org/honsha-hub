@@ -125,12 +125,13 @@ Each script says how it does its part; what binds several is here.
   asks the remote for none, and ends in an error where git is older than 2.45 and could not be told so. The skill acts in any
   folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
 - **`portal`** starts a server that outlives it, and nothing else here does. A command waits for what it starts: so a small
-  program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server waits for
-  nothing that is slow, and of git for the list of the projects alone, as the person opens the page: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
+  program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server itself
+  asks git for the list of the projects alone, as the person opens the page, and the system whether each folder is there: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
   page is of the last answers, which are in the server's memory alone. While something is read the page has the browser load it
   again every two seconds; what is a minute old is read again as the page is opened, and all of it where the person asks.
   How a project stands is what `honsha upkeep` and `honsha doctor --read-only` say, in numbers (`standing.ts`); its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
+  In a clone made without some of its objects they are not known where git is older than 2.45, as for `backlog look` (`refuseToFetch` in `base/git.ts`).
   What was not read is not known, with why, and never none. The server ends an hour after the page was last loaded, and a page that
   stays open says so shortly before.
 - **The portal without a session** starts from a file that `portal --launcher` writes, in the form of the system that it runs on, and in no folder of
@@ -250,8 +251,8 @@ module is off where both the folder's profile and the merged one name it under `
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
   command is started by a git that was given it. git tidies up nothing by itself either, in any folder.
-- **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook
-  in place, and never the one that writes in its place, and fetches nothing there, but where git is older than 2.45 and
+- **What runs by itself writes nothing in a project, nor does the portal**: `due` and the portal run the doctor with `--read-only`, which puts no git hook
+  in place, and never the one that writes in its place, and fetch nothing there, but where git is older than 2.45 and
   the clone was made without some of its objects: git then brings by itself the ones that it is asked about.
 - **`honsha outdated` runs what a project's `honsha.json` names**, and `due` runs it with nobody looking where a schedule
   starts it. So it never runs in the project's folder, which may stand on a branch that someone pushed: it runs in a copy

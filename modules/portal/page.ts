@@ -107,9 +107,11 @@ const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class
 ${insideOf(card, words, now)}
 </li>`;
 
+/** Read once: the server goes on where the folder of its version goes, as after an update. */
+const STYLE = styleOf(join(import.meta.dirname, "page.css"));
+
 /** `again` is the address that has all read anew, where there is one. The page asks for no translation, which would send its text elsewhere. */
 function documentOf(words: Words, again: string | null, lead: string, inside: Markup): string {
-  const style = styleOf(join(import.meta.dirname, "page.css"));
   return `${
     markup`<!doctype html>
 <html lang="${words.language}" translate="no">
@@ -119,7 +121,7 @@ function documentOf(words: Words, again: string | null, lead: string, inside: Ma
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${words.title} · Honsha</title>
 <style>
-${style}
+${STYLE}
 </style>
 </head>
 <body>

@@ -1,6 +1,8 @@
 // Tests of what the page says, in each language, and that nothing of what others wrote is more than text there.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { test } from "node:test";
 import type { Seen } from "./look.ts";
 import { brokenPage, type Card, endedPage, pageOf } from "./page.ts";
@@ -31,6 +33,19 @@ function card(standing: Partial<Standing> | null, changes: Seen["changes"] | nul
 }
 
 const said = (one: Card, words = en): string => textIn(pageOf([one], words, "/again", NOW));
+
+test("the page goes on where the folder of the plugin's version is gone", (context) => {
+  context.mock.method(fs, "readFileSync", () => {
+    throw new Error("gone");
+  });
+  syncBuiltinESMExports();
+  context.after(() => {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  assert.match(said(card({})), /shop in order/);
+  assert.match(textIn(brokenPage("no home", en, "/again")), /no home/);
+});
 
 test("a card says in each language how many of each thing there are, one or more, and names no other", () => {
   const counts = { vulnerabilities: 1, alerts: 2, reviews: 1, open: 3 };

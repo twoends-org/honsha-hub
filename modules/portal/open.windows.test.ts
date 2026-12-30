@@ -2,7 +2,7 @@
 // say, everybody else is refused, and the server ends by itself.
 
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -26,7 +26,9 @@ import { textIn } from "./testing.ts";
 const OPENING = join(homedir(), "honsha-portal.html");
 
 const asked = join(temporaryFolder(), "asked");
-const honsha = honshaThat(`
+const plugin = temporaryFolder();
+const honsha = honshaThat(
+  `
   import { appendFileSync } from "node:fs";
   const words = process.argv.slice(2);
   appendFileSync(${JSON.stringify(asked)}, words.join(" ") + "\\n");
@@ -39,7 +41,9 @@ const honsha = honshaThat(`
         ]
       : ["security", "quality", "upkeep"].map((name) => ({ word: "ok", text: "done", about: "review", name }));
   console.log(JSON.stringify({ root, looked: null, project, machine: [] }));
-`);
+`,
+  join(plugin, "bin"),
+);
 process.env.PATH = `${honsha}${delimiter}${process.env.PATH}`;
 
 const taken = join(temporaryFolder(), "taken.html");
@@ -169,6 +173,27 @@ test("the command opens a page that one browser alone can see, which fills with 
     textIn((await ask(`${page}ended`, { cookie })).body),
     /The portal ends an hour after its page was last loaded/,
   );
+});
+
+test("with no `honsha` on the PATH, as by a double click, the server finds the one that Claude Code installed", async (context) => {
+  const { PATH = "", CLAUDE_CONFIG_DIR } = process.env;
+  context.after(() => {
+    process.env.PATH = PATH;
+    if (CLAUDE_CONFIG_DIR === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = CLAUDE_CONFIG_DIR;
+  });
+  const without = PATH.split(delimiter).filter((folder) => !existsSync(join(folder, "honsha")));
+  process.env.PATH = without.join(delimiter);
+  const claude = temporaryFolder();
+  mkdirSync(join(claude, "plugins"));
+  const plugins = { "honsha@honsha": [{ scope: "user", installPath: plugin }] };
+  writeFileSync(join(claude, "plugins", "installed_plugins.json"), JSON.stringify({ plugins }));
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  open(hubOf([]), () => {}, 5000, [process.execPath, browser]);
+  const { page, cookie } = await letIn();
+  await ask(page, { cookie });
+  await until(async () => ((await ask(`${page}reading`, { cookie })).status === 303 ? true : null));
+  assert.match(textIn((await ask(page, { cookie })).body), /The home 1 known vulnerability/);
 });
 
 async function loaded(page: string, cookie: string, times: number): Promise<void> {

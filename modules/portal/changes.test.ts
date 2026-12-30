@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { gitBefore245 } from "../../base/git-testing.ts";
 import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { asMerged, committed, git, refusal, repository, temporaryFolder } from "../../base/testing.ts";
 import { changesIn } from "./changes.ts";
@@ -53,6 +54,23 @@ test("in a clone made without some of its objects, a commit that it lacks is not
   assert.deepEqual([changesIn(clone).branch, titles(clone)], ["main", ["chore: a home"]]);
   assert.ok(!runGit(clone, ["cat-file", "-e", lacks], NOT_FROM_THE_REMOTE).ok, "nothing was brought from the remote");
 });
+
+test(
+  "the changes of such a clone are not read by a git that cannot be told to ask no remote",
+  {
+    skip: process.platform === "win32",
+  },
+  (context) => {
+    const folder = committed();
+    gitBefore245(context);
+    assert.deepEqual(titles(folder), ["chore: a home"]);
+    git(folder, "config", "remote.origin.promisor", "true");
+    assert.match(
+      refusal(() => changesIn(folder)),
+      /is not looked at: .* older than 2\.45, would ask the remote for them$/,
+    );
+  },
+);
 
 test("a repository with no commit has no change, and a folder where git cannot work is an error", () => {
   const folder = temporaryFolder();
