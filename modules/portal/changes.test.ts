@@ -1,9 +1,11 @@
 // Tests of the last changes of a project: of which branch they are, and what is said where there are none.
 
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { asMerged, committed, git, refusal, repository, temporaryFolder } from "../../base/testing.ts";
 import { changesIn } from "./changes.ts";
 
@@ -37,6 +39,19 @@ test("a tag of the branch's name does not take its place", () => {
   git(folder, "tag", "main");
   commit(folder, "after the tag");
   assert.deepEqual(titles(folder), ["after the tag", "chore: a home"]);
+});
+
+test("in a clone made without some of its objects, a commit that it lacks is not asked of the remote", () => {
+  const [from, clone] = [committed(), join(temporaryFolder(), "clone")];
+  git(from, "config", "uploadpack.allowFilter", "true");
+  git(from, "clone", "--quiet", "--filter=blob:none", pathToFileURL(from).href, clone);
+  commit(from, "not fetched");
+  const lacks = git(from, "rev-parse", "HEAD");
+  const refs = join(clone, ".git", "refs", "remotes", "origin");
+  mkdirSync(refs, { recursive: true });
+  writeFileSync(join(refs, "main"), `${lacks}\n`);
+  assert.deepEqual([changesIn(clone).branch, titles(clone)], ["main", ["chore: a home"]]);
+  assert.ok(!runGit(clone, ["cat-file", "-e", lacks], NOT_FROM_THE_REMOTE).ok, "nothing was brought from the remote");
 });
 
 test("a repository with no commit has no change, and a folder where git cannot work is an error", () => {

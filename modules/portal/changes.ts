@@ -25,28 +25,33 @@ const ORIGIN = "refs/remotes/origin/HEAD";
 
 const shortOf = (ref: string): string => ref.replace(/^refs\/(?:heads|remotes)\//, "");
 
+const asked = (folder: string, words: string[]) => runGit(folder, words, NOT_FROM_THE_REMOTE);
+
 /** Whole names: a tag can take the place of a short one. Null where git holds no such reference. */
 function ledTo(folder: string, name: string): string | null {
-  const ref = runGit(folder, ["symbolic-ref", "--quiet", name]);
+  const ref = asked(folder, ["symbolic-ref", "--quiet", name]);
   if (!ref.ok) return null;
-  return runGit(folder, ["show-ref", "--verify", "--quiet", ref.out]).ok ? ref.out : null;
+  return asked(folder, ["show-ref", "--verify", "--quiet", ref.out]).ok ? ref.out : null;
 }
 
 /** Throws where git cannot work there. */
 export function changesIn(folder: string): Changes {
-  const there = runGit(folder, ["rev-parse", "--git-dir"]);
+  const there = asked(folder, ["rev-parse", "--git-dir"]);
   if (!there.ok) throw new Error(there.said);
   const ref = ledTo(folder, ORIGIN) ?? ledTo(folder, "HEAD");
   const branch = ref === null ? null : shortOf(ref);
-  if (ref === null && !runGit(folder, ["rev-parse", "--verify", "--quiet", "HEAD"]).ok) return { branch, last: [] };
-  const asked = runGit(
-    folder,
-    ["log", `--max-count=${HOW_MANY}`, "--no-show-signature", "--format=%cI %s", ref ?? "HEAD", "--"],
-    NOT_FROM_THE_REMOTE,
-  );
-  if (!asked.ok) throw new Error(asked.said);
+  if (ref === null && !asked(folder, ["rev-parse", "--verify", "--quiet", "HEAD"]).ok) return { branch, last: [] };
+  const log = asked(folder, [
+    "log",
+    `--max-count=${HOW_MANY}`,
+    "--no-show-signature",
+    "--format=%cI %s",
+    ref ?? "HEAD",
+    "--",
+  ]);
+  if (!log.ok) throw new Error(log.said);
   // Whole, since the line of a commit with no title ends with a blank.
-  const last = asked.whole
+  const last = log.whole
     .replace(/\n$/, "")
     .split("\n")
     .map((each) => {

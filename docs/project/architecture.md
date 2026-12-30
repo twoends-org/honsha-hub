@@ -7,7 +7,8 @@
   only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
   Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`. One runs at the start of a session,
+  `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`; and the script of the portal in a user's home directory,
+  which starts `base/start.mjs` of the version that is installed: where that file moves, each one already written fails. One of the hooks runs at the start of a session,
   and speaks in the home that the machine names, and in a worktree of it, alone: it says the rules of the home's sessions,
   which the modules that are always on give (`atStart`), and that a newer version is there. It reads nothing in the
   folder, and follows no link there. The other runs before each command of the shell, in any folder, and in the
