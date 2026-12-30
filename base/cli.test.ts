@@ -82,7 +82,7 @@ test("what is no command, and a command with the wrong words after it, end in an
     [["projects", "remove"], "honsha-hub: `projects remove` takes one name"],
     [["projects", "all"], 'honsha-hub: `projects` takes nothing after it but add or remove: "all"'],
     [["baseline", "follow"], "honsha-hub: `baseline follow` takes one name, and the baselines"],
-    [["projects", "add", "shop", "--besides"], "honsha-hub: `projects add` does not know --besides"],
+    [["projects", "add", "shop", "--beside"], "honsha-hub: `projects add` does not know --beside"],
     [["init"], "honsha-hub: `init` takes one folder"],
     [["init", "one", "two"], 'honsha-hub: `init` takes one folder: "one two"'],
     [["init", "--with", "lessons"], "honsha-hub: `init` does not know --with"],

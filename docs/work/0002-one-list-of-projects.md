@@ -114,7 +114,16 @@ Approved: the person approved this plan and its lane on 2026-12-30, with the mig
 
 ### What changed
 
-<what is true now, in a few lines>
+- A home keeps one list of projects. One that still holds a second, under `beside`, is read as one, with every baseline and
+  folder, and the first command that writes the list leaves it under `projects`. The form is still 2. Tests hold the reading,
+  and the writing by `projects add`, `projects remove` and `baseline follow`; they failed before the change.
+- `projects add` no longer knows `--beside`, and `backlog add` takes an entry for any project of the home.
+- `backlog start` has the session of a project with `flow` and `guards` off, in its folder and in the merged profile, work in that
+  folder, on the default branch, and open no work. Everywhere else its words are the same.
+- `cross-review` has what is of any project become an entry, and records a review in the home alone. `dispatch` looks at a folder
+  before any session that takes no worktree, and still treats the home as before where the list names it.
+- Of the trials: on a home made for it, `projects` printed the two lists as one and left the file as it was; `projects add … --beside` ended in
+  `does not know --beside`; and `projects add` then left one list, with the baseline, the folders and the form 2.
 
 ### Deviations
 

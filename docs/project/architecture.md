@@ -52,8 +52,8 @@ Each script says how it does its part; what binds several is here.
   baseline or in `machine/claude/` (`filesOf`). A `baselines/` that is one counts as empty in the same way. `status` says of
   a `lessons/` that became one since, which Honsha was told of, and of a document that is one, which the sessions in the home
   read.
-- **`status`, `cross-review` and `due`** run a command of Honsha's in every project, in what stands beside them and in the
-  home, six at once at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
+- **`status`, `cross-review` and `due`** run a command of Honsha's in every project and in the home, six at once
+  at most (`base/together.ts`), and read the one object that it prints (`base/report.ts`). A folder that is gone,
   a project that has not joined and a command that failed are said on that project's line, and stop nothing. Where the command
   ran nowhere, `cross-review` ends in an error at once, and the other two after the rest. What a project lacks of Honsha's standard `status` says in one line:
   nothing asks for it.
@@ -107,7 +107,8 @@ Each script says how it does its part; what binds several is here.
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
-  joined Honsha is worked on in a worktree; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
+  joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it publishes from its default
+  branch; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
   the default branch that `origin` stands on now, by the words that this text gave, and closes nothing.
 
 ## What is read of the plugin Honsha
@@ -119,18 +120,20 @@ in both repositories, and a key that is not known here is passed over. `dev/plug
 Honsha that is installed and holds the readers to what it prints. `honsha lesson share .` is run for what it does.
 The README of that Honsha is read by the same tests alone: the one here asks for no older Claude Code than it does.
 
-Six facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
+Seven facts of Honsha are written in `modules/backlog/`, and change in both together too: a project has joined where its
 default branch holds the file `honsha.json`; one that is a symbolic link is none; its `defaultBranch` is the branch that
 the person merges into, `main` where it names none; where no profile says it, that branch is `origin`'s default one,
 `main` or `master`, in this order; a work is a file of `docs/work/` with a line `- Reference:`, which holds what `honsha
-work new` was given; and `honsha init` makes a project join from its own folder, on that branch, and from no worktree.
+work new` was given; `honsha init` makes a project join from its own folder, on that branch, and from no worktree; and a
+module is off where both the folder's profile and the merged one name it under `modulesOff`, and a project with `flow` and
+`guards` off publishes from its default branch, by `honsha publish`.
 
 ## Decisions
 
 - **The code and the home are two repositories.** The code is alike for everybody, so it is a plugin, public, that is
   updated; the home names a person's projects, so it is theirs, private. A machine has one home.
-- **A tool of the projects is none of them.** It stands `beside` them in `projects.json`: it is looked at as they are, and
-  `backlog add` refuses it. Works on the tools would take the time that is the projects'.
+- **How a project is worked on, its own `honsha.json` says**, by the modules that it has off, and nothing in the home does:
+  the home keeps one list, and each project of it is looked at alike and takes entries.
 - **The things to do are on the host of the home**, and not of their project's repository, which may be public or a
   client's.
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first.
@@ -152,7 +155,7 @@ work new` was given; and `honsha init` makes a project join from its own folder,
   in a `CLAUDE.md` stays as it was when the home was made.
 - **The form of the files is one number for the whole home**: a home is of one version of the plugin. A home of an
   earlier form is read as it is, and the first command that writes the list of the projects brings it to the last one
-  (`writeLists` in `base/projects.ts`): so nothing stops on a machine that was updated, and one with an older version, which
+  (`writeProjects` in `base/projects.ts`): so nothing stops on a machine that was updated, and one with an older version, which
   the home's commits reach, says that it needs a later one.
 
 ## Trust

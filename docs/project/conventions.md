@@ -8,7 +8,7 @@
 - **Boundaries**: what a part may import is in `docs/project/architecture.md`, under "The parts".
 - **Validation**: what a person types after a command's name is read by `base/words.ts`, by what the command says that it
   `takes`, and what it means is checked by the module's command; what a hand wrote in a home, the
-  folder that holds what a person's projects have in common, by `readSettings`, `readLists` and, of what a machine needs, `needsIn`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
+  folder that holds what a person's projects have in common, by `readSettings`, `readProjects` and, of what a machine needs, `needsIn`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
   refused, and nothing guesses.
 
 A change is a work, as Honsha's skill `honsha:work` says. `.claude/rules/plugin.md` says what a plugin adds to it, and what
