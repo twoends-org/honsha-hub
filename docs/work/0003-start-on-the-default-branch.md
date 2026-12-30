@@ -104,11 +104,12 @@ Approved: the person approved this plan and its lane on 2026-12-30, and on the s
 
 ### Deviations
 
-none
+- git tidies up nothing by itself in a folder where this plugin runs it (`base/git.ts`), which the plan did not name.
 
 ### Left over
 
-nothing
+- `docs/project/architecture.md` says of `backlog start` that a session with no worktree starts at once where the folder stands on the default
+  branch, and does not say that it does so in a repository with no commit yet too.
 
 ### Review
 
