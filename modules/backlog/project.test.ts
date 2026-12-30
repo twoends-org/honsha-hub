@@ -168,6 +168,11 @@ test("with no profile merged, the default branch is the one that `origin` calls 
   assert.equal(standsOnDefault(shop), true);
   git(shop, "switch", "--quiet", "--create", "main");
   assert.equal(standsOnDefault(shop), false);
+  git(shop, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+  assert.equal(standsOnDefault(shop), true);
+  // Where there is an `origin`, a usual name alone makes no branch the default one.
+  git(shop, "remote", "add", "origin", pathToFileURL(shop).href);
+  assert.equal(standsOnDefault(shop), false);
 });
 
 test("a merged profile that cannot be read says no default branch, and a repository with no commit has nothing to look at", () => {
@@ -195,6 +200,9 @@ test("a project publishes from its default branch where its folder and that bran
   commitAll(shop);
   // With no remote the branch on this machine is the merged one.
   assert.equal(joinOf(shop), "publishes");
+  // With one, that branch is the default one only where `origin` is known to call it so.
+  git(shop, "remote", "add", "origin", pathToFileURL(shop).href);
+  assert.equal(joinOf(shop), "joined");
   asMerged(shop);
   assert.equal(joinOf(shop), "publishes");
 });

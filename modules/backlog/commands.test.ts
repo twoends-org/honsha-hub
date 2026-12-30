@@ -569,8 +569,7 @@ test("a session that takes no worktree starts at the person's word where the fol
     for (const part of [
       "Start the session of 0001 only at the person's word, in ",
       IN_FOLDER,
-      "`git remote set-head origin --auto`",
-      "tell them first which branch it stands on and who made its commits: start the session once they say so. Where none ",
+      `run \`honsha-hub backlog look "${slashes(shop)}"\`, tell them first what it says, and start the session once they say so. Where none `,
     ]) {
       assert.ok(last.includes(part), last);
     }

@@ -3,7 +3,7 @@
 
 import { join } from "node:path";
 import { objectIn, plainFileIn, textOf } from "../../base/files.ts";
-import { runGit } from "../../base/git.ts";
+import { NOT_FROM_THE_REMOTE, originOf, runGit } from "../../base/git.ts";
 import { branchOnOrigin, bring, defaultOnOrigin, refresh, type Tip } from "../../base/origin.ts";
 import { shown } from "../../base/printing.ts";
 import { TITLE_LIMIT } from "./entries.ts";
@@ -72,17 +72,26 @@ function knownOf(folder: string, names: string[]): string[] {
 }
 
 /** Null where git cannot read the branch or the commit. A profile that is held as a symbolic link is none. */
-function holdsProfile(folder: string, name: string): boolean | null {
+function holdsProfile(folder: string, name: string, more?: NodeJS.ProcessEnv): boolean | null {
   // Asked from the folder, which may be one inside its repository.
-  const asked = runGit(folder, ["ls-tree", name, "--", PROFILE]);
+  const asked = runGit(folder, ["ls-tree", name, "--", PROFILE], more);
   return asked.ok ? /^100\d{3} blob /.test(asked.out) : null;
 }
 
 /** Null where the branch holds no profile, or git cannot read it. */
-function profileOn(folder: string, name: string): string | null {
-  if (holdsProfile(folder, name) !== true) return null;
-  const asked = runGit(folder, ["cat-file", "blob", `${name}:./${PROFILE}`]);
+function profileOn(folder: string, name: string, more?: NodeJS.ProcessEnv): string | null {
+  if (holdsProfile(folder, name, more) !== true) return null;
+  const asked = runGit(folder, ["cat-file", "blob", `${name}:./${PROFILE}`], more);
   return asked.ok ? asked.out : null;
+}
+
+/**
+ * Null where git does not know the default branch. One with a usual name may be anybody's: where there is an `origin`, it
+ * says which one is the default.
+ */
+function surelyDefault(folder: string): string | null {
+  const [usual] = knownOf(folder, USUAL);
+  return usual === undefined || (usual !== USUAL[0] && originOf(folder) !== null) ? null : usual;
 }
 
 /**
@@ -92,8 +101,8 @@ function profileOn(folder: string, name: string): string | null {
  */
 function publishes(folder: string, profile: string, branch: string, branchRef: string): boolean {
   if (!letsPublish(profile)) return false;
-  const [usual] = knownOf(folder, USUAL);
-  const own = usual === undefined ? null : profileOn(folder, usual);
+  const usual = surelyDefault(folder);
+  const own = usual === null ? null : profileOn(folder, usual);
   if (own === null) return false;
   const named = namedIn(own);
   return named !== "wrong" && named.name === branch && letsPublish(profileOn(folder, branchRef) ?? "");
@@ -126,10 +135,10 @@ export function joinOf(folder: string): Join {
 
 /** Null where git does not know the default branch, or cannot read what the profile there says of it. */
 function defaultOf(folder: string): string | null {
-  const [usual] = knownOf(folder, USUAL);
-  if (usual === undefined) return null;
-  if (holdsProfile(folder, usual) !== false) {
-    const named = namedIn(profileOn(folder, usual) ?? "");
+  const usual = surelyDefault(folder);
+  if (usual === null) return null;
+  if (holdsProfile(folder, usual, NOT_FROM_THE_REMOTE) !== false) {
+    const named = namedIn(profileOn(folder, usual, NOT_FROM_THE_REMOTE) ?? "");
     return named === "wrong" ? null : named.name;
   }
   const points = runGit(folder, ["for-each-ref", "--format=%(symref)", usual]);
@@ -137,18 +146,38 @@ function defaultOf(folder: string): string | null {
   return (points.out.trim() || usual).replace(/^refs\/(?:heads|remotes\/origin)\//, "");
 }
 
-/**
- * The merged profile says which branch is the default one, and never the folder's own, which comes with the branch that is
- * asked about. Whatever is not known makes the answer no.
- */
-export function standsOnDefault(folder: string): boolean {
-  const head = runGit(folder, ["symbolic-ref", "--quiet", "HEAD"]);
-  if (!head.ok) return false;
+/** What is merged of a branch comes first, as `origin` holds it. */
+export const refOf = (folder: string, branch: string, below = [ORIGIN, "refs/heads/"]): string | undefined =>
+  knownOf(
+    folder,
+    below.map((each) => `${each}${branch}`),
+  )[0];
+
+/** With no commit yet, there is one branch and nothing on it. */
+export function isEmpty(folder: string): boolean {
   const any = runGit(folder, ["for-each-ref", "--count=1"]);
-  // With no commit yet, there is one branch and nothing on it.
-  if (any.ok && any.out === "") return true;
-  const branch = defaultOf(folder);
-  return branch !== null && head.out.trim() === `refs/heads/${branch}`;
+  return any.ok && any.out === "";
+}
+
+export interface Standing {
+  /** Null where the folder stands on a commit alone. */
+  branch: string | null;
+  /**
+   * The default branch, or null where it is not known. The merged profile says which that is, and never the folder's own,
+   * which comes with the branch that is asked about.
+   */
+  standard: string | null;
+}
+
+export function standingOf(folder: string): Standing {
+  const head = runGit(folder, ["symbolic-ref", "--quiet", "HEAD"]);
+  return { branch: head.ok ? head.out.replace(/^refs\/heads\//, "") : null, standard: defaultOf(folder) };
+}
+
+/** Whatever is not known makes the answer no. */
+export function standsOnDefault(folder: string): boolean {
+  const { branch, standard } = standingOf(folder);
+  return isEmpty(folder) || (branch !== null && branch === standard);
 }
 
 export interface Landed {

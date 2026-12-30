@@ -37,6 +37,7 @@ const typedAfter = (hub: string, shop: string): Record<string, string[][]> => ({
   "backlog add": [["shop", "A book", "--intent", "Sell it.", "--priority", "low", "--after", "1"]],
   "backlog start": [["1"]],
   "backlog stop": [["1"]],
+  "backlog look": [[shop]],
   "backlog landed": [["1"]],
   "backlog close": [["1"], ["2", "--dropped"]],
   "backlog priority": [["3", "low"]],

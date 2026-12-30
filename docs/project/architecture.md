@@ -110,10 +110,16 @@ Each script says how it does its part; what binds several is here.
   joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it is known to publish from its
   default branch; one that has not joins in the folder itself. It is known to publish only where the clone knows a default
   branch, `origin`'s where it has one, and the profile there names, or leaves to be, the same branch as the folder's own does
-  (`main` where one names none): else it gets a worktree, and `git remote set-head origin --auto` may tell the clone which that
-  is. A session that takes no worktree starts at once where the folder stands on the default branch, by the merged profile and
-  never by the folder's own, and elsewhere once the person was told which branch is there and said so. **`backlog landed`**
-  looks for the entry on the default branch that `origin` stands on now, by the words that this text gave, and closes nothing.
+  (`main` where one names none): else it gets a worktree. A session that takes no worktree starts at once where the folder
+  stands on the default branch, by the merged profile and never by the folder's own, and elsewhere once the person was told
+  which branch is there and said so. **`backlog landed`** looks for the entry on the default branch that `origin` stands on
+  now, by the words that this text gave, and closes nothing.
+- **`backlog look`** says how a folder stands before a session begins in it with no worktree, for the skill `dispatch`: the
+  branch, what is not committed, and what is not published of that branch and of the default one. By one function,
+  `standingOf` in `modules/backlog/project.ts`, it and `backlog start` tell the default branch. Where there is an `origin`,
+  that is the branch that git knows as its default one, or the one that the profile there names, and no other counts as it for
+  having a usual name: `git remote set-head origin --auto` tells a clone that does not know. Of a branch the command counts the
+  commits by author, so that a long one hides nobody but beyond the twentieth.
 
 ## What is read of the plugin Honsha
 
@@ -227,7 +233,8 @@ module is off where both the folder's profile and the merged one name it under `
 - **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin, but
   for a look at the index of the home and one at its worktrees, which ask no remote, runs no git in a folder whose own names
   a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
-  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
+  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). `backlog look` refuses one that names a
+  filter of files too, since `git status` would run it, and looks at no file inside a submodule, which has a configuration of its own. No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. For Honsha's own
   commands, which run git in the folder of every project and in the home, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
   environment.

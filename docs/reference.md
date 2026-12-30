@@ -25,6 +25,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where not everybody can read the home's repository, and says who can; `--intent`, `--priority` and `--after` say more |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
+| `honsha-hub backlog look <folder>`                         | `backlog`      | Says how a folder stands before a session begins in it: its branch, what is not committed or not published, and whether you are to be told first |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |

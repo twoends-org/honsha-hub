@@ -196,10 +196,9 @@ const WHERE_IT_STARTS: Record<Join, string> = {
   none: "in the project's folder, with no worktree: it has not joined Honsha yet",
 };
 
-const AT_THEIR_WORD =
-  " The folder does not stand on the project's default branch, or git does not know there which that is, as " +
-  "`git remote set-head origin --auto` may tell it. So look at the folder and tell them first which branch it stands on and " +
-  "who made its commits: start the session once they say so.";
+const atTheirWord = (folder: string): string =>
+  " The folder does not stand on the project's default branch, or git does not know there which that is: run " +
+  `\`honsha-hub backlog look "${folder}"\`, tell them first what it says, and start the session once they say so.`;
 
 function folderThere(root: string, entry: Entry): { project: string; folder: string } {
   const { project, folder } = folderOf(entry, readProjects(root));
@@ -419,7 +418,7 @@ export function backlogStart(
   }
   log("");
   log(
-    `Start the session of ${four} ${asksFirst ? "only at the person's word" : "now"}, in ${folder}, ${WHERE_IT_STARTS[stands]}.${asksFirst ? AT_THEIR_WORD : ""} Where none starts, run \`honsha-hub backlog stop ${number}\`.`,
+    `Start the session of ${four} ${asksFirst ? "only at the person's word" : "now"}, in ${folder}, ${WHERE_IT_STARTS[stands]}.${asksFirst ? atTheirWord(folder) : ""} Where none starts, run \`honsha-hub backlog stop ${number}\`.`,
   );
 }
 
