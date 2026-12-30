@@ -152,7 +152,11 @@ Your home keeps the ones that you want: the first two are always on, and all the
   or in Italian, as your browser asks. It says how many known vulnerabilities, reviews due and open points there are, and not
   which, and what it could not read it says is not known, with why. Only the browser that it opened sees it, on this computer
   alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
-  page fills by itself.
+  page fills by itself. From then on it opens with what it read last, says when that was, and reads again what is old: how a
+  project stands after a quarter of an hour, so that GitHub is not asked too often, and its last changes after a minute. "Read
+  again" reads all at once. Where a new reading fails, the last answer stays, and the page says why. The last answers are in
+  `.honsha-hub-portal.json` in your user folder, for you alone: how many weak points there are, and not which, and the titles of
+  the last changes. You can delete it when you like.
 - **To open the portal without a session**, ask for a file to double click once, and say in which folder, one that is in no
   repository and where nobody else can write, as your desktop:
   `honsha-hub portal --launcher <folder>` writes it, and it goes on working when the plugin is updated. On Linux your desktop

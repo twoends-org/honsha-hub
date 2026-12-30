@@ -1,0 +1,113 @@
+// Tests of the file of the last answers: that it gives back what was put in it, for the user alone, and that what a hand or
+// another version left there stops nothing.
+
+import assert from "node:assert/strict";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { temporaryFolder } from "../../base/testing.ts";
+import { type Kept, keptFile, readKept, writeKept } from "./kept.ts";
+import { unknown } from "./standing.ts";
+
+const KEPT: Kept = new Map([
+  [
+    "C:/shop",
+    {
+      standing: {
+        last: {
+          at: new Date(1000),
+          what: {
+            vulnerabilities: 1,
+            alerts: 0,
+            reviews: 2,
+            open: 3,
+            unknown: [unknown("open", "said", "no answer")],
+            isCodeUnread: true,
+          },
+        },
+        failed: { at: new Date(2000), why: unknown(null, "failed", "it broke") },
+      },
+      changes: {
+        last: {
+          at: new Date(3000),
+          what: { branch: "origin/main", last: [{ at: "2026-12-30T12:00:00Z", title: "Sell" }] },
+        },
+        failed: null,
+      },
+    },
+  ],
+  [
+    "/a/__proto__",
+    { changes: { last: { at: new Date(1), what: { unknown: unknown(null, "failed") } }, failed: null } },
+  ],
+]);
+
+const fileIn = (): string => keptFile(temporaryFolder());
+
+test("what is written is read back, and the file is the user's alone, with none beside it", () => {
+  const home = temporaryFolder();
+  const file = keptFile(home);
+  writeKept(file, KEPT);
+  writeKept(file, KEPT);
+  assert.deepEqual(readKept(file), KEPT);
+  assert.deepEqual(readdirSync(home), [".honsha-hub-portal.json"]);
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+});
+
+test("a file that is not there, that is no JSON or that is a list holds nothing", () => {
+  const file = fileIn();
+  assert.deepEqual(readKept(file), new Map());
+  for (const text of ["", "broken", "[]", "null", "7"]) {
+    writeFileSync(file, text);
+    assert.deepEqual(readKept(file), new Map());
+  }
+});
+
+test("a source that is lacking, or not known here, or in another form, leaves the others as they are", () => {
+  const file = fileIn();
+  writeKept(file, KEPT);
+  const held = JSON.parse(readFileSync(file, "utf8"));
+  held["C:/shop"].settings = { last: { at: "2026-12-30T12:00:00Z", what: {} }, failed: null };
+  const changes = KEPT.get("C:/shop")?.changes;
+  const { standing } = held["C:/shop"];
+  const wrong = [
+    undefined,
+    7,
+    {},
+    { ...standing, last: null },
+    { ...standing, last: { ...standing.last, at: "yesterday" } },
+    { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: "3" } } },
+    { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: -1 } } },
+    {
+      ...standing,
+      last: { ...standing.last, what: { ...standing.last.what, unknown: [{ of: "all", why: "failed" }] } },
+    },
+    { ...standing, last: { ...standing.last, what: { ...standing.last.what, unknown: undefined } } },
+    { ...standing, failed: { at: standing.last.at, why: { ...standing.failed.why, why: "toString" } } },
+    { ...standing, failed: undefined },
+  ];
+  for (const each of wrong) {
+    held["C:/shop"].standing = each;
+    writeFileSync(file, JSON.stringify(held));
+    assert.deepEqual(readKept(file).get("C:/shop"), { changes }, JSON.stringify(each));
+  }
+});
+
+test("changes in another form are none", () => {
+  const file = fileIn();
+  for (const what of [{}, { branch: 1, last: [] }, { branch: null, last: [{ at: "a day" }] }, { branch: null }]) {
+    writeFileSync(
+      file,
+      JSON.stringify({ a: { changes: { last: { at: "2026-12-30T12:00:00Z", what }, failed: null } } }),
+    );
+    assert.deepEqual(readKept(file), new Map([["a", {}]]));
+  }
+});
+
+test("a file that cannot be written is an error, and leaves nothing beside it", () => {
+  const home = temporaryFolder();
+  const file = keptFile(home);
+  mkdirSync(join(file, "a-folder"), { recursive: true });
+  assert.throws(() => writeKept(file, KEPT));
+  assert.deepEqual(readdirSync(home), [".honsha-hub-portal.json"]);
+});

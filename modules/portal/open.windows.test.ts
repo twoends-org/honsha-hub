@@ -125,7 +125,7 @@ test("the command opens a page that one browser alone can see, which fills with 
 
   const first = await ask(page, { cookie });
   assert.match(textIn(first.body), /Project shop being read…/);
-  assert.equal(first.headers.refresh, `2; url=${new URL(page).pathname}reading`);
+  assert.match(String(first.headers.refresh), /^0; url=\/[\w-]+\/reading\/\d+$/);
   // The page that loads itself again goes by the list as it was, and does not wait for git each time.
   const projects = join(hub, "projects.json");
   const listed = readFileSync(projects, "utf8");
@@ -173,6 +173,35 @@ test("the command opens a page that one browser alone can see, which fills with 
     textIn((await ask(`${page}ended`, { cookie })).body),
     /The portal ends an hour after its page was last loaded/,
   );
+});
+
+test("a page that is being read asks for the next one, which comes as a reading ends, and a new portal opens filled", async () => {
+  const shop = committed();
+  const hub = hubOf([]);
+  writeProjects(hub, [{ name: "shop", path: slashes(shop), baselines: [] }]);
+  const go = (): void => open(hub, () => {}, 5000, [process.execPath, browser]);
+  go();
+  const { page, cookie } = await letIn();
+  const follow = async (from: Got, loads = 0): Promise<{ last: Got; loads: number }> => {
+    const [seconds, next] = String(from.headers.refresh ?? `0; url=${from.headers.location}`).split("; url=");
+    if (seconds !== "0") return { last: from, loads };
+    return follow(await ask(new URL(next ?? "", page).href, { cookie }), loads + 1);
+  };
+  const { last, loads } = await follow(await ask(page, { cookie }));
+  assert.match(textIn(last.body), /shop 1 known vulnerability Last changes .* chore: a home/);
+  // Four readings, which end one by one at the most, and the way back to the page's own address.
+  assert.ok(loads <= 6, `it was loaded ${loads} times`);
+
+  const kept = readFileSync(join(homedir(), ".honsha-hub-portal.json"), "utf8");
+  assert.match(kept, /"vulnerabilities": 1/);
+  assert.doesNotMatch(kept, /SECRET/);
+  const before = readFileSync(asked, "utf8");
+  go();
+  const next = await letIn();
+  const { body, headers } = await ask(next.page, { cookie: next.cookie });
+  assert.match(textIn(body), /shop 1 known vulnerability Last changes .* chore: a home/);
+  assert.match(String(headers.refresh), /ended$/);
+  assert.equal(readFileSync(asked, "utf8"), before);
 });
 
 test("with no `honsha` on the PATH, as by a double click, the server finds the one that Claude Code installed", async (context) => {

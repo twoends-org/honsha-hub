@@ -77,10 +77,22 @@ function ageOf(at: Date, words: Words, now: Date): string {
   return format.format(-Math.floor(seconds / size), unit);
 }
 
+const hourOf = (at: Date, words: Words): string =>
+  at.toLocaleTimeString(words.language, { hour: "2-digit", minute: "2-digit" });
+
 function when({ last, isReading }: Reading<unknown>, read: Words["standingRead"], words: Words, now: Date): string {
   if (last === null) return "";
-  const hour = last.at.toLocaleTimeString(words.language, { hour: "2-digit", minute: "2-digit" });
-  return `${read(ageOf(last.at, words, now), hour)}${isReading ? `, ${words.readAgain}` : "."}`;
+  return `${read(ageOf(last.at, words, now), hourOf(last.at, words))}${isReading ? `, ${words.readAgain}` : "."}`;
+}
+
+/** Why a program failed is in its own words. */
+function failureIn({ failed }: Reading<unknown>, say: Words["standingFailed"], words: Words, now: Date): Markup {
+  if (failed === null) return markup``;
+  const { why, said } = failed.why;
+  const failure = say(ageOf(failed.at, words, now), hourOf(failed.at, words));
+  if (said === null) return markup` ${failure}: ${words.why[why]}`;
+  const opens = why === "failed" ? failure : `${failure}: ${words.why[why]}`;
+  return markup` ${opens}: <span lang="en">${said}</span>`;
 }
 
 const waiting = ({ isReading }: Reading<unknown>, words: Words): string =>
@@ -98,7 +110,7 @@ function insideOf({ read }: Card, words: Words, now: Date): Markup {
   }
 <h3>${words.lastChanges} <span class="quiet">${branch === null ? "" : words.ofBranch(branch)}</span></h3>
 ${changes.last === null ? markup`<p class="quiet">${waiting(changes, words)}</p>` : changesIn(changes.last.what, words, now)}
-<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}</p>`;
+<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}${failureIn(standing, words.standingFailed, words, now)}${failureIn(changes, words.changesFailed, words, now)}</p>`;
 }
 
 const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class="card">
@@ -111,7 +123,13 @@ ${insideOf(card, words, now)}
 const STYLE = styleOf(join(import.meta.dirname, "page.css"));
 
 /** `again` is the address that has all read anew, where there is one. The page asks for no translation, which would send its text elsewhere. */
-function documentOf(words: Words, again: string | null, lead: string, inside: Markup): string {
+function documentOf(
+  words: Words,
+  again: string | null,
+  lead: string,
+  inside: Markup,
+  notKept: string | null = null,
+): string {
   return `${
     markup`<!doctype html>
 <html lang="${words.language}" translate="no">
@@ -133,6 +151,7 @@ ${again === null ? NONE : markup`<a href="${again}">${words.refresh}</a>`}
 ${inside}
 <footer>
 ${words.notes.map((each) => markup`<p>${each}</p>`)}
+${notKept === null ? NONE : markup`<p>${words.notKept}: <span lang="en">${notKept}</span></p>`}
 </footer>
 </main>
 </body>
@@ -140,12 +159,13 @@ ${words.notes.map((each) => markup`<p>${each}</p>`)}
   }\n`;
 }
 
-export function pageOf(cards: Card[], words: Words, again: string, now: Date): string {
+/** `notKept` is why the last answers could not be kept, in English. */
+export function pageOf(cards: Card[], words: Words, again: string, now: Date, notKept: string | null = null): string {
   const projects = cards.filter(({ isHome }) => !isHome).length;
   const list = markup`<ul class="cards">
 ${cards.map((each) => cardOf(each, words, now))}
 </ul>`;
-  return documentOf(words, again, words.whole(projects), list);
+  return documentOf(words, again, words.whole(projects), list, notKept);
 }
 
 /** What the page leads to as the server ends: it shows nothing of the projects, and leads nowhere. */

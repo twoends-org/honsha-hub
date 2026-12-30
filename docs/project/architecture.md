@@ -127,8 +127,11 @@ Each script says how it does its part; what binds several is here.
 - **`portal`** starts a server that outlives it, and nothing else here does. A command waits for what it starts: so a small
   program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server itself
   asks git for the list of the projects alone, as the person opens the page, and the system whether each folder is there: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
-  page is of the last answers, which are in the server's memory alone. While something is read the page has the browser load it
-  again every two seconds; what is a minute old is read again as the page is opened, and all of it where the person asks.
+  page is of the last answers. These are in the server's memory and in a file of the user's (`kept.ts`), from which the next portal begins, so that it opens filled. Each source has
+  its own time there, and says in one place for how long it counts as fresh (`FRESH_MS` in `readings.ts`): a quarter of an hour for how a project stands, which takes some ten requests to its host,
+  and a minute for its changes, which ask nobody. What is older is read again as the person opens the page or loads it again, all of it where they ask, and nothing by itself. A reading that does not know, for a cause that may
+  pass, what the last answer knew takes no place of it (`lost` in `standing.ts`): the page says that it failed and why, and it counts as asked for all the same. While something is read the page has the browser ask at
+  once for the one after it, which the server holds back until a reading ends: so the page runs no script, and is loaded again only where it has something new.
   How a project stands is what `honsha upkeep` and `honsha doctor --read-only` say, in numbers (`standing.ts`); its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
   Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, neither
@@ -221,7 +224,8 @@ module is off where both the folder's profile and the merged one name it under `
   `honsha-portal.html` in the user's home directory, which the browser is given to open and which goes once it was used. It is changed for a
   cookie that no script reads. A browser sends a cookie of 127.0.0.1 to every port: so this one is for a path that is another at each run, and
   that no other server is asked for. Its page is as that of `due`: escaped by the same function (`base/markup.ts`), which takes for a piece of a page what it made itself alone, with no script, and with a policy
-  that lets it load nothing. Of a weak point no word reaches the server, but only how many there are.
+  that lets it load nothing. Of a weak point no word reaches the server, but only how many there are: so none is in the
+  file of the last answers either, which is the user's alone and in no repository. What that file holds is read as what others wrote.
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
   start something, send a file, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
   Some are named by a pattern, which an old version of Claude Code passes over: the README asks for one that does not. The end of a

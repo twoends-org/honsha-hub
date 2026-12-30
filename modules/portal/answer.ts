@@ -26,15 +26,20 @@ export interface Page {
   html: string;
   /** Whether something is still being read, so that the page is out of date soon. */
   isReading: boolean;
+  /** How many readings had ended as it was made. */
+  ended: number;
 }
 
 export interface Pages {
   /** Reads what is due and gives the page as it is now, without waiting for what it reads. */
   shown(which: Which, language: string | undefined, again: string): Page;
+  /** Comes back once a page that was made after so many readings is out of date, or after a while. */
+  outOfDate(ended: number): Promise<void>;
   ended(language: string | undefined): string;
 }
 
-const RELOAD_SECONDS = 2;
+/** The address by which a page asks for the one after it: it ends with how many readings had ended. */
+const NEXT = /^reading\/(\d{1,15})$/;
 
 /**
  * It holds where the escape of a page would fail: whatever got in could run nothing, and load nothing. Nor can a page of
@@ -104,6 +109,13 @@ export class Door {
     return this.#ticket === null;
   }
 
+  /** What is waited for before `answer`: nothing, for whoever is not let in. */
+  async waited({ method, host, url = "", cookie = "" }: Asked): Promise<void> {
+    if (host !== this.#host || method !== "GET" || !this.#holdsKey(cookie)) return;
+    const ended = this.#endedBefore(url);
+    if (ended !== null) await this.#pages.outOfDate(ended);
+  }
+
   answer({ method, host, url = "", cookie = "", language }: Asked): Answer {
     // Another name for this address is how a page of elsewhere would have the person's browser read this one.
     if (host !== this.#host) return refused();
@@ -116,7 +128,7 @@ export class Door {
       this.#hasRead = false;
       return this.#page(which, language);
     }
-    if (url === `${this.#root}reading`) return this.#whileReading(language);
+    if (url === `${this.#root}reading` || this.#endedBefore(url) !== null) return this.#whileReading(language);
     if (url === `${this.#root}ended`)
       return { status: 200, headers: HEADERS, body: this.#pages.ended(language), keeps: false };
     if (url === `${this.#root}again`) {
@@ -132,6 +144,11 @@ export class Door {
     // `Lax`, since the browser comes here from a file, and would not send a `Strict` one along to where this leads it.
     const cookie = `${this.#cookie}=${this.#key}; Path=${this.#root}; HttpOnly; SameSite=Lax`;
     return plain(303, "", { Location: this.#root, "Set-Cookie": cookie });
+  }
+
+  #endedBefore(url: string): number | null {
+    const [, ended] = (url.startsWith(this.#root) && NEXT.exec(url.slice(this.#root.length))) || [];
+    return ended === undefined ? null : Number(ended);
   }
 
   #holdsKey(cookie: string): boolean {
@@ -152,8 +169,9 @@ export class Door {
     return this.#given(this.#pages.shown(which, language, `${this.#root}again`));
   }
 
-  #given({ html, isReading }: Page): Answer {
-    const [seconds, next] = isReading ? [RELOAD_SECONDS, "reading"] : [this.#endsAfterSeconds, "ended"];
+  /** The browser asks for the next page at once, and shows this one until that comes. */
+  #given({ html, isReading, ended }: Page): Answer {
+    const [seconds, next] = isReading ? [0, `reading/${ended}`] : [this.#endsAfterSeconds, "ended"];
     const headers = { ...HEADERS, Refresh: `${seconds}; url=${this.#root}${next}` };
     return { status: 200, headers, body: html, keeps: true };
   }

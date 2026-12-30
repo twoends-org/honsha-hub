@@ -1,0 +1,127 @@
+// The file of the last answers, by which a portal opens already filled: what the page shows of each project of the home, and
+// when it was read. It holds no word of a weak point, and can be deleted: the next portal then begins empty.
+
+import { randomUUID } from "node:crypto";
+import { readFileSync, renameSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { objectIn, objectOf } from "../../base/files.ts";
+import { writeOwnFile } from "../../base/own-file.ts";
+import type { Change, Changes } from "./changes.ts";
+import type { Seen, Source } from "./look.ts";
+import { isWhy, PARTS, type Standing, type Unknown } from "./standing.ts";
+
+export interface Failure {
+  at: Date;
+  why: Unknown;
+}
+
+export interface KeptAnswer<What> {
+  last: { at: Date; what: What };
+  /** The reading that came after the last answer and did not know what that one knew. */
+  failed: Failure | null;
+}
+
+type KeptSources = { [Of in Source]?: KeptAnswer<Seen[Of]> };
+
+/** By the folder of each project. */
+export type Kept = Map<string, KeptSources>;
+
+export const keptFile = (home: string): string => join(home, ".honsha-hub-portal.json");
+
+/** What is in another form is thrown, and caught for one source at a time. */
+class OtherForm extends Error {}
+
+function held<What>(is: (value: unknown) => value is What, value: unknown): What {
+  if (!is(value)) throw new OtherForm();
+  return value;
+}
+
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
+const isYesOrNo = (value: unknown): value is boolean => typeof value === "boolean";
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const isPart = (value: unknown): value is Unknown["of"] => value === null || PARTS.some((part) => part === value);
+
+function dateIn(value: unknown): Date {
+  const at = new Date(held(isText, value));
+  if (Number.isNaN(at.getTime())) throw new OtherForm();
+  return at;
+}
+
+function unknownIn(value: unknown): Unknown {
+  const { of, why, said, passes } = objectOf(value);
+  return {
+    of: held(isPart, of),
+    why: held(isWhy, why),
+    said: held(isTextOrNull, said),
+    passes: held(isYesOrNo, passes),
+  };
+}
+
+function standingIn(value: unknown): Standing {
+  const { vulnerabilities, alerts, reviews, open, unknown, isCodeUnread } = objectOf(value);
+  return {
+    vulnerabilities: held(isCount, vulnerabilities),
+    alerts: held(isCount, alerts),
+    reviews: held(isCount, reviews),
+    open: held(isCount, open),
+    unknown: held(isList, unknown).map(unknownIn),
+    isCodeUnread: held(isYesOrNo, isCodeUnread),
+  };
+}
+
+function changeIn(value: unknown): Change {
+  const { at, title } = objectOf(value);
+  return { at: held(isText, at), title: held(isText, title) };
+}
+
+function changesIn(value: unknown): Changes | { unknown: Unknown } {
+  const { branch, last, unknown } = objectOf(value);
+  if (unknown !== undefined) return { unknown: unknownIn(unknown) };
+  return { branch: held(isTextOrNull, branch), last: held(isList, last).map(changeIn) };
+}
+
+function answerIn<What>(value: unknown, whatIn: (value: unknown) => What): KeptAnswer<What> | null {
+  try {
+    const { last, failed } = objectOf(value);
+    const { at, what } = objectOf(last);
+    const { at: failedAt, why } = objectOf(failed);
+    return {
+      last: { at: dateIn(at), what: whatIn(what) },
+      failed: failed === null ? null : { at: dateIn(failedAt), why: unknownIn(why) },
+    };
+  } catch (error) {
+    if (error instanceof OtherForm) return null;
+    throw error;
+  }
+}
+
+function sourcesIn(value: unknown): KeptSources {
+  const all = objectOf(value);
+  const [standing, changes] = [answerIn(all.standing, standingIn), answerIn(all.changes, changesIn)];
+  return { ...(standing === null ? {} : { standing }), ...(changes === null ? {} : { changes }) };
+}
+
+/** What is not there, or cannot be read, was never kept: it is read anew from the project. */
+export function readKept(file: string): Kept {
+  let all: Record<string, unknown>;
+  try {
+    all = objectIn(readFileSync(file, "utf8"), file);
+  } catch {
+    return new Map();
+  }
+  return new Map(Object.entries(all).map(([folder, value]) => [folder, sourcesIn(value)]));
+}
+
+/** Another portal that reads it meanwhile finds the file before it or the new one, and never a part of either. */
+export function writeKept(file: string, kept: Kept): void {
+  const whole = `${file}.${randomUUID()}.tmp`;
+  try {
+    writeOwnFile(whole, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
+    renameSync(whole, file);
+  } catch (error) {
+    rmSync(whole, { force: true });
+    throw error;
+  }
+}
