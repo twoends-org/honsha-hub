@@ -2,13 +2,22 @@
 // print for programs: docs/programs.md of Honsha holds its form.
 
 import { objectOf } from "./files.ts";
-import { objectFrom, pluginJob, type Ran, ranNowhere, RUN_MS, runTogether, unknownForm } from "./plugin.ts";
+import {
+  type DoctorCommand,
+  objectFrom,
+  pluginJob,
+  type Ran,
+  ranNowhere,
+  RUN_MS,
+  runTogether,
+  unknownForm,
+} from "./plugin.ts";
 import { line } from "./printing.ts";
 import { folderHere, type Listed, samePath } from "./projects.ts";
 
 export const MACHINE = "On this machine:";
 
-export type ReportCommand = "doctor" | "doctor --read-only" | "upkeep";
+export type ReportCommand = DoctorCommand | "upkeep";
 
 /** What a line holds beside its word and its text, by what it is about. */
 interface Facts {
@@ -39,9 +48,14 @@ interface Facts {
 
 type About = keyof Facts;
 
-export type Item = { word: string; text: string } & (
-  { about: null } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]
-);
+interface Line {
+  word: string;
+  text: string;
+  /** False where the line needs the answer of the project's host, and the doctor was run without it: it is there alone. */
+  asked?: boolean;
+}
+
+export type Item = Line & ({ about: null } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]);
 
 const isText = (value: unknown): boolean => typeof value === "string";
 
@@ -64,13 +78,15 @@ const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boo
 };
 
 function itemIn(held: unknown): Item {
-  const { word, text, about, ...facts } = objectOf(held);
+  const { word, text, about, asked, ...facts } = objectOf(held);
   if (typeof word !== "string" || typeof text !== "string") throw new Error("a line has no word, or no text");
+  if (asked !== undefined && typeof asked !== "boolean") throw new Error("a line holds no `asked` that can be read");
+  const said: Line = { word, text, ...(asked === undefined ? {} : { asked }) };
   // A later Honsha may tell of what is not known here: the line keeps its word and its text.
-  if (typeof about !== "string" || !Object.hasOwn(KEYS, about)) return { word, text, about: null };
+  if (typeof about !== "string" || !Object.hasOwn(KEYS, about)) return { ...said, about: null };
   for (const [key, isRight] of Object.entries(KEYS[about as About]))
     if (!isRight(facts[key])) throw new Error(`a line about \`${about}\` holds no \`${key}\``);
-  return { word, text, about, ...facts } as Item;
+  return { ...said, about, ...facts } as Item;
 }
 
 interface Report {

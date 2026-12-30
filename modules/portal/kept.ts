@@ -8,7 +8,7 @@ import { objectIn, objectOf } from "../../base/files.ts";
 import { writeOwnFile } from "../../base/own-file.ts";
 import type { Change, Changes } from "./changes.ts";
 import type { Seen, Source } from "./look.ts";
-import { type Cause, isWhy, PARTS, type Standing, type Unknown } from "./standing.ts";
+import { type Cause, isWhy, PARTS, type Settings, type Standing, type Unknown, unknown } from "./standing.ts";
 
 export interface Failure extends Cause {
   at: Date;
@@ -53,24 +53,26 @@ function dateIn(value: unknown): Date {
 
 function unknownIn(value: unknown): Unknown {
   const { of, why, said, passes } = objectOf(value);
-  return {
-    of: held(isPart, of),
-    why: held(isWhy, why),
-    said: held(isTextOrNull, said),
-    passes: held(isYesOrNo, passes),
-  };
+  return unknown(held(isPart, of), held(isWhy, why), held(isTextOrNull, said), held(isYesOrNo, passes));
 }
 
+const unknownsIn = (value: unknown): Unknown[] => held(isList, value).map(unknownIn);
+
 function standingIn(value: unknown): Standing {
-  const { vulnerabilities, alerts, reviews, open, unknown, isCodeUnread } = objectOf(value);
+  const { vulnerabilities, alerts, reviews, open, unknown: all, isCodeUnread } = objectOf(value);
   return {
     vulnerabilities: held(isCount, vulnerabilities),
     alerts: held(isCount, alerts),
     reviews: held(isCount, reviews),
     open: held(isCount, open),
-    unknown: held(isList, unknown).map(unknownIn),
+    unknown: unknownsIn(all),
     isCodeUnread: held(isYesOrNo, isCodeUnread),
   };
+}
+
+function settingsIn(value: unknown): Settings {
+  const { open, unknown: all } = objectOf(value);
+  return { open: held(isCount, open), unknown: unknownsIn(all) };
 }
 
 function changeIn(value: unknown): Change {
@@ -79,8 +81,8 @@ function changeIn(value: unknown): Change {
 }
 
 function changesIn(value: unknown): Changes | { unknown: Unknown } {
-  const { branch, last, unknown } = objectOf(value);
-  if (unknown !== undefined) return { unknown: unknownIn(unknown) };
+  const { branch, last, unknown: why } = objectOf(value);
+  if (why !== undefined) return { unknown: unknownIn(why) };
   return { branch: held(isTextOrNull, branch), last: held(isList, last).map(changeIn) };
 }
 
@@ -91,10 +93,7 @@ function answerIn<What>(value: unknown, whatIn: (value: unknown) => What): KeptA
     const { at: failedAt, why, stays } = objectOf(failed);
     return {
       last: last === null ? null : { at: dateIn(at), what: whatIn(what) },
-      failed:
-        failed === null
-          ? null
-          : { at: dateIn(failedAt), why: unknownIn(why), stays: held(isList, stays).map(unknownIn) },
+      failed: failed === null ? null : { at: dateIn(failedAt), why: unknownIn(why), stays: unknownsIn(stays) },
       begun: begun === null ? null : dateIn(begun),
     };
   } catch (error) {
@@ -105,8 +104,14 @@ function answerIn<What>(value: unknown, whatIn: (value: unknown) => What): KeptA
 
 function sourcesIn(value: unknown): KeptSources {
   const all = objectOf(value);
-  const [standing, changes] = [answerIn(all.standing, standingIn), answerIn(all.changes, changesIn)];
-  return { ...(standing === null ? {} : { standing }), ...(changes === null ? {} : { changes }) };
+  const standing = answerIn(all.standing, standingIn);
+  const settings = answerIn(all.settings, settingsIn);
+  const changes = answerIn(all.changes, changesIn);
+  return {
+    ...(standing === null ? {} : { standing }),
+    ...(settings === null ? {} : { settings }),
+    ...(changes === null ? {} : { changes }),
+  };
 }
 
 /** Windows lets nothing take the place of a file that another program has open, nor open one that is being replaced. */

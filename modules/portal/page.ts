@@ -4,9 +4,9 @@
 import { join } from "node:path";
 import { type Markup, markup, styleOf } from "../../base/markup.ts";
 import type { Change, Changes } from "./changes.ts";
-import type { Seen } from "./look.ts";
+import type { Seen, Source } from "./look.ts";
 import type { Reading } from "./readings.ts";
-import type { Standing, Unknown } from "./standing.ts";
+import { readsAs, type Standing, type Unknown, wholeOf } from "./standing.ts";
 import type { Words } from "./words.ts";
 
 export interface Card {
@@ -14,7 +14,7 @@ export interface Card {
   name: string | null;
   isHome: boolean;
   /** `unknown` where nothing can be read there, as where the folder is not there. */
-  read: { unknown: Unknown } | { standing: Reading<Seen["standing"]>; changes: Reading<Seen["changes"]> };
+  read: { unknown: Unknown } | { [Of in Source]: Reading<Seen[Of]> };
 }
 
 /** Beside words that say the same: colour is never alone. */
@@ -94,29 +94,37 @@ function failureLines({ failed }: Reading<unknown>, say: Words["standingFailed"]
   if (failed === null) return NONE;
   const { at, why, stays } = failed;
   const what = say(ageOf(at, words, now), hourOf(at, words));
-  // Why a program failed is in its own words.
-  const reason = why.why === "failed" ? "" : `: ${words.why[why.why]}`;
-  return [notKnown(`${what}${reason}`, why.said), ...stays.map((each) => unknownLine(each, words))];
+  // Why a program failed is in its own words, and more than one part may be unread by it.
+  const reason = why.why === "failed" ? [] : [words.why[why.why]];
+  const unread = why.of === null || why.why === "failed" ? [] : [words.notKnownOf[why.of]];
+  return [
+    notKnown([what, ...unread, ...reason].join(": "), why.said),
+    ...stays.filter((each) => !readsAs(each, why)).map((each) => unknownLine(each, words)),
+  ];
 }
 
-const waiting = ({ isReading }: Reading<unknown>, words: Words): string =>
-  isReading ? words.reading : words.neverRead;
+const waiting = (isReading: boolean, words: Words): string => (isReading ? words.reading : words.neverRead);
 
 function insideOf({ read }: Card, words: Words, now: Date): Markup {
   if ("unknown" in read) return markup`<ul class="states">${unknownLine(read.unknown, words)}</ul>`;
-  const { standing, changes } = read;
+  const { standing, settings, changes } = read;
   const branch = changes.last !== null && "branch" in changes.last.what ? changes.last.what.branch : null;
   const failures = [
     ...failureLines(standing, words.standingFailed, words, now),
+    ...failureLines(settings, words.settingsFailed, words, now),
     ...failureLines(changes, words.changesFailed, words, now),
   ];
-  const states = standing.last === null ? NONE : standingLines(standing.last.what, failures.length > 0, words);
-  const lines = [...states, ...failures];
-  return markup`${standing.last === null ? markup`<p class="quiet">${waiting(standing, words)}</p>` : NONE}
+  // One of the two alone would say less than there is.
+  const whole =
+    standing.last === null || settings.last === null ? null : wholeOf(standing.last.what, settings.last.what);
+  const isReading = standing.isReading || settings.isReading;
+  const lines = [...(whole === null ? NONE : standingLines(whole, failures.length > 0, words)), ...failures];
+  const ages = [when(standing, words.standingRead, words, now), when(settings, words.settingsRead, words, now)];
+  return markup`${whole === null ? markup`<p class="quiet">${waiting(isReading, words)}</p>` : NONE}
 ${lines.length === 0 ? NONE : markup`<ul class="states">${lines}</ul>`}
 <h3>${words.lastChanges} <span class="quiet">${branch === null ? "" : words.ofBranch(branch)}</span></h3>
-${changes.last === null ? markup`<p class="quiet">${waiting(changes, words)}</p>` : changesIn(changes.last.what, words, now)}
-<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}</p>`;
+${changes.last === null ? markup`<p class="quiet">${waiting(changes.isReading, words)}</p>` : changesIn(changes.last.what, words, now)}
+<p class="when">${whole === null ? "" : ages.join(" ")} ${when(changes, words.changesRead, words, now)}</p>`;
 }
 
 const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class="card">

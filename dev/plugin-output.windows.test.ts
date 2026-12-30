@@ -13,7 +13,7 @@ import { PATH_ALONE } from "../base/git.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { judged, objectFrom, OLDER, RUN_MS, runPlugin, runShell, runTogether } from "../base/plugin.ts";
-import { reportOf } from "../base/report.ts";
+import { type Item, lineOf, reportOf } from "../base/report.ts";
 import { claudeCodeAskedIn, committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
 import { levelsIn } from "../modules/backlog/levels.ts";
 import { landedIn } from "../modules/backlog/project.ts";
@@ -54,7 +54,9 @@ writeSettings(hub, { format: FORMAT, modulesOff: ["machine"] });
 projectsAdd(hub, made, { folder: ".", name: "shop" }, quiet);
 projectsAdd(hub, projects, { folder: "new" }, quiet);
 
-const first = objectFrom("levels", runPlugin("levels", made, RUN_MS));
+/** What Honsha learnt last of all that is asked of it. */
+const NEWEST = "doctor --read-only --project --without-host";
+const first = objectFrom(NEWEST, runPlugin(NEWEST, made, RUN_MS));
 const NO_PLUGIN = "why" in first && (!first.ran || first.why === OLDER) ? first.why : false;
 
 const isState = (line: string): boolean => STATES.test(line);
@@ -229,6 +231,27 @@ test(
     assert.ok("project" in kept, "why" in kept ? kept.why : "");
     const off = kept.project.flatMap((each) => (each.about === "module" ? [`${each.word} ${each.name}`] : []));
     assert.deepEqual(off, ["off flow"]);
+  },
+);
+
+const linesOf = (command: "doctor --read-only --project" | typeof NEWEST): Item[] => {
+  const seen = reportOf(command, made, runPlugin(command, made, RUN_MS));
+  assert.ok("project" in seen, "why" in seen ? seen.why : "");
+  assert.deepEqual(seen.machine, []);
+  return seen.project;
+};
+
+test(
+  "the doctor marks what it did not ask the host, and says each in other words where it does",
+  { skip: NO_PLUGIN },
+  () => {
+    const [whole, without] = [linesOf("doctor --read-only --project"), linesOf(NEWEST)];
+    const unasked = without.filter(({ asked }) => asked === false);
+    assert.ok(unasked.length > 1, without.map(({ text }) => text).join("\n"));
+    assert.ok(whole.every(({ asked }) => asked === undefined));
+    // So the settings are what the one says and the other does not, and the rest is alike.
+    const alike = new Set(without.map(lineOf));
+    assert.equal(whole.filter((each) => !alike.has(lineOf(each))).length, unasked.length);
   },
 );
 

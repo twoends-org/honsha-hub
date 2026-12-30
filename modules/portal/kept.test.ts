@@ -29,8 +29,13 @@ const KEPT: Kept = new Map([
         failed: {
           at: new Date(2000),
           why: unknown(null, "failed", "it broke"),
-          stays: [unknown("security", "said", "off", false)],
+          stays: [unknown("open", "said", "off", false)],
         },
+        begun: null,
+      },
+      settings: {
+        last: { at: new Date(6000), what: { open: 1, unknown: [unknown("open", "said", "no answer")] } },
+        failed: null,
         begun: null,
       },
       changes: {
@@ -80,8 +85,8 @@ test("a source that is lacking, or not known here, or in another form, leaves th
   const file = fileIn();
   writeKept(file, KEPT);
   const held = JSON.parse(readFileSync(file, "utf8"));
-  held["C:/shop"].settings = { last: { at: "2026-12-30T12:00:00Z", what: {} }, failed: null, begun: null };
-  const changes = KEPT.get("C:/shop")?.changes;
+  held["C:/shop"].another = { last: { at: "2026-12-30T12:00:00Z", what: {} }, failed: null, begun: null };
+  const { changes, settings } = KEPT.get("C:/shop") ?? {};
   const { standing } = held["C:/shop"];
   const wrong = [
     undefined,
@@ -106,8 +111,41 @@ test("a source that is lacking, or not known here, or in another form, leaves th
   for (const each of wrong) {
     held["C:/shop"].standing = each;
     writeFileSync(file, JSON.stringify(held));
-    assert.deepEqual(readKept(file).get("C:/shop"), { changes }, JSON.stringify(each));
+    assert.deepEqual(readKept(file).get("C:/shop"), { changes, settings }, JSON.stringify(each));
   }
+});
+
+test("settings in another form are none, and a file with none gives the other two sources", () => {
+  const file = fileIn();
+  writeKept(file, KEPT);
+  const held = JSON.parse(readFileSync(file, "utf8"));
+  const { changes, standing } = KEPT.get("C:/shop") ?? {};
+  const { settings } = held["C:/shop"];
+  for (const what of [undefined, {}, { open: "1", unknown: [] }, { open: 1 }, { open: 1, unknown: [{ of: "open" }] }]) {
+    held["C:/shop"].settings = { ...settings, last: { ...settings.last, what } };
+    writeFileSync(file, JSON.stringify(held));
+    assert.deepEqual(readKept(file).get("C:/shop"), { changes, standing }, JSON.stringify(what));
+  }
+  delete held["C:/shop"].settings;
+  writeFileSync(file, JSON.stringify(held));
+  assert.deepEqual(readKept(file).get("C:/shop"), { changes, standing });
+});
+
+test("the words that the version before kept of what is not known of the vulnerabilities are not read back", () => {
+  const file = fileIn();
+  writeKept(file, KEPT);
+  const held = JSON.parse(readFileSync(file, "utf8"));
+  const before = { of: "security", why: "said", said: "SECRET", passes: true };
+  const { standing } = held["C:/shop"];
+  standing.last.what.unknown = [before];
+  Object.assign(standing.failed, { why: before, stays: [{ ...before, passes: false }] });
+  writeFileSync(file, JSON.stringify(held));
+  const read = readKept(file);
+  const { last, failed } = read.get("C:/shop")?.standing ?? {};
+  const now = { of: "security", why: "unshown", said: null, passes: true };
+  assert.deepEqual([last?.what.unknown, failed?.why, failed?.stays], [[now], now, [{ ...now, passes: false }]]);
+  writeKept(file, read);
+  assert.doesNotMatch(readFileSync(file, "utf8"), /SECRET/);
 });
 
 test("changes in another form are none", () => {

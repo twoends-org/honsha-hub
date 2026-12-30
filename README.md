@@ -150,11 +150,12 @@ Your home keeps the ones that you want: the first two are always on, and all the
   the dependencies" and not "none": nothing looks at the code there.
 - **The portal** is a page in your browser that shows and changes nothing: a card for each project and one for your home, in English
   or in Italian, as your browser asks. It says how many known vulnerabilities, reviews due and open points there are, and not
-  which, and what it could not read it says is not known, with why. Only the browser that it opened sees it, on this computer
-  alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
+  which, and what it could not read it says is not known, with why; of the vulnerabilities and the
+  alerts, a session in that project can say why. Only the browser that it opened sees it, on this computer alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
   page fills by itself. From then on it opens with what it read last, says when that was, and reads again what is old: how a
-  project stands after a quarter of an hour, so that GitHub is not asked too often, and its last changes after a minute. "Read
-  again" reads all at once. Where a new reading fails, a last answer that knew all stays, and the page says so with why. The last answers are in
+  project stands after a quarter of an hour, and how it is set on GitHub after a day, so that GitHub is not asked too often, and
+  its last changes after a minute. "Read again" reads all at once, as after you changed a setting on GitHub. Where a new
+  reading fails, a last answer that knew all stays, and the page says so with why. The last answers are in
   `.honsha-hub-portal.json` in your user folder, for you alone: how many weak points there are, and not which, and the titles of
   the last changes. You can delete it when you like.
 - **To open the portal without a session**, ask for a file to double click once, and say in which folder, one that is in no

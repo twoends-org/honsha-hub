@@ -162,7 +162,11 @@ test("the command opens a page that one browser alone can see, which fills with 
   }
   assert.deepEqual(
     new Set(readFileSync(asked, "utf8").trim().split("\n")),
-    new Set(["upkeep --json", "doctor --read-only --json"]),
+    new Set([
+      "upkeep --json",
+      "doctor --read-only --project --json",
+      "doctor --read-only --project --without-host --json",
+    ]),
   );
   assert.equal(git(shop, "status", "--porcelain"), "");
   assert.equal(git(hub, "status", "--porcelain"), before);
@@ -191,8 +195,8 @@ test("a page that is being read asks for the next one, which comes as a reading 
   };
   const { last, loads } = await follow(await ask(page, { cookie }));
   assert.match(textIn(last.body), /shop 1 known vulnerability Last changes .* chore: a home/);
-  // Four readings, which end one by one at the most, and the way back to the page's own address.
-  assert.ok(loads <= 6, `it was loaded ${loads} times`);
+  // Six readings, which end one by one at the most, and the way back to the page's own address.
+  assert.ok(loads <= 8, `it was loaded ${loads} times`);
 
   const kept = readFileSync(KEPT, "utf8");
   assert.match(kept, /"vulnerabilities": 1/);
