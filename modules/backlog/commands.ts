@@ -208,8 +208,11 @@ function folderThere(root: string, entry: Entry): { project: string; folder: str
   return { project, folder };
 }
 
-/** How the works of a project name an entry: the brief gives the words, and `backlog landed` looks for them. */
-const referenceOf = (entry: Entry): string => `entry ${numbered(entry.number)} of the hub`;
+/** How the work of a project names an entry: the brief gives the words. They name no program, as a project may ask. */
+const referenceOf = (entry: Entry): string => `entry ${numbered(entry.number)}`;
+
+/** The second is what the brief gave before: works on the default branches hold it. */
+const referencesOf = (entry: Entry): string[] => [referenceOf(entry), `${referenceOf(entry)} of the hub`];
 
 /**
  * Of the entry the brief holds only its number and its project's name, which `readProjects` checked: anyone who writes
@@ -429,7 +432,7 @@ export function backlogLanded(root: string, tracker: Tracker, number: number, lo
   const entry = readEntry(tracker, number);
   const four = numbered(number);
   const { project, folder } = folderThere(root, entry);
-  const { branch, works, commits } = landedIn(folder, referenceOf(entry), () =>
+  const { branch, works, commits } = landedIn(folder, referencesOf(entry), () =>
     log(
       line(
         "old",

@@ -43,7 +43,7 @@ function work(folder: string, name: string, words: string): void {
 }
 
 const landed = (shop: string, stale: () => void = () => assert.fail("the clone's own fetch failed")): Landed =>
-  landedIn(slashes(shop), "entry 0012 of the hub", stale);
+  landedIn(slashes(shop), ["entry 0012"], stale);
 
 /** Leaves out the last commits, which are there where no work names the entry. */
 const worksOf = (shop: string): Landed => ({ ...landed(shop), commits: [] });
@@ -353,7 +353,7 @@ test("the default branch is the one that `origin` has now, and no other that tak
   const { from, shop } = withOrigin();
   git(from, "branch", "--quiet", "--move", "trunk");
   git(from, "switch", "--quiet", "--create", "main");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(from, "switch", "--quiet", "trunk");
   assert.deepEqual(worksOf(shop), on("trunk"));
 });
@@ -361,7 +361,7 @@ test("the default branch is the one that `origin` has now, and no other that tak
 test("where `origin` names no default branch, the usual names are looked for, `main` first", () => {
   const { from, shop } = withOrigin();
   git(from, "branch", "--quiet", "--move", "master");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(from, "switch", "--quiet", "--create", "other");
   git(from, "symbolic-ref", "HEAD", "refs/heads/never-made");
   assert.deepEqual(landed(shop), on("master", "docs/work/0001-sell.md"));
@@ -378,7 +378,7 @@ test("where `origin` names no default branch, the usual names are looked for, `m
 test("a default branch that the clone's own fetch does not bring, or cannot, is found all the same", () => {
   const { from, shop } = withOrigin();
   git(from, "switch", "--quiet", "--create", "trunk");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(shop, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
   assert.deepEqual(landed(shop), on("trunk", "docs/work/0001-sell.md"));
   // git cannot keep `trunk/2` beside the `trunk` that the clone remembers: its fetch fails for good.
@@ -386,7 +386,7 @@ test("a default branch that the clone's own fetch does not bring, or cannot, is 
   git(shop, "fetch", "--quiet", "origin");
   git(from, "branch", "--quiet", "--move", "older");
   git(from, "switch", "--quiet", "--create", "trunk/2");
-  work(from, "0002-more.md", "- Reference: entry 0012 of the hub");
+  work(from, "0002-more.md", "- Reference: entry 0012");
   let failed = 0;
   assert.deepEqual(
     landed(shop, () => (failed += 1)),
@@ -422,7 +422,7 @@ test("the name that `origin` gives its default branch is no order to git, whatev
 
 test("a project with no remote `origin` is an error, and a repository of that name in its folder is not asked", () => {
   const { from, shop } = withOrigin();
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(shop, "remote", "rename", "origin", "elsewhere");
   git(shop, "clone", "--quiet", pathToFileURL(from).href, "origin");
   assert.equal(
@@ -451,7 +451,7 @@ test("a profile that `origin` holds and git cannot read is an error, and no bran
 test("the default branch that is asked for an entry is the one that the profile on `origin` names, and never the folder's", () => {
   const { from, shop } = withOrigin();
   git(from, "switch", "--quiet", "--create", "develop");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(from, "switch", "--quiet", "main");
   // The folder may stand on a branch that nobody merged, whether `origin` holds a profile or none.
   writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop" }');

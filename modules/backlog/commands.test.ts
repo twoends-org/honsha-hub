@@ -382,7 +382,7 @@ test("an open entry gives the brief of a session of its project, with its number
   for (const part of [
     `The project's folder is ${slashes(join(hub, "shop"))}, `,
     "`honsha-hub backlog show 12`",
-    '`honsha work new <slug> --lane <lane> --reference "entry 0012 of the hub" --title "<title>"`',
+    '`honsha work new <slug> --lane <lane> --reference "entry 0012" --title "<title>"`',
     "tell the session that started this one, or the person where they did, that entry 12 is on the default branch",
     // The brief says what the home is, since no document of the project tells its session.
     `in the way that the project says. Where the module \`flow\` of Honsha is on there, that is a work: follow the skill \`honsha:work\` from its first step. ${THE_HOME}\n`,
@@ -630,22 +630,31 @@ function work(folder: string, name: string, words: string): void {
 
 test("an entry landed where a work on the default branch of `origin` was begun for it, and nothing is fetched by hand", () => {
   const { own, from, shop } = withOrigin();
-  work(from, "0001-other.md", "- Reference: entry 0013 of the hub\n\nSee - Reference: entry 0012 of the hub");
-  work(from, "0002-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-other.md", "- Reference: entry 0013\n\nSee - Reference: entry 0012");
+  work(from, "0002-sell.md", "- Reference: entry 0012");
   assert.equal(landed(own, 12), `${ON("main")}\ndocs/work/0002-sell.md`);
   assert.equal(git(shop, "status", "--porcelain"), "");
   assert.equal(git(shop, "log", "--format=%s"), "chore: a project");
   for (let each = 10; each < 20; each += 1) {
-    writeFileSync(join(from, "docs", "work", `00${each}-more.md`), "- Reference: entry 0012 of the hub\n");
+    writeFileSync(join(from, "docs", "work", `00${each}-more.md`), "- Reference: entry 0012\n");
   }
   commitAll(from);
   const [, first, ...others] = landed(own, 12).split("\n");
   assert.deepEqual([first, others.length, others.at(-1)], ["docs/work/0002-sell.md", 10, "and 1 more"]);
 });
 
+test("an entry landed too where the work says it in the longer form that an earlier version of the brief gave", () => {
+  const { own, from } = withOrigin();
+  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0002-other.md", "- Reference: entry 0013 of the hub");
+  work(from, "0003-more.md", "- Reference: entry 0012");
+  work(from, "0004-no.md", "- Reference: entry 0012 of the shop\n- Reference: entry 00120");
+  assert.equal(landed(own, 12), `${ON("main")}\ndocs/work/0001-sell.md\ndocs/work/0003-more.md`);
+});
+
 test("where the clone's own fetch fails, what landed is said after a line that tells of it", () => {
   const { own, from, shop } = withOrigin();
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(shop, "config", "remote.origin.fetch", "+refs/heads/none:refs/remotes/origin/none");
   assert.equal(
     landed(own, 12),
@@ -681,7 +690,7 @@ test("where no work names an entry the last commits of the default branch are sa
   git(from, "commit", "--quiet", "--allow-empty", "--message", "feat: sell\u202e the first book");
   // A work on another branch is not on the default one.
   git(from, "switch", "--quiet", "--create", "work/0001-sell");
-  work(from, "0001-sell.md", "- Reference: entry 0012 of the hub");
+  work(from, "0001-sell.md", "- Reference: entry 0012");
   git(from, "switch", "--quiet", "main");
   const [head, ...commits] = landed(own, 12).split("\n");
   assert.equal(

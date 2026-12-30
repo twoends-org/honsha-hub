@@ -81,7 +81,7 @@ test("a work that the plugin opens for an entry is found by the words that it wa
     writeFileSync(join(folder, "honsha.json"), `${JSON.stringify(profile, null, 2)}\n`);
   });
   const ran = spawnSync(
-    'honsha work new sell --lane quick --reference "entry 0012 of the hub" --title "Sell the first book"',
+    'honsha work new sell --lane quick --reference "entry 0012" --title "Sell the first book"',
     { cwd: from, encoding: "utf8", env: { ...process.env, [PATH_ALONE]: "1" }, shell: true, timeout: RUN_MS },
   );
   assert.equal(ran.status, 0, ran.stderr);
@@ -90,7 +90,7 @@ test("a work that the plugin opens for an entry is found by the words that it wa
   git(from, "switch", "--quiet", "--force-create", "main");
   const folder = join(temporaryFolder(), "shop");
   git(from, "clone", "--quiet", pathToFileURL(from).href, folder);
-  const { branch, works } = landedIn(folder, "entry 0012 of the hub", () => assert.fail("the fetch failed"));
+  const { branch, works } = landedIn(folder, ["entry 0012"], () => assert.fail("the fetch failed"));
   assert.deepEqual([branch, works], ["origin/main", ["docs/work/0001-sell.md"]]);
 });
 

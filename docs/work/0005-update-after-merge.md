@@ -82,7 +82,18 @@ Approved: 2026-12-30, the whole plan, the new reference included, and that a ses
 
 ### What changed
 
-<what is true now, in a few lines>
+- `honsha.json` names under `publish` the update of this plugin, which `honsha work clear` runs once a work is merged.
+  `.claude/rules/plugin.md` and `CLAUDE.md` say so.
+- The brief of `backlog start` gives `entry <four digits>` as the reference, and `backlog landed` finds the works that hold it
+  and those that hold the longer form of before.
+
+Proofs beside the tests:
+
+- 1: `git diff main -- honsha.json` shows the key `publish` alone, and the comma before it.
+- 2: a `diff` of `.claude/rules/plugin.md` with the file that the host gives of Honsha's default branch found nothing on
+  2026-12-30.
+- 3: a search of the repository outside `docs/work/` for `plugin update`, `by hand` and `installed` left only what whoever
+  installed the plugin reads, which this work did not change.
 
 ### Deviations
 
