@@ -784,16 +784,6 @@ test("a list of the projects that a hand broke stops a close before anything is 
   assert.equal(tracker.asked(), 0);
 });
 
-test("a project of the second list that a home once held takes an entry as any other", () => {
-  const own = hubOf(["shop"]);
-  writeFileSync(join(own, "projects.json"), '{"projects": [{"name": "shop"}], "beside": [{"name": "a-tool"}]}');
-  const tracker = memoryTracker([]);
-  const out = said((log) =>
-    backlogAdd(own, { project: "a-tool", title: "x" }, log, { tracker: () => tracker, gitleaks: CLEAN }),
-  );
-  assert.match(out, /^ok {7}0001 is opened for a-tool$/m);
-});
-
 test("where the place of the entries cannot be read, one line says why, though git says it in more than one", () => {
   const root = hubOf([]);
   // git says a wrong line of its configuration back over more lines than one where the value holds them.

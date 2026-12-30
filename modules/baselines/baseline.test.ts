@@ -51,12 +51,6 @@ test("a project follows the baselines of the home that are given, in the place o
     "ok       shop follows no baseline",
   );
   assert.deepEqual(followed(), [[], ["java-21"]]);
-  // A home that kept a second list is left with one here too.
-  writeFileSync(join(hub, "projects.json"), '{"projects": [{"name": "blog"}], "beside": [{"name": "shop"}]}');
-  follow(hub, "shop", ["typescript-7"], quiet);
-  assert.deepEqual(JSON.parse(readFileSync(join(hub, "projects.json"), "utf8")), {
-    projects: [{ name: "blog" }, { name: "shop", baselines: ["typescript-7"] }],
-  });
 });
 
 test("a baseline that the home does not hold, or those that the project follows already, are refused, and the list stays", () => {

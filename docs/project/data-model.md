@@ -74,10 +74,6 @@ with forward slashes. It is in no commit, by a line of the home's `.gitignore` t
 writes, and where the home's repository holds it all the same, or git cannot say, it is refused at every read: on another machine `projects add <folder> [name]` says where a project of the list is there. It is of no form, since the
 number of the form reaches a machine with the home's commits, and this file does not.
 
-A home may still hold in `projects.json` a second list of the form 2, under `beside`, which no command writes any longer: what it
-names is a project as any other, and the first command that writes the file leaves it under `projects`. The number of the form is
-the same, since a version that wrote both lists reads one alone.
-
 A baseline, the folder `baselines/<name>/`: its name says which projects it is of, as `typescript-7` those of a technology and
 its version, and each of its files is one that a project which follows it holds at the same path from its folder, with the
 same text.

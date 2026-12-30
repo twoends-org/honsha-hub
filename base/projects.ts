@@ -121,22 +121,17 @@ function listed(each: unknown, position: number, folders: Map<string, string>): 
   return { name, path: folders.get(name) ?? null, baselines: baselinesOf(held, name) };
 }
 
-/**
- * Empty where the file is not there yet. Throws where a hand broke it: no command guesses at a list.
- *
- * A home once kept a second list, under `beside`. What it names is a project as any other, and `writeProjects` leaves one.
- */
+/** Empty where the file is not there yet. Throws where a hand broke it: no command guesses at a list. */
 export function readProjects(root: string): Listed[] {
   const text = textInHome(root, PROJECTS_FILE);
   if (text === undefined) return [];
   const held = objectIn(text, PROJECTS_FILE);
-  const { projects, beside = [] } = held;
+  const { projects } = held;
   if (!Array.isArray(projects)) throw new Error(`${PROJECTS_FILE} holds no list under \`projects\``);
-  if (!Array.isArray(beside)) throw new Error(`${PROJECTS_FILE} holds something else than a list under \`beside\``);
-  onlyKeys(held, ["projects", "beside"], PROJECTS_FILE);
+  onlyKeys(held, ["projects"], PROJECTS_FILE);
   const folders = readFolders(root);
   const names = new Set<string>();
-  return [...projects, ...beside].map((each, index) => {
+  return projects.map((each, index) => {
     const project = listed(each, index + 1, folders);
     if (names.has(project.name)) throw new Error(`${PROJECTS_FILE} names ${project.name} twice`);
     names.add(project.name);

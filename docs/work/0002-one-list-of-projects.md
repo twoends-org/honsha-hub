@@ -1,11 +1,11 @@
 # 0002 Keep one list of projects, each worked on as its honsha.json says
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0002-one-list-of-projects
 - Reference: entry 0013 of the hub
 - Opened: 2026-12-30T11:16+01:00
-- Closed: 2026-12-30T11:48+01:00
+- Reopened: 2026-12-30T11:58+01:00
 - Development: 0h 32m
 
 ## Intent
@@ -15,8 +15,8 @@ repository is worked on is said by its own `honsha.json`, by the modules that it
 
 To take away:
 
-- `beside`, with all the code that goes with it. What stays is what brings a home that holds it to one list, as the person said on
-  2026-12-30, on reading the plan: whoever has it and updates is migrated.
+- `beside`, with all that goes with it, what reads it in a `projects.json` too. The entry asked that such a file still be read, and
+  so did the first plan: the person took it back on 2026-12-30, before the merge, since nobody has used the plugin yet.
 - `projects add --beside`, the second list that `projects` prints, and the refusal of `backlog add`.
 - The second route of the skills `cross-review` and `dispatch`, by which a session changes at once what stands beside the
   projects and records its review there. What is of a project becomes an entry, whichever project it is, and its review is
@@ -26,14 +26,11 @@ To take away:
 
 To change:
 
-- `projects.json` with `beside` in it is still read, and what it names there counts as a project; the next command that writes
-  the file leaves one list. The form stays 2: the version of today reads such a file already.
 - `backlog start`, its last line and the brief: where a project has `flow` and `guards` both off, as `honsha publish` asks, the
   session works in the project's folder, on its default branch and in no worktree, and opens no work. Everywhere else it is as
   today.
 
-It is done when a home with `beside` in it is read with nothing lost, a test holds it, and nothing in the plugin names a
-second list but what reads that file.
+It is done when nothing in the plugin reads or names a second list.
 
 ## Scope
 
@@ -52,10 +49,9 @@ Out:
 
 ## Acceptance criteria
 
-1. A `projects.json` with `beside` in it is read with nothing lost: each name there is a project after those of `projects`, with
-   its baselines and its folder on this machine, and takes an entry of the backlog. A name that stands in both is refused, as today.
-2. Reading that file changes nothing in it. The next command that writes it leaves every project under `projects` and no
-   `beside`, and the form stays 2.
+1. The plugin knows one list, under `projects`: one function reads it and one writes it.
+2. No code reads `beside`: a `projects.json` that holds it is refused as one with any other key that the plugin does not know, and
+   stays as it was. The form stays 2.
 3. `projects add` does not know `--beside`, `projects` prints one list, and `backlog add` refuses no project of the home.
 4. Where both the project's folder and its default branch, `origin`'s where git knows it, hold a `honsha.json` with `flow` and
    `guards` off, the last line of `backlog start` names the project's folder with no worktree, and the brief has the session work
@@ -64,16 +60,12 @@ Out:
    that cannot be read, `backlog start` says what it says today.
 6. The skill `cross-review` has what is of any project become an entry, and records a review in the home alone; `dispatch` names
    no tool that stands beside the projects.
-7. Outside `docs/work/`, no command, skill, template or document names a second list, but the code of `base/projects.ts` that reads
-   the file, its tests, and what `docs/project/data-model.md` says of how such a home is brought to one list.
+7. Outside `docs/work/`, no code, test, command, skill, template or document names a second list.
 
 ## Plan
 
 1. **One list** (`base/projects.ts`). `readProjects` gives the projects and `writeProjects` writes them. `Lists`, `readLists`,
-   `readLooked` and `writeLists` go, with what their callers did to keep two lists apart. The migration is the one that the form 1 has:
-   what a home holds in the earlier way is read, here alone, and the first command that writes the list leaves the new way. So
-   `readProjects` puts the names under `beside` after the others, and nothing past it knows of them. The tests come first: a home with `beside`,
-   baselines and folders in it, read, and then written by `projects add`, `projects remove` and `baseline follow`.
+   `readLooked` and `writeLists` go, with what their callers did to keep two lists apart, and with the tests of a second list.
 2. **What a person types**: `--beside`, the second list and the refusal go, with their tests. `projects add … --beside` then ends in
    `does not know --beside`: the flag is not kept as one that does nothing.
 3. **`backlog start`** (`modules/backlog/project.ts` and `commands.ts`). `joinOf` tells a fourth case, a project that publishes from its
@@ -89,36 +81,31 @@ Out:
    would else share one folder and one branch.
 5. **The documents**: the decision in `architecture.md` goes, and in its place stands that a project's `honsha.json` says how it is
    worked on. `architecture.md` counts one more fact of Honsha's that is written here, and `vision.md` says that the backlog reads the modules
-   that are off too. `data-model.md` says one list, and how a home with `beside` comes to it. The reference, the conventions and the head of `accepted.md` follow.
+   that are off too. `data-model.md` says one list. The reference, the conventions and the head of `accepted.md` follow.
 
-**What could go wrong.** Two versions meet on one home: the installed one of today reads the single list as it is, and one that
-writes `beside` again is read by the new one, so no order of updates loses anything. A home that only reads its list keeps
-`beside` in the file, and works all the same.
+**What could go wrong.** A home that still held `beside` would be refused by every command that reads the projects, with an error that
+names the key. There is none: nobody has used the plugin yet, as the person said.
 The profile is a file of the project, which others may write: it chooses between two fixed texts, nothing of it is printed, and it
 counts only where the merged one agrees.
 
-**Set aside.** The number 3 for the form: it is there to stop a version that would read a home wrongly, and none does here; it
-would shut a home out of each machine that was not updated yet, for a file that this one can read. No migration, with an error for whoever
-has `beside`: the person wants them migrated. A key in the home that
+**Set aside.** Reading `beside` as more projects, until the next command writes one list: code and tests for a file that nobody has. A key in the home that
 says how a project is worked on: it is what this work takes away. Asking `honsha modules` instead of reading the profile: it prints
 text for a person, and no object for another program.
 
-**Trials**, by this session: `node base/start.mjs projects` on a home made for it, with one list and then with `beside` in it, and `backlog start` through the tests
+**Trials**, by this session: `node base/start.mjs projects` on a home made for it, and `backlog start` through the tests
 alone, since on the person's home it would mark an entry.
 
-Of `honsha topics`: an interface that others call, for the flag that goes; an old and a new version at the same time; the cards code and security.
+Of `honsha topics`: an interface that others call, for the flag that goes; the cards code and security.
 
 Writes: base/projects.ts, base/projects.windows.test.ts, base/hub.ts, base/module.ts, base/testing.ts, base/cli.test.ts, dev/links-testing.ts, modules/projects/, modules/baselines/, modules/backlog/, modules/cross-review/, modules/due/due.test.ts, modules/due/due.ts, modules/start/documents/accepted.md, docs/reference.md, docs/project/
 
-Approved: the person approved this plan and its lane on 2026-12-30, with the migration of a home that holds `beside`, the form that stays 2, and the look at the folder that `dispatch` takes before a session with no worktree.
+Approved: the person approved this plan and its lane on 2026-12-30, with the form that stays 2 and the look at the folder that `dispatch` takes before a session with no worktree. On the same day, before the merge, they had the reading of `beside` taken out too, which the plan then held.
 
 ## Outcome
 
 ### What changed
 
-- A home keeps one list of projects. One that still holds a second, under `beside`, is read as one, with every baseline and
-  folder, and the first command that writes the list leaves it under `projects`. The form is still 2. Tests hold the reading,
-  and the writing by `projects add`, `projects remove` and `baseline follow`; they failed before the change.
+- A home keeps one list of projects, and nothing in the plugin reads or names a second one. The form is still 2.
 - `projects add` no longer knows `--beside`, and `backlog add` takes an entry for any project of the home.
 - `backlog start` has the session of a project with `flow` and `guards` off, in its folder and in the merged profile, work in that
   folder, on the default branch, and open no work. Everywhere else its words are the same.
@@ -129,8 +116,9 @@ Approved: the person approved this plan and its lane on 2026-12-30, with the mig
   person, so that nothing could be published either.
 - `cross-review` has what is of any project become an entry, and records a review in the home alone. `dispatch` looks at a folder
   before any session that takes no worktree, and still treats the home as before where the list names it.
-- Of the trials: on a home made for it, `projects` printed the two lists as one and left the file as it was; `projects add … --beside` ended in
-  `does not know --beside`; and `projects add` then left one list, with the baseline, the folders and the form 2.
+- Of the trials: on a home made for it, `projects` printed the one list; `projects add … --beside` ended in `does not know --beside`;
+  and with `beside` typed into `projects.json`, `projects` and `projects add` ended in an error that names that key, and the file
+  stayed as it was.
 
 ### Deviations
 

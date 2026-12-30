@@ -160,8 +160,6 @@ test("a list that a hand broke is refused with what is wrong in it, by every com
     ['{"projects": [{"baseline": "x"}]}', /projects\.json: the project 1 lacks its `name`/],
     ['{"projects": [{"name": "Shop"}]}', /projects\.json: "Shop" is no name for a project/],
     ['{"projects": [{"name": "shop"}, {"name": "shop"}]}', /projects\.json names shop twice/],
-    ['{"projects": [{"name": "shop"}], "beside": [{"name": "shop"}]}', /projects\.json names shop twice/],
-    ['{"projects": [], "beside": {}}', /projects\.json holds something else than a list under `beside`/],
     // A command that rewrote the file would drop a key that the plugin does not know. A path is one machine's alone,
     // and is not said in this file.
     ['{"projects": [], "comment": "x"}', /projects\.json holds `comment`, which honsha-hub does not know/],
@@ -219,60 +217,6 @@ test("a home of the form 1 is read as it is, and brought to the last one by the 
     folders: { blog: path("blog") },
   });
   assert.deepEqual(readSettings(hub), settingsOf(FORMAT));
-});
-
-/** As a home was written while it kept two lists. */
-const TWO_LISTS =
-  '{"projects": [{"name": "shop"}], "beside": [{"name": "a-tool", "baselines": ["typescript-7"]}, {"name": "gone"}]}';
-
-test("a home that holds a second list is read as one of projects alone, with nothing lost and nothing written", () => {
-  const hub = emptyHub();
-  const { path } = folders("shop", "a-tool");
-  const places = JSON.stringify({ "a-tool": path("a-tool"), shop: path("shop") });
-  writeFileSync(join(hub, "projects.json"), TWO_LISTS);
-  writeFileSync(join(hub, "folders.json"), places);
-  assert.deepEqual(readProjects(hub), [
-    { name: "shop", path: path("shop"), baselines: [] },
-    { name: "a-tool", path: path("a-tool"), baselines: ["typescript-7"] },
-    { name: "gone", path: null, baselines: [] },
-  ]);
-  assert.equal(
-    said((log) => projects(hub, log)),
-    [
-      `shop    ${path("shop")}`,
-      `a-tool  ${path("a-tool")}`,
-      "gone    (its folder on this machine is not said: `honsha-hub projects add <folder> <name>` says it)",
-    ].join("\n"),
-  );
-  assert.equal(readFileSync(join(hub, "projects.json"), "utf8"), TWO_LISTS);
-  assert.equal(readFileSync(join(hub, "folders.json"), "utf8"), places);
-});
-
-test("a home that holds a second list is left with one by each command that writes it, in the form that it has", () => {
-  const { from, path } = folders("a-tool", "blog");
-  const tool = { name: "a-tool", baselines: ["typescript-7"] };
-  const [shop, gone] = [{ name: "shop" }, { name: "gone" }];
-  const here = { "a-tool": path("a-tool") };
-  for (const [write, projectsLeft, foldersLeft] of [
-    [
-      (hub: string) => projectsAdd(hub, from, { folder: "blog" }, quiet),
-      [shop, tool, gone, { name: "blog" }],
-      { ...here, blog: path("blog") },
-    ],
-    [
-      (hub: string) => projectsAdd(hub, from, { folder: "blog", name: "gone" }, quiet),
-      [shop, tool, gone],
-      { ...here, gone: path("blog") },
-    ],
-    [(hub: string) => projectsRemove(hub, "gone", quiet), [shop, tool], here],
-  ] as const) {
-    const hub = emptyHub();
-    writeFileSync(join(hub, "projects.json"), TWO_LISTS);
-    writeFileSync(join(hub, "folders.json"), JSON.stringify(here));
-    write(hub);
-    assert.deepEqual(written(hub), { projects: projectsLeft, folders: foldersLeft });
-    assert.equal(readSettings(hub).format, 2);
-  }
 });
 
 test("on another machine the projects are the same, and each says once where it is there", () => {
