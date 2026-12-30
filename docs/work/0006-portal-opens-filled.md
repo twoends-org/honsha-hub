@@ -1,10 +1,12 @@
 # 0006 Open the portal already filled, from the last answers kept on the machine
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0006-portal-opens-filled
 - Reference: entry 0020
 - Opened: 2026-12-30T17:20+01:00
+- Closed: 2026-12-30T20:17+01:00
+- Development: 2h 57m
 
 ## Intent
 
@@ -151,8 +153,27 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on 57a566d: reviewer fail (5 medium, 3 low); security-reviewer fail (1 medium); the checks failed
+- Round 2, on f4a50f7: reviewer fail (3 medium, 2 low); security-reviewer pass (1 low)
+- Round 3, on 5c4a22f: reviewer fail (1 medium, 3 low); security-reviewer pass (1 low)
+- Round 4, on dfcbe7c: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] modules/portal/readings.ts:245 — after a refused write, reads too are tried a single time, and `modules/portal/kept.ts:139` takes a refused read for a file that holds nothing. Given: a portal's last write was refused, and at its next reading another program refuses it the file for an instant, then lets the write through a few milliseconds later. The portal then writes only what it knows itself: a newer answer or a mark of another portal goes until that one writes again, and a project that was taken off the list comes back, since `modules/portal/readings.ts:250` takes every folder where the file is empty. The window is very small and the state rare, so it is low. No test holds this line: `modules/portal/readings.test.ts:317` counts the tries of the rename alone, and would pass if the reads waited as before.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0006-portal-opens-filled/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 48s, on the machine that ran it
+- coverage: the tests run 100% of the 502 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `modules/portal/answer.test.ts`, `modules/portal/kept.test.ts`, `modules/portal/kept.windows.test.ts`, `modules/portal/open.windows.test.ts`, `modules/portal/page.test.ts`, `modules/portal/readings.test.ts`, `modules/portal/standing.test.ts`
+- changed since the plan was approved, in commit ec289e2: Acceptance criteria, Plan
+- criterion 9, not verified by the review: not verifiable from the code — the time from the command to the filled page on the person's own home. Its proof would be the measure in the Outcome of the work's file, which is not mine to read. The code makes the first page from the file and waits for no reading.
+
+Verified on commit dfcbe7c by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
