@@ -233,27 +233,18 @@ function mergedOn(folder: string, first: Tip): Tip {
 }
 
 /**
- * Honsha writes `reference`, which holds plain words, on a line of its own: a work that only speaks of the entry does
- * not count. `stale` is called where the clone's own fetch fails: `joinOf` goes by what that fetch brings, and nothing
- * here does.
+ * Honsha writes a work's reference on a line of its own: a work that only speaks of the entry does not count. Each of
+ * `references` holds plain words, and any one is enough. `stale` is called where the clone's own fetch fails: `joinOf`
+ * goes by what that fetch brings, and nothing here does.
  */
-export function landedIn(folder: string, reference: string, stale: () => void): Landed {
+export function landedIn(folder: string, references: string[], stale: () => void): Landed {
   const first = defaultOnOrigin(folder);
   // Said before anything else is asked: what comes after may end in an error of its own.
   if (!refresh(folder)) stale();
   const { name, commit } = mergedOn(folder, first);
   const branch = `origin/${name}`;
-  const line = `^- Reference: ${reference}[[:space:]]*$`;
-  const found = runGit(folder, [
-    "grep",
-    "--files-with-matches",
-    "--basic-regexp",
-    "-e",
-    line,
-    commit,
-    "--",
-    "docs/work",
-  ]);
+  const lines = references.flatMap((each) => ["-e", `^- Reference: ${each}[[:space:]]*$`]);
+  const found = runGit(folder, ["grep", "--files-with-matches", "--basic-regexp", ...lines, commit, "--", "docs/work"]);
   // git answers this question by what it ends with: 1 says that nothing was found, and any other that it could not look.
   if (found.ok) {
     return { branch, works: found.out.split("\n").map((file) => file.slice(commit.length + 1)), commits: [] };

@@ -9,8 +9,8 @@ alone.
 **Each merge is a version.** Whoever installed the plugin receives the default branch as it is, and no release stands
 between. So a work leaves nothing half done there, and a version that turns out wrong is corrected by the next work.
 
-**The installed copy** is brought to the merged version by the person. Once a work is merged, give them the line
-`claude plugin update <plugin>@honsha`, with this plugin's name, and say that the sessions that are open take it with
+**The installed copy** is brought to the merged version by `honsha work clear`, which runs the commands of `publish` in
+`honsha.json`. Once a work is merged, run it, and tell the person that the sessions that are open take the version with
 `/reload-plugins`.
 
 **What you notice outside the change**, and has no bearing on the security, goes under "Left over" in the work's file, which

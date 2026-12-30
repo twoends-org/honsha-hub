@@ -145,8 +145,9 @@ As an issue on GitHub, by `github-issues`:
 - A project follows any number of baselines, each by its name.
 - An entry names one project. The open ones of a project that the home manages no longer are to sort.
 - An entry waits for those of the entries that it depends on that are still open, and is not started while one is.
-- The work of a project that carries an entry out says `entry <four digits> of the hub` as its reference: the skill
-  `dispatch` looks for it on the default branch before it closes the entry.
+- The work of a project that carries an entry out says `entry <four digits>` as its reference, or `entry <four digits> of
+  the hub`, which the brief gave before: the skill `dispatch` has `backlog landed` look for both on the default branch
+  before it closes the entry.
 
 ## Invariants
 

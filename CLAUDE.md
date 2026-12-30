@@ -12,9 +12,9 @@ group, with changes that others wrote among their own: that the person who maint
 
 The README names every module, `docs/reference.md` every command and skill, and a test holds both.
 
-The command `honsha-hub` runs the installed version, which is the last merged one that they took, on their own home:
-`node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'
-home directories, of their own.
+The command `honsha-hub` runs the installed version, to which `honsha work clear` brings each merge, on the person's own
+home: `node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and
+users' home directories, of their own.
 
 **A change of the form of a home's files** counts one more in `FORMAT` (`base/hub.ts`), and comes with what brings the homes
 that are there to it. That form is `docs/project/data-model.md`'s, which says how it was done before. `folders.json` is of no
