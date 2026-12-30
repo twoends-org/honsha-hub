@@ -1,11 +1,11 @@
 // The server of the portal, a program of its own that `begin.ts` starts and that goes on after it. It answers on this
-// computer alone, ends by itself once nobody asks, and writes nothing but the file that opens it, which goes once it was
-// used.
+// computer alone, ends by itself once nobody asks, and writes nothing but the last answers and the file that opens it, which
+// goes once it was used.
 //
 //   node serve.ts <home> <idle milliseconds>   (it sends the program that started it a `Listening`)
 
 import { readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -13,9 +13,10 @@ import { markup } from "../../base/markup.ts";
 import { writeOwnFile } from "../../base/own-file.ts";
 import { slashes, wordsOf } from "../../base/printing.ts";
 import { type Listed, readWithHome } from "../../base/projects.ts";
-import { type Answer, Door, type Pages } from "./answer.ts";
+import { type Answer, type Asked, Door, type Pages } from "./answer.ts";
 import { cardsOf, isReading } from "./cards.ts";
 import { pathWithHonsha } from "./honsha.ts";
+import { keptFile } from "./kept.ts";
 import { brokenPage, endedPage, pageOf } from "./page.ts";
 import { Readings } from "./readings.ts";
 import { wordsFor } from "./words.ts";
@@ -49,6 +50,8 @@ function takeAway(file: string, page: string): void {
   }
 }
 
+const foldersOf = (listed: Listed[]): string[] => listed.flatMap(({ path }) => (path === null ? [] : [path]));
+
 function pagesOf(root: string, readings: Readings): Pages {
   let listed: Listed[] | null = null;
   return {
@@ -56,14 +59,19 @@ function pagesOf(root: string, readings: Readings): Pages {
       const words = wordsFor(language);
       try {
         // git is asked for it, and waited for: the page that loads itself again goes by the last one.
-        if (which !== "unread" || listed === null) listed = readWithHome(root);
+        if (which !== "unread" || listed === null) {
+          listed = readWithHome(root);
+          readings.takeIn(foldersOf(listed));
+        }
         const cards = cardsOf(root, listed, readings, which);
-        return { html: pageOf(cards, words, again, new Date()), isReading: isReading(cards) };
+        const { endedCount, notKept } = readings;
+        return { html: pageOf(cards, words, again, new Date(), notKept), isReading: isReading(cards), endedCount };
       } catch (error) {
         listed = null;
-        return { html: brokenPage(wordsOf(error), words, again), isReading: false };
+        return { html: brokenPage(wordsOf(error), words, again), isReading: false, endedCount: readings.endedCount };
       }
     },
+    outOfDate: (endedCount) => readings.next(endedCount),
     ended: (language) => endedPage(wordsFor(language)),
   };
 }
@@ -77,24 +85,23 @@ const tell = (said: Listening): void => {
 
 function serve(root: string, idleMs: number): void {
   process.env.PATH = pathWithHonsha();
-  const pages = pagesOf(root, new Readings());
+  const pages = pagesOf(root, new Readings(keptFile(homedir())));
   let door: Door | undefined;
   let opening: { file: string; page: string } | null = null;
-  const server = createServer((request, response) => {
-    const { method, url, headers } = request;
-    const { host, cookie, "accept-language": language } = headers;
-    const answer: Answer = door?.answer({ method, host, url, cookie, language }) ?? {
-      status: 503,
-      headers: {},
-      body: "",
-      keeps: false,
-    };
+  const respond = async (asked: Asked, response: ServerResponse): Promise<void> => {
+    const notYet: Answer = { status: 503, headers: {}, body: "", keeps: false };
+    const answer = door === undefined ? notYet : await door.respond(asked, () => response.destroyed);
+    if (answer === null) return;
     if (answer.keeps) ending.refresh();
     if (opening !== null && door?.isOpened === true) {
       takeAway(opening.file, opening.page);
       opening = null;
     }
     response.writeHead(answer.status, answer.headers).end(answer.body);
+  };
+  const server = createServer(({ method, url, headers }, response) => {
+    const { host, cookie, "accept-language": language } = headers;
+    void respond({ method, host, url, cookie, language }, response);
   });
   const ending = setTimeout(() => {
     if (opening !== null) takeAway(opening.file, opening.page);

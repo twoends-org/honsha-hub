@@ -10,10 +10,16 @@ const SECRET = "what the home holds";
 const ENDS = "it ends";
 const ENDS_AFTER = 3420;
 
-const pages = (isReading = () => false, asked: Which[] = []): Pages => ({
+const ENDED = 7;
+
+const pages = (isReading = () => false, asked: Which[] = [], waited: number[] = []): Pages => ({
   shown(which) {
     asked.push(which);
-    return { html: SECRET, isReading: isReading() };
+    return { html: SECRET, isReading: isReading(), endedCount: ENDED };
+  },
+  outOfDate(endedCount) {
+    waited.push(endedCount);
+    return Promise.resolve();
   },
   ended: () => ENDS,
 });
@@ -23,6 +29,9 @@ const newDoor = (): Door => new Door(PORT, pages(), ENDS_AFTER);
 interface Opened {
   door: Door;
   asked: Which[];
+  /** Of which page each request waited for the next. */
+  waited: number[];
+  respond(more?: Partial<Asked>, isGone?: boolean): Promise<Answer | null>;
   ask(more?: Partial<Asked>): Answer;
   /** The path of the page, and the cookie that the browser sends for it. */
   root: string;
@@ -42,11 +51,16 @@ const pathOf = (address: string): string => address.replace(`http://${HOST}`, ""
 
 function opened(isReading?: () => boolean): Opened {
   const asked: Which[] = [];
-  const door = new Door(PORT, pages(isReading, asked), ENDS_AFTER);
+  const waited: number[] = [];
+  const door = new Door(PORT, pages(isReading, asked, waited), ENDS_AFTER);
   const { headers } = door.answer(get(pathOf(door.address)));
   const root = headers.Location ?? "";
   const cookie = headers["Set-Cookie"]?.split(";")[0] ?? "";
-  return { door, asked, root, cookie, ask: (more) => door.answer(get(root, { cookie, ...more })) };
+  const request = (more?: Partial<Asked>): Asked => get(root, { cookie, ...more });
+  const ask = (more?: Partial<Asked>): Answer => door.answer(request(more));
+  const respond = (more?: Partial<Asked>, isGone = false): Promise<Answer | null> =>
+    door.respond(request(more), () => isGone);
+  return { door, asked, waited, root, cookie, ask, respond };
 }
 
 function refused({ status, headers, body, keeps }: Answer, expected = 403): void {
@@ -97,7 +111,7 @@ test("the page is given to whoever holds the key, among other cookies too", () =
 test("a request without the key, or with a wrong one, is refused wherever it asks, and nothing is read for it", () => {
   const { ask, asked, cookie, root } = opened();
   for (const wrong of [undefined, "", "honsha-portal-4711=", `${cookie}a`, cookie.slice(0, -1), `x${cookie}`])
-    for (const url of [root, `${root}again`, `${root}reading`, "/", "/favicon.ico"])
+    for (const url of [root, `${root}again`, `${root}reading`, `${root}reading/7`, "/", "/favicon.ico"])
       refused(ask({ cookie: wrong, url }));
   assert.deepEqual(asked, []);
 });
@@ -120,17 +134,26 @@ test("a method that is not GET is refused, with the key too", () => {
 
 test("with the key too, there is nothing at another path", () => {
   const { ask, root } = opened();
-  for (const url of ["/", `${root}?a=b`, `${root}../`, `${root}page.css`]) assert.equal(ask({ url }).status, 404);
+  for (const url of [
+    "/",
+    `${root}reading/`,
+    `${root}reading/a`,
+    `${root}reading/-1`,
+    `${root}?a=b`,
+    `${root}../`,
+    `${root}page.css`,
+  ])
+    assert.equal(ask({ url }).status, 404);
 });
 
 test("the page loads itself again while something is read, reads nothing old for that, and ends at its own address", () => {
   let isReading = true;
   const { ask, asked, root } = opened(() => isReading);
-  const reload = `2; url=${root}reading`;
+  const reload = `0; url=${root}reading/${ENDED}`;
   assert.equal(ask().headers.Refresh, reload);
-  assert.equal(ask({ url: `${root}reading` }).headers.Refresh, reload);
+  assert.equal(ask({ url: `${root}reading/3` }).headers.Refresh, reload);
   isReading = false;
-  const { status, headers } = ask({ url: `${root}reading` });
+  const { status, headers } = ask({ url: `${root}reading/${ENDED}` });
   assert.deepEqual([status, headers.Location], [303, root]);
   assert.equal(ask().body, SECRET);
   // However long the reading took, the page that it ends with begins none; a reload by the person does.
@@ -164,4 +187,31 @@ test("every answer keeps the browser from running or loading anything, from keep
     assert.equal(headers["Referrer-Policy"], "no-referrer");
     assert.equal(headers["X-Content-Type-Options"], "nosniff");
   }
+});
+
+test("only a page that asks for the next one waits, and nobody waits who is not let in", async () => {
+  const { door, respond, waited, root, cookie } = opened();
+  const url = `${root}reading/3`;
+  const others = [root, `${root}reading`, `${root}again`, `${root}ended`, "/reading/3"].map((other) => ({
+    url: other,
+  }));
+  await Promise.all(others.map((other) => respond(other)));
+  const outsiders = [{ cookie: "" }, { cookie: `${cookie}a` }, { host: "a-page.example:4711" }];
+  for (const answer of await Promise.all(outsiders.map((more) => respond({ url, ...more })))) {
+    assert.ok(answer);
+    refused(answer);
+  }
+  await respond({ url, method: "POST" });
+  await door.respond(get(pathOf(door.address)), () => false);
+  assert.deepEqual(waited, []);
+  assert.equal((await respond({ url }))?.status, 303);
+  assert.deepEqual(waited, [3]);
+});
+
+test("a held request that the browser left has no answer, and leaves the person's next reload as it would be", async () => {
+  const { ask, asked, respond, root } = opened();
+  assert.equal(await respond({ url: `${root}reading/3` }, true), null);
+  assert.deepEqual(asked, []);
+  ask();
+  assert.deepEqual(asked, ["old"]);
 });

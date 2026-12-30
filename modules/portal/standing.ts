@@ -6,13 +6,21 @@ import { shown } from "../../base/printing.ts";
 import type { Item, Said } from "../../base/report.ts";
 
 /** What the page says in the reader's language. `failed` and `said` come with the words of the program, in English. */
-export type Why = "untold" | "gone" | "unjoined" | "absent" | "older" | "unsaid" | "off" | "failed" | "said";
+const WHYS = ["untold", "gone", "unjoined", "absent", "older", "unsaid", "off", "failed", "said"] as const;
+
+export type Why = (typeof WHYS)[number];
+
+export const isWhy = (value: unknown): value is Why => WHYS.some((why) => why === value);
+
+export const PARTS = ["security", "reviews", "open"] as const;
 
 export interface Unknown {
   /** What is not known for it: null is all that was asked. */
-  of: "security" | "reviews" | "open" | null;
+  of: (typeof PARTS)[number] | null;
   why: Why;
   said: string | null;
+  /** Whether another reading may know it with nobody changing anything, as where a host did not answer. */
+  passes: boolean;
 }
 
 export interface Standing {
@@ -27,10 +35,35 @@ export interface Standing {
 
 const WORDS_LIMIT = 300;
 
-export const unknown = (of: Unknown["of"], why: Why, said: string | null = null): Unknown => ({
-  of,
-  why,
-  said: said === null ? null : shown(said, WORDS_LIMIT),
+const MAY_PASS = new Set<Why>(["absent", "failed", "said"]);
+
+export const unknown = (
+  of: Unknown["of"],
+  why: Why,
+  said: string | null = null,
+  passes = MAY_PASS.has(why),
+): Unknown => ({ of, why, said: said === null ? null : shown(said, WORDS_LIMIT), passes });
+
+export interface Cause {
+  /** The first that may pass. */
+  why: Unknown;
+  /** What is not known until somebody acts, which the last answer does not say. */
+  stays: Unknown[];
+}
+
+/** Why a new answer takes no place of the last one, which knew all: null where it takes it. */
+export function failureOf(last: Unknown[], next: Unknown[]): Cause | null {
+  const why = next.find(({ passes }) => passes);
+  return last.length > 0 || why === undefined ? null : { why, stays: next.filter(({ passes }) => !passes) };
+}
+
+/** The last answer, where the next one failed: what that one found all the same is not passed over. */
+export const withFound = (last: Standing, next: Standing): Standing => ({
+  ...last,
+  vulnerabilities: Math.max(last.vulnerabilities, next.vulnerabilities),
+  alerts: Math.max(last.alerts, next.alerts),
+  reviews: Math.max(last.reviews, next.reviews),
+  open: Math.max(last.open, next.open),
 });
 
 function whyOf(of: Unknown["of"], said: Extract<Said, { why: string }>): Unknown {
@@ -52,6 +85,9 @@ const OF_SECURITY = new Set<Item["about"]>(["scan", "host", "code"]);
 
 /** `scan` where the scan read nothing, `host` and `code` where the host did not say: each says why, and names no weak point. */
 const tellsNothing = (item: Item): boolean => OF_SECURITY.has(item.about) && !isDone(item);
+
+/** Of a scan that read nothing Honsha does not say it. */
+const stands = (item: Item): boolean => (item.about === "host" || item.about === "code") && item.stands;
 
 const isVulnerability = ({ word, about }: Item): boolean =>
   about === "hole" || (word === "hole" && about !== "scan" && about !== "gone");
@@ -93,10 +129,10 @@ function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "op
       ...(isScanned && isCodeSaid ? [] : [unknown("security", isOff ? "off" : "unsaid")]),
       // An older Honsha says that no alert is open, and not whether anything looked.
       ...(items.some((item) => isCleanCode(item) && item.scanned === undefined) ? [unknown("security", "older")] : []),
-      ...items.filter(tellsNothing).map(({ text }) => unknown("security", "said", text)),
+      ...items.filter(tellsNothing).map((item) => unknown("security", "said", item.text, !stands(item))),
       ...items
         .filter((item) => isUnknown(item) && !OF_SECURITY.has(item.about))
-        .map(({ text }) => unknown("open", "said", text)),
+        .map((item) => unknown("open", "said", item.text, !stands(item))),
     ],
     isCodeUnread: items.some((item) => isCleanCode(item) && item.scanned === false),
   };
@@ -115,8 +151,8 @@ function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
     open: count(others, (item) => !isDone(item) && !isUnknown(item)),
     unknown: [
       ...(isSaid ? [] : [unknown("reviews", "unsaid")]),
-      ...reviews.filter(isUnknown).map(({ text }) => unknown("reviews", "said", text)),
-      ...others.filter(isUnknown).map(({ text }) => unknown("open", "said", text)),
+      ...reviews.filter(isUnknown).map((item) => unknown("reviews", "said", item.text, !stands(item))),
+      ...others.filter(isUnknown).map((item) => unknown("open", "said", item.text, !stands(item))),
     ],
   };
 }

@@ -2,7 +2,7 @@
 // say, everybody else is refused, and the server ends by itself.
 
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -24,6 +24,8 @@ import { open, opener } from "./open.ts";
 import { textIn } from "./testing.ts";
 
 const OPENING = join(homedir(), "honsha-portal.html");
+
+const KEPT = join(homedir(), ".honsha-hub-portal.json");
 
 const asked = join(temporaryFolder(), "asked");
 const plugin = temporaryFolder();
@@ -125,7 +127,7 @@ test("the command opens a page that one browser alone can see, which fills with 
 
   const first = await ask(page, { cookie });
   assert.match(textIn(first.body), /Project shop being read…/);
-  assert.equal(first.headers.refresh, `2; url=${new URL(page).pathname}reading`);
+  assert.match(String(first.headers.refresh), /^0; url=\/[\w-]+\/reading\/\d+$/);
   // The page that loads itself again goes by the list as it was, and does not wait for git each time.
   const projects = join(hub, "projects.json");
   const listed = readFileSync(projects, "utf8");
@@ -175,6 +177,35 @@ test("the command opens a page that one browser alone can see, which fills with 
   );
 });
 
+test("a page that is being read asks for the next one, which comes as a reading ends, and a new portal opens filled", async () => {
+  const shop = committed();
+  const hub = hubOf([]);
+  writeProjects(hub, [{ name: "shop", path: slashes(shop), baselines: [] }]);
+  const go = (): void => open(hub, () => {}, 5000, [process.execPath, browser]);
+  go();
+  const { page, cookie } = await letIn();
+  const follow = async (from: Got, loads = 0): Promise<{ last: Got; loads: number }> => {
+    const [seconds, next] = String(from.headers.refresh ?? `0; url=${from.headers.location}`).split("; url=");
+    if (seconds !== "0") return { last: from, loads };
+    return follow(await ask(new URL(next ?? "", page).href, { cookie }), loads + 1);
+  };
+  const { last, loads } = await follow(await ask(page, { cookie }));
+  assert.match(textIn(last.body), /shop 1 known vulnerability Last changes .* chore: a home/);
+  // Four readings, which end one by one at the most, and the way back to the page's own address.
+  assert.ok(loads <= 6, `it was loaded ${loads} times`);
+
+  const kept = readFileSync(KEPT, "utf8");
+  assert.match(kept, /"vulnerabilities": 1/);
+  assert.doesNotMatch(kept, /SECRET/);
+  const before = readFileSync(asked, "utf8");
+  go();
+  const next = await letIn();
+  const { body, headers } = await ask(next.page, { cookie: next.cookie });
+  assert.match(textIn(body), /shop 1 known vulnerability Last changes .* chore: a home/);
+  assert.match(String(headers.refresh), /ended$/);
+  assert.equal(readFileSync(asked, "utf8"), before);
+});
+
 test("with no `honsha` on the PATH, as by a double click, the server finds the one that Claude Code installed", async (context) => {
   const { PATH = "", CLAUDE_CONFIG_DIR } = process.env;
   context.after(() => {
@@ -194,6 +225,18 @@ test("with no `honsha` on the PATH, as by a double click, the server finds the o
   await ask(page, { cookie });
   await until(async () => ((await ask(`${page}reading`, { cookie })).status === 303 ? true : null));
   assert.match(textIn((await ask(page, { cookie })).body), /The home 1 known vulnerability/);
+});
+
+test("where the last answers cannot be written the page is filled all the same, and says so", async (context) => {
+  rmSync(KEPT, { force: true });
+  mkdirSync(join(KEPT, "a-folder"), { recursive: true });
+  context.after(() => rmSync(KEPT, { recursive: true }));
+  open(hubOf([]), () => {}, 5000, [process.execPath, browser]);
+  const { page, cookie } = await letIn();
+  await ask(page, { cookie });
+  await until(async () => ((await ask(`${page}reading`, { cookie })).status === 303 ? true : null));
+  const text = textIn((await ask(page, { cookie })).body);
+  assert.match(text, /The home 1 known vulnerability .* What was read could not be kept for the next opening: E[A-Z]+/);
 });
 
 async function loaded(page: string, cookie: string, times: number): Promise<void> {

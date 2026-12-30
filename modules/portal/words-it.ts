@@ -43,6 +43,9 @@ export const it: Words = {
   neverRead: "non ancora letto",
   standingRead: (age, hour) => `Stato letto ${age} (${hour})`,
   changesRead: (age, hour) => `Modifiche lette ${age} (${hour})`,
+  standingFailed: (age, hour) => `La nuova lettura dello stato non è riuscita ${age} (${hour})`,
+  changesFailed: (age, hour) => `La nuova lettura delle modifiche non è riuscita ${age} (${hour})`,
+  notKept: "Non è stato possibile conservare quanto letto per la prossima apertura",
   refresh: "Leggi di nuovo",
   notes: [
     "Le modifiche di un ramo di origin sono quelle dell'ultima volta che la tua copia le ha chieste: il portale non chiede a nessuno.",

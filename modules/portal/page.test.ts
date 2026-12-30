@@ -26,8 +26,8 @@ function card(standing: Partial<Standing> | null, changes: Seen["changes"] | nul
     name: "shop",
     isHome: false,
     read: {
-      standing: { last: last(standing === null ? null : { ...WELL, ...standing }), isReading },
-      changes: { last: last(changes), isReading },
+      standing: { last: last(standing === null ? null : { ...WELL, ...standing }), failed: null, isReading },
+      changes: { last: last(changes), failed: null, isReading },
     },
   };
 }
@@ -72,6 +72,55 @@ test("a card says when each of the two was read, and that it is read again", () 
     said(card({}, CHANGES, true), it),
     /Stato letto 3 minuti fa \(11:57\), in rilettura… Modifiche lette 3 minuti fa \(11:57\), in rilettura…/,
   );
+});
+
+test("a card keeps the last answer beside a reading that failed, and says when it did and why", () => {
+  const { standing, changes } = card({ open: 2 }).read as Extract<Card["read"], { standing: unknown }>;
+  const at = new Date(2026, 11, 30, 11, 59);
+  const silent = {
+    ...standing,
+    failed: {
+      at,
+      why: unknown("security", "said", "the host <b>did not answer</b>"),
+      stays: [unknown("security", "said", "alerts are off", false)],
+    },
+  };
+  const english = said({ ...card({}), read: { standing: silent, changes } });
+  assert.match(
+    english,
+    /shop 2 open points The new reading of the state failed 1 minute ago \(11:59 AM\): Honsha says why: the host <b>did not answer<\/b> Vulnerabilities not known: Honsha says why: alerts are off Last changes/,
+  );
+  assert.match(english, /State read 3 minutes ago \(11:57 AM\)\. Changes read 3 minutes ago \(11:57 AM\)\./);
+  const broke = { ...changes, failed: { at, why: unknown(null, "failed", "it broke"), stays: [] } };
+  const absent = { ...standing, failed: { at, why: unknown(null, "absent"), stays: [] } };
+  assert.match(
+    said({ ...card({}), read: { standing: absent, changes: broke } }, it),
+    /La nuova lettura dello stato non è riuscita 1 minuto fa \(11:59\): il plugin Honsha non è stato trovato o non è partito La nuova lettura delle modifiche non è riuscita 1 minuto fa \(11:59\): it broke/,
+  );
+});
+
+test("a card shows no mark of what is well beside a reading that failed, of either source, and says it all the same", () => {
+  const { standing, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
+  const failed = { at: AT, why: unknown(null, "failed", "it broke"), stays: [] };
+  const pageWith = (read: Card["read"]): string => pageOf([{ ...card({}), read }], en, "/again", NOW);
+  assert.match(pageWith({ standing, changes }), /class="mark good"/);
+  for (const read of [
+    { standing: { ...standing, failed }, changes },
+    { standing, changes: { ...changes, failed } },
+  ]) {
+    assert.doesNotMatch(pageWith(read), /class="mark good"/);
+    assert.match(textIn(pageWith(read)), /shop in order The new reading of the (state|changes) failed/);
+  }
+  // Of a state that was never read there is nothing else to say.
+  const unread = { standing: { last: null, failed: null, isReading: true }, changes: { ...changes, failed } };
+  assert.match(textIn(pageWith(unread)), /shop being read… The new reading of the changes failed/);
+});
+
+const pageThatKept = (notKept: string | null): string => textIn(pageOf([card({})], en, "/again", NOW, notKept));
+
+test("where the answers could not be kept, the page says so, with why", () => {
+  assert.match(pageThatKept("no <i>room</i>"), /could not be kept for the next opening: no <i>room<\/i>/);
+  assert.doesNotMatch(pageThatKept(null), /could not be kept/);
 });
 
 test("before the first answer a card says that it is being read, and never that all is in order", () => {

@@ -42,6 +42,9 @@ export const en: Words = {
   neverRead: "not read yet",
   standingRead: (age, hour) => `State read ${age} (${hour})`,
   changesRead: (age, hour) => `Changes read ${age} (${hour})`,
+  standingFailed: (age, hour) => `The new reading of the state failed ${age} (${hour})`,
+  changesFailed: (age, hour) => `The new reading of the changes failed ${age} (${hour})`,
+  notKept: "What was read could not be kept for the next opening",
   refresh: "Read again",
   notes: [
     "The changes of a branch of origin are those of the last time that your copy asked for them: the portal asks nobody.",

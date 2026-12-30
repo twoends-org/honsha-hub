@@ -30,6 +30,9 @@ export interface Words {
   neverRead: string;
   standingRead(age: string, hour: string): string;
   changesRead(age: string, hour: string): string;
+  standingFailed(age: string, hour: string): string;
+  changesFailed(age: string, hour: string): string;
+  notKept: string;
   refresh: string;
   notes: string[];
   broken: string;
