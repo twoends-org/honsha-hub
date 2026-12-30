@@ -97,7 +97,7 @@ to read which lines are settings from the last answer of the other source, which
 
 Of `honsha topics`: an older and a newer version on one file; a call that can fail; an interface for people; text that users read; the cards code and security. No new way in, and no new data but numbers.
 
-Writes: base/plugin.ts, base/report.ts, base/report-testing.ts, modules/portal/, docs/project/architecture.md, docs/project/data-model.md, README.md
+Writes: base/plugin.ts, base/report.ts, base/report-testing.ts, modules/portal/, docs/project/architecture.md, docs/project/data-model.md, README.md, dev/plugin-output.windows.test.ts
 
 Approved: 2026-12-30, the whole plan as it stands here, with the settings read once a day and the words of the criterion 9.
 
@@ -105,7 +105,22 @@ Approved: 2026-12-30, the whole plan as it stands here, with the settings read o
 
 ### What changed
 
-<what is true now, in a few lines>
+The portal asks `honsha doctor` for the project alone: none of its readings checks the tools of the machine or looks for a newer version of the plugin. How a project stands is read every quarter of an hour at the most, without
+the host's settings. These are a source of their own, read once a day where all of them was known, with their own age on the card and in the file of the last answers. "Read again" reads them too. The card adds the two up and
+says the same as before. Where the vulnerabilities or the alerts are not known, the page and the file say it in the portal's own words, and that a session in that project can say why.
+
+Tried by the session on 2026-12-30, on Windows and on the person's own home, of three projects and the home, with the version before and this one one after the other, each with a file of the trial's own, and with the
+connections counted:
+
+| Opening                                        | Whole after | To GitHub's API | At once, at the most | For a newer version |
+| ---------------------------------------------- | ----------- | --------------- | -------------------- | ------------------- |
+| Before, with nothing kept                      | 11.5 s      | 32              | 9                    | 4                   |
+| Now, with nothing kept                         | 10.6 s      | 32              | 7                    | 0                   |
+| Now, with a state of 16 minutes ago            | 8.6 s       | 16              | 4                    | 0                   |
+| Now, opened again at once                      | at once     | 0               | 0                    | 0                   |
+| Now, the first time on the file of before      | 8.9 s       | 16              | 4                    | 0                   |
+
+The numbers on each of the four cards were the same in all of them. The page was not looked at in a browser: its text is held by the tests alone, and its look did not change.
 
 ### Deviations
 
