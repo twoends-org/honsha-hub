@@ -14,6 +14,7 @@ export const en: Words = {
   alerts: (count) => things(count, "open alert on the code", "open alerts on the code"),
   reviews: (count) => things(count, "review due", "reviews due"),
   open: (count) => things(count, "open point", "open points"),
+  notesForReview: (count) => things(count, "note for the next review", "notes for the next review"),
   allWell: "in order",
   codeUnread: "Nothing looks for weak points in its code.",
   notKnown: "not known",

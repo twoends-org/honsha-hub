@@ -30,7 +30,10 @@ export interface Standing {
   vulnerabilities: number;
   alerts: number;
   reviews: number;
+  /** What asks something of the person now, and is none of the above. */
   open: number;
+  /** What waits for the next review of the upkeep, and asks nothing until then. */
+  notes: number;
   unknown: Unknown[];
   /** Whether nothing reads the project's code for alerts, which is no lack. */
   isCodeUnread: boolean;
@@ -98,6 +101,16 @@ const stands = (item: Item): boolean => (item.about === "host" || item.about ===
 const isVulnerability = ({ word, about }: Item): boolean =>
   about === "hole" || (word === "hole" && about !== "scan" && about !== "gone");
 
+/**
+ * The words of `upkeep` that the next review of the upkeep judges, with nothing broken meanwhile. `open`, an assessment that
+ * no review has read, is not among them, since its findings may be serious; nor is `wrong`, a lesson that sessions miss.
+ */
+const FOR_THE_REVIEW = new Set(["left", "finding", "held", "old", "double"]);
+
+/** Of `upkeep` alone: the doctor says with the same words what asks for something now. */
+const isNote = (item: Item): boolean =>
+  item.about === null && item.isOfNewKind !== true && FOR_THE_REVIEW.has(item.word);
+
 /** One that the person took and that is not found any more is to be taken off their list, whatever its word is. */
 const isOpen = (item: Item): boolean =>
   item.about === "gone" ||
@@ -112,12 +125,13 @@ type Code = Extract<Item, { about: "code" }>;
 
 const isCleanCode = (item: Item): item is Code => item.about === "code" && item.word === "ok";
 
-function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "open" | "unknown" | "isCodeUnread"> {
+function byUpkeep(said: Said): Omit<Standing, "reviews"> {
   if ("why" in said) {
     return {
       vulnerabilities: 0,
       alerts: 0,
       open: 0,
+      notes: 0,
       unknown: [whyOf("security", said), whyOf("open", said)],
       isCodeUnread: false,
     };
@@ -130,7 +144,8 @@ function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "op
   return {
     vulnerabilities: count(items, isVulnerability),
     alerts: count(items, ({ about }) => about === "alert"),
-    open: count(items, isOpen),
+    open: count(items, (item) => isOpen(item) && !isNote(item)),
+    notes: count(items, isNote),
     unknown: [
       ...(isScanned && isCodeSaid ? [] : [unknown("security", isOff ? "off" : "unsaid")]),
       // An older Honsha says that no alert is open, and not whether anything looked.

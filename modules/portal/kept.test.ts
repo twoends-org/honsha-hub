@@ -22,6 +22,7 @@ const KEPT: Kept = new Map([
             alerts: 0,
             reviews: 2,
             open: 3,
+            notes: 4,
             unknown: [unknown("open", "said", "no answer")],
             isCodeUnread: true,
           },
@@ -100,6 +101,8 @@ test("a source that is lacking, or not known here, or in another form, leaves th
     { ...standing, last: { ...standing.last, at: "yesterday" } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: "3" } } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: -1 } } },
+    // An earlier version kept no such number, and counted the notes among the open points.
+    { ...standing, last: { ...standing.last, what: { ...standing.last.what, notes: undefined } } },
     {
       ...standing,
       last: { ...standing.last, what: { ...standing.last.what, unknown: [{ of: "all", why: "failed" }] } },

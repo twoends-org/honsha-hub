@@ -13,7 +13,15 @@ import { it } from "./words-it.ts";
 
 const NOW = new Date(2026, 11, 30, 12, 0);
 const AT = new Date(2026, 11, 30, 11, 57);
-const WELL: Standing = { vulnerabilities: 0, alerts: 0, reviews: 0, open: 0, unknown: [], isCodeUnread: false };
+const WELL: Standing = {
+  vulnerabilities: 0,
+  alerts: 0,
+  reviews: 0,
+  open: 0,
+  notes: 0,
+  unknown: [],
+  isCodeUnread: false,
+};
 const CHANGES: Seen["changes"] = {
   branch: "origin/main",
   last: [{ at: "2025-01-31T12:00:00Z", title: "Sell a book" }],
@@ -73,6 +81,27 @@ test("only a project of which all is known, and nothing is to do, is in order", 
   assert.match(partly, /shop Open points not known: Honsha says why: no answer Last changes/);
   assert.doesNotMatch(partly, /in order/);
   assert.match(said(card({ isCodeUnread: true })), /in order Nothing looks for weak points in its code\./);
+});
+
+test("a project with notes and nothing to do is in order, and one grey line says how many wait for the next review", () => {
+  const page = pageOf([card({ notes: 21 })], en, "/again", NOW);
+  assert.match(textIn(page), /shop in order 21 notes for the next review Last changes/);
+  assert.match(page, /class="mark good"/);
+  assert.match(page, /<li class="quiet">21 notes for the next review<\/li>/);
+  assert.match(said(card({ notes: 1 })), /in order 1 note for the next review Last/);
+  assert.match(said(card({ notes: 21 }), it), /in ordine 21 note per la prossima verifica Ultime/);
+  assert.match(said(card({ notes: 1 }), it), /in ordine 1 nota per la prossima verifica Ultime/);
+  assert.doesNotMatch(said(card({})), /note/);
+});
+
+test("the notes stand beside what asks for something and what is not known, and change none of it", () => {
+  const rest = { vulnerabilities: 1, reviews: 3, open: 2, unknown: [unknown("open", "said", "no answer")] };
+  const lines = "1 known vulnerability 3 reviews due 2 open points Open points not known: Honsha says why: no answer";
+  assert.match(said(card(rest)), new RegExp(`shop ${lines} Last changes`));
+  assert.match(
+    said(card({ ...rest, notes: 18 })),
+    new RegExp(`shop ${lines} 18 notes for the next review Last changes`),
+  );
 });
 
 test("where the vulnerabilities are not known the card says who can say why", () => {

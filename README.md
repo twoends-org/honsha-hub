@@ -150,7 +150,8 @@ Your home keeps the ones that you want: the first two are always on, and all the
   the dependencies" and not "none": nothing looks at the code there.
 - **The portal** is a page in your browser that shows and changes nothing: a card for each project and one for your home, in English
   or in Italian, as your browser asks. It says how many known vulnerabilities, reviews due and open points there are, and not
-  which, and what it could not read it says is not known, with why; of the vulnerabilities and the
+  which. An open point asks something of you now; what waits for the next review of the upkeep, as what a reviewer left open, is a
+  number of notes in grey, and a project that has nothing else is in order. What it could not read it says is not known, with why; of the vulnerabilities and the
   alerts, a session in that project can say why. Only the browser that it opened sees it, on this computer alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
   page fills by itself. From then on it opens with what it read last, says when that was, and reads again what is old: how a
   project stands after a quarter of an hour, and how it is set on GitHub after a day, so that GitHub is not asked too often, and

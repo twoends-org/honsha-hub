@@ -59,12 +59,14 @@ function unknownIn(value: unknown): Unknown {
 const unknownsIn = (value: unknown): Unknown[] => held(isList, value).map(unknownIn);
 
 function standingIn(value: unknown): Standing {
-  const { vulnerabilities, alerts, reviews, open, unknown: all, isCodeUnread } = objectOf(value);
+  const { vulnerabilities, alerts, reviews, open, notes, unknown: all, isCodeUnread } = objectOf(value);
   return {
     vulnerabilities: held(isCount, vulnerabilities),
     alerts: held(isCount, alerts),
     reviews: held(isCount, reviews),
     open: held(isCount, open),
+    // An answer with none is of an earlier version, whose open points held the notes too.
+    notes: held(isCount, notes),
     unknown: unknownsIn(all),
     isCodeUnread: held(isYesOrNo, isCodeUnread),
   };
