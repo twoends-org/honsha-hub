@@ -101,6 +101,8 @@ Approved: the person approved this plan and its lane on 2026-12-30, with the end
 - `CLAUDE.md` and `docs/project/conventions.md` speak of pull requests. `CLAUDE.md` names the command that runs the tests of a
   module, which stood in `plugin.md`.
 - That `check` runs on a pull request, this work's own shows, before the merge.
+- Of criterion 1, which the review could not verify from the code: `honsha modules`, run in this folder on 2026-12-30, says `on` of
+  every module.
 
 ### Deviations
 
