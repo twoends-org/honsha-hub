@@ -1,10 +1,12 @@
 # 0001 Work on this plugin with every module of Honsha on
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0001-every-module-on
 - Reference: entry 0012 of the hub
 - Opened: 2026-12-30T01:28+01:00
+- Closed: 2026-12-30T01:44+01:00
+- Development: 0h 16m
 
 ## Intent
 
@@ -114,8 +116,24 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on c847538: reviewer pass (3 low); security-reviewer pass
+- Round 2, on bb43e5f: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] dev/pipeline.test.ts:24 — To close the gap in the trigger, the pattern goes past the key that follows and holds its value too, `contents: read`. The title speaks of the trigger and of the job `check` alone, and the comment says "up to the key that follows". Whoever changes the permissions gets a failure named after the trigger, with nothing that says the permissions are held here (card on code, 14). Ending the pattern at `permissions:`, or a test of its own for the permissions, would say it.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0001-every-module-on/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 2m 18s, on the machine that ran it
+- coverage: the change adds no line that the coverage report counts; not in the coverage report, which names other files of their kind: `dev/pipeline.test.ts`
+- criterion 1, not verified by the review: not verifiable from the code — `honsha.json:1-23` holds none of `modulesOff`, `publish` and `publishChecks`, and `dev/plugin-output.windows.test.ts:206-228` shows that `modulesOff` is the key that turns `flow` and `guards` off. What I could not see is that every module is then on: Honsha's own code decides that, outside this repository, and `honsha modules` run in this folder proves it.
+
+Verified on commit bb43e5f by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
