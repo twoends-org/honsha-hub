@@ -34,6 +34,13 @@ of `due` took. Where it is not there or cannot be read, no list came before.
 list holds, the weak points of the projects among it, so nobody but the person reads it where the system keeps the files of
 one user from the others. No command reads it, and it can be deleted.
 
+`~/honsha-portal.html`: the page that has the browser open the portal, with a ticket that counts once. The server takes it away once
+it was used, and as it ends. One that is there while no portal runs was left by one that was ended from outside, opens nothing,
+and can be deleted.
+
+`~/.honsha-hub-portal.mjs`: what the file of `portal --launcher` starts, with where Claude Code's user folder is. The person deletes
+both to be without. Nothing else reads them.
+
 `~/.honsha-hub-copies-<six signs>/`: the copies that `due` lists the updates in. It takes them away at its end: one
 that is there while no `due` runs was left by one that was ended from outside, or that said that it could not take it
 away, and can be deleted. The same holds of `honsha-hub-tags-<six signs>/`, among the system's temporary files: the tags

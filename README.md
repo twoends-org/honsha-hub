@@ -43,6 +43,7 @@ You open a session in your home, and ask in your own words:
 | "Take in this new project"                     | It adds it to the list                                                                                            |
 | "Let's look at everything together"            | It looks for what comes back and for the updates, makes you one proposal, and keeps the weak points you accept    |
 | "What is out of date?"                         | It makes a page on this computer, with a row for each project, tells you what waits for you, and corrects nothing |
+| "Open the portal"                              | It opens a page in your browser with every project and your home: how each one stands and its last changes        |
 | "What is open?"                                | It says what waits for you, to do or to decide, how many things are planned, and how many findings change nothing |
 
 New sessions open by themselves in the Claude desktop app. Elsewhere you are given the folder and the first message to
@@ -104,6 +105,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
 | `schedule`      | Says where a computer lacks the scheduled runs that tell you by themselves what is out of date                                                    | Nothing says that they are missing                                                                      |
 | `cross-review`  | Looks at all the projects together, for what comes back in several                                                                                | Nobody sees it                                                                                          |
 | `due`           | Lists all that is due, in every project and on the computer, and after it, for information, what can be updated, on one page of the computer      | You look at one project at a time                                                                       |
+| `portal`        | Opens a page in your browser with every project and your home: how each one stands, its last changes, and when that was read                      | You read in a session how they stand                                                                    |
 
 **Where your home's repository is not on GitHub**, leave `backlog` off, and all the rest works.
 [docs/trackers.md](docs/trackers.md) says how to add a module for another host, as Bitbucket or Azure DevOps.
@@ -146,6 +148,15 @@ Your home keeps the ones that you want: the first two are always on, and all the
   so it stays on that computer, nothing publishes it, and you can delete it when you like.
   Of a project whose code no scan of the host's reads, as in a private repository where that scan is not on, it says "none in
   the dependencies" and not "none": nothing looks at the code there.
+- **The portal** is a page in your browser that shows and changes nothing: a card for each project and one for your home, in English
+  or in Italian, as your browser asks. It says how many known vulnerabilities, reviews due and open points there are, and not
+  which, and what it could not read it says is not known, with why. Only the browser that it opened sees it, on this computer
+  alone, and it ends by itself an hour after you last loaded it. How a project stands takes some seconds the first time: the
+  page fills by itself.
+- **To open the portal without a session**, ask for a file to double click once, and say in which folder:
+  `honsha-hub portal --launcher <folder>` writes it, and it goes on working when the plugin is updated. On Linux your desktop
+  may ask you first whether you trust it. It starts a small file in your user folder, `.honsha-hub-portal.mjs`: to take it all
+  away, delete the two.
 - **An update can wait** until you look at everything together, but not where something that is due asks for it: a known
   vulnerability that it corrects, or a tool of the computer that is too old for Honsha. A tool is due too once a newer
   version of it has been out for more than 30 days, since nothing looks whether that one closes a vulnerability.

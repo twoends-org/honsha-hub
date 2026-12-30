@@ -80,7 +80,8 @@ Out:
 
 1. **To the base.** `markup` and its escape, out of `modules/due/page.ts`, and `modules/due/own-file.ts`, each with a second user now.
 2. **What is read** (`modules/portal/look.ts`), a program of its own for each project and each source, since the base's readers wait where they
-   are called and would stop the server. One source is `honsha doctor --read-only --json`, by `base/report.ts`; the other is `git log`, by
+   are called and would stop the server. One source is `honsha upkeep --json`
+   with `honsha doctor --read-only --json`, side by side, by `base/report.ts`; the other is `git log`, by
    `runGit`, with nothing asked of the remote: of `origin`'s default branch as the clone knows it, or else of the branch that the folder is
    on. The program gives back numbers, times and titles alone, so no words of a weak point reach the server.
 3. **The last answers** (`readings.ts`), in the memory of the server: six programs at once at most, and none for what was read less than a minute ago.
