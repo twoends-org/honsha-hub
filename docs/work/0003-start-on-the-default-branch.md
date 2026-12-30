@@ -1,9 +1,11 @@
 # 0003 Start a session in a project's folder where it stands on the default branch, and elsewhere at the person's word
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0003-start-on-the-default-branch
 - Opened: 2026-12-30T12:08+01:00
+- Closed: 2026-12-30T13:59+01:00
+- Development: 1h 51m
 
 ## Intent
 
@@ -113,8 +115,29 @@ Approved: the person approved this plan and its lane on 2026-12-30, and on the s
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on 45e5f93: reviewer fail (4 medium, 2 low); security-reviewer pass (1 low); the checks failed
+- Round 2, on 456d8fc: reviewer fail (2 medium, 2 low); security-reviewer pass (1 low)
+- Round 3, on 2282dc6: reviewer fail (2 medium, 2 low); security-reviewer pass (1 low)
+- Round 4, on 98ad038: reviewer fail (5 medium, 2 low); security-reviewer fail (1 high, 1 medium, 1 low)
+- Round 5, on b35a527: reviewer fail (2 medium, 2 low); security-reviewer pass (1 high)
+- Round 6, on facfdc4: reviewer fail (2 medium, 1 low); security-reviewer pass (1 low)
+- Round 7, on 38a1580: reviewer pass (1 low); security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] docs/project/architecture.md:114 — the text has a session with no worktree start at once only where the folder stands on the default branch, "and elsewhere once the person was told". A repository with no commit yet starts at once too, whatever its branch is called (`modules/backlog/project.ts:197`, criterion 3). Nothing is there to look at, so nobody is misled into harm: a few words on that case would make the sentence true.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0003-start-on-the-default-branch/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 24s, on the machine that ran it
+- coverage: the tests run 100% of the 328 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/cli.test.ts`, `base/git.windows.test.ts`, `dev/without.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/dispatch.test.ts`, `modules/backlog/look.test.ts`, `modules/backlog/project.test.ts`
+- changed since the plan was approved, in commit e5c451a: Intent, Scope, Acceptance criteria, Plan
+
+Verified on commit 0f017f4 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
