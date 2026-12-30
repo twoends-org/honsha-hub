@@ -1,13 +1,14 @@
 // Tests of which git is run on Windows, which looks for a program in the folder that it runs in first, and of the hooks
-// of git's configuration, which git runs from 2.54 on: the container's git is older.
+// of git's configuration, which git runs from 2.54 on: the container's git is older. Of its filters and its tidying up too.
 
 import assert from "node:assert/strict";
-import { appendFileSync, copyFileSync, existsSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { printed } from "./git-testing.ts";
-import { runGit } from "./git.ts";
-import { git, repository, temporaryFolder } from "./testing.ts";
+import { runGit, runGitUnfiltered } from "./git.ts";
+import { git, repository, slashes, temporaryFolder } from "./testing.ts";
 
 test(
   "a `git` that a folder holds is not run in the place of the one on the PATH",
@@ -75,4 +76,54 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   // The control: git without the plugin's settings runs them, from 2.54 on.
   git(folder, "update-ref", "refs/heads/two", "HEAD");
   if (!existsSync(join(folder, "ran"))) context.diagnostic("the git here takes no hook from its configuration");
+});
+
+test("no filter of files is on where git is run without them, whatever its name holds", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "config", "filter.A.kind=of.smudge", "cat");
+  for (const [key, value] of Object.entries({ clean: "", smudge: "", process: "", required: "false" })) {
+    const ran = runGitUnfiltered(folder, ["config", `filter.A.kind=of.${key}`]);
+    assert.deepEqual(ran.ok && ran.out, value, key);
+  }
+  assert.equal(printed(folder, ["config", "filter.A.kind=of.smudge"]), "cat");
+});
+
+test("git tidies up nothing by itself in a folder, whatever its configuration says", () => {
+  const from = temporaryFolder();
+  repository(from);
+  writeFileSync(join(from, "one.txt"), "one\n");
+  git(from, "add", "--all");
+  git(from, "commit", "--quiet", "--message", "chore: a commit");
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const elsewhere = temporaryFolder();
+  const ran = join(elsewhere, "ran");
+  const program = join(elsewhere, "program.sh");
+  writeFileSync(program, `#!/bin/sh\n: > "${slashes(ran)}"\n`, { mode: 0o755 });
+  // Such a clone brings the list of the files once git is asked for it, by a fetch of its own.
+  const lacking = (): string => {
+    const folder = join(temporaryFolder(), "lacking");
+    git(from, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, folder);
+    for (const name of ["one", "two"]) {
+      writeFileSync(join(elsewhere, name), name);
+      const made = git(folder, "hash-object", "-w", join(elsewhere, name));
+      utimesSync(join(folder, ".git", "objects", made.slice(0, 2), made.slice(2)), 1, 1);
+    }
+    for (const [key, value] of [
+      ["maintenance.auto", "true"],
+      ["maintenance.strategy", "gc"],
+      ["maintenance.autoDetach", "false"],
+      ["gc.auto", "1"],
+      ["gc.autoPackLimit", "1"],
+      ["gc.autoDetach", "false"],
+      ["gc.recentObjectsHook", `sh "${slashes(program)}"`],
+    ] as const)
+      git(folder, "config", key, value);
+    return folder;
+  };
+  assert.match(printed(lacking(), ["ls-tree", "HEAD"]), /one\.txt$/);
+  assert.equal(existsSync(ran), false);
+  // The control: git by itself does.
+  git(lacking(), "ls-tree", "HEAD");
+  assert.ok(existsSync(ran));
 });

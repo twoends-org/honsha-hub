@@ -25,6 +25,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where not everybody can read the home's repository, and says who can; `--intent`, `--priority` and `--after` say more |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
+| `honsha-hub backlog look <folder>`                         | `backlog`      | Says how a folder stands before a session begins in it: its branch, what is not committed or not published, and whether you are to be told first |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
@@ -36,7 +37,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub portal [--launcher <folder>]`                  | `portal`       | Opens in the browser a page with every project and your home: how many known vulnerabilities, alerts on the code, reviews due and open points each has, its last changes, and when that was read. It ends by itself an hour after the page was last loaded. With `--launcher`, writes in that folder, which is in no repository, a file that opens the portal with a double click, with no session |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
-and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
+and `modulesOff` in its `honsha-hub.json` later. What is off offers no command but `backlog look`, which answers in any folder.
 
 ## The skills
 
@@ -45,7 +46,7 @@ A session follows a skill, and stops where the skill waits for you.
 | Skill                     | When it acts                                         | What it may do                                                                                      |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `honsha-hub:start`        | When you ask to begin, to have a machine know it, for the scheduled runs, or for who watches your repositories. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. Give you the line that turns on what the host of a repository can watch. |
-| `honsha-hub:dispatch`     | When you ask to work on the backlog, or, in any folder, for a change that touches more than one repository. | Start one session in a project for the entry that you chose, and close the entry once it is merged. Start one session for each repository that your change touches, side by side, without asking again. |
+| `honsha-hub:dispatch`     | When you ask to work on the backlog, or, in any folder, for a change that touches more than one repository. | Start one session in a project for the entry that you chose, and close the entry once it is merged. Start one session for each repository that your change touches, side by side, without asking again, but where `honsha-hub backlog look` says that you are to be told first. |
 | `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, correct your home, open one entry for each project, and write in the `accepted.md` of your home the weak points that you leave as they are. |
 | `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Tell you in two or three lines what waits for you in the list of `honsha-hub due`, and where its page is, and read you the whole list where you ask in the chat, or where no page was written; with the word `vulnerabilities`, read you that of `honsha-hub due --vulnerabilities`. It changes nothing: while it answers, the session goes without the tools that write files, start something, send a file, or reach a page or a connector, and keeps the shell. |
 

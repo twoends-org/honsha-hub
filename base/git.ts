@@ -57,6 +57,9 @@ const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
  */
 const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, "-c", "core.fsmonitor=false"];
 
+/** Whatever a folder's own configuration says, git tidies up nothing by itself there, as it would after a fetch. */
+const NO_TIDYING = ["-c", "maintenance.auto=false"];
+
 /**
  * On Windows a program is looked for first in the folder that it is to run in, where a project could hold a `git` of
  * its own. The variable has to be set in this process: given to the program alone, it comes too late.
@@ -128,16 +131,24 @@ function hookIn(key: string): string[] {
   return found === null ? [] : [found[1] ?? ""];
 }
 
-/** The names of the hooks by folder, asked for once: a command lives a few seconds. */
-const hooksIn = new Map<string, string[]>();
+/** One with no name is none for git. */
+const FILTER_KEY = /^filter\.(.*)\.[^.]*$/s;
 
-/** Turns settings off for every git that a program given this environment starts, whatever a folder's own configuration says. */
-function environmentWithout(keys: string[]): NodeJS.ProcessEnv {
+interface Configured {
+  hooks: string[];
+  filters: string[];
+}
+
+/** The names of the hooks and of the filters by folder, asked for once: a command lives a few seconds. */
+const configuredIn = new Map<string, Configured>();
+
+/** Counts before whatever a folder's own configuration says, for git and for every git that a program so started starts. */
+function environmentWith(settings: [key: string, value: string][]): NodeJS.ProcessEnv {
   const first = Number(process.env.GIT_CONFIG_COUNT ?? 0);
-  const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + keys.length) };
-  for (const [at, key] of keys.entries()) {
+  const env: NodeJS.ProcessEnv = { GIT_CONFIG_COUNT: String(first + settings.length) };
+  for (const [at, [key, value]] of settings.entries()) {
     env[`GIT_CONFIG_KEY_${first + at}`] = key;
-    env[`GIT_CONFIG_VALUE_${first + at}`] = "false";
+    env[`GIT_CONFIG_VALUE_${first + at}`] = value;
   }
   return env;
 }
@@ -146,11 +157,17 @@ function environmentWithout(keys: string[]): NodeJS.ProcessEnv {
  * git takes hooks from its configuration too from 2.54 on, a version with no switch for all those of an event: each is
  * turned off by its own name. The names go by the environment, since a `=` in one would cut a word of the command line.
  */
-const environmentWithoutHooks = (hooks: string[]): NodeJS.ProcessEnv =>
-  environmentWithout(hooks.map((name) => `hook.${name}.enabled`));
+const withoutHook = (name: string): [string, string][] => [[`hook.${name}.enabled`, "false"]];
+
+const withoutFilter = (name: string): [string, string][] => [
+  [`filter.${name}.clean`, ""],
+  [`filter.${name}.smudge`, ""],
+  [`filter.${name}.process`, ""],
+  [`filter.${name}.required`, "false"],
+];
 
 /** For a program that starts a git of its own in the folder of a project, as Honsha: `core.fsmonitor` may name a program. */
-export const environmentWithoutWatcher = (): NodeJS.ProcessEnv => environmentWithout(["core.fsmonitor"]);
+export const environmentWithoutWatcher = (): NodeJS.ProcessEnv => environmentWith([["core.fsmonitor", "false"]]);
 
 /**
  * In a clone made without some of its objects, any command of git would otherwise ask the remote for a missing one, and
@@ -169,32 +186,56 @@ export const withStore = (folder: string): NodeJS.ProcessEnv => ({ GIT_OBJECT_DI
  * of the person's own still run: one that their configuration brings to a folder once `git init` made it a repository,
  * and one that a `git -c` around the command keeps on.
  */
-export function runGit(folder: string, args: string[], more: NodeJS.ProcessEnv = {}): Ran {
-  let hooks = hooksIn.get(folder);
-  if (hooks === undefined) {
+export const runGit = (folder: string, args: string[], more?: NodeJS.ProcessEnv): Ran =>
+  asConfigured(folder, args, more, ({ hooks }) => hooks.flatMap(withoutHook));
+
+/**
+ * As `runGit`, with no filter of files, the person's own neither. A file that git keeps filtered then counts as changed
+ * once its time did.
+ */
+export const runGitUnfiltered = (folder: string, args: string[], more?: NodeJS.ProcessEnv): Ran =>
+  asConfigured(folder, args, more, ({ hooks, filters }) => {
+    refuseUnnamed(folder, "filter", filters);
+    return [...hooks.flatMap(withoutHook), ...filters.flatMap(withoutFilter)];
+  });
+
+function asConfigured(
+  folder: string,
+  args: string[],
+  more: NodeJS.ProcessEnv = {},
+  settings: (configured: Configured) => [string, string][],
+): Ran {
+  let configured = configuredIn.get(folder);
+  if (configured === undefined) {
     // Where git cannot say which hooks there are, nothing is run.
     const asked = started(folder, ["config", "--null", "--show-scope", "--name-only", "--list"]);
     if (!asked.ok) return asked;
     const words = asked.out.split("\0");
     const keys = words.flatMap((key, at) => (at % 2 === 0 ? [] : [{ whose: words[at - 1] ?? "", key }]));
     refuseReach(folder, keys);
-    hooks = [...new Set(keys.flatMap(({ key }) => hookIn(key)))];
-    if (hooks.some((name) => name.includes("\uFFFD"))) {
-      throw new Error(
-        `git's configuration defines a hook whose name is no UTF-8 text, for ${folder}: git is not run, since the hook cannot be turned off`,
-      );
-    }
-    hooksIn.set(folder, hooks);
+    const namedBy = (nameIn: (key: string) => string[]): string[] => [
+      ...new Set(keys.flatMap(({ key }) => nameIn(key))),
+    ];
+    configured = { hooks: namedBy(hookIn), filters: namedBy((key) => FILTER_KEY.exec(key)?.slice(1) ?? []) };
+    refuseUnnamed(folder, "hook", configured.hooks);
+    configuredIn.set(folder, configured);
   }
-  const ran = started(folder, args, { ...environmentWithoutHooks(hooks), ...more });
+  const ran = started(folder, args, { ...environmentWith(settings(configured)), ...more });
   // A folder that is a repository from now on may have a configuration of its own.
-  if (args[0] === "init") hooksIn.delete(folder);
+  if (args[0] === "init") configuredIn.delete(folder);
   return ran;
+}
+
+function refuseUnnamed(folder: string, what: string, names: string[]): void {
+  if (names.some((name) => name.includes("\uFFFD")))
+    throw new Error(
+      `git's configuration defines a ${what} whose name is no UTF-8 text, for ${folder}: git is not run, since the ${what} cannot be turned off`,
+    );
 }
 
 function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}, limitBytes = OUTPUT_LIMIT_BYTES): Ran {
   onThePathAlone();
-  const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...args], {
+  const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...NO_TIDYING, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,

@@ -14,7 +14,7 @@ import { gitleaksThat } from "../base/gitleaks-testing.ts";
 import { writePlace } from "../base/hub.ts";
 import { writeProjects } from "../base/projects.ts";
 import { allModules } from "../base/registry.ts";
-import { committed, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
+import { committed, git, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
 import { given } from "../base/words.ts";
 import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 
@@ -37,6 +37,7 @@ const typedAfter = (hub: string, shop: string): Record<string, string[][]> => ({
   "backlog add": [["shop", "A book", "--intent", "Sell it.", "--priority", "low", "--after", "1"]],
   "backlog start": [["1"]],
   "backlog stop": [["1"]],
+  "backlog look": [[shop]],
   "backlog landed": [["1"]],
   "backlog close": [["1"], ["2", "--dropped"]],
   "backlog priority": [["3", "low"]],
@@ -205,6 +206,8 @@ export function noCommandLooksThrough(file: string, context: TestContext): void 
     const own = machine();
     const shop = committed();
     published(shop);
+    // From 2.48 on the first fetch of a run would tell git this, and the second run would find another project.
+    git(shop, "remote", "set-head", "origin", "main");
     write(join(own.hub, "baselines", "a-kind", "rules.md"), "- A rule.\n");
     write(join(own.hub, "machine", "claude", "CLAUDE.md"), "- A rule.\n");
     write(join(own.hub, "machine", "needs.json"), '{ "programs": { "no-such-program": "for this test" } }\n');
