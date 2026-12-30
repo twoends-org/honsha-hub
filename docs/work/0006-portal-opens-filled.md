@@ -56,8 +56,8 @@ Out:
 3. How a project stands counts as fresh for 15 minutes from the last time that it was asked, whether that reading succeeded or not, and in whichever portal it was: an opening
    or a reload within them asks nothing of GitHub. The last changes, which ask nobody, count as fresh for a minute.
 4. The link "Read again" reads all, whatever its age. Nothing else but an opening or a reload by the person begins a reading: a page that stays open begins none.
-5. Where a new reading does not know what the last answer knew, because a program failed or the host did not answer, the last answer stays with its age, and the card says
-   that the new reading failed, when and why. Where the host says that it stays so until somebody changes something, the new answer takes the place of the last.
+5. Where the last answer knew all and a new reading does not, for a cause that may pass, as a program that failed or a host that did not answer, the last answer stays with its age. The card then says among the lines of
+   the state that the new reading failed, when and why, shows no green mark, and counts no fewer of anything than that reading found. Any other new answer takes the place of the last, and says what it does not know and why.
 6. The page loads itself again as a reading ends, and not on a clock: the server holds that request until one ends, for 25 seconds at most. It holds none of whoever is not
    let in.
 7. Two portals open at once lose none of each other's answers but where both write in the same instant, and then only until the next reading.
@@ -87,10 +87,10 @@ The first opening of a day makes, after the entry 0022 too, as many as one after
 GitHub allows an account 5000 requests an hour, which the sessions of the person's projects draw on too. **15 minutes** keeps twenty projects under a fifth of it, where 5 minutes would
 take more than half. How a project stands changes by the day, and who wants it sooner has the link.
 
-1. **What is lost** (`standing.ts`): each thing that is not known says whether it may pass by itself: a command that failed or did not start, a scan or a host that did not answer. One function tells
-   whether a new answer does not know, for such a cause, what the last one knew.
+1. **When a reading failed** (`standing.ts`): each thing that is not known says whether it may pass by itself: a command that failed or did not start, a scan or a host that did not answer. A new answer with one of these takes no
+   place of a last one that knew all. Nothing compares what two answers do not know.
 2. **The file** (`kept.ts`, new): it reads the file strictly, and takes one that it does not know for none; it writes the whole beside it and puts it in its place, for the user alone. An answer that is
-   newer in the file than in the server stays.
+   newer in the file than in the server stays, and a reading that has begun is marked there, so that two portals ask once. Where Windows refuses the file for a moment, it is tried again.
 3. **The readings** (`readings.ts`): they begin from the file, take in at each opening what another portal wrote, hold beside the last answer the failure that came after it, and write as each reading ends. A
    time in the future, as after the clock was set back, counts as old. Each source has its own time and its own limit: 15 minutes for how a project stands, one for its changes.
 4. **The page learns** (`answer.ts`, `serve.ts`): it asks at once for its next version, by the same header as today and with no script, and names how many readings had ended when it was made. The server answers as
@@ -119,7 +119,7 @@ Of `honsha topics`: a new store; a call that can fail or be slow; two processes 
 
 Writes: modules/portal/, docs/project/architecture.md, docs/project/data-model.md, README.md
 
-Approved: 2026-12-30, the whole plan as it stands here, with the settings read once a day left to the entry 0022.
+Approved: 2026-12-30, the whole plan, with the settings read once a day left to the entry 0022; and on the same day, after three rounds of the review that failed, the plan as it stands here, with the criterion 5 and the steps 1 and 2 written again.
 
 ## Outcome
 
