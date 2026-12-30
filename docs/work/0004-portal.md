@@ -155,6 +155,8 @@ Of the criteria that the review could not verify from the code:
 - A page that stays open leads to one that shows nothing of the projects and says how to open the portal again, some minutes before the server ends. The plan did not
   name it.
 - `--launcher` refuses a folder that is in a repository, as `init` does, which the plan did not name: a pull can change the files there.
+- `modules/backlog/look.ts` is changed too, and the plan's `Writes` did not name it: the check that the work 0003 made, of whether git can be kept from the remote, went to
+  the base, since the changes of a project are read by it too.
 - `knip.json` is changed too, and the plan's `Writes` did not name it: it has to know the programs that are started and not imported.
 
 ### Left over
