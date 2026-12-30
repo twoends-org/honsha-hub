@@ -30,8 +30,9 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only by a pull request that the pipeline passed: the host's rule on
   `main` asks for the pipeline's job `check`, which passes where all the others did, on a branch that is level with `main`.
-  The pipeline runs on the pull request alone, and not again on `main`. No command says whether that rule is still there. A job
-  that takes the place of `check` is asked for there, by the person, before the old one goes, or no pull request could be merged.
+  The pipeline runs on the pull request alone, and not again on `main`. No command says whether that rule is still there. Another
+  job takes the place of `check` in this order, or no pull request could be merged: it runs beside it, the person has the rule
+  ask for it and no more for `check`, and only then `check` leaves the pipeline.
 - pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
   and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
 
