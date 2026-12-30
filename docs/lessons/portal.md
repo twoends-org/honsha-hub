@@ -16,4 +16,4 @@
 
 - Symptom: a trial of the portal on the person's own home, with nothing kept or against the version before, seemed to need their file of the last answers moved away and their browser.
 - Cause: the server takes that file from the user's home directory, whose other files Honsha, git and gh need as they are.
-- Do: from a script, give `Readings` a file of the trial's own and call `takeIn`, then `cardsOf` until `isReading` says no; take the version before from `git archive origin/main`. To count requests, set `HTTPS_PROXY` to a small proxy of the script's, and `NODE_USE_ENV_PROXY=1`.
+- Do: from a script, give `Readings` a file of the trial's own and call `takeIn`, then `cardsOf` until `isReading` says no; take the version before from `git archive origin/main`. `HTTPS_PROXY` to a small proxy, with `NODE_USE_ENV_PROXY=1`, counts connections, each of one request or more.

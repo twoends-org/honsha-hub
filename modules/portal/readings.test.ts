@@ -33,9 +33,8 @@ const standing = (open: number, ...unknowns: Unknown[]): Standing => ({
 
 interface Trial {
   all: Readings;
-  /** Of the changes and of how a project stands. */
+  /** But for the settings. */
   begun: string[];
-  /** The folders whose settings began to be read. */
   begunSettings: string[];
   /** Ends what is being read: the changes with `CHANGES`, and the other two with what is given. */
   end: (what?: Standing, ofSettings?: Settings) => Promise<void>;

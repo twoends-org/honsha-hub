@@ -24,7 +24,6 @@ const NOT_RUN: Ran = { status: null, stdout: "", stderr: "" };
 const DOCTOR = "doctor --read-only --project";
 const WITHOUT_HOST = "doctor --read-only --project --without-host";
 
-/** Runs the two side by side. */
 function reportsOf(folder: string, one: ReportCommand, other: ReportCommand): [Said, Said] {
   const [first = NOT_RUN, second = NOT_RUN] = runTogether(
     [one, other].map((command) => pluginJob(command, folder, RUN_MS)),

@@ -6,7 +6,7 @@ import { type Markup, markup, styleOf } from "../../base/markup.ts";
 import type { Change, Changes } from "./changes.ts";
 import type { Seen, Source } from "./look.ts";
 import type { Reading } from "./readings.ts";
-import { type Standing, together, type Unknown } from "./standing.ts";
+import { type Standing, wholeOf, type Unknown } from "./standing.ts";
 import type { Words } from "./words.ts";
 
 export interface Card {
@@ -94,9 +94,13 @@ function failureLines({ failed }: Reading<unknown>, say: Words["standingFailed"]
   if (failed === null) return NONE;
   const { at, why, stays } = failed;
   const what = say(ageOf(at, words, now), hourOf(at, words));
+  const unread = why.of === null ? [] : [words.notKnownOf[why.of]];
   // Why a program failed is in its own words.
-  const reason = why.why === "failed" ? "" : `: ${words.why[why.why]}`;
-  return [notKnown(`${what}${reason}`, why.said), ...stays.map((each) => unknownLine(each, words))];
+  const reason = why.why === "failed" ? [] : [words.why[why.why]];
+  return [
+    notKnown([what, ...unread, ...reason].join(": "), why.said),
+    ...stays.map((each) => unknownLine(each, words)),
+  ];
 }
 
 const waiting = (isReading: boolean, words: Words): string => (isReading ? words.reading : words.neverRead);
@@ -112,7 +116,7 @@ function insideOf({ read }: Card, words: Words, now: Date): Markup {
   ];
   // One of the two alone would say less than there is.
   const whole =
-    standing.last === null || settings.last === null ? null : together(standing.last.what, settings.last.what);
+    standing.last === null || settings.last === null ? null : wholeOf(standing.last.what, settings.last.what);
   const isReading = standing.isReading || settings.isReading;
   const lines = [...(whole === null ? NONE : standingLines(whole, failures.length > 0, words)), ...failures];
   const ages = [when(standing, words.standingRead, words, now), when(settings, words.settingsRead, words, now)];

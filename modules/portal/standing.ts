@@ -3,7 +3,7 @@
 
 import { OLDER } from "../../base/plugin.ts";
 import { shown } from "../../base/printing.ts";
-import type { Item, Said } from "../../base/report.ts";
+import { type Item, lineOf, type Said } from "../../base/report.ts";
 
 /**
  * What the page says in the reader's language. `failed` and `said` come with the words of the program, in English, and
@@ -156,15 +156,11 @@ function pointsIn(items: Item[]): Settings {
   };
 }
 
-/** Only the host knows what it says. */
-const isUnasked = (item: Item): boolean =>
-  (item.about === "standard" || item.about === "readers") && item.asked === false;
-
 /** The doctor is the one that asked the host nothing: what it did not ask is of the settings. */
 function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
   if ("why" in said) return { reviews: 0, open: 0, unknown: [whyOf("reviews", said), whyOf("open", said)] };
   const reviews = said.project.filter(({ about }) => about === "review");
-  const others = pointsIn(said.project.filter((item) => item.about !== "review" && !isUnasked(item)));
+  const others = pointsIn(said.project.filter((item) => item.about !== "review" && item.asked !== false));
   const isSaid = REVIEWS.every((name) => reviews.some((item) => item.about === "review" && item.name === name));
   return {
     reviews: count(reviews, (item) => !isDone(item) && !isUnknown(item)),
@@ -177,12 +173,14 @@ function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
   };
 }
 
-const keyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, said]);
+const keyOf = ({ of, why, said, passes }: Unknown): string => JSON.stringify([of, why, said, passes]);
 
-/** Of two that read alike, the one that may pass. */
-function onceEach(all: Unknown[]): Unknown[] {
-  const passing = new Set(all.filter(({ passes }) => passes).map(keyOf));
-  return [...new Map(all.map((each) => [keyOf(each), { ...each, passes: passing.has(keyOf(each)) }])).values()];
+/** Each command that failed says why in words of its own, for what the reader wants to know once. */
+const readKeyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, why === "failed" ? null : said]);
+
+function onceEach(all: Unknown[], key: (each: Unknown) => string): Unknown[] {
+  const keys = all.map(key);
+  return all.filter((_, at) => keys.indexOf(keys[at] ?? "") === at);
 }
 
 const isUnjoined = (said: Said): boolean => "why" in said && said.joined === false;
@@ -191,7 +189,7 @@ export function standingOf(upkeep: Said, doctor: Said): Standing {
   const [kept, looked] = [byUpkeep(upkeep), byDoctor(doctor)];
   // `upkeep` fails there, and the doctor alone says why.
   if (isUnjoined(upkeep) || isUnjoined(doctor)) return { ...kept, ...looked, unknown: [unknown(null, "unjoined")] };
-  const all = onceEach([...kept.unknown, ...looked.unknown]);
+  const all = onceEach([...kept.unknown, ...looked.unknown], keyOf);
   const [first] = all;
   // Both commands ended in one way, as where the plugin is not there: it is said once, and of all.
   const isAll =
@@ -204,26 +202,24 @@ export function standingOf(upkeep: Said, doctor: Said): Standing {
   };
 }
 
-/** What a line of the doctor's is of, by which it is found in another run of it. */
-const subjectOf = (item: Item): string => JSON.stringify([item.about, item.about === "standard" ? item.title : null]);
-
-/** By the doctor that asks the host, and by the one that does not, which alone marks the lines that need its answer. */
+/**
+ * By the doctor that asks the host, and by the one that does not: the settings are what the first says and the second does
+ * not. Of each that it left unasked the second says so, in other words.
+ */
 export function settingsOf(whole: Said, without: Said): Settings {
   const failures = [whole, without].flatMap((said) => ("why" in said ? [whyOf("open", said)] : []));
-  if ("why" in whole || "why" in without) return { open: 0, unknown: onceEach(failures) };
-  const needed = new Set(without.project.filter(isUnasked).map(subjectOf));
-  const found = whole.project.filter((item) => needed.has(subjectOf(item)));
-  const said = new Set(found.map(subjectOf));
+  if ("why" in whole || "why" in without) return { open: 0, unknown: onceEach(failures, keyOf) };
+  const alike = new Set(without.project.map(lineOf));
+  const found = whole.project.filter((item) => item.about !== "review" && !alike.has(lineOf(item)));
   const { open, unknown: all } = pointsIn(found);
-  const isWhole = [...needed].every((subject) => said.has(subject));
+  const isWhole = found.length >= count(without.project, (item) => item.asked === false && !isDone(item));
   return { open, unknown: isWhole ? all : [...all, unknown("open", "unsaid")] };
 }
 
-/** What a card says of the two. */
-export const together = (standing: Standing, settings: Settings): Standing => ({
+export const wholeOf = (standing: Standing, settings: Settings): Standing => ({
   ...standing,
   open: standing.open + settings.open,
   unknown: standing.unknown.some(({ of }) => of === null)
     ? standing.unknown
-    : onceEach([...standing.unknown, ...settings.unknown]),
+    : onceEach([...standing.unknown, ...settings.unknown], readKeyOf),
 });

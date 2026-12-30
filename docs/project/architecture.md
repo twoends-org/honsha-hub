@@ -133,8 +133,8 @@ Each script says how it does its part; what binds several is here.
   pass, takes no place of a last answer that did (`failureOf` in `standing.ts`), and any other takes it: nothing compares what two answers do not know. The page then says that it failed and why, and marks nothing as good, it counts as asked for
   all the same, and the page counts no fewer of anything than it found (`withFound`). Several portals may be open: what one of them is reading is marked in the file, and the others wait for its answer. While something is read the page has the browser ask at
   once for the one after it, which the server holds back until a reading ends, or for 25 seconds: so the page runs no script, and is loaded again by no clock but that one.
-  How a project stands is what `honsha upkeep` and `honsha doctor --read-only --project --without-host` say, in numbers (`standing.ts`): nothing of the machine is looked at but what `upkeep` reads of it. Its settings are the lines
-  that this doctor marks as not asked, by what the same one without `--without-host` says of them (`settingsOf`): no list of them is kept here. The card says the two as one, once both were read (`together`). Of what is not
+  How a project stands is what `honsha upkeep` and `honsha doctor --read-only --project --without-host` say, in numbers (`standing.ts`): nothing of the machine is looked at but what `upkeep` reads of it. The lines that this doctor marks as
+  not asked are passed over. Its settings are what the doctor says beyond that one where it asks the host (`settingsOf`): no list of them is kept here. The card says the two as one, once both were read (`wholeOf`). Of what is not
   known of the vulnerabilities and the alerts the page and the file have the portal's own words, whatever Honsha's are (`unknown` in `standing.ts`). Its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
   Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, none

@@ -1,4 +1,5 @@
-// Tests of the program that reads one source of a project: that it starts nothing which could ask the remote.
+// Tests of the program that reads one source of a project: which commands it runs, what an older Honsha gives, and that
+// nothing which it starts could ask the remote.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";

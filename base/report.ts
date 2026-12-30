@@ -19,11 +19,6 @@ export const MACHINE = "On this machine:";
 
 export type ReportCommand = DoctorCommand | "upkeep";
 
-interface Asked {
-  /** False where the line needs the host's answer and the doctor was run without the host: it is there alone. */
-  asked?: boolean;
-}
-
 /** What a line holds beside its word and its text, by what it is about. */
 interface Facts {
   plugin: object;
@@ -48,20 +43,21 @@ interface Facts {
   code: { stands: boolean; scanned?: boolean };
   lesson: { topic: string; lesson: string };
   /** A point of the standard of a project, which nothing asks for. */
-  standard: { title: string } & Asked;
-  /** Whether anyone can read the repository. */
-  readers: Asked;
+  standard: { title: string };
 }
 
 type About = keyof Facts;
 
-export type Item = { word: string; text: string } & (
-  { about: null } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]
-);
+interface Line {
+  word: string;
+  text: string;
+  /** False where the line needs the answer of the project's host, and the doctor was run without it: it is there alone. */
+  asked?: boolean;
+}
+
+export type Item = Line & ({ about: null } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]);
 
 const isText = (value: unknown): boolean => typeof value === "string";
-
-const isYesNoOrUnsaid = (value: unknown): boolean => value === undefined || typeof value === "boolean";
 
 const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boolean> } = {
   plugin: {},
@@ -75,21 +71,22 @@ const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boo
   alert: { number: isText, severity: isText },
   code: {
     stands: (value) => typeof value === "boolean",
-    scanned: isYesNoOrUnsaid,
+    scanned: (value) => value === undefined || typeof value === "boolean",
   },
   lesson: { topic: isText, lesson: isText },
-  standard: { title: isText, asked: isYesNoOrUnsaid },
-  readers: { asked: isYesNoOrUnsaid },
+  standard: { title: isText },
 };
 
 function itemIn(held: unknown): Item {
-  const { word, text, about, ...facts } = objectOf(held);
+  const { word, text, about, asked, ...facts } = objectOf(held);
   if (typeof word !== "string" || typeof text !== "string") throw new Error("a line has no word, or no text");
+  if (asked !== undefined && typeof asked !== "boolean") throw new Error("a line holds no `asked` that can be read");
+  const said: Line = { word, text, ...(asked === undefined ? {} : { asked }) };
   // A later Honsha may tell of what is not known here: the line keeps its word and its text.
-  if (typeof about !== "string" || !Object.hasOwn(KEYS, about)) return { word, text, about: null };
+  if (typeof about !== "string" || !Object.hasOwn(KEYS, about)) return { ...said, about: null };
   for (const [key, isRight] of Object.entries(KEYS[about as About]))
     if (!isRight(facts[key])) throw new Error(`a line about \`${about}\` holds no \`${key}\``);
-  return { word, text, about, ...facts } as Item;
+  return { ...said, about, ...facts } as Item;
 }
 
 interface Report {

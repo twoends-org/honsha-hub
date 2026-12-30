@@ -100,6 +100,22 @@ test("a card counts the open points among the settings, and is in order only whe
   assert.match(said(card(null, CHANGES, true, SETTINGS)), /shop being read… Last changes/);
 });
 
+test("where a last answer stays, the card says what the reading that failed does not know", () => {
+  const { standing, settings, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
+  const [passing, staying] = [unknown("security", "said", "SECRET"), unknown("security", "said", "SECRET", false)];
+  const failed = { at: AT, why: passing, stays: [staying] };
+  const english = said({ ...card({}), read: { standing: { ...standing, failed }, settings, changes } });
+  assert.match(
+    english,
+    /The new reading of the state failed 3 minutes ago \(11:57 AM\): Vulnerabilities not known: a session in that project can say why Vulnerabilities not known: a session in that project can say why Last changes/,
+  );
+  const broke = { at: AT, why: unknown("reviews", "failed", "it broke"), stays: [] };
+  assert.match(
+    said({ ...card({}), read: { standing: { ...standing, failed: broke }, settings, changes } }),
+    /The new reading of the state failed 3 minutes ago \(11:57 AM\): Reviews not known: it broke Last changes/,
+  );
+});
+
 test("the settings have an age of their own, and a reading of them that failed is said as any other", () => {
   const { standing, settings, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
   const yesterday = new Date(2026, 11, 29, 12, 0);
@@ -115,7 +131,7 @@ test("the settings have an age of their own, and a reading of them that failed i
   const failed = { ...old, failed: { at, why: unknown("open", "said", "no answer"), stays: [] } };
   assert.match(
     textIn(pageWith(failed)),
-    /shop in order The new reading of the settings failed 1 minute ago \(11:59 AM\): Honsha says why: no answer Last changes/,
+    /shop in order The new reading of the settings failed 1 minute ago \(11:59 AM\): Open points not known: Honsha says why: no answer Last changes/,
   );
   assert.match(textIn(pageWith(failed, it)), /La nuova lettura delle impostazioni non è riuscita 1 minuto fa/);
   assert.doesNotMatch(pageWith(failed), /class="mark good"/);
@@ -146,7 +162,7 @@ test("a card keeps the last answer beside a reading that failed, and says when i
   const english = said({ ...card({}), read: { standing: silent, settings, changes } });
   assert.match(
     english,
-    /shop 2 open points The new reading of the state failed 1 minute ago \(11:59 AM\): Honsha says why: the host <b>did not answer<\/b> Reviews not known: Honsha says why: a link Last changes/,
+    /shop 2 open points The new reading of the state failed 1 minute ago \(11:59 AM\): Open points not known: Honsha says why: the host <b>did not answer<\/b> Reviews not known: Honsha says why: a link Last changes/,
   );
   assert.match(english, /State read 3 minutes ago \(11:57 AM\)\. Settings read/);
   const broke = { ...changes, failed: { at, why: unknown(null, "failed", "it broke"), stays: [] } };
