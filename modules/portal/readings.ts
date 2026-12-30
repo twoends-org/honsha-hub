@@ -5,8 +5,7 @@ import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { failure } from "../../base/plugin.ts";
-import type { Seen, Source } from "./look.ts";
-import { type Standing, unknown } from "./standing.ts";
+import { failed, type Seen, type Source } from "./look.ts";
 
 export interface Reading<What> {
   /** Null where it was never read. */
@@ -29,19 +28,6 @@ const LOOK = fileURLToPath(new URL("./look.ts", import.meta.url));
 
 /** Each step of the program has a limit of its own: this one is for where several of them come near it. */
 const LOOK_MS = 200_000;
-
-const failed = <Of extends Source>(source: Of, why: string): Seen[Of] => {
-  const said = unknown(null, "failed", why);
-  const nothing: Standing = {
-    vulnerabilities: 0,
-    alerts: 0,
-    reviews: 0,
-    open: 0,
-    unknown: [said],
-    isCodeUnread: false,
-  };
-  return { standing: nothing, changes: { unknown: said } }[source] as Seen[Of];
-};
 
 /** Where the program fails, that is what is said of the project. */
 export const lookWith =

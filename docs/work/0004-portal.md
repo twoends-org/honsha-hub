@@ -143,7 +143,8 @@ Of the criteria that the review could not verify from the code:
 
 - 1: the trials above opened a real browser on Windows alone. That the server ends by itself is held by a run with a time of a few seconds, and nobody waited the hour.
 - 10: with the real Honsha, on this project, both sources were read, and no file of the folder, of git's references or of its record of the last fetch had
-  another size or time afterwards. The home was not measured so.
+  another size or time afterwards. The home was not measured so. In a clone made without some of its objects, whose default branch had a file that the clone lacked, as many
+  objects were missing after the reading as before it.
 - 11: the double click was tried on Windows alone.
 
 ### Deviations
@@ -156,7 +157,7 @@ Of the criteria that the review could not verify from the code:
   name it.
 - `--launcher` refuses a folder that is in a repository, as `init` does, which the plan did not name: a pull can change the files there.
 - `modules/backlog/look.ts` is changed too, and the plan's `Writes` did not name it: the check that the work 0003 made, of whether git can be kept from the remote, went to
-  the base, since the changes of a project are read by it too.
+  the base, since both sources of the portal go by it too.
 - `knip.json` is changed too, and the plan's `Writes` did not name it: it has to know the programs that are started and not imported.
 
 ### Left over

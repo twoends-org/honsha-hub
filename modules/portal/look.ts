@@ -3,6 +3,7 @@
 //
 //   node look.ts standing|changes <folder>   (on stdout, a `Seen` as JSON)
 
+import { NOT_FROM_THE_REMOTE, refuseToFetch } from "../../base/git.ts";
 import { pluginJob, type Ran, RUN_MS, runTogether } from "../../base/plugin.ts";
 import { wordsOf } from "../../base/printing.ts";
 import { reportOf } from "../../base/report.ts";
@@ -29,15 +30,34 @@ function standingIn(folder: string): Standing {
   return standingOf(reportOf("upkeep", folder, upkeep), reportOf(DOCTOR, folder, doctor));
 }
 
-function changesOr(folder: string): Seen["changes"] {
+export const failed = <Of extends Source>(source: Of, why: string): Seen[Of] => {
+  const said = unknown(null, "failed", why);
+  const nothing: Standing = {
+    vulnerabilities: 0,
+    alerts: 0,
+    reviews: 0,
+    open: 0,
+    unknown: [said],
+    isCodeUnread: false,
+  };
+  return { standing: nothing, changes: { unknown: said } }[source] as Seen[Of];
+};
+
+/**
+ * Honsha's commands ask git too: so each git that is started from here on is kept from the remote, and neither source is read
+ * where it cannot be.
+ */
+export function seenIn(source: Source, folder: string): Seen[Source] {
+  Object.assign(process.env, NOT_FROM_THE_REMOTE);
   try {
-    return changesIn(folder);
+    refuseToFetch(folder);
+    return source === "standing" ? standingIn(folder) : changesIn(folder);
   } catch (error) {
-    return { unknown: unknown(null, "failed", wordsOf(error)) };
+    return failed(source, wordsOf(error));
   }
 }
 
 if (import.meta.main) {
   const [source, folder = ""] = process.argv.slice(2);
-  process.stdout.write(JSON.stringify(source === "standing" ? standingIn(folder) : changesOr(folder)));
+  process.stdout.write(JSON.stringify(seenIn(source === "standing" ? source : "changes", folder)));
 }

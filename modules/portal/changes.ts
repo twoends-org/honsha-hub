@@ -1,7 +1,7 @@
 // The last changes of a project, by its own git, which asks no remote: those of the default branch of `origin` as the clone
 // last fetched it, or else of the branch that the folder is on.
 
-import { NOT_FROM_THE_REMOTE, refuseToFetch, runGit } from "../../base/git.ts";
+import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { shown } from "../../base/printing.ts";
 
 export interface Change {
@@ -34,11 +34,10 @@ function ledTo(folder: string, name: string): string | null {
   return asked(folder, ["show-ref", "--verify", "--quiet", ref.out]).ok ? ref.out : null;
 }
 
-/** Throws where git cannot work there, or cannot be kept from the remote. */
+/** Throws where git cannot work there. */
 export function changesIn(folder: string): Changes {
   const there = asked(folder, ["rev-parse", "--git-dir"]);
   if (!there.ok) throw new Error(there.said);
-  refuseToFetch(folder);
   const ref = ledTo(folder, ORIGIN) ?? ledTo(folder, "HEAD");
   const branch = ref === null ? null : shortOf(ref);
   if (ref === null && !asked(folder, ["rev-parse", "--verify", "--quiet", "HEAD"]).ok) return { branch, last: [] };
