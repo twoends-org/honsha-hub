@@ -49,6 +49,7 @@ test("what is not committed is named, and a long list is cut with its count", ()
   const folder = cloned();
   writeFileSync(join(folder, ".gitignore"), "/other\n");
   writeFileSync(join(folder, "new.txt"), "new\n");
+  git(folder, "config", "status.showUntrackedFiles", "no");
   assert.deepEqual(looked(folder), [
     ON_MAIN,
     "waiting  2 paths there not committed:",
@@ -136,23 +137,49 @@ test("the default branch waits too where it holds what `origin` has on another b
   ]);
 });
 
-test("a commit that no branch and no tag holds waits, and a branch with none yet waits for nobody", () => {
-  const from = cloned();
+test("a commit that no branch and no tag holds waits", () => {
   const folder = temporaryFolder();
   repository(folder);
-  git(folder, "fetch", "--quiet", pathToFileURL(from).href, "HEAD");
+  git(folder, "fetch", "--quiet", pathToFileURL(cloned()).href, "HEAD");
   git(folder, "checkout", "--quiet", "FETCH_HEAD");
   assert.equal(git(folder, "for-each-ref"), "");
   const [first = "", ...others] = looked(folder);
   assert.match(first, /^waiting {2}it stands on a commit, and on no branch, and git does not know there /);
   assert.equal(others.at(-1), WAITS);
+});
+
+test("a branch with no commit yet goes by its name where others hold some, and a repository with none waits for nobody", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const free = ["ok       it holds no commit yet", COMMITTED, "ok       it has no `origin` to publish to", "", FREE];
+  assert.deepEqual(looked(folder), free);
   // As after `git remote add` and `git fetch` in a folder that was just made.
-  const fetched = temporaryFolder();
-  repository(fetched);
-  git(fetched, "remote", "add", "origin", pathToFileURL(from).href);
-  git(fetched, "fetch", "--quiet", "origin");
-  const free = ["ok       it holds no commit yet", COMMITTED, "ok       there is nothing to publish", "", FREE];
-  assert.deepEqual(looked(fetched), free);
+  git(folder, "remote", "add", "origin", pathToFileURL(cloned()).href);
+  assert.equal(looked(folder)[2], "ok       there is nothing to publish");
+  git(folder, "fetch", "--quiet", "origin");
+  git(folder, "remote", "set-head", "origin", "main");
+  assert.deepEqual(looked(folder), [ON_MAIN, COMMITTED, "ok       there is nothing to publish", "", FREE]);
+  git(folder, "symbolic-ref", "HEAD", "refs/heads/docs");
+  const docs = "waiting  it stands on the branch docs, which holds no commit yet, and";
+  assert.equal(looked(folder)[0], `${docs} not on its default one, main, which holds all that is there`);
+  assert.equal(looked(folder).at(-1), WAITS);
+  git(folder, "remote", "set-head", "origin", "--delete");
+  assert.match(
+    looked(folder)[0] ?? "",
+    /^waiting {2}.+ docs, which holds no commit yet, and git does not know .+ an `origin`$/,
+  );
+});
+
+test("where the default branch is not known the last hundred commits alone are counted", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  const made = Array.from(
+    { length: 101 },
+    (_, at) => `commit refs/heads/trunk\ncommitter A. Body <a.body@example.com> ${at} +0000\ndata 1\na\n`,
+  );
+  execFileSync("git", ["fast-import", "--quiet"], { cwd: folder, input: made.join("") });
+  git(folder, "symbolic-ref", "HEAD", "refs/heads/trunk");
+  assert.equal(looked(folder)[1], "  100 by A. Body <a.body@example.com>");
 });
 
 test("what is not published is named, of the branch that is there and of the default one alone", () => {
@@ -253,11 +280,17 @@ test(
     });
     process.env.PATH = `${bin}:${before}`;
     assert.equal(looked(folder).at(-1), FREE);
-    git(folder, "config", "remote.origin.promisor", "true");
-    assert.match(
-      refusal(() => looked(folder)),
-      /is not looked at: it is a clone that lacks some of its objects, and this git, older than 2\.45, /,
-    );
+    for (const [key, value] of [
+      ["promisor", "true"],
+      ["partialCloneFilter", "tree:0"],
+    ] as const) {
+      git(folder, "config", `remote.origin.${key}`, value);
+      assert.match(
+        refusal(() => looked(folder)),
+        /is not looked at: it is a clone that lacks some of its objects, and this git, older than 2\.45, /,
+      );
+      git(folder, "config", "--unset", `remote.origin.${key}`);
+    }
   },
 );
 

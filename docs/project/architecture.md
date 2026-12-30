@@ -39,7 +39,8 @@ commands with each module's folder taken away.
 
 Each script says how it does its part; what binds several is here.
 
-- **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first.
+- **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first, but
+  `backlog look`: that one acts on the folder that it is given, and asks nothing of the home.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is, and how a
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
   in the user's home directory or a folder that holds it. A document of the home that is a
@@ -102,7 +103,7 @@ Each script says how it does its part; what binds several is here.
   Where the system opens a copy's path as a file of another name, as `settings.JSON` where capitals do not count, that file is
   the one held against the copy, named and replaced, under the name that it has; where neither the system nor the file's
   number says which it is, that is said and nothing is written (`pathAsHeld` in `base/files.ts`).
-- **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
+- **The backlog** asks the host at every command but `backlog look`: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
@@ -219,7 +220,7 @@ module is off where both the folder's profile and the merged one name it under `
   nobody for anything, open no window, and end within a time. git takes no repository that lies among a folder's own files,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
-  command is started by a git that was given it.
+  command is started by a git that was given it. git tidies up nothing by itself either, in any folder.
 - **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook
   in place, and never the one that writes in its place, and fetches nothing there, but where git is older than 2.45 and
   the clone was made without some of its objects: git then brings by itself the ones that it is asked about.

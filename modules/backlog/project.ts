@@ -71,17 +71,17 @@ function knownOf(folder: string, names: string[]): string[] {
   return names.filter((name) => held.includes(name));
 }
 
-/** Null where git cannot read the branch or the commit. A profile that is held as a symbolic link is none. */
-function holdsProfile(folder: string, name: string, more?: NodeJS.ProcessEnv): boolean | null {
+/** Null where git cannot read the branch or the commit, or the clone lacks it. A profile that is held as a symbolic link is none. */
+function holdsProfile(folder: string, name: string): boolean | null {
   // Asked from the folder, which may be one inside its repository.
-  const asked = runGit(folder, ["ls-tree", name, "--", PROFILE], more);
+  const asked = runGit(folder, ["ls-tree", name, "--", PROFILE], NOT_FROM_THE_REMOTE);
   return asked.ok ? /^100\d{3} blob /.test(asked.out) : null;
 }
 
-/** Null where the branch holds no profile, or git cannot read it. */
-function profileOn(folder: string, name: string, more?: NodeJS.ProcessEnv): string | null {
-  if (holdsProfile(folder, name, more) !== true) return null;
-  const asked = runGit(folder, ["cat-file", "blob", `${name}:./${PROFILE}`], more);
+/** Null where the branch holds no profile, or git cannot read it, or the clone lacks it. */
+function profileOn(folder: string, name: string): string | null {
+  if (holdsProfile(folder, name) !== true) return null;
+  const asked = runGit(folder, ["cat-file", "blob", `${name}:./${PROFILE}`], NOT_FROM_THE_REMOTE);
   return asked.ok ? asked.out : null;
 }
 
@@ -148,8 +148,8 @@ const NOT_READ: Default = {
 function defaultOf(folder: string): Default {
   const usual = surelyDefault(folder);
   if (usual === null) return NOT_TOLD;
-  if (holdsProfile(folder, usual, NOT_FROM_THE_REMOTE) !== false) {
-    const named = namedIn(profileOn(folder, usual, NOT_FROM_THE_REMOTE) ?? "");
+  if (holdsProfile(folder, usual) !== false) {
+    const named = namedIn(profileOn(folder, usual) ?? "");
     return named === "wrong" ? NOT_READ : named;
   }
   const points = runGit(folder, ["for-each-ref", "--format=%(symref)", usual]);
@@ -164,10 +164,16 @@ export const refOf = (folder: string, branch: string, below = [ORIGIN, "refs/hea
     below.map((each) => `${each}${branch}`),
   )[0];
 
-/** The folder may stand on a commit that no branch holds, or on a branch with none where others have some. */
-export function isEmpty(folder: string): boolean {
+/** False on a branch that was just made and has no commit yet, whatever the others hold. */
+export function standsOnCommit(folder: string): boolean {
   const asked = runGit(folder, ["rev-parse", "--quiet", "--verify", "HEAD"]);
-  return !asked.ok && asked.status === 1;
+  return asked.ok || asked.status !== 1;
+}
+
+/** The folder may also stand on a commit that no branch and no tag holds. */
+export function isEmpty(folder: string): boolean {
+  const any = runGit(folder, ["for-each-ref", "--count=1"]);
+  return any.ok && any.out === "" && !standsOnCommit(folder);
 }
 
 export interface Standing {

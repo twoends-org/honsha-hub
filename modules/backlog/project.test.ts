@@ -85,6 +85,12 @@ test("a branch that git knows and cannot read says nothing, and the other one do
   commitAll(from);
   git(shop, "fetch", "--quiet", "origin");
   writeFileSync(join(shop, "honsha.json"), "{}");
+  // The remote is not asked for it, while it still gives it.
+  const missing = (): string => git(shop, "rev-list", "--objects", "--missing=print", "origin/main");
+  const before = missing();
+  assert.match(before, /^\?/m);
+  assert.equal(joinOf(shop), "joined");
+  assert.equal(missing(), before);
   git(shop, "ls-tree", "refs/heads/main");
   git(shop, "remote", "set-url", "origin", join(shop, "gone"));
   assert.equal(joinOf(shop), "joined");
@@ -190,6 +196,10 @@ test("a merged profile that cannot be read says no default branch, and a reposit
   repository(empty);
   git(empty, "symbolic-ref", "HEAD", "refs/heads/trunk");
   assert.equal(standsOnDefault(empty), true);
+  // With no commit of its own, a branch where others hold some is told by its name.
+  const orphan = aProject();
+  git(orphan, "symbolic-ref", "HEAD", "refs/heads/docs");
+  assert.equal(standsOnDefault(orphan), false);
 });
 
 const OFF = '{ "modulesOff": ["guards", "upkeep", "flow"] }';

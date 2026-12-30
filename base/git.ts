@@ -57,6 +57,9 @@ const NO_PLANTED = ["-c", "safe.bareRepository=explicit"];
  */
 const NO_HOOKS = ["-c", `core.hooksPath=${slashes(import.meta.filename)}/none`, "-c", "core.fsmonitor=false"];
 
+/** Whatever a folder's own configuration says, git tidies up nothing by itself there, as it would after a fetch. */
+const NO_TIDYING = ["-c", "maintenance.auto=false"];
+
 /**
  * On Windows a program is looked for first in the folder that it is to run in, where a project could hold a `git` of
  * its own. The variable has to be set in this process: given to the program alone, it comes too late.
@@ -232,7 +235,7 @@ function refuseUnnamed(folder: string, what: string, names: string[]): void {
 
 function started(folder: string, args: string[], more: NodeJS.ProcessEnv = {}, limitBytes = OUTPUT_LIMIT_BYTES): Ran {
   onThePathAlone();
-  const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...args], {
+  const ran = spawnSync("git", [...NO_PLANTED, ...NO_HOOKS, ...NO_TIDYING, ...args], {
     cwd: folder,
     encoding: "utf8",
     timeout: LOCAL_MS,

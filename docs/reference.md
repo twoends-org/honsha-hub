@@ -36,7 +36,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub due [--vulnerabilities]`                       | `due` | Lists all that is due, in each project, in your home and on the machine, the open alerts of the host's scan of the code and the tools whose newer version has been out for more than 30 days among it, and after it, for information, what else can be updated and how long the checks and the reviews took there; ends with how many there are of each, and where; and writes all of it on the page `.honsha-hub-due.html` of your user folder, with a row for each project, or says why it could not. Or names only the malicious packages, and the vulnerabilities and the alerts on the code that are grave, or of a severity not known, that it did not name before, and what could not be known of them: each time, but once, until that changes, where the host answers that somebody has to change something first, as to turn its warnings or its scan of the code on, or where `honsha` does not know that host. That the scan of the code is not on in a private repository neither says: the whole list has `none` under its alerts, and the page says that nothing looks at the code |
 
 A home goes without any module but `start` and `projects`: `honsha-hub init --without` leaves some out when it is made,
-and `modulesOff` in its `honsha-hub.json` later. What is off offers no command.
+and `modulesOff` in its `honsha-hub.json` later. What is off offers no command but `backlog look`, which answers in any folder.
 
 ## The skills
 

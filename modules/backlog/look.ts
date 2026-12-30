@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { isFolder } from "../../base/files.ts";
 import { NOT_FROM_THE_REMOTE, originOf, runGit, runGitUnfiltered } from "../../base/git.ts";
 import { line, type Log, shown, slashes } from "../../base/printing.ts";
-import { isEmpty, refOf, standingOf } from "./project.ts";
+import { isEmpty, refOf, standingOf, standsOnCommit } from "./project.ts";
 
 const LINES = 20;
 const SIGNS = 200;
@@ -13,7 +13,7 @@ const SIGNS = 200;
 const LAST_COMMITS = 100;
 
 /** What a clone made without some of its objects says of itself. */
-const PARTIAL = /^(?:extensions\.partialclone|remote\..*\.promisor)$/s;
+const PARTIAL = /^(?:extensions\.partialclone|remote\..*\.(?:promisor|partialclonefilter))$/s;
 
 /** git asks the remote for what such a clone lacks, and has only from 2.45 on a way to be told not to. */
 function refuseToFetch(folder: string): void {
@@ -60,13 +60,16 @@ const TYPED = "by the name that each author typed:";
 function branchSeen(folder: string): Seen {
   const { branch, standard } = standingOf(folder);
   if (isEmpty(folder)) return { waits: false, says: "it holds no commit yet", below: [] };
-  const there = branch === null ? "on a commit, and on no branch" : `on the branch ${shown(branch, SIGNS)}`;
+  const stands = standsOnCommit(folder);
+  const on = stands ? "" : ", which holds no commit yet";
+  const there = branch === null ? "on a commit, and on no branch" : `on the branch ${shown(branch, SIGNS)}${on}`;
   const against = "name" in standard ? refOf(folder, standard.name) : undefined;
   if ("unknown" in standard || against === undefined) {
     const why =
       "unknown" in standard
         ? standard.unknown
         : `git does not hold there its default branch, ${shown(standard.name, SIGNS)}`;
+    if (!stands) return { waits: true, says: `it stands ${there}, and ${why}`, below: [] };
     return {
       waits: true,
       says: `it stands ${there}, and ${why}. The last commits there, ${LAST_COMMITS} at most, are, ${TYPED}`,
@@ -74,7 +77,7 @@ function branchSeen(folder: string): Seen {
     };
   }
   const named = shown(standard.name, SIGNS);
-  const beyond = commits(folder, AUTHOR, "HEAD", "--not", against);
+  const beyond = stands ? commits(folder, AUTHOR, "HEAD", "--not", against) : [];
   const below = few(authorsOf(beyond));
   const more = `${counted(beyond.length, "commit")}, ${TYPED}`;
   if (branch === standard.name)
@@ -98,7 +101,7 @@ function unpublishedSeen(folder: string): Seen {
   if (originOf(folder) === null) return { waits: false, says: "it has no `origin` to publish to", below: [] };
   const { standard } = standingOf(folder);
   const own = "name" in standard ? refOf(folder, standard.name, ["refs/heads/"]) : undefined;
-  const held = [...(isEmpty(folder) ? [] : ["HEAD"]), ...(own === undefined ? [] : [own])];
+  const held = [...(standsOnCommit(folder) ? ["HEAD"] : []), ...(own === undefined ? [] : [own])];
   if (held.length === 0) return { waits: false, says: "there is nothing to publish", below: [] };
   const all = commits(
     folder,
