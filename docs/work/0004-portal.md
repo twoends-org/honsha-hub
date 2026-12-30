@@ -118,7 +118,8 @@ Of `honsha topics`: the cards code and security.
 
 Writes: modules/portal/, modules/due/, base/, dev/, README.md, docs/reference.md, docs/project/architecture.md, docs/project/vision.md, docs/project/data-model.md, honsha.json
 
-Approved: 2026-12-30, the whole plan, with the file to double click, and with the work 0003 merged before this one.
+Approved: 2026-12-30, the whole plan, with the file to double click, and with the work 0003 merged before this one; and on the same day, that
+how a project stands is read from `honsha upkeep` too, beside the doctor.
 
 ## Outcome
 
@@ -138,11 +139,23 @@ Tried by the session on 2026-12-30:
   click was written. No desktop started it.
 - With each of the server's four refusals taken out in turn, a test of `modules/portal/answer.test.ts` failed.
 
+Of the criteria that the review could not verify from the code:
+
+- 1: the trials above opened a real browser on Windows alone. That the server ends by itself is held by a run with a time of a few seconds, and nobody waited the hour.
+- 10: with the real Honsha, on this project, both sources were read, and no file of the folder, of git's references or of its record of the last fetch had
+  another size or time afterwards. The home was not measured so.
+- 11: the double click was tried on Windows alone.
+
 ### Deviations
 
 - How a project stands is read from `honsha upkeep` too, and not from `honsha doctor` alone, as the entry and the plan's second step had it: the doctor says nothing of
   vulnerabilities, of alerts or of what is left open. The two run side by side, in 4 to 10 seconds for a project.
 - Three programs of each source run at once, and not six of both: one that reads how a project stands runs two commands of Honsha's.
+
+- A page that stays open leads to one that shows nothing of the projects and says how to open the portal again, some minutes before the server ends. The plan did not
+  name it.
+- `--launcher` refuses a folder that is in a repository, as `init` does, which the plan did not name: a pull can change the files there.
+- `knip.json` is changed too, and the plan's `Writes` did not name it: it has to know the programs that are started and not imported.
 
 ### Left over
 

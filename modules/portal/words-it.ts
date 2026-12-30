@@ -49,4 +49,6 @@ export const it: Words = {
     "Il portale legge soltanto. Si spegne da solo un'ora dopo l'ultima volta che la pagina è stata caricata.",
   ],
   broken: "Non si riesce a leggere la home",
+  ended:
+    "Il portale si spegne un'ora dopo l'ultima volta che la sua pagina è stata caricata, quindi qui non si vede più nulla. Riaprilo come avevi fatto.",
 };

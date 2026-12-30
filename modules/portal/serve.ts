@@ -12,10 +12,11 @@ import { join } from "node:path";
 import { markup } from "../../base/markup.ts";
 import { writeOwnFile } from "../../base/own-file.ts";
 import { slashes, wordsOf } from "../../base/printing.ts";
-import { type Answer, Door, type Shown } from "./answer.ts";
+import { type Listed, readWithHome } from "../../base/projects.ts";
+import { type Answer, Door, type Pages } from "./answer.ts";
 import { cardsOf, isReading } from "./cards.ts";
 import { pathWithHonsha } from "./honsha.ts";
-import { brokenPage, pageOf } from "./page.ts";
+import { brokenPage, endedPage, pageOf } from "./page.ts";
 import { Readings } from "./readings.ts";
 import { wordsFor } from "./words.ts";
 
@@ -44,21 +45,31 @@ function takeAway(file: string, page: string): void {
   try {
     if (readFileSync(file, "utf8") === page) rmSync(file);
   } catch {
-    // It is gone already, or it stays, and opens nothing any more.
+    // It is gone already, or it stays until the next portal writes its own.
   }
 }
 
-function shownOf(root: string, readings: Readings): Shown {
-  return (which, language, again) => {
-    const words = wordsFor(language);
-    try {
-      const cards = cardsOf(root, readings, which);
-      return { html: pageOf(cards, words, again, new Date()), isReading: isReading(cards) };
-    } catch (error) {
-      return { html: brokenPage(wordsOf(error), words, again), isReading: false };
-    }
+function pagesOf(root: string, readings: Readings): Pages {
+  let listed: Listed[] | null = null;
+  return {
+    shown(which, language, again) {
+      const words = wordsFor(language);
+      try {
+        // git is asked for it, and waited for: the page that loads itself again goes by the last one.
+        if (which !== "unread" || listed === null) listed = readWithHome(root);
+        const cards = cardsOf(root, listed, readings, which);
+        return { html: pageOf(cards, words, again, new Date()), isReading: isReading(cards) };
+      } catch (error) {
+        listed = null;
+        return { html: brokenPage(wordsOf(error), words, again), isReading: false };
+      }
+    },
+    ended: (language) => endedPage(wordsFor(language)),
   };
 }
+
+/** How much of the time until the server ends the page waits before it says so. */
+const SAID_AT = 0.95;
 
 const tell = (said: Listening): void => {
   process.send?.(said);
@@ -66,7 +77,7 @@ const tell = (said: Listening): void => {
 
 function serve(root: string, idleMs: number): void {
   process.env.PATH = pathWithHonsha();
-  const shown = shownOf(root, new Readings());
+  const pages = pagesOf(root, new Readings());
   let door: Door | undefined;
   let opening: { file: string; page: string } | null = null;
   const server = createServer((request, response) => {
@@ -76,9 +87,9 @@ function serve(root: string, idleMs: number): void {
       status: 503,
       headers: {},
       body: "",
+      keeps: false,
     };
-    // Nobody who is refused keeps it going.
-    if (answer.status < 400) ending.refresh();
+    if (answer.keeps) ending.refresh();
     if (opening !== null && door?.isOpened === true) {
       takeAway(opening.file, opening.page);
       opening = null;
@@ -96,7 +107,7 @@ function serve(root: string, idleMs: number): void {
   });
   // The port is one that the system says is free.
   server.listen(0, "127.0.0.1", () => {
-    door = new Door((server.address() as AddressInfo).port, shown);
+    door = new Door((server.address() as AddressInfo).port, pages, Math.floor((idleMs * SAID_AT) / 1000));
     const [file, page] = [join(homedir(), OPENING_FILE), openingPage(door.address)];
     try {
       writeOwnFile(file, page);

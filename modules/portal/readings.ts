@@ -27,7 +27,7 @@ const AT_ONCE: Record<Source, number> = { standing: 3, changes: 3 };
 
 const LOOK = fileURLToPath(new URL("./look.ts", import.meta.url));
 
-/** Past the limits that its own steps have. */
+/** Each step of the program has a limit of its own: this one is for where several of them come near it. */
 const LOOK_MS = 200_000;
 
 const failed = <Of extends Source>(source: Of, why: string): Seen[Of] => {
@@ -45,12 +45,12 @@ const failed = <Of extends Source>(source: Of, why: string): Seen[Of] => {
 
 /** Where the program fails, that is what is said of the project. */
 export const lookWith =
-  (program: readonly string[]): Look =>
+  (program: readonly string[], limitMs = LOOK_MS): Look =>
   (source, folder) =>
     new Promise((resolve) => {
       const [name = "", ...words] = [...program, source, folder];
       // No folder of a project is held by a program that waits, nor one of the plugin's by the server.
-      const child = spawn(name, words, { cwd: homedir(), windowsHide: true, timeout: LOOK_MS });
+      const child = spawn(name, words, { cwd: homedir(), windowsHide: true, timeout: limitMs });
       const printed = { stdout: "", stderr: "" };
       for (const stream of ["stdout", "stderr"] as const) {
         child[stream].setEncoding("utf8").on("data", (text: string) => {
@@ -59,7 +59,9 @@ export const lookWith =
       }
       child.on("error", (error) => resolve(failed(source, error.message)));
       child.on("close", (status) => {
-        if (status !== 0) resolve(failed(source, failure(printed.stderr)));
+        if (child.killed)
+          resolve(failed(source, `it was stopped, since it had not ended in ${limitMs / 1000} seconds`));
+        else if (status !== 0) resolve(failed(source, failure(printed.stderr)));
         else resolve(JSON.parse(printed.stdout) as Seen[typeof source]);
       });
     });

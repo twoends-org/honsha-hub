@@ -151,9 +151,10 @@ Your home keeps the ones that you want: the first two are always on, and all the
 - **The portal** is a page in your browser that shows and changes nothing: a card for each project and one for your home, in English
   or in Italian, as your browser asks. It says how many known vulnerabilities, reviews due and open points there are, and not
   which, and what it could not read it says is not known, with why. Only the browser that it opened sees it, on this computer
-  alone, and it ends by itself an hour after you last loaded it. How a project stands takes some seconds the first time: the
+  alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
   page fills by itself.
-- **To open the portal without a session**, ask for a file to double click once, and say in which folder:
+- **To open the portal without a session**, ask for a file to double click once, and say in which folder, one that is in no
+  repository and where nobody else can write, as your desktop:
   `honsha-hub portal --launcher <folder>` writes it, and it goes on working when the plugin is updated. On Linux your desktop
   may ask you first whether you trust it. It starts a small file in your user folder, `.honsha-hub-portal.mjs`: to take it all
   away, delete the two.

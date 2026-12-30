@@ -66,6 +66,10 @@ const isOpen = (item: Item): boolean =>
     !OF_SECURITY.has(item.about) &&
     !isVulnerability(item));
 
+type Code = Extract<Item, { about: "code" }>;
+
+const isCleanCode = (item: Item): item is Code => item.about === "code" && item.word === "ok";
+
 function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "open" | "unknown" | "isCodeUnread"> {
   if ("why" in said) {
     return {
@@ -87,12 +91,14 @@ function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "op
     open: count(items, isOpen),
     unknown: [
       ...(isScanned && isCodeSaid ? [] : [unknown("security", isOff ? "off" : "unsaid")]),
+      // An older Honsha says that no alert is open, and not whether anything looked.
+      ...(items.some((item) => isCleanCode(item) && item.scanned === undefined) ? [unknown("security", "older")] : []),
       ...items.filter(tellsNothing).map(({ text }) => unknown("security", "said", text)),
       ...items
         .filter((item) => isUnknown(item) && !OF_SECURITY.has(item.about))
         .map(({ text }) => unknown("open", "said", text)),
     ],
-    isCodeUnread: items.some((item) => item.about === "code" && item.word === "ok" && item.scanned !== true),
+    isCodeUnread: items.some((item) => isCleanCode(item) && item.scanned === false),
   };
 }
 
@@ -117,8 +123,12 @@ function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
 
 const keyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, said]);
 
+const isUnjoined = (said: Said): boolean => "why" in said && said.joined === false;
+
 export function standingOf(upkeep: Said, doctor: Said): Standing {
   const [kept, looked] = [byUpkeep(upkeep), byDoctor(doctor)];
+  // `upkeep` fails there, and the doctor alone says why.
+  if (isUnjoined(upkeep) || isUnjoined(doctor)) return { ...kept, ...looked, unknown: [unknown(null, "unjoined")] };
   const all = [...new Map([...kept.unknown, ...looked.unknown].map((each) => [keyOf(each), each])).values()];
   const [first] = all;
   // Both commands ended in one way, as where the plugin is not there: it is said once, and of all.

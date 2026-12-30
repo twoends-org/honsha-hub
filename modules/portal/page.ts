@@ -1,9 +1,8 @@
 // The page of the projects: a card for each project of the home and one for the home itself. It quotes what others wrote, all
 // of it escaped by `markup`, and runs no script.
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Markup, markup } from "../../base/markup.ts";
+import { type Markup, markup, styleOf } from "../../base/markup.ts";
 import type { Change, Changes } from "./changes.ts";
 import type { Seen } from "./look.ts";
 import type { Reading } from "./readings.ts";
@@ -108,9 +107,9 @@ const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class
 ${insideOf(card, words, now)}
 </li>`;
 
-/** `again` is the address that has all read anew. The page asks for no translation, which would send its text elsewhere. */
-function documentOf(words: Words, again: string, lead: string, inside: Markup): string {
-  const style: Markup = { markup: readFileSync(join(import.meta.dirname, "page.css"), "utf8") };
+/** `again` is the address that has all read anew, where there is one. The page asks for no translation, which would send its text elsewhere. */
+function documentOf(words: Words, again: string | null, lead: string, inside: Markup): string {
+  const style = styleOf(join(import.meta.dirname, "page.css"));
   return `${
     markup`<!doctype html>
 <html lang="${words.language}" translate="no">
@@ -127,7 +126,7 @@ ${style}
 <main>
 <header>
 <div><h1>${words.title}</h1><p class="quiet">${lead}</p></div>
-<a href="${again}">${words.refresh}</a>
+${again === null ? NONE : markup`<a href="${again}">${words.refresh}</a>`}
 </header>
 ${inside}
 <footer>
@@ -146,6 +145,9 @@ ${cards.map((each) => cardOf(each, words, now))}
 </ul>`;
   return documentOf(words, again, words.whole(projects), list);
 }
+
+/** What the page leads to as the server ends: it shows nothing of the projects, and leads nowhere. */
+export const endedPage = (words: Words): string => documentOf(words, null, words.ended, markup``);
 
 /** Where the home itself cannot be read, as after a hand broke one of its files. `why` is in English. */
 export const brokenPage = (why: string, words: Words, again: string): string =>

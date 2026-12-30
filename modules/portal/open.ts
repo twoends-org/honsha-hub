@@ -12,8 +12,7 @@ const BEGIN = fileURLToPath(new URL("./begin.ts", import.meta.url));
 /** Past the limits that its own steps have. */
 const BEGIN_MS = 30_000;
 
-/** How long after the last request the server ends. */
-const IDLE_MINUTES = 60;
+const ENDS_AFTER_MINUTES = 60;
 
 /**
  * What opens a file in the person's browser: it is given the file as its last word, and never the address, since other
@@ -25,7 +24,7 @@ export function opener(platform = process.platform): string[] {
   return [platform === "darwin" ? "open" : "xdg-open"];
 }
 
-export function open(root: string, log: Log, idleMs = IDLE_MINUTES * 60_000, browser = opener()): void {
+export function open(root: string, log: Log, idleMs = ENDS_AFTER_MINUTES * 60_000, browser = opener()): void {
   const ran = spawnSync(process.execPath, [BEGIN, root, String(idleMs), JSON.stringify(browser)], {
     encoding: "utf8",
     timeout: BEGIN_MS,
@@ -34,7 +33,11 @@ export function open(root: string, log: Log, idleMs = IDLE_MINUTES * 60_000, bro
   if (ran.status !== 0) throw new Error(`the portal did not start: ${ran.error?.message ?? failure(ran.stderr)}`);
   const begun = JSON.parse(ran.stdout) as Begun;
   if ("why" in begun) throw new Error(`the portal did not start: ${begun.why}`);
-  if (begun.isOpened) log(line("ok", "the portal is open in the browser"));
+  // What opens a file does not always say that it failed.
+  if (begun.isOpened)
+    log(line("ok", `the portal is open in the browser. Where no page came, the person opens ${begun.file} in theirs`));
   else log(line("missing", `no browser took the portal: the person opens ${begun.file} in theirs, which works once`));
-  log(`It ends by itself ${IDLE_MINUTES} minutes after its page was last loaded, and this command opens it again.`);
+  log(
+    `It ends by itself ${ENDS_AFTER_MINUTES} minutes after its page was last loaded, and this command opens it again.`,
+  );
 }

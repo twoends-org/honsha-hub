@@ -45,9 +45,13 @@ export function changesIn(folder: string): Changes {
     NOT_FROM_THE_REMOTE,
   );
   if (!asked.ok) throw new Error(asked.said);
-  const last = asked.out.split("\n").map((each) => {
-    const at = each.slice(0, each.indexOf(" "));
-    return { at, title: shown(each.slice(at.length + 1), TITLE_LIMIT) };
-  });
+  // Whole, since the line of a commit with no title ends with a blank.
+  const last = asked.whole
+    .replace(/\n$/, "")
+    .split("\n")
+    .map((each) => {
+      const at = each.slice(0, each.indexOf(" "));
+      return { at, title: shown(each.slice(at.length + 1), TITLE_LIMIT) };
+    });
   return { branch, last };
 }

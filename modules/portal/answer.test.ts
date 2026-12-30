@@ -2,11 +2,23 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Answer, type Asked, Door, type Which } from "./answer.ts";
+import { type Answer, type Asked, Door, type Pages, type Which } from "./answer.ts";
 
 const PORT = 4711;
 const HOST = `127.0.0.1:${PORT}`;
 const SECRET = "what the home holds";
+const ENDS = "it ends";
+const ENDS_AFTER = 3420;
+
+const pages = (isReading = () => false, asked: Which[] = []): Pages => ({
+  shown(which) {
+    asked.push(which);
+    return { html: SECRET, isReading: isReading() };
+  },
+  ended: () => ENDS,
+});
+
+const newDoor = (): Door => new Door(PORT, pages(), ENDS_AFTER);
 
 interface Opened {
   door: Door;
@@ -28,26 +40,24 @@ const get = (url: string, more: Partial<Asked> = {}): Asked => ({
 
 const pathOf = (address: string): string => address.replace(`http://${HOST}`, "");
 
-function opened(isReading = false): Opened {
+function opened(isReading?: () => boolean): Opened {
   const asked: Which[] = [];
-  const door = new Door(PORT, (which) => {
-    asked.push(which);
-    return { html: SECRET, isReading };
-  });
+  const door = new Door(PORT, pages(isReading, asked), ENDS_AFTER);
   const { headers } = door.answer(get(pathOf(door.address)));
   const root = headers.Location ?? "";
   const cookie = headers["Set-Cookie"]?.split(";")[0] ?? "";
   return { door, asked, root, cookie, ask: (more) => door.answer(get(root, { cookie, ...more })) };
 }
 
-function refused({ status, headers, body }: Answer, expected = 403): void {
+function refused({ status, headers, body, keeps }: Answer, expected = 403): void {
   assert.equal(status, expected);
   assert.equal(body, "Refused.\n");
+  assert.equal(keeps, false);
   assert.equal(headers["Set-Cookie"], undefined);
 }
 
 test("the ticket lets one browser in, by a cookie that no script reads and that goes to the page's own path alone", () => {
-  const door = new Door(PORT, () => ({ html: SECRET, isReading: false }));
+  const door = newDoor();
   const ticket = pathOf(door.address);
   assert.equal(door.isOpened, false);
   const { status, headers, body } = door.answer(get(ticket));
@@ -65,7 +75,7 @@ test("the ticket lets one browser in, by a cookie that no script reads and that 
 });
 
 test("a wrong ticket is refused, and leaves the right one as it is", () => {
-  const door = new Door(PORT, () => ({ html: SECRET, isReading: false }));
+  const door = newDoor();
   for (const wrong of ["/open/", "/open/a", `${pathOf(door.address)}a`]) refused(door.answer(get(wrong)));
   assert.equal(door.answer(get(pathOf(door.address))).status, 303);
 });
@@ -97,7 +107,7 @@ test("a `Host` that is not the server's own is refused, with the key or the tick
   for (const host of [undefined, "", "127.0.0.1", "localhost:4711", "a-page.example:4711", "127.0.0.1:4712"])
     refused(ask({ host }));
   assert.deepEqual(asked, []);
-  const door = new Door(PORT, () => ({ html: SECRET, isReading: false }));
+  const door = newDoor();
   refused(door.answer(get(pathOf(door.address), { host: "a-page.example:4711" })));
   assert.equal(door.isOpened, false);
 });
@@ -113,12 +123,30 @@ test("with the key too, there is nothing at another path", () => {
   for (const url of ["/", `${root}?a=b`, `${root}../`, `${root}page.css`]) assert.equal(ask({ url }).status, 404);
 });
 
-test("the page asks to be loaded again while something is read, by an address that reads nothing old, and stops then", () => {
-  const { ask, asked, root } = opened(true);
-  assert.equal(ask().headers.Refresh, `2; url=${root}reading`);
-  assert.equal(ask({ url: `${root}reading` }).headers.Refresh, `2; url=${root}reading`);
-  assert.deepEqual(asked, ["old", "unread"]);
-  assert.equal(opened(false).ask().headers.Refresh, undefined);
+test("the page loads itself again while something is read, reads nothing old for that, and ends at its own address", () => {
+  let isReading = true;
+  const { ask, asked, root } = opened(() => isReading);
+  const reload = `2; url=${root}reading`;
+  assert.equal(ask().headers.Refresh, reload);
+  assert.equal(ask({ url: `${root}reading` }).headers.Refresh, reload);
+  isReading = false;
+  const { status, headers } = ask({ url: `${root}reading` });
+  assert.deepEqual([status, headers.Location], [303, root]);
+  assert.equal(ask().body, SECRET);
+  // However long the reading took, the page that it ends with begins none; a reload by the person does.
+  assert.deepEqual(asked, ["old", "unread", "unread", "unread"]);
+  ask();
+  assert.equal(asked.at(-1), "old");
+});
+
+test("a page that stays open leads to the one that says the end, which does not keep the server going", () => {
+  const { ask, asked, root } = opened();
+  assert.equal(ask().headers.Refresh, `${ENDS_AFTER}; url=${root}ended`);
+  assert.equal(ask().keeps, true);
+  asked.length = 0;
+  const { status, body, headers, keeps } = ask({ url: `${root}ended` });
+  assert.deepEqual([status, body, headers.Refresh, keeps, asked], [200, ENDS, undefined, false, []]);
+  refused(ask({ url: `${root}ended`, cookie: "" }));
 });
 
 test("one address has all read again, and leads back to the page", () => {

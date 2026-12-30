@@ -42,7 +42,6 @@ const honsha = honshaThat(`
 `);
 process.env.PATH = `${honsha}${delimiter}${process.env.PATH}`;
 
-/** In the place of a browser: it keeps what it was given to open. */
 const taken = join(temporaryFolder(), "taken.html");
 const browser = join(temporaryFolder(), "browser.mjs");
 writeFileSync(
@@ -84,6 +83,15 @@ const isGone = (address: string): Promise<true | null> =>
     () => true,
   );
 
+/** Goes in by the file that the command had the browser open. */
+async function letIn(): Promise<{ ticket: string; page: string; cookie: string }> {
+  const [ticket = ""] = /http:\/\/127\.0\.0\.1:\d+\/open\/[\w-]+/.exec(readFileSync(taken, "utf8")) ?? [];
+  const { status, headers } = await ask(ticket);
+  assert.equal(status, 303);
+  const cookie = headers["set-cookie"]?.[0]?.split(";")[0] ?? "";
+  return { ticket, page: new URL(headers.location as string, ticket).href, cookie };
+}
+
 test("the command opens a page that one browser alone can see, which fills with the real state and writes nothing", async () => {
   const shop = committed((folder) => writeFileSync(join(folder, "a-file"), "a\n"));
   git(shop, "commit", "--quiet", "--allow-empty", "--message", "Sell <b>books</b>");
@@ -97,27 +105,35 @@ test("the command opens a page that one browser alone can see, which fills with 
   const before = git(hub, "status", "--porcelain");
 
   const told = said((log) => open(hub, log, 5000, [process.execPath, browser]));
-  assert.match(told, /^ok {7}the portal is open in the browser\n/);
+  assert.ok(
+    told.startsWith(
+      `ok       the portal is open in the browser. Where no page came, the person opens ${slashes(OPENING)}`,
+    ),
+  );
   const opening = readFileSync(OPENING, "utf8");
   assert.equal(readFileSync(taken, "utf8"), opening);
   if (process.platform !== "win32") assert.equal(statSync(OPENING).mode & 0o777, 0o600);
-  const [ticket = ""] = /http:\/\/127\.0\.0\.1:\d+\/open\/[\w-]+/.exec(opening) ?? [];
   assert.doesNotMatch(told, /http/);
 
-  const { status, headers } = await ask(ticket);
-  assert.equal(status, 303);
+  const { ticket, page, cookie } = await letIn();
   assert.ok(!existsSync(OPENING), "the file is gone once it was used");
   assert.equal((await ask(ticket)).status, 403);
 
-  const page = new URL(headers.location as string, ticket).href;
-  const cookie = headers["set-cookie"]?.[0]?.split(";")[0] ?? "";
   const first = await ask(page, { cookie });
   assert.match(textIn(first.body), /Project shop being read…/);
-  assert.ok(first.headers.refresh);
-  const whole = await until(async () => {
-    const now = await ask(`${page}reading`, { cookie, "accept-language": "it" });
-    return now.headers.refresh === undefined ? now : null;
-  });
+  assert.equal(first.headers.refresh, `2; url=${new URL(page).pathname}reading`);
+  // The page that loads itself again goes by the list as it was, and does not wait for git each time.
+  const projects = join(hub, "projects.json");
+  const listed = readFileSync(projects, "utf8");
+  appendFileSync(projects, "broken");
+  const { status, body } = await ask(`${page}reading`, { cookie });
+  writeFileSync(projects, listed);
+  assert.equal(status, 200);
+  assert.match(textIn(body), /Project shop/);
+  await until(async () => ((await ask(`${page}reading`, { cookie })).status === 303 ? true : null));
+  const whole = await ask(page, { cookie, "accept-language": "it" });
+  // Of the five seconds after which the server ends.
+  assert.equal(whole.headers.refresh, `4; url=${new URL(page).pathname}ended`);
   const text = textIn(whole.body);
   assert.match(text, /3 progetti e la home/);
   assert.match(
@@ -146,10 +162,28 @@ test("the command opens a page that one browser alone can see, which fills with 
   assert.equal(git(hub, "status", "--porcelain"), before);
 
   // A home that a hand breaks while the portal is open is said on the page, and stops nothing.
-  appendFileSync(join(hub, "projects.json"), "broken");
+  appendFileSync(projects, "broken");
   assert.match(textIn((await ask(page, { cookie })).body), /The home cannot be read .* projects\.json is not JSON/);
 
-  // Nobody who is refused keeps the server going.
+  assert.match(
+    textIn((await ask(`${page}ended`, { cookie })).body),
+    /The portal ends an hour after its page was last loaded/,
+  );
+});
+
+async function loaded(page: string, cookie: string, times: number): Promise<void> {
+  if (times === 0) return;
+  await pause(400);
+  assert.equal((await ask(page, { cookie })).status, 200);
+  await loaded(page, cookie, times - 1);
+}
+
+test("the server goes on while its page is loaded, and for nobody else, and answers at one address alone", async () => {
+  open(hubOf([]), () => {}, 2500, [process.execPath, browser]);
+  const { page, cookie } = await letIn();
+  // Another address of this same computer.
+  assert.ok(await isGone(page.replace("127.0.0.1", "127.0.0.2")));
+  await loaded(page, cookie, 10);
   await until(() => isGone(page));
 });
 

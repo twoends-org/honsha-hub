@@ -35,8 +35,7 @@ list holds, the weak points of the projects among it, so nobody but the person r
 one user from the others. No command reads it, and it can be deleted.
 
 `~/honsha-portal.html`: the page that has the browser open the portal, with a ticket that counts once. The server takes it away once
-it was used, and as it ends. One that is there while no portal runs was left by one that was ended from outside, opens nothing,
-and can be deleted.
+it was used, and as it ends. One that is there while no portal runs was left by one that was ended from outside, and is to be deleted: the next portal does it.
 
 `~/.honsha-hub-portal.mjs`: what the file of `portal --launcher` starts, with where Claude Code's user folder is. The person deletes
 both to be without. Nothing else reads them.

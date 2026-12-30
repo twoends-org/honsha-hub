@@ -1,9 +1,8 @@
 // The page of `due`: one row for each folder and for the machine, which opens on all that was found there. It quotes what
 // others wrote and names weak points: so it runs no script, loads nothing, and stays on the machine.
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Markup, markup } from "../../base/markup.ts";
+import { type Markup, markup, styleOf } from "../../base/markup.ts";
 import { writeOwnFile } from "../../base/own-file.ts";
 import { shown, slashes } from "../../base/printing.ts";
 import {
@@ -128,7 +127,7 @@ const POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; 
  * send the text to whoever makes it.
  */
 export function pageOf(sections: Section[], took: Kind, at: Date, wrong: string | null): string {
-  const style: Markup = { markup: readFileSync(join(import.meta.dirname, "page.css"), "utf8") };
+  const style = styleOf(join(import.meta.dirname, "page.css"));
   const when = `${at.toISOString().slice(0, 16).replace("T", " at ")} UTC`;
   return `${
     markup`<!doctype html>

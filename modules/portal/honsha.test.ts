@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { afterEach, test } from "node:test";
 import { honshaThat, temporaryFolder } from "../../base/testing.ts";
 import { pathWithHonsha } from "./honsha.ts";
@@ -21,6 +21,8 @@ function claudeThat(holds: unknown): string {
   return claude;
 }
 
+const pathWhere = (held: unknown): string => pathWithHonsha(claudeThat({ plugins: { "a@b": [], "honsha@any": held } }));
+
 test("one that the PATH holds is the one that runs", () => {
   process.env.PATH = honshaThat("");
   const claude = claudeThat({ plugins: { "honsha@honsha": [{ scope: "user", installPath: temporaryFolder() }] } });
@@ -34,9 +36,10 @@ test("else it is the installed one, the person's own before that of one project"
     { scope: "project", installPath: other },
     { scope: "user", installPath: own },
   ];
-  const with_ = (held: unknown): string => pathWithHonsha(claudeThat({ plugins: { "a@b": [], "honsha@any": held } }));
-  assert.equal(with_(copies), [elsewhere, join(own, "bin")].join(delimiter));
-  assert.equal(with_(copies.slice(0, 1)), [elsewhere, join(other, "bin")].join(delimiter));
+  // With the Node.js that runs, which its launcher starts by name.
+  const node = dirname(process.execPath);
+  assert.equal(pathWhere(copies), [elsewhere, join(own, "bin"), node].join(delimiter));
+  assert.equal(pathWhere(copies.slice(0, 1)), [elsewhere, join(other, "bin"), node].join(delimiter));
 });
 
 test("where nothing says where it is, the PATH stays as it was", () => {

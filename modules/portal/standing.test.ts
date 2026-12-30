@@ -19,6 +19,7 @@ const HOLE: Item = {
 };
 const plain = (word: string, text = `SECRET ${word}`): Item => ({ word, text, about: null });
 const review = (name: string, word = "ok", text = `SECRET ${name}`): Item => ({ word, text, about: "review", name });
+const saidOf = (text: string) => ({ of: "security", why: "said", said: text });
 const REVIEWS = ["security", "quality", "upkeep"].map((name) => review(name));
 
 const project = (...items: Item[]): Said => ({ project: items, machine: [] });
@@ -47,9 +48,8 @@ test("vulnerabilities, alerts, reviews and open points are counted, and none of 
 test("where a scan or the host did not answer, the vulnerabilities are not known, with its words for why", () => {
   const host: Item = { word: "unknown", text: "the host did not answer", about: "host", stands: false };
   const scan: Item = { word: "hole", text: "the scan read nothing", about: "scan" };
-  const said = (text: string) => ({ of: "security", why: "said", said: text });
-  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [said("the host did not answer")]);
-  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [said("the scan read nothing")] });
+  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [saidOf("the host did not answer")]);
+  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("the scan read nothing")] });
 });
 
 test("where Honsha says nothing of the vulnerabilities or of the code, they are not known, and not none", () => {
@@ -59,11 +59,12 @@ test("where Honsha says nothing of the vulnerabilities or of the code, they are 
   assert.deepEqual(standing([off]).unknown, [{ of: "security", why: "off", said: null }]);
 });
 
-test("a code that no scan read is said, and so is one of which an older Honsha does not say it", () => {
+test("a code that no scan reads is said, and one of which an older Honsha does not say it is not known", () => {
   assert.ok(
     standing([SCANNED, { word: "ok", text: "none", about: "code", stands: false, scanned: false }]).isCodeUnread,
   );
-  assert.ok(standing([SCANNED, { word: "ok", text: "none", about: "code", stands: false }]).isCodeUnread);
+  const unsaid: Item = { word: "ok", text: "none", about: "code", stands: false };
+  assert.deepEqual(standing([SCANNED, unsaid]), { ...WELL, unknown: [{ of: "security", why: "older", said: null }] });
 });
 
 test("a review of which nothing is said, and any other line that is not known, are not known", () => {
@@ -85,11 +86,16 @@ test("a review of which nothing is said, and any other line that is not known, a
   assert.equal(found.reviews + found.open, 0);
 });
 
-test("a Honsha that did not run, that is too old, or a folder that has not joined is said once, of all", () => {
+test("a folder that has not joined is said once, by the doctor alone: the other command fails there", () => {
+  const failed: Said = { ran: true, why: "no honsha.json at or above it", machine: [] };
+  const unjoined: Said = { ran: true, joined: false, why: "it has not joined", machine: [] };
+  assert.deepEqual(standingOf(failed, unjoined), { ...WELL, unknown: [{ of: null, why: "unjoined", said: null }] });
+});
+
+test("a Honsha that did not run, or that is too old, is said once, of all", () => {
   const cases: [Said, string][] = [
     [{ ran: false, why: "no such command", machine: [] }, "absent"],
     [{ ran: true, why: OLDER, machine: [] }, "older"],
-    [{ ran: true, joined: false, why: "it has not joined", machine: [] }, "unjoined"],
   ];
   for (const [said, why] of cases)
     assert.deepEqual(standingOf(said, said), { ...WELL, unknown: [{ of: null, why, said: null }] });

@@ -3,7 +3,8 @@
 // nothing of the plugin, whose folder has another name at each version.
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 
@@ -35,6 +36,8 @@ try {
   );
 }
 if (start !== undefined) {
+  // The server looks for the plugin Honsha there too. The usual folder is left unsaid, as Claude Code leaves it.
+  if (resolve(CLAUDE) !== join(homedir(), ".claude")) process.env.CLAUDE_CONFIG_DIR = CLAUDE;
   process.argv = [process.argv[0], start, "portal"];
   await import(pathToFileURL(start).href);
   if (process.exitCode !== 0 && process.exitCode !== undefined) await failed();

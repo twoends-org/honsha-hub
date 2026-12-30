@@ -1,10 +1,11 @@
 // `portal --launcher`: writes the file that opens the portal with a double click, in the form of each system, and the small
 // script that it starts, in the user's home directory.
 
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { isFolder, isLink, textOf } from "../../base/files.ts";
+import { holderOfGit } from "../../base/git.ts";
 import { claudeFolder } from "../../base/paths.ts";
 import { line, type Log, slashes } from "../../base/printing.ts";
 
@@ -27,7 +28,8 @@ const forWindows = (node: string): string =>
   [
     "@echo off",
     `rem Written by ${OWN}`,
-    "chcp 65001 >nul",
+    // By its whole path: cmd would first run one that the folder of this file holds.
+    String.raw`"%SystemRoot%\System32\chcp.com" 65001 >nul`,
     `if not exist "${node.replaceAll("%", "%%")}" (`,
     "  echo Node.js is not where it was: ask a session of Claude Code to write this file anew.",
     "  pause",
@@ -65,6 +67,11 @@ function refuseOthers(file: string): void {
 export function writeLauncher(folder: string, log: Log, platform = process.platform, home = homedir()): void {
   const whole = resolve(folder);
   if (folder === "" || !isFolder(whole)) throw new Error(`${slashes(whole)} is no folder`);
+  const holder = holderOfGit(realpathSync(whole));
+  if (holder !== null)
+    throw new Error(
+      `${slashes(whole)} is in the repository ${slashes(holder)}, where a pull can change the file: name a folder outside any repository`,
+    );
   const script = join(home, SCRIPT);
   const { name, text } = launcherFor(platform, process.execPath, script);
   const file = join(whole, name);

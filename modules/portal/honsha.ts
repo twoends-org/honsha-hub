@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { objectIn, objectOf } from "../../base/files.ts";
 import { claudeFolder, isOnThePath } from "../../base/paths.ts";
 
@@ -30,5 +30,7 @@ export function pathWithHonsha(claude = claudeFolder(process.env, homedir())): s
   const { PATH = "" } = process.env;
   if (isOnThePath("honsha")) return PATH;
   const folder = installed("honsha", claude);
-  return folder === null ? PATH : [PATH, join(folder, "bin")].filter((each) => each !== "").join(delimiter);
+  // Its launcher starts `node` by name, which a desktop may not have on the PATH either.
+  const more = folder === null ? [] : [join(folder, "bin"), dirname(process.execPath)];
+  return [PATH, ...more].filter((each) => each !== "").join(delimiter);
 }

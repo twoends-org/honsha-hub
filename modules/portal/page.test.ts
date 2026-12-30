@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Seen } from "./look.ts";
-import { brokenPage, type Card, pageOf } from "./page.ts";
+import { brokenPage, type Card, endedPage, pageOf } from "./page.ts";
 import { type Standing, unknown } from "./standing.ts";
 import { textIn } from "./testing.ts";
 import { en } from "./words-en.ts";
@@ -17,8 +17,9 @@ const CHANGES: Seen["changes"] = {
   last: [{ at: "2025-01-31T12:00:00Z", title: "Sell a book" }],
 };
 
+const last = <What>(what: What | null): { at: Date; what: What } | null => (what === null ? null : { at: AT, what });
+
 function card(standing: Partial<Standing> | null, changes: Seen["changes"] | null = CHANGES, isReading = false): Card {
-  const last = <What>(what: What | null) => (what === null ? null : { at: AT, what });
   return {
     name: "shop",
     isHome: false,
@@ -103,6 +104,12 @@ test("what others wrote is text alone, wherever it stands", () => {
     // The one link is the page's own, and nothing is loaded from anywhere.
     assert.deepEqual(each.match(/(?:href|src)="[^"]*"/g), ['href="/again"']);
   }
+});
+
+test("the page that the portal ends with leads nowhere", () => {
+  const page = endedPage(it);
+  assert.match(textIn(page), /Progetti Il portale si spegne un'ora dopo/);
+  assert.doesNotMatch(page, /href=/);
 });
 
 test("where the home cannot be read, the page says why, in its language", () => {

@@ -8,7 +8,6 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { Listening } from "./serve.ts";
 
-/** `isOpened` is false where no browser took the file. */
 export type Begun = { file: string; isOpened: boolean } | { why: string };
 
 const SERVE = fileURLToPath(new URL("./serve.ts", import.meta.url));

@@ -33,6 +33,7 @@ export interface Words {
   refresh: string;
   notes: string[];
   broken: string;
+  ended: string;
 }
 
 const LANGUAGES = [en, it];

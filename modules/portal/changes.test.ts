@@ -49,6 +49,14 @@ test("a repository with no commit has no change, and a folder where git cannot w
   assert.deepEqual(changesIn(folder), { branch: null, last: [] });
 });
 
+test("a change with no title keeps its day", () => {
+  const folder = committed();
+  git(folder, "commit", "--quiet", "--amend", "--allow-empty-message", "--message", "");
+  const [only] = changesIn(folder).last;
+  assert.equal(only?.title, "");
+  assert.equal(only.at, git(folder, "log", "-1", "--format=%cI"));
+});
+
 test("a title is cut, and shows the signs that nobody sees", () => {
   const folder = committed();
   const file = join(temporaryFolder(), "message");

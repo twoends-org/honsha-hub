@@ -40,8 +40,8 @@ const LIMITED = fileURLToPath(new URL("./limited.ts", import.meta.url));
 const OUTPUT_LIMIT_BYTES = 8 * 1024 * 1024;
 
 /**
- * `honsha` is found on the PATH, which holds it in a session of Claude Code with that plugin: nothing here knows where
- * it is.
+ * `honsha` is found on the PATH, which holds it in a session of Claude Code with that plugin: what runs with no session puts
+ * it there first.
  */
 export const runPlugin = (command: PluginCommand, folder: string, limitMs: number, graceMs = GRACE_MS): Ran =>
   runShell(wordsFor(command), folder, limitMs, graceMs);

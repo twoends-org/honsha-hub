@@ -11,5 +11,6 @@
     "modules/portal/launcher.mjs",
     "{base,modules,dev}/**/*.test.ts"
   ],
+  "ignoreBinaries": ["script"],
   "project": ["{base,modules,dev}/**/*.{ts,mjs}"]
 }

@@ -48,4 +48,6 @@ export const en: Words = {
     "The portal only reads. It ends by itself an hour after the page was last loaded.",
   ],
   broken: "The home cannot be read",
+  ended:
+    "The portal ends an hour after its page was last loaded, so nothing is shown here any more. Open it again as you did before.",
 };

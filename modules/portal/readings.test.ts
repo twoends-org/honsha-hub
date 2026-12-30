@@ -82,6 +82,9 @@ test("a program that fails, or that is not there, is an answer that is not known
   writeFileSync(script, 'console.error("honsha: it broke"); process.exit(1);\n');
   const { unknown } = await lookWith([process.execPath, script])("standing", "a");
   assert.deepEqual(unknown, [{ of: null, why: "failed", said: "it broke" }]);
+  writeFileSync(script, "setInterval(() => {}, 1000);\n");
+  const late = await lookWith([process.execPath, script], 300)("standing", "a");
+  assert.equal(late.unknown[0]?.said, "it was stopped, since it had not ended in 0.3 seconds");
   const none = await lookWith([join(temporaryFolder(), "no-such-program")])("changes", "a");
   assert.ok("unknown" in none && none.unknown.why === "failed" && none.unknown.said?.includes("ENOENT"));
 });

@@ -21,7 +21,7 @@ const module: Module = {
         "Open in the browser a page with every project of the home, and the home itself: how many known vulnerabilities, " +
         "alerts on the code, reviews due and open points each has, its last changes, and when that was read. It changes " +
         "nothing, and ends by itself an hour after the page was last loaded. With --launcher, it opens nothing, and writes " +
-        "in that folder a file that opens the portal with a double click, with no session.",
+        "in that folder, which is in no repository, a file that opens the portal with a double click, with no session.",
       takes: { says: "nothing after it but --launcher <folder>", words: [0, 0], valued: ["--launcher"] },
       run({ options }, { root, log }) {
         const folder = options.get("--launcher");
