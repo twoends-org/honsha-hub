@@ -55,7 +55,9 @@ interface Line {
   asked?: boolean;
 }
 
-export type Item = Line & ({ about: null } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]);
+/** `isOfNewKind` where the line is about something that is not known here, as of a later Honsha. */
+export type Item = Line &
+  ({ about: null; isOfNewKind?: true } | { [Kind in About]: { about: Kind } & Facts[Kind] }[About]);
 
 const isText = (value: unknown): boolean => typeof value === "string";
 
@@ -82,8 +84,9 @@ function itemIn(held: unknown): Item {
   if (typeof word !== "string" || typeof text !== "string") throw new Error("a line has no word, or no text");
   if (asked !== undefined && typeof asked !== "boolean") throw new Error("a line holds no `asked` that can be read");
   const said: Line = { word, text, ...(asked === undefined ? {} : { asked }) };
+  if (typeof about !== "string") return { ...said, about: null };
   // A later Honsha may tell of what is not known here: the line keeps its word and its text.
-  if (typeof about !== "string" || !Object.hasOwn(KEYS, about)) return { ...said, about: null };
+  if (!Object.hasOwn(KEYS, about)) return { ...said, about: null, isOfNewKind: true };
   for (const [key, isRight] of Object.entries(KEYS[about as About]))
     if (!isRight(facts[key])) throw new Error(`a line about \`${about}\` holds no \`${key}\``);
   return { ...said, about, ...facts } as Item;

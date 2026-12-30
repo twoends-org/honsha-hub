@@ -44,6 +44,7 @@ export const failed = <Of extends Source>(source: Of, why: string): Seen[Of] => 
     alerts: 0,
     reviews: 0,
     open: 0,
+    notes: 0,
     unknown: [said],
     isCodeUnread: false,
   };

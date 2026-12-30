@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OLDER } from "../../base/plugin.ts";
-import type { Item, Said } from "../../base/report.ts";
+import { type Item, reportOf, type Said } from "../../base/report.ts";
 import {
   failureOf,
   type Settings,
@@ -49,7 +49,15 @@ const project = (...items: Item[]): Said => ({ project: items, machine: [] });
 const standing = (upkeep: Item[], doctor: Item[] = REVIEWS): Standing =>
   standingOf(project(...upkeep), project(...doctor));
 
-const WELL: Standing = { vulnerabilities: 0, alerts: 0, reviews: 0, open: 0, unknown: [], isCodeUnread: false };
+const WELL: Standing = {
+  vulnerabilities: 0,
+  alerts: 0,
+  reviews: 0,
+  open: 0,
+  notes: 0,
+  unknown: [],
+  isCodeUnread: false,
+};
 
 test("a project in which nothing is to do is well, whatever it turned off or could have by the standard", () => {
   const proposed: Item = { word: "missing", text: "a point", about: "standard", title: "a point" };
@@ -61,11 +69,30 @@ test("vulnerabilities, alerts, reviews and open points are counted, and none of 
   const gone: Item = { word: "hole", text: "SECRET", about: "gone" };
   const lesson: Item = { word: "lesson", text: "a", about: "lesson", topic: "git", lesson: "a" };
   const found = standing(
-    [HOLE, HOLE, alert, gone, lesson, plain("left"), plain("finding"), plain("held"), plain("open"), plain("double")],
+    [HOLE, HOLE, alert, gone, lesson, plain("open"), plain("wrong"), plain("left")],
     [review("security", "old"), review("quality", "missing"), review("upkeep"), plain("wrong"), plain("missing")],
   );
-  assert.deepEqual(found, { ...WELL, vulnerabilities: 2, alerts: 1, reviews: 2, open: 8 });
+  assert.deepEqual(found, { ...WELL, vulnerabilities: 2, alerts: 1, reviews: 2, open: 5, notes: 1 });
   assert.doesNotMatch(JSON.stringify(found), /SECRET/);
+});
+
+test("what waits for the next review of the upkeep is counted as notes, and as nothing that asks for something now", () => {
+  const notes = ["left", "finding", "held", "old", "double"].map((word) => plain(word));
+  assert.deepEqual(standing([SCANNED, CODE, ...notes, ...notes]), { ...WELL, notes: 10 });
+  assert.doesNotMatch(JSON.stringify(standing(notes)), /SECRET/);
+});
+
+test("a line of the doctor is an open point also where its word is one of a note", () => {
+  const found = standing([SCANNED, CODE], [...REVIEWS, plain("old"), plain("left"), plain("finding")]);
+  assert.deepEqual(found, { ...WELL, open: 3 });
+});
+
+test("a line of a word that is not known here, or about something that is not, is an open point", () => {
+  const about = { word: "finding", text: "SECRET", about: "a kind to come" };
+  const lines = [SCANNED, CODE, { ...about, word: "left" }, about, { ...about, about: undefined }, plain("a word")];
+  const stdout = JSON.stringify({ root: "/shop", looked: null, project: lines, machine: [] });
+  const upkeep = reportOf("upkeep", "/shop", { status: 0, stdout, stderr: "" });
+  assert.deepEqual(standingOf(upkeep, { project: REVIEWS, machine: [] }), { ...WELL, open: 3, notes: 1 });
 });
 
 test("where a scan or the host did not answer, the vulnerabilities are not known, in no words of Honsha's", () => {
@@ -265,8 +292,15 @@ test("only a last answer that knew all stays, and only where the new one may kno
 
 test("a last answer that stays never counts fewer of anything than the next one found", () => {
   const last: Standing = { ...WELL, alerts: 3, reviews: 1, open: 2 };
-  const next: Standing = { ...WELL, vulnerabilities: 1, alerts: 1, open: 9, unknown: [unknown(null, "failed")] };
-  assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1, open: 9 });
+  const next: Standing = {
+    ...WELL,
+    vulnerabilities: 1,
+    alerts: 1,
+    open: 9,
+    notes: 4,
+    unknown: [unknown(null, "failed")],
+  };
+  assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1, open: 9, notes: 4 });
   const settingsLeft: Settings = { open: 1, unknown: [] };
   assert.deepEqual(withFound(settingsLeft, { open: 2, unknown: [unknown("open", "failed")] }), {
     open: 2,

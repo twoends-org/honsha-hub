@@ -16,6 +16,7 @@ export interface Words {
   alerts(count: number): string;
   reviews(count: number): string;
   open(count: number): string;
+  notesForReview(count: number): string;
   allWell: string;
   codeUnread: string;
   notKnown: string;

@@ -25,6 +25,9 @@ const NONE: Markup[] = [];
 const line = (mark: Mark, text: string): Markup =>
   markup`<li class="state"><i class="mark ${mark}" aria-hidden="true"></i><span>${text}</span></li>`;
 
+/** What asks for nothing, and so has no mark. */
+const quietLine = (text: string): Markup => markup`<li class="quiet">${text}</li>`;
+
 /** `said` is of a program, whose words are in English, whatever the page is in. */
 function notKnown(text: string, said: string | null): Markup {
   const quoted = said === null ? NONE : markup`: <span class="said" lang="en">${said}</span>`;
@@ -38,7 +41,7 @@ function unknownLine({ of, why, said }: Unknown, words: Words, opens = words.not
 
 /** Where a reading after this answer failed, all may be well no longer: it is said, and not marked as good. */
 function standingLines(standing: Standing, hasFailed: boolean, words: Words): Markup[] {
-  const { vulnerabilities, alerts, reviews, open, unknown, isCodeUnread } = standing;
+  const { vulnerabilities, alerts, reviews, open, notes, unknown, isCodeUnread } = standing;
   const found: [Mark, number, (count: number) => string][] = [
     ["crit", vulnerabilities, words.vulnerabilities],
     ["crit", alerts, words.alerts],
@@ -50,7 +53,8 @@ function standingLines(standing: Standing, hasFailed: boolean, words: Words): Ma
   return [
     ...(isWell ? [line(hasFailed ? "off" : "good", words.allWell)] : lines),
     ...unknown.map((each) => unknownLine(each, words)),
-    ...(isCodeUnread ? [markup`<li class="quiet">${words.codeUnread}</li>`] : []),
+    ...(notes === 0 ? [] : [quietLine(words.notesForReview(notes))]),
+    ...(isCodeUnread ? [quietLine(words.codeUnread)] : []),
   ];
 }
 

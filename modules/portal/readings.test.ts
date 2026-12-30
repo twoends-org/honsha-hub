@@ -27,6 +27,7 @@ const standing = (open: number, ...unknowns: Unknown[]): Standing => ({
   alerts: 0,
   reviews: 0,
   open,
+  notes: 0,
   unknown: unknowns,
   isCodeUnread: false,
 });
