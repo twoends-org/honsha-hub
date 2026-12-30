@@ -7,7 +7,8 @@
   only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
   Linux and some on Windows too.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
-  `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`. One runs at the start of a session,
+  `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`; and the script of the portal in a user's home directory,
+  which starts `base/start.mjs` of the version that is installed: where that file moves, each one already written fails. One of the hooks runs at the start of a session,
   and speaks in the home that the machine names, and in a worktree of it, alone: it says the rules of the home's sessions,
   which the modules that are always on give (`atStart`), and that a newer version is there. It reads nothing in the
   folder, and follows no link there. The other runs before each command of the shell, in any folder, and in the
@@ -123,6 +124,25 @@ Each script says how it does its part; what binds several is here.
   commits by author, so that a long one hides nobody but beyond the twentieth. In a clone made without some of its objects it
   asks the remote for none, and ends in an error where git is older than 2.45 and could not be told so. The skill acts in any
   folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
+- **`portal`** starts a server that outlives it, and nothing else here does. A command waits for what it starts: so a small
+  program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server itself
+  asks git for the list of the projects alone, as the person opens the page, and the system whether each folder is there: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
+  page is of the last answers, which are in the server's memory alone. While something is read the page has the browser load it
+  again every two seconds; what is a minute old is read again as the page is opened, and all of it where the person asks.
+  How a project stands is what `honsha upkeep` and `honsha doctor --read-only` say, in numbers (`standing.ts`); its changes are
+  those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
+  Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, neither
+  is read in such a clone, as for `backlog look` (`refuseToFetch` in `base/git.ts`).
+  What was not read is not known, with why, and never none. The server ends an hour after the page was last loaded, and a page that
+  stays open says so shortly before.
+- **The portal without a session** starts from a file that `portal --launcher` writes, in the form of the system that it runs on, and in no folder of
+  a repository, where a pull can change it. It starts a script in the user's home directory that asks Claude Code's `plugins/installed_plugins.json` where the plugin is, since that
+  folder has another name at each version. The script tells the server which folder of Claude Code's that is, and the server asks the same file where `honsha` is, when the PATH does not
+  hold it. That file is
+  Claude Code's own, and its form is written nowhere: where it is not as it was, the script says to open the portal from a
+  session, and the page that Honsha was not found.
+- **The portal's words** are in one file for each language (`words-<language>.ts`), all of one type (`words.ts`). What a program
+  said of a failure stays in English there, and is marked so.
 
 ## What is read of the plugin Honsha
 
@@ -194,6 +214,14 @@ module is off where both the folder's profile and the merged one name it under `
   nothing. That policy stops no link, so no address that others wrote is made one. It is written in the user's home
   directory, for that user alone, and not in the person's home, whose repository others may read; no command opens, sends
   or publishes it.
+- **The portal's server** answers on 127.0.0.1 alone, and there to one browser (`modules/portal/answer.ts`): other users of the
+  machine reach that address too, and so does a page of any site that the person opens. It refuses a `Host` that is not its own, by
+  which such a page would have the browser read it, any method but GET, and whoever does not hold the key of that run. The key
+  is in no address and in no command line, which other users can read: a ticket that counts once stands in a file for the user alone,
+  `honsha-portal.html` in the user's home directory, which the browser is given to open and which goes once it was used. It is changed for a
+  cookie that no script reads. A browser sends a cookie of 127.0.0.1 to every port: so this one is for a path that is another at each run, and
+  that no other server is asked for. Its page is as that of `due`: escaped by the same function (`base/markup.ts`), which takes for a piece of a page what it made itself alone, with no script, and with a policy
+  that lets it load nothing. Of a weak point no word reaches the server, but only how many there are.
 - **The session that reads the list of `due`**, which a schedule may start, is denied by its skill the tools that write files,
   start something, send a file, or reach a page or a connector, for the rest of the turn that the skill is called in (`disallowed-tools`).
   Some are named by a pattern, which an old version of Claude Code passes over: the README asks for one that does not. The end of a
@@ -216,7 +244,10 @@ module is off where both the folder's profile and the merged one name it under `
   hyphen first.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
   words of a new entry are refused where they hold a sign that hides or turns text.
-- **The programs that are started**, git, gh, ssh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask
+- **The browser and the portal's server** alone go on after the command that started them, and the first has a window: each is started by its whole path or
+  from the PATH, in the user's home directory. The file to double click names each program by its whole path too, since cmd would first run one
+  that the folder of that file holds.
+- **The other programs that are started**, git, gh, ssh, gitleaks, pnpm and `honsha`, are never one that a project's folder holds, ask
   nobody for anything, open no window, and end within a time. git takes no repository that lies among a folder's own files,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the

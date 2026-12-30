@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { committed, configured, git, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { gitBefore245 } from "../../base/git-testing.ts";
 import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { backlogLook } from "./look.ts";
 
@@ -267,19 +268,10 @@ function aProgram(): { program: string; ran: string } {
 
 test(
   "a clone that lacks some of its objects is not looked at by a git that cannot be told to ask no remote",
-  // The stand-in is a script, which Windows does not start as `git`.
   { skip: process.platform === "win32" },
   (context) => {
     const folder = cloned();
-    const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-    const bin = temporaryFolder();
-    const script = `#!/bin/sh\nfor each; do [ "$each" = --no-lazy-fetch ] && exit 129; done\nexec "${real}" "$@"\n`;
-    writeFileSync(join(bin, "git"), script, { mode: 0o755 });
-    const before = process.env.PATH;
-    context.after(() => {
-      process.env.PATH = before;
-    });
-    process.env.PATH = `${bin}:${before}`;
+    gitBefore245(context);
     assert.equal(looked(folder).at(-1), FREE);
     for (const [key, value] of [
       ["promisor", "true"],

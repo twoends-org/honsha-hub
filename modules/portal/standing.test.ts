@@ -1,0 +1,121 @@
+// Tests of how a project stands by what Honsha says: what is counted, what is not known, and that no words of a weak point
+// go further.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { OLDER } from "../../base/plugin.ts";
+import type { Item, Said } from "../../base/report.ts";
+import { type Standing, standingOf } from "./standing.ts";
+
+const SCANNED: Item = { word: "ok", text: "none", about: "scan" };
+const CODE: Item = { word: "ok", text: "none", about: "code", stands: false, scanned: true };
+const HOLE: Item = {
+  word: "hole",
+  text: "SECRET of a package",
+  about: "hole",
+  package: "SECRET",
+  vulnerability: "SECRET-1",
+  severity: "high",
+};
+const plain = (word: string, text = `SECRET ${word}`): Item => ({ word, text, about: null });
+const review = (name: string, word = "ok", text = `SECRET ${name}`): Item => ({ word, text, about: "review", name });
+const saidOf = (text: string) => ({ of: "security", why: "said", said: text });
+const REVIEWS = ["security", "quality", "upkeep"].map((name) => review(name));
+
+const project = (...items: Item[]): Said => ({ project: items, machine: [] });
+const standing = (upkeep: Item[], doctor: Item[] = REVIEWS): Standing =>
+  standingOf(project(...upkeep), project(...doctor));
+
+const WELL: Standing = { vulnerabilities: 0, alerts: 0, reviews: 0, open: 0, unknown: [], isCodeUnread: false };
+
+test("a project in which nothing is to do is well, whatever it turned off or could have by the standard", () => {
+  const proposed: Item = { word: "missing", text: "a point", about: "standard", title: "a point" };
+  assert.deepEqual(standing([SCANNED, CODE, plain("ok"), plain("off")], [...REVIEWS, plain("ok"), proposed]), WELL);
+});
+
+test("vulnerabilities, alerts, reviews and open points are counted, and none of their words is given", () => {
+  const alert: Item = { word: "finding", text: "SECRET", about: "alert", number: "7", severity: "high" };
+  const gone: Item = { word: "hole", text: "SECRET", about: "gone" };
+  const lesson: Item = { word: "lesson", text: "a", about: "lesson", topic: "git", lesson: "a" };
+  const found = standing(
+    [HOLE, HOLE, alert, gone, lesson, plain("left"), plain("finding"), plain("held"), plain("open"), plain("double")],
+    [review("security", "old"), review("quality", "missing"), review("upkeep"), plain("wrong"), plain("missing")],
+  );
+  assert.deepEqual(found, { ...WELL, vulnerabilities: 2, alerts: 1, reviews: 2, open: 8 });
+  assert.doesNotMatch(JSON.stringify(found), /SECRET/);
+});
+
+test("where a scan or the host did not answer, the vulnerabilities are not known, with its words for why", () => {
+  const host: Item = { word: "unknown", text: "the host did not answer", about: "host", stands: false };
+  const scan: Item = { word: "hole", text: "the scan read nothing", about: "scan" };
+  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [saidOf("the host did not answer")]);
+  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("the scan read nothing")] });
+});
+
+test("where Honsha says nothing of the vulnerabilities or of the code, they are not known, and not none", () => {
+  const off: Item = { word: "off", text: "security", about: "module", name: "security" };
+  for (const items of [[], [SCANNED], [CODE]])
+    assert.deepEqual(standing(items).unknown, [{ of: "security", why: "unsaid", said: null }]);
+  assert.deepEqual(standing([off]).unknown, [{ of: "security", why: "off", said: null }]);
+});
+
+test("a code that no scan reads is said, and one of which an older Honsha does not say it is not known", () => {
+  assert.ok(
+    standing([SCANNED, { word: "ok", text: "none", about: "code", stands: false, scanned: false }]).isCodeUnread,
+  );
+  const unsaid: Item = { word: "ok", text: "none", about: "code", stands: false };
+  assert.deepEqual(standing([SCANNED, unsaid]), { ...WELL, unknown: [{ of: "security", why: "older", said: null }] });
+});
+
+test("a review of which nothing is said, and any other line that is not known, are not known", () => {
+  assert.deepEqual(standing([SCANNED, CODE], [review("security")]).unknown, [
+    { of: "reviews", why: "unsaid", said: null },
+  ]);
+  const found = standing(
+    [SCANNED, CODE, plain("unknown", "one")],
+    [...REVIEWS.slice(1), review("security", "unknown", "two"), plain("unknown", "three")],
+  );
+  assert.deepEqual(
+    found.unknown.map(({ of, said }) => [of, said]),
+    [
+      ["open", "one"],
+      ["reviews", "two"],
+      ["open", "three"],
+    ],
+  );
+  assert.equal(found.reviews + found.open, 0);
+});
+
+test("a folder that has not joined is said once, by the doctor alone: the other command fails there", () => {
+  const failed: Said = { ran: true, why: "no honsha.json at or above it", machine: [] };
+  const unjoined: Said = { ran: true, joined: false, why: "it has not joined", machine: [] };
+  assert.deepEqual(standingOf(failed, unjoined), { ...WELL, unknown: [{ of: null, why: "unjoined", said: null }] });
+});
+
+test("a Honsha that did not run, or that is too old, is said once, of all", () => {
+  const cases: [Said, string][] = [
+    [{ ran: false, why: "no such command", machine: [] }, "absent"],
+    [{ ran: true, why: OLDER, machine: [] }, "older"],
+  ];
+  for (const [said, why] of cases)
+    assert.deepEqual(standingOf(said, said), { ...WELL, unknown: [{ of: null, why, said: null }] });
+});
+
+test("where one of the two commands failed, what the other says stays, and the rest is not known, with why", () => {
+  const failed: Said = { ran: true, why: `it failed${"!".repeat(400)}`, machine: [] };
+  const found = standingOf(project(HOLE, CODE), failed);
+  assert.equal(found.vulnerabilities, 1);
+  assert.deepEqual(
+    found.unknown.map(({ of, why }) => [of, why]),
+    [
+      ["reviews", "failed"],
+      ["open", "failed"],
+    ],
+  );
+  assert.equal(found.unknown[0]?.said?.length, 301);
+  const other = standingOf(failed, project(...REVIEWS));
+  assert.deepEqual(
+    other.unknown.map(({ of }) => of),
+    ["security", "open"],
+  );
+});

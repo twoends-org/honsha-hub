@@ -47,6 +47,8 @@ const typedAfter = (hub: string, shop: string): Record<string, string[][]> => ({
   due: [[], ["--vulnerabilities"]],
   // Both end where `origin` does not answer: after that it reads of the home what is published alone.
   "machine apply": [[], ["a-sign"]],
+  // Alone it leaves a server behind, which reads of the home the list of the projects, as `projects` does.
+  portal: [["--launcher", temporaryFolder()]],
   projects: [[]],
   "projects add": [[shop], [shop, "shop"]],
   "projects remove": [["no-such"]],

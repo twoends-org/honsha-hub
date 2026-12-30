@@ -5,9 +5,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { objectIn } from "../../base/files.ts";
+import { writeOwnFile } from "../../base/own-file.ts";
 import { line } from "../../base/printing.ts";
 import type { Item } from "../../base/report.ts";
-import { writeOwnFile } from "./own-file.ts";
 import type { Found } from "./updates.ts";
 
 interface Hole {

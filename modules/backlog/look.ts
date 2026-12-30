@@ -2,7 +2,7 @@
 
 import { resolve } from "node:path";
 import { isFolder } from "../../base/files.ts";
-import { NOT_FROM_THE_REMOTE, originOf, runGit, runGitUnfiltered } from "../../base/git.ts";
+import { NOT_FROM_THE_REMOTE, originOf, refuseToFetch, runGitUnfiltered } from "../../base/git.ts";
 import { line, type Log, shown, slashes } from "../../base/printing.ts";
 import { isEmpty, refOf, standingOf, standsOnCommit } from "./project.ts";
 
@@ -11,20 +11,6 @@ const SIGNS = 200;
 
 /** Of a branch that nothing is held against, the last commits alone say who works on it. */
 const LAST_COMMITS = 100;
-
-/** What a clone made without some of its objects says of itself. */
-const PARTIAL = /^(?:extensions\.partialclone|remote\..*\.(?:promisor|partialclonefilter))$/s;
-
-/** git asks the remote for what such a clone lacks, and has only from 2.45 on a way to be told not to. */
-function refuseToFetch(folder: string): void {
-  const asked = runGit(folder, ["config", "--null", "--name-only", "--list"]);
-  if (!asked.ok) throw new Error(`git cannot work in ${folder}: ${asked.said}`);
-  if (!asked.whole.split("\0").some((key) => PARTIAL.test(key))) return;
-  if (!runGit(folder, ["--no-lazy-fetch", "--version"]).ok)
-    throw new Error(
-      `${folder} is not looked at: it is a clone that lacks some of its objects, and this git, older than 2.45, would ask the remote for them`,
-    );
-}
 
 function linesOf(folder: string, ...args: string[]): string[] {
   const asked = runGitUnfiltered(folder, args, { ...NOT_FROM_THE_REMOTE, GIT_OPTIONAL_LOCKS: "0" });

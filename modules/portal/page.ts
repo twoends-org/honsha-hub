@@ -1,0 +1,156 @@
+// The page of the projects: a card for each project of the home and one for the home itself. It quotes what others wrote, all
+// of it escaped by `markup`, and runs no script.
+
+import { join } from "node:path";
+import { type Markup, markup, styleOf } from "../../base/markup.ts";
+import type { Change, Changes } from "./changes.ts";
+import type { Seen } from "./look.ts";
+import type { Reading } from "./readings.ts";
+import type { Standing, Unknown } from "./standing.ts";
+import type { Words } from "./words.ts";
+
+export interface Card {
+  /** Null of the home, where the person did not list it as a project. */
+  name: string | null;
+  isHome: boolean;
+  /** `unknown` where nothing can be read there, as where the folder is not there. */
+  read: { unknown: Unknown } | { standing: Reading<Seen["standing"]>; changes: Reading<Seen["changes"]> };
+}
+
+/** Beside words that say the same: colour is never alone. */
+type Mark = "good" | "warn" | "crit" | "off";
+
+const NONE: Markup[] = [];
+
+const line = (mark: Mark, text: string): Markup =>
+  markup`<li class="state"><i class="mark ${mark}" aria-hidden="true"></i><span>${text}</span></li>`;
+
+function unknownLine({ of, why, said }: Unknown, words: Words, opens = words.notKnown): Markup {
+  const what = of === null ? opens : words.notKnownOf[of];
+  // The words of a program are in English, whatever the page is in.
+  const quoted = said === null ? NONE : markup` <span class="said" lang="en">${said}</span>`;
+  return markup`<li class="state"><i class="mark off" aria-hidden="true"></i><span>${what}: ${words.why[why]}${said === null ? "" : ":"}${quoted}</span></li>`;
+}
+
+function standingLines(standing: Standing, words: Words): Markup[] {
+  const { vulnerabilities, alerts, reviews, open, unknown, isCodeUnread } = standing;
+  const found: [Mark, number, (count: number) => string][] = [
+    ["crit", vulnerabilities, words.vulnerabilities],
+    ["crit", alerts, words.alerts],
+    ["warn", reviews, words.reviews],
+    ["warn", open, words.open],
+  ];
+  const lines = found.flatMap(([mark, count, say]) => (count === 0 ? [] : [line(mark, say(count))]));
+  const isWell = lines.length + unknown.length === 0;
+  return [
+    ...(isWell ? [line("good", words.allWell)] : lines),
+    ...unknown.map((each) => unknownLine(each, words)),
+    ...(isCodeUnread ? [markup`<li class="quiet">${words.codeUnread}</li>`] : []),
+  ];
+}
+
+function changeLine({ at, title }: Change, words: Words, now: Date): Markup {
+  const day = new Date(at);
+  const isOfThisYear = day.getFullYear() === now.getFullYear();
+  const shape: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (!isOfThisYear) shape.year = "numeric";
+  return markup`<li><time datetime="${at}">${day.toLocaleDateString(words.language, shape)}</time><span class="title">${title}</span></li>`;
+}
+
+function changesIn(changes: Changes | { unknown: Unknown }, words: Words, now: Date): Markup {
+  if ("unknown" in changes)
+    return markup`<ul class="states">${unknownLine(changes.unknown, words, words.changesNotKnown)}</ul>`;
+  if (changes.last.length === 0) return markup`<p class="quiet">${words.noChanges}</p>`;
+  return markup`<ul class="changes">${changes.last.map((each) => changeLine(each, words, now))}</ul>`;
+}
+
+const AGES: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["day", 86_400],
+  ["hour", 3600],
+  ["minute", 60],
+];
+
+function ageOf(at: Date, words: Words, now: Date): string {
+  const seconds = Math.max(0, (now.getTime() - at.getTime()) / 1000);
+  const format = new Intl.RelativeTimeFormat(words.language, { numeric: "auto" });
+  const [unit, size] = AGES.find(([, each]) => seconds >= each) ?? ["second", Infinity];
+  return format.format(-Math.floor(seconds / size), unit);
+}
+
+function when({ last, isReading }: Reading<unknown>, read: Words["standingRead"], words: Words, now: Date): string {
+  if (last === null) return "";
+  const hour = last.at.toLocaleTimeString(words.language, { hour: "2-digit", minute: "2-digit" });
+  return `${read(ageOf(last.at, words, now), hour)}${isReading ? `, ${words.readAgain}` : "."}`;
+}
+
+const waiting = ({ isReading }: Reading<unknown>, words: Words): string =>
+  isReading ? words.reading : words.neverRead;
+
+function insideOf({ read }: Card, words: Words, now: Date): Markup {
+  if ("unknown" in read) return markup`<ul class="states">${unknownLine(read.unknown, words)}</ul>`;
+  const { standing, changes } = read;
+  const branch = changes.last !== null && "branch" in changes.last.what ? changes.last.what.branch : null;
+  const states = standing.last === null ? NONE : standingLines(standing.last.what, words);
+  return markup`${
+    standing.last === null
+      ? markup`<p class="quiet">${waiting(standing, words)}</p>`
+      : markup`<ul class="states">${states}</ul>`
+  }
+<h3>${words.lastChanges} <span class="quiet">${branch === null ? "" : words.ofBranch(branch)}</span></h3>
+${changes.last === null ? markup`<p class="quiet">${waiting(changes, words)}</p>` : changesIn(changes.last.what, words, now)}
+<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}</p>`;
+}
+
+const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class="card">
+<p class="kind">${card.isHome ? words.kinds.home : words.kinds.project}</p>
+<h2>${card.name ?? words.home}</h2>
+${insideOf(card, words, now)}
+</li>`;
+
+/** Read once: the server goes on where the folder of its version goes, as after an update. */
+const STYLE = styleOf(join(import.meta.dirname, "page.css"));
+
+/** `again` is the address that has all read anew, where there is one. The page asks for no translation, which would send its text elsewhere. */
+function documentOf(words: Words, again: string | null, lead: string, inside: Markup): string {
+  return `${
+    markup`<!doctype html>
+<html lang="${words.language}" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${words.title} · Honsha</title>
+<style>
+${STYLE}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>${words.title}</h1><p class="quiet">${lead}</p></div>
+${again === null ? NONE : markup`<a href="${again}">${words.refresh}</a>`}
+</header>
+${inside}
+<footer>
+${words.notes.map((each) => markup`<p>${each}</p>`)}
+</footer>
+</main>
+</body>
+</html>`.markup
+  }\n`;
+}
+
+export function pageOf(cards: Card[], words: Words, again: string, now: Date): string {
+  const projects = cards.filter(({ isHome }) => !isHome).length;
+  const list = markup`<ul class="cards">
+${cards.map((each) => cardOf(each, words, now))}
+</ul>`;
+  return documentOf(words, again, words.whole(projects), list);
+}
+
+/** What the page leads to as the server ends: it shows nothing of the projects, and leads nowhere. */
+export const endedPage = (words: Words): string => documentOf(words, null, words.ended, markup``);
+
+/** Where the home itself cannot be read, as after a hand broke one of its files. `why` is in English. */
+export const brokenPage = (why: string, words: Words, again: string): string =>
+  documentOf(words, again, words.broken, markup`<p class="broken" lang="en">${why}</p>`);

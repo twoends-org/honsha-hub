@@ -226,6 +226,23 @@ function asConfigured(
   return ran;
 }
 
+/** What a clone made without some of its objects says of itself. */
+const PARTIAL = /^(?:extensions\.partialclone|remote\..*\.(?:promisor|partialclonefilter))$/s;
+
+/**
+ * git asks the remote for what such a clone lacks, and has only from 2.45 on a way to be told not to: before, `NOT_FROM_THE_REMOTE`
+ * says nothing to it.
+ */
+export function refuseToFetch(folder: string): void {
+  const asked = runGit(folder, ["config", "--null", "--name-only", "--list"]);
+  if (!asked.ok) throw new Error(`git cannot work in ${folder}: ${asked.said}`);
+  if (!asked.whole.split("\0").some((key) => PARTIAL.test(key))) return;
+  if (!runGit(folder, ["--no-lazy-fetch", "--version"]).ok)
+    throw new Error(
+      `${folder} is not looked at: it is a clone that lacks some of its objects, and this git, older than 2.45, would ask the remote for them`,
+    );
+}
+
 function refuseUnnamed(folder: string, what: string, names: string[]): void {
   if (names.some((name) => name.includes("\uFFFD")))
     throw new Error(
