@@ -3,7 +3,6 @@
   "defaultBranch": "main",
   "provider": "github",
   "public": true,
-  "modulesOff": ["flow", "guards"],
   "verify": ["pnpm check", "node dev/tests.ts"],
   "coverageReport": "coverage/lcov.info",
   "coverageMinimum": 90,
@@ -20,7 +19,5 @@
     "modules/machine",
     "modules/start"
   ],
-  "outdated": ["pnpm outdated"],
-  "publishChecks": ["check"],
-  "publish": ["claude plugin update honsha-hub@honsha"]
+  "outdated": ["pnpm outdated"]
 }
