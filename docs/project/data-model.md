@@ -69,13 +69,10 @@ A project, one of the list under `projects` in `projects.json`, which is alike o
 | `name`      | string   | small letters, digits and hyphens, the first a letter or a digit             |
 | `baselines` | string[] | the names of folders of `baselines/`, only where the project follows some    |
 
-`folders.json` holds where each is on this machine: an object with the name of a project, or of what stands beside them,
-and its folder, whole and with forward slashes. It is in no commit, by a line of the home's `.gitignore` that `init`
+`folders.json` holds where each is on this machine: an object with the name of a project and its folder, whole and
+with forward slashes. It is in no commit, by a line of the home's `.gitignore` that `init`
 writes, and where the home's repository holds it all the same, or git cannot say, it is refused at every read: on another machine `projects add <folder> [name]` says where a project of the list is there. It is of no form, since the
 number of the form reaches a machine with the home's commits, and this file does not.
-
-The same file, `projects.json`, holds under `beside`, in the same form, what is looked at with the projects and is none: the tools of the
-projects. No project takes the name or the folder of one, and `backlog add` takes no entry for one.
 
 A baseline, the folder `baselines/<name>/`: its name says which projects it is of, as `typescript-7` those of a technology and
 its version, and each of its files is one that a project which follows it holds at the same path from its folder, with the
@@ -93,8 +90,8 @@ nothing puts it right.
 | `git`      | object   | whom git signs commits as: under `user.name` and `user.email`, the value of each                                  |
 | `gh`       | string[] | the accounts that gh is signed in with on github.com, the one that the sessions work as first |
 
-`accepted.md`, which `init` makes with an empty table: the weak points of the security that were found, in the projects, beside
-them, in the home or on a machine, and stay as they are on the person's word. A line holds where it is, what stays and why
+`accepted.md`, which `init` makes with an empty table: the weak points of the security that were found, in the projects,
+in the home or on a machine, and stay as they are on the person's word. A line holds where it is, what stays and why
 it was not corrected, the day, and what opens it again. No command reads it: a session writes and reads it, by what the plugin says to it at its start
 (`modules/start/at-start.md`) and by the skill `cross-review`.
 
@@ -148,7 +145,7 @@ As an issue on GitHub, by `github-issues`:
 ## Invariants
 
 - A home whose files are of a later form than this version's is read by no command but `help`.
-- `readLists` refuses a file with a name that is not of its kind or comes twice, a path that is not whole, or a key that
+- `readProjects` refuses a file with a name that is not of its kind or comes twice, a path that is not whole, or a key that
   it does not know. `baseline follow` refuses a baseline that the home does not hold.
 - An answer of the host in another form, or of another repository than the one asked, is an error, and never an entry in
   some state.

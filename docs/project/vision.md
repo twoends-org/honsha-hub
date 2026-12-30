@@ -36,7 +36,8 @@ projects: its code is public, and the home of each person is their own private f
   `honsha-hub due`, which a schedule may start, runs `honsha doctor --read-only`, which changes nothing there. What a
   project's session writes is that project's, also where a session of another folder started it.
 - Its commands read none of a project's files but those of its baselines, and what Honsha's commands print. Of its
-  `honsha.json` the backlog reads the name of the default branch, and it asks the project's git what that branch holds.
+  `honsha.json` the backlog reads the name of the default branch and the modules that are off, and it asks the project's git
+  what that branch holds.
 - Nothing starts by itself: the plugin makes no watch, and starts no assessment that nobody asked for. A schedule is made
   only on the person's yes, by a session that follows the skill `start`, with the app's own tool: it runs `honsha-hub due`,
   which lists and corrects nothing. No command makes one.

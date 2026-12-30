@@ -11,9 +11,8 @@ import {
   nameProblem,
   NONE,
   noProject,
-  readLists,
-  readLooked,
-  writeLists,
+  readProjects,
+  writeProjects,
 } from "../../base/projects.ts";
 
 const TEXT_LIMIT = 500;
@@ -50,7 +49,7 @@ export function apart(root: string, { baselines }: Listed, folder: string): Find
 }
 
 export function baseline(root: string, log: Log): void {
-  const listed = readLooked(root);
+  const listed = readProjects(root);
   if (listed.length === 0) {
     log(NONE);
     return;
@@ -85,10 +84,9 @@ const followed = (baselines: string[]): string => {
 
 /** `wanted` is all that the project follows from now on: what it followed and is not among them goes. */
 export function follow(root: string, name: string, wanted: string[], log: Log): void {
-  const lists = readLists(root);
-  const looked = [...lists.projects, ...lists.beside];
-  const found = looked.find((each) => each.name === name);
-  if (found === undefined) throw new Error(noProject(looked, name));
+  const listed = readProjects(root);
+  const found = listed.find((each) => each.name === name);
+  if (found === undefined) throw new Error(noProject(listed, name));
   const held = baselinesHeld(root);
   for (const [at, each] of wanted.entries()) {
     const problem = nameProblem(each, "baseline");
@@ -102,8 +100,9 @@ export function follow(root: string, name: string, wanted: string[], log: Log): 
   }
   if (wanted.length === found.baselines.length && wanted.every((each) => found.baselines.includes(each)))
     throw new Error(`${name} follows ${followed(found.baselines)} already`);
-  const changing = (list: Listed[]): Listed[] =>
-    list.map((each) => (each === found ? { ...found, baselines: wanted } : each));
-  writeLists(root, { projects: changing(lists.projects), beside: changing(lists.beside) });
+  writeProjects(
+    root,
+    listed.map((each) => (each === found ? { ...found, baselines: wanted } : each)),
+  );
   log(line("ok", `${name} follows ${followed(wanted)}`));
 }

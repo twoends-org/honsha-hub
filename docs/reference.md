@@ -17,7 +17,7 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub init <folder>`                                 | `start`        | Makes a folder your home, or has the machine know the one there. Also `--without` |
 | `honsha-hub modules`                                       | `start`        | Names the modules, and which are off                                             |
 | `honsha-hub projects`                                      | `projects`     | Names the projects, each with its folder                                         |
-| `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine. Also `--beside`        |
+| `honsha-hub projects add <folder> [name]`                  | `projects`     | Takes a project in, or says where one is on this machine                         |
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, the files that differ from its baselines among it, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
@@ -45,7 +45,7 @@ A session follows a skill, and stops where the skill waits for you.
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `honsha-hub:start`        | When you ask to begin, to have a machine know it, for the scheduled runs, or for who watches your repositories. | Make your home and take projects in, once you said how; and make the scheduled runs, each on your yes. Give you the line that turns on what the host of a repository can watch. |
 | `honsha-hub:dispatch`     | When you ask to work on the backlog, or, in any folder, for a change that touches more than one repository. | Start one session in a project for the entry that you chose, and close the entry once it is merged. Start one session for each repository that your change touches, side by side, without asking again. |
-| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, start one session for each folder that stands beside your projects, and write in the `accepted.md` of your home the weak points that you leave as they are. |
+| `honsha-hub:cross-review` | When you ask for a review of everything together.    | Read and propose: it changes nothing before your yes. After it, correct your home, open one entry for each project, and write in the `accepted.md` of your home the weak points that you leave as they are. |
 | `honsha-hub:due`          | When you ask what is out of date, or a scheduled task of yours names it. | Tell you in two or three lines what waits for you in the list of `honsha-hub due`, and where its page is, and read you the whole list where you ask in the chat, or where no page was written; with the word `vulnerabilities`, read you that of `honsha-hub due --vulnerabilities`. It changes nothing: while it answers, the session goes without the tools that write files, start something, send a file, or reach a page or a connector, and keeps the shell. |
 
 The plugin has no agents: the ones that review a change are `honsha`'s.
@@ -56,7 +56,7 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | ----------------- | ----------- | -------------------------------------------------------------------------------- |
 | `honsha-hub.json` | `start`     | The form of the home's files, the modules that are off                           |
 | `honsha.json`     | `start`     | That your home uses `honsha` too, for its lessons and the review of its changes  |
-| `projects.json`   | `projects`  | The projects, by name, each with the baselines that it follows; and what stands beside them |
+| `projects.json`   | `projects`  | The projects, by name, each with the baselines that it follows |
 | `folders.json`    | `projects`  | Where each is on this machine: it is in no commit, and is not read where a commit holds it |
 | `baselines/`      | `baselines` | A folder for each kind of project, as a technology and its version, with the files that these share |
 | `lessons/`        | `lessons`   | What `honsha lesson add shared <topic>` writes                                   |

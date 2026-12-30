@@ -149,7 +149,7 @@ function environmentWithout(keys: string[]): NodeJS.ProcessEnv {
 const environmentWithoutHooks = (hooks: string[]): NodeJS.ProcessEnv =>
   environmentWithout(hooks.map((name) => `hook.${name}.enabled`));
 
-/** For a program that starts a git of its own in a folder of the lists, as Honsha: `core.fsmonitor` may name a program. */
+/** For a program that starts a git of its own in the folder of a project, as Honsha: `core.fsmonitor` may name a program. */
 export const environmentWithoutWatcher = (): NodeJS.ProcessEnv => environmentWithout(["core.fsmonitor"]);
 
 /**

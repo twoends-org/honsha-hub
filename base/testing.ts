@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FORMAT, type Settings, writeSettings } from "./hub.ts";
 import { type Log, slashes } from "./printing.ts";
-import { type Listed, writeLists } from "./projects.ts";
+import { type Listed, writeProjects } from "./projects.ts";
 
 export { slashes } from "./printing.ts";
 
@@ -113,7 +113,7 @@ export function hubOf(names: string[], settings: Partial<Settings> = {}, hub = t
   writeSettings(hub, { format: FORMAT, modulesOff: [], ...settings });
   const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(hub, name)), baselines: [] }));
   for (const name of names) mkdirSync(join(hub, name), { recursive: true });
-  writeLists(hub, { projects, beside: [] });
+  writeProjects(hub, projects);
   writeFileSync(join(hub, ".gitignore"), "/folders.json\n");
   return hub;
 }

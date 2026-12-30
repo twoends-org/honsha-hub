@@ -15,7 +15,7 @@ import {
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { FORMAT, HUB_FILE, readSettings } from "../../base/hub.ts";
-import { NONE, readLists, readLooked } from "../../base/projects.ts";
+import { NONE, readProjects } from "../../base/projects.ts";
 import { emptyHub, git, quiet, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import module from "./module.ts";
@@ -208,7 +208,7 @@ test("a home of the form 1 is read as it is, and brought to the last one by the 
   const { from, path } = folders("shop", "blog");
   writeFileSync(join(hub, HUB_FILE), JSON.stringify(settingsOf(1)));
   writeFileSync(join(hub, "projects.json"), '{"projects": [{"name": "shop", "baseline": "typescript-7"}]}');
-  assert.deepEqual(readLooked(hub), [{ name: "shop", path: null, baselines: ["typescript-7"] }]);
+  assert.deepEqual(readProjects(hub), [{ name: "shop", path: null, baselines: ["typescript-7"] }]);
   assert.deepEqual(readSettings(hub), settingsOf(1));
 
   projectsAdd(hub, from, { folder: "blog" }, quiet);
@@ -219,54 +219,12 @@ test("a home of the form 1 is read as it is, and brought to the last one by the 
   assert.deepEqual(readSettings(hub), settingsOf(FORMAT));
 });
 
-test("a folder beside the projects is looked at, and is no project: it is named apart, and no project takes its name", () => {
-  const hub = emptyHub();
-  const { from, path } = folders("shop", "a-tool");
-  assert.equal(
-    said((log) => projectsAdd(hub, from, { folder: "a-tool", beside: true }, log)),
-    `ok       the home looks beside the projects at a-tool, ${path("a-tool")}\n${WATCHED}`,
-  );
-  const beside = [{ name: "a-tool" }];
-  const apart = [
-    "",
-    "Beside the projects, looked at with them and with no entry of the backlog:",
-    `a-tool  ${path("a-tool")}`,
-  ];
-  assert.equal(
-    said((log) => projects(hub, log)),
-    [NONE, ...apart].join("\n"),
-  );
-  projectsAdd(hub, from, { folder: "shop" }, quiet);
-  assert.deepEqual(written(hub), {
-    projects: [{ name: "shop" }],
-    beside,
-    folders: { "a-tool": path("a-tool"), shop: path("shop") },
-  });
-  assert.equal(
-    said((log) => projects(hub, log)),
-    [`shop    ${path("shop")}`, ...apart].join("\n"),
-  );
-  assert.deepEqual(
-    readLooked(hub).map(({ name }) => name),
-    ["shop", "a-tool"],
-  );
-  assert.throws(() => projectsAdd(hub, from, { folder: "a-tool" }, quiet), /knows a project named a-tool already/);
-  assert.throws(
-    () => projectsAdd(hub, from, { folder: "a-tool", name: "other" }, quiet),
-    /knows that folder already, as a-tool/,
-  );
-  projectsRemove(hub, "shop", quiet);
-  assert.deepEqual(written(hub), { projects: [], beside, folders: { "a-tool": path("a-tool") } });
-  projectsRemove(hub, "a-tool", quiet);
-  assert.deepEqual(written(hub), { projects: [], folders: {} });
-});
-
 test("on another machine the projects are the same, and each says once where it is there", () => {
   const hub = emptyHub();
   const { from, path } = folders("shop", "moved", "a-tool", "other");
   writeFileSync(
     join(hub, "projects.json"),
-    '{"projects": [{"name": "shop", "baselines": ["typescript-7"]}], "beside": [{"name": "a-tool"}]}',
+    '{"projects": [{"name": "shop", "baselines": ["typescript-7"]}, {"name": "a-tool"}]}',
   );
   assert.match(
     said((log) => projects(hub, log)),
@@ -277,7 +235,7 @@ test("on another machine the projects are the same, and each says once where it 
     `ok       shop is ${path("shop")} on this machine\n${WATCHED}`,
   );
   projectsAdd(hub, from, { folder: "a-tool" }, quiet);
-  const same = { projects: [{ name: "shop", baselines: ["typescript-7"] }], beside: [{ name: "a-tool" }] };
+  const same = { projects: [{ name: "shop", baselines: ["typescript-7"] }, { name: "a-tool" }] };
   assert.deepEqual(written(hub), { ...same, folders: { shop: path("shop"), "a-tool": path("a-tool") } });
   // A folder that is there is not taken from its project; one that is gone is, as where the person moved it.
   assert.throws(() => projectsAdd(hub, from, { folder: "moved", name: "shop" }, quiet), /knows a project named shop/);
@@ -286,7 +244,7 @@ test("on another machine the projects are the same, and each says once where it 
   assert.deepEqual(written(hub), { ...same, folders: { shop: path("moved"), "a-tool": path("a-tool") } });
   // What this machine was told of a project that another took out is read by nothing.
   writeFileSync(join(hub, "projects.json"), '{"projects": []}');
-  assert.deepEqual(readLooked(hub), []);
+  assert.deepEqual(readProjects(hub), []);
   writeFileSync(join(hub, "folders.json"), '{"shop": "x/y"}');
   assert.throws(
     () => projects(hub, quiet),
@@ -419,7 +377,7 @@ test("the list and the folders are read through no link, and not taken for empty
     const hub = emptyHub();
     if (name === "folders.json") writeFileSync(join(hub, "projects.json"), '{"projects": []}');
     symlinkSync(join(temporaryFolder(), "not-there"), join(hub, name), "junction");
-    const why = refusal(() => readLists(hub));
+    const why = refusal(() => readProjects(hub));
     assert.ok(why.startsWith(`${name} in the home, `) && why.includes(" and nothing is read or written "), why);
   }
 });
@@ -432,8 +390,8 @@ test(
     const elsewhere = join(temporaryFolder(), "a-file");
     writeFileSync(elsewhere, "of-another-folder");
     for (const [name, read] of [
-      ["projects.json", readLists],
-      ["folders.json", readLists],
+      ["projects.json", readProjects],
+      ["folders.json", readProjects],
       [HUB_FILE, readSettings],
     ] as const) {
       const hub = temporaryFolder();

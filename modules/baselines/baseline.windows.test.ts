@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { writeLists } from "../../base/projects.ts";
+import { writeProjects } from "../../base/projects.ts";
 import { emptyHub, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { apart, baseline, follow } from "./baseline.ts";
 import { BASELINE, write } from "./baselines-testing.ts";
@@ -35,7 +35,7 @@ test("a baseline that the home holds as a link, or in a folder that is one, is n
   write(join(hub, "baselines", "ts-7"), BASELINE);
   write(folder, BASELINE);
   const project = { name: "shop", path: slashes(folder), baselines: ["private", "ts-7"] };
-  writeLists(hub, { projects: [project], beside: [] });
+  writeProjects(hub, [project]);
   const none = "the home holds no baseline named private, which the project follows";
   const isNone = (rest: string): void => {
     assert.equal(

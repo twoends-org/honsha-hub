@@ -580,7 +580,7 @@ test("a file of what was named that cannot be read has every one named, and is w
 test("a home that stands in its own list is said once, by its name there", () => {
   const { hub, asked } = homeOf({});
   const folder = join(hub, "projects.json");
-  writeFileSync(folder, JSON.stringify({ projects: [], beside: [{ name: "hub" }] }));
+  writeFileSync(folder, JSON.stringify({ projects: [{ name: "hub" }] }));
   writeFileSync(join(hub, "folders.json"), JSON.stringify({ hub: slashes(hub) }));
   mkdirSync(join(hub, "docs"));
   const out = said((log) => due(hub, log, asked));

@@ -36,6 +36,10 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
 
 - Run `honsha-hub backlog start <entry>`, and do what its last line says. Where it ends in an error, start none, and tell the
   person what the error says.
+- Where that last line says no worktree, look at the project's folder first, as the section 4 says of one that is changed
+  with none: two sessions there would share one branch. While another is at work in it, start none, and put the entry back
+  with `honsha-hub backlog stop <entry>`. What is there of a join that the line says did not end does not count: the
+  entry's session goes on with it.
 - Start the session with `start_session`: the project's folder as `cwd`, a worktree of its own or none as that last line
   says, the first message and the `background` that the command printed, and the model and the effort of the project's
   `plan`, as printed. Add nothing of what the entry holds. Where the app refuses that model or effort, start it without;
@@ -62,12 +66,13 @@ The person's request for the change, or their yes to a proposal of it, is enough
 Ask nobody whether to start them, and offer nothing.
 
 - Split the change by repository. What two of them have to change together is one part, which one session does in both.
-- A part of a project that `honsha-hub projects` names, also where it is of two, goes through the backlog, unless this session
-  works in one of its projects: open its entry with `honsha-hub backlog add`, and start it as the section 2 says. The words
-  of the entry of a part of two name the other repository. Where that module is off, the person opens the session.
+- A part of a project that `honsha-hub projects` names, but for the home where it names that too, goes through the backlog,
+  also where it is of two, unless this session works in one of its projects: open its entry with `honsha-hub backlog add`,
+  and start it as the section 2 says. The words of the entry of a part of two name the other repository. Where that module
+  is off, the person opens the session.
 - Any other part of the repository that this session works in is done here, also where it is of two.
-- For each part that is left, as of a tool that stands beside the projects or of a repository that the home does not name,
-  call `start_session` with the folder as `cwd`, no worktree, `user_asked` as its `initiation`, and the words below. Of a
+- For each part that is left, as of the home or of a repository that the home does not name, call
+  `start_session` with the folder as `cwd`, no worktree, `user_asked` as its `initiation`, and the words below. Of a
   part of two, take either folder, and name both in the message. Where this session has no `start_session`, or the app
   starts none, give the person the folder and the first message: they open the session.
 - Before a part is begun, look at each folder that it changes with no worktree, this session's own and the second one of a
@@ -81,8 +86,6 @@ Ask nobody whether to start them, and offer nothing.
 - Where either prints what counts and is not yours, another session may be at work there: the part waits, and you tell the
   person what you saw. So it does where one ends in an error. Look again once they say here that the folder is free; where
   they say to go on all the same, begin it.
-- Where `backlog start` says that an entry's session takes no worktree, look at that folder then, and while the part waits put
-  the entry back with `honsha-hub backlog stop <entry>`.
 - A part that another one needs is finished first: start the other once you have seen its change yourself on the default
   branch of its repository's `origin`.
 - Then tell the person which sessions run, each with a link, and which part waits, and for what. The app brings you what a

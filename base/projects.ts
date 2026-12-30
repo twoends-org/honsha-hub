@@ -121,61 +121,41 @@ function listed(each: unknown, position: number, folders: Map<string, string>): 
   return { name, path: folders.get(name) ?? null, baselines: baselinesOf(held, name) };
 }
 
-export interface Lists {
-  projects: Listed[];
-  /**
-   * Folders that are looked at as the projects are, but take no entry: what the projects are worked with, as a plugin
-   * of the person's own.
-   */
-  beside: Listed[];
-}
-
 /** Empty where the file is not there yet. Throws where a hand broke it: no command guesses at a list. */
-export function readLists(root: string): Lists {
+export function readProjects(root: string): Listed[] {
   const text = textInHome(root, PROJECTS_FILE);
-  if (text === undefined) return { projects: [], beside: [] };
+  if (text === undefined) return [];
   const held = objectIn(text, PROJECTS_FILE);
-  const { projects: managed, beside = [] } = held;
-  if (!Array.isArray(managed)) throw new Error(`${PROJECTS_FILE} holds no list under \`projects\``);
-  if (!Array.isArray(beside)) throw new Error(`${PROJECTS_FILE} holds something else than a list under \`beside\``);
-  onlyKeys(held, ["projects", "beside"], PROJECTS_FILE);
+  const { projects } = held;
+  if (!Array.isArray(projects)) throw new Error(`${PROJECTS_FILE} holds no list under \`projects\``);
+  onlyKeys(held, ["projects"], PROJECTS_FILE);
   const folders = readFolders(root);
   const names = new Set<string>();
-  const read = (list: unknown[]): Listed[] =>
-    list.map((each, index) => {
-      const project = listed(each, index + 1, folders);
-      if (names.has(project.name)) throw new Error(`${PROJECTS_FILE} names ${project.name} twice`);
-      names.add(project.name);
-      return project;
-    });
-  return { projects: read(managed), beside: read(beside) };
-}
-
-export const readProjects = (root: string): Listed[] => readLists(root).projects;
-
-export function readLooked(root: string): Listed[] {
-  const { projects, beside } = readLists(root);
-  return [...projects, ...beside];
+  return projects.map((each, index) => {
+    const project = listed(each, index + 1, folders);
+    if (names.has(project.name)) throw new Error(`${PROJECTS_FILE} names ${project.name} twice`);
+    names.add(project.name);
+    return project;
+  });
 }
 
 /** No project has this name: it holds a space. */
 const HOME = "the home";
 
 export function readWithHome(root: string): Listed[] {
-  const looked = readLooked(root);
-  const isListed = looked.some(({ path }) => path !== null && samePath(path, root));
-  return isListed ? looked : [...looked, { name: HOME, path: slashes(root), baselines: [] }];
+  const projects = readProjects(root);
+  const isListed = projects.some(({ path }) => path !== null && samePath(path, root));
+  return isListed ? projects : [...projects, { name: HOME, path: slashes(root), baselines: [] }];
 }
 
 const named = ({ name, baselines }: Listed): object => ({ name, ...(baselines.length === 0 ? {} : { baselines }) });
 
 /**
- * It writes them in the last form, and brings a home of an earlier one to it: last, since the lists in the new form are read
+ * It writes them in the last form, and brings a home of an earlier one to it: last, since a list in the new form is read
  * under the number of the earlier one too.
  */
-export function writeLists(root: string, { projects, beside }: Lists): void {
-  const held = { projects: projects.map(named), ...(beside.length === 0 ? {} : { beside: beside.map(named) }) };
-  const folders = [...projects, ...beside].flatMap(({ name, path }) => (path === null ? [] : [[name, path] as const]));
+export function writeProjects(root: string, projects: Listed[]): void {
+  const folders = projects.flatMap(({ name, path }) => (path === null ? [] : [[name, path] as const]));
   const write = (file: string, data: object): void =>
     writeFileSync(join(root, file), `${JSON.stringify(data, null, 2)}\n`);
   const settings = readSettings(root);
@@ -183,6 +163,6 @@ export function writeLists(root: string, { projects, beside }: Lists): void {
   for (const file of [FOLDERS_FILE, PROJECTS_FILE, ...(isEarlier ? [HUB_FILE] : [])]) refuseLink(root, file);
   // The folders first: cut short between the two, a folder of no project is left, which nothing reads.
   write(FOLDERS_FILE, Object.fromEntries(folders));
-  write(PROJECTS_FILE, held);
+  write(PROJECTS_FILE, { projects: projects.map(named) });
   if (isEarlier) writeSettings(root, { ...settings, format: FORMAT });
 }

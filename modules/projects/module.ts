@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { textInHome } from "../../base/files.ts";
 import type { Module } from "../../base/module.ts";
 import { line } from "../../base/printing.ts";
-import { FOLDERS_FILE, PROJECTS_FILE, writeLists } from "../../base/projects.ts";
+import { FOLDERS_FILE, PROJECTS_FILE, writeProjects } from "../../base/projects.ts";
 import { projects, projectsAdd, projectsRemove } from "./list.ts";
 import { status } from "./status.ts";
 
@@ -24,7 +24,6 @@ const module: Module = {
   title: "which projects the home manages, and how each stands",
   competences: [
     "The list of the projects, alike on every machine, and the folder of each on this one",
-    "The folders beside the projects, which are looked at with them and take nothing to do",
     "What `honsha doctor` and the home's modules find in each, in the home and on the machine",
     "Which of a project's lines is worst, and what is shown of it",
   ],
@@ -34,14 +33,14 @@ const module: Module = {
   begins(root) {
     const ignored = ignoreFolders(root);
     if (textInHome(root, PROJECTS_FILE) !== undefined) return [ignored, line("kept", PROJECTS_FILE)];
-    writeLists(root, { projects: [], beside: [] });
+    writeProjects(root, []);
     return [ignored, line("created", PROJECTS_FILE)];
   },
   commands: [
     {
       name: "projects",
       usage: "projects",
-      summary: "Name the projects that the home manages and what stands beside them, each with its folder.",
+      summary: "Name the projects that the home manages, each with its folder.",
       takes: { says: "nothing after it but add or remove", words: [0, 0] },
       run(_, { root, log }) {
         projects(root, log);
@@ -49,14 +48,13 @@ const module: Module = {
     },
     {
       name: "projects add",
-      usage: "projects add <folder> [name] [--beside]",
+      usage: "projects add <folder> [name]",
       summary:
-        "Have the home manage the project of a folder, under the folder's name or the one given; with --beside, look at " +
-        "a folder that is no project, as one that holds a tool of the projects: it takes nothing to do. Of a project " +
-        "that the home knows, and whose folder this machine was not told or lacks: say where it is here.",
-      takes: { says: "one folder, one name at most, and --beside", words: [1, 2], flags: ["--beside"] },
-      run({ words: [folder = "", name], options }, { root, log }) {
-        projectsAdd(root, process.cwd(), { folder, name, beside: options.has("--beside") }, log);
+        "Have the home manage the project of a folder, under the folder's name or the one given. Of a project that the " +
+        "home knows, and whose folder this machine was not told or lacks: say where it is here.",
+      takes: { says: "one folder, and one name at most", words: [1, 2] },
+      run({ words: [folder = "", name] }, { root, log }) {
+        projectsAdd(root, process.cwd(), { folder, name }, log);
       },
     },
     {

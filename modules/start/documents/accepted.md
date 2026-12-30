@@ -1,6 +1,6 @@
 # Accepted points
 
-The weak points of the security that were found in the projects, in what stands beside them, in this home or on a machine,
+The weak points of the security that were found in the projects, in this home or on a machine,
 and stay as they are on the person's word, each with the reason why it was not corrected, until what opens it again comes
 true. No other file declares one, since this repository is private, and others may read the one of a project. A hole in the
 security is never accepted here.

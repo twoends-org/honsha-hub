@@ -4,7 +4,7 @@
 import type { Finding } from "../../base/module.ts";
 import { newerLines } from "../../base/newer.ts";
 import { bounded, line, shown, type Log } from "../../base/printing.ts";
-import { NONE, readLooked, readWithHome } from "../../base/projects.ts";
+import { NONE, readProjects, readWithHome } from "../../base/projects.ts";
 import { foundInHome, foundInProject, foundOnMachine, lackingOnMachine } from "../../base/registry.ts";
 import { type Ask, type Item, lineOf, lookAt, MACHINE, onceEach } from "../../base/report.ts";
 
@@ -57,7 +57,7 @@ export function status(
     ...lackingOnMachine(root),
   ],
 ): void {
-  if (readLooked(root).length === 0) log(NONE);
+  if (readProjects(root).length === 0) log(NONE);
   log(DATA);
   log("");
   const { looked, nowhere } = lookAt("doctor", readWithHome(root), ask);

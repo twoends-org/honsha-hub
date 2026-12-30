@@ -129,7 +129,7 @@ export interface Module {
   machine?(root: string): string[];
   /** What it finds in the home's folder that is not to be there, in lines as those of `machine`: `status` alone says it. */
   home?(root: string): string[];
-  /** What it finds not in order in the folder of a project, or of what stands beside them: `status` alone says it. */
+  /** What it finds not in order in the folder of a project: `status` alone says it. */
   project?(root: string, project: Listed, folder: string): Finding[];
   runs?: ScheduledRun[];
   /** What the person may have on this machine and has not. Nothing is out of order for that: `status` alone says it. */

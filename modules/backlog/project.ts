@@ -13,8 +13,11 @@ const PROFILE = "honsha.json";
 /** A profile that Honsha wrote holds a few hundred bytes. */
 const PROFILE_LIMIT_BYTES = 1_000_000;
 
-/** `begun`: the folder holds the profile, and the default branch does not. */
-export type Join = "joined" | "begun" | "none";
+/**
+ * `publishes`: it has joined with the modules `flow` and `guards` off, so a change is made on its default branch and goes
+ * out by `honsha publish`. `begun`: the folder holds the profile, and the default branch does not.
+ */
+export type Join = "joined" | "publishes" | "begun" | "none";
 
 /** Where the default branch is looked for when no profile names it, in Honsha's own order. */
 const USUAL = [
@@ -40,13 +43,24 @@ function namedIn(profile: string): Named {
   return typeof named === "string" && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(named) ? { name: named } : "wrong";
 }
 
+/** Whether a profile turns off both modules that keep a change from the default branch, as `honsha publish` asks. */
+function letsPublish(profile: string): boolean {
+  try {
+    const { modulesOff } = objectIn(profile, PROFILE);
+    return Array.isArray(modulesOff) && modulesOff.includes("flow") && modulesOff.includes("guards");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Null where there is no profile. One that is no plain file, as a symbolic link, counts as none, as it does for Honsha.
+ * One that is longer than any is given as empty, which no profile is.
  */
-function branchIn(folder: string): Named | null {
+function profileIn(folder: string): string | null {
   const there = plainFileIn(folder, PROFILE);
   if (there === undefined) return null;
-  return there.size > PROFILE_LIMIT_BYTES ? "wrong" : namedIn(textOf(join(folder, PROFILE)));
+  return there.size > PROFILE_LIMIT_BYTES ? "" : textOf(join(folder, PROFILE));
 }
 
 /** `names` are whole, as `refs/heads/main`: a tag can take the place of a short one. */
@@ -64,20 +78,46 @@ function holdsProfile(folder: string, name: string): boolean | null {
   return asked.ok ? /^100\d{3} blob /.test(asked.out) : null;
 }
 
+/** Null where the branch holds no profile, or git cannot read it. */
+function profileOn(folder: string, name: string): string | null {
+  if (holdsProfile(folder, name) !== true) return null;
+  const asked = runGit(folder, ["cat-file", "blob", `${name}:./${PROFILE}`]);
+  return asked.ok ? asked.out : null;
+}
+
+/**
+ * A module is off where the folder's profile and the merged one both say so, as Honsha counts it: a change that turns one
+ * off is held to it until it is merged. The branch that the folder's profile names is the default one only where the
+ * profile on the usual default branch names it too. Whatever is not known makes the answer no.
+ */
+function publishes(folder: string, profile: string, branch: string, branchRef: string): boolean {
+  if (!letsPublish(profile)) return false;
+  const [usual] = knownOf(folder, USUAL);
+  const own = usual === undefined ? null : profileOn(folder, usual);
+  if (own === null) return false;
+  const named = namedIn(own);
+  return named !== "wrong" && named.name === branch && letsPublish(profileOn(folder, branchRef) ?? "");
+}
+
 /**
  * Where the profile cannot be read, or git does not know or cannot read the branch that it names, the project counts as
  * joined: Honsha itself then tells its session what is wrong. A folder with no profile may stand on a branch that lacks
  * it: then the first usual default branch that git knows decides.
  */
 export function joinOf(folder: string): Join {
-  const branch = branchIn(folder);
-  if (branch === "wrong") return "joined";
-  if (branch === null) {
+  const profile = profileIn(folder);
+  if (profile === null) {
     const [usual] = knownOf(folder, USUAL);
     return usual === undefined || holdsProfile(folder, usual) === false ? "none" : "joined";
   }
+  const branch = namedIn(profile);
+  if (branch === "wrong") return "joined";
+  // `origin`'s comes first: what is only on this machine's branch is not merged.
   const known = knownOf(folder, [`${ORIGIN}${branch.name}`, `refs/heads/${branch.name}`]);
-  return known.length > 0 && known.every((name) => holdsProfile(folder, name) === false) ? "begun" : "joined";
+  const [branchRef] = known;
+  if (branchRef === undefined) return "joined";
+  if (known.every((name) => holdsProfile(folder, name) === false)) return "begun";
+  return publishes(folder, profile, branch.name, branchRef) ? "publishes" : "joined";
 }
 
 export interface Landed {
