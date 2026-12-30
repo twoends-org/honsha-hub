@@ -133,6 +133,7 @@ const module: Module = {
         "default one and who made the commits between them, what is not committed and what is not published, and " +
         "whether the person is to be told first. It changes nothing, and asks no remote.",
       takes: { says: "one folder", words: [1, 1] },
+      always: true,
       run({ words: [folder = ""] }, { log }) {
         backlogLook(process.cwd(), folder, log);
       },

@@ -67,7 +67,10 @@ Out:
    puts it back. An error in place of the line was considered, and a join that goes on in its own branch would then never start.
 4. **`backlog look`** (`modules/backlog/look.ts`). It asks git through `runGit`, as all that this plugin asks of a project's folder, and
    goes by the same function for the default branch. Of a branch it names the authors, all of them, and not its commits' titles; of what is not
-   published the commits. A folder whose own configuration names a filter of files ends in an error, since `git status` would run it.
+   published the commits. It turns off
+   every filter of files, the person's own as well (`base/git.ts`). It answers where the module `backlog` is off too, or the machine knows no home,
+   since `dispatch` acts there (`base/cli.ts`). In a clone that lacks some of its objects it ends in an error where git, older than 2.45, could
+   not be told to ask no remote.
    **`dispatch`** runs the command for an entry whose session takes no worktree and for a part with none, and does what its last line says.
    Words in the skill for the same rule were tried, and differed from the code at each round.
 5. **The documents**: `docs/project/architecture.md` on `backlog start`, on the new command and on what it does not run, and the reference.
@@ -79,9 +82,9 @@ Out:
 
 Of `honsha topics`: the cards code and security.
 
-Writes: modules/backlog/, dev/links-testing.ts, docs/project/architecture.md, docs/project/vision.md, docs/reference.md
+Writes: base/git.ts, base/git.windows.test.ts, base/cli.ts, base/cli.test.ts, base/module.ts, modules/backlog/, dev/links-testing.ts, dev/without.test.ts, docs/project/architecture.md, docs/project/vision.md, docs/reference.md
 
-Approved: the person approved this plan and its lane on 2026-12-30, and on the same day, after the third round, the command `backlog look` and what goes with it.
+Approved: the person approved this plan and its lane on 2026-12-30, and on the same day, after the third round, the command `backlog look` and what goes with it. After the fourth round, on the same day, they approved what point 4 says of the filters, of the module that is off and of a clone that lacks objects.
 
 ## Outcome
 
@@ -93,7 +96,8 @@ Approved: the person approved this plan and its lane on 2026-12-30, and on the s
   line of `backlog start` has it begin at the person's word alone, once they heard what `backlog look` says of the folder. Everywhere else
   the line is as it was.
 - `honsha-hub backlog look <folder>` says how a folder stands, and in its last line whether the person is to be told first. `dispatch` runs
-  it for an entry and for a part of a change with none, and types no command of git.
+  it for an entry and for a part of a change with none, and types no command of git. The command runs no filter of files, and answers where
+  the module `backlog` is off too.
 - Where there is an `origin`, only the branch that git knows as its default one counts, or the one that the profile there names.
 - `docs/project/architecture.md` says all of it, and when a project is known to publish from its default branch.
 - Each new behaviour has a test that failed without it.

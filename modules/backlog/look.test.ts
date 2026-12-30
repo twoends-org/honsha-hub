@@ -1,7 +1,8 @@
 // Tests of `backlog look`: what it says of a folder, and what it does not start there.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -68,7 +69,7 @@ test("another branch than the default one waits, with each author of what the de
   for (let each = 1; each <= 30; each += 1) commit(folder, "The Person <person@example.com>");
   git(folder, "push", "--quiet", "origin", "somebody-s");
   const lacks = [
-    "and not on its default one, main, which lacks 31 commits of it, by the name that each author typed:",
+    "and not on its default one, main, which lacks 31 commits, by the name that each author typed:",
     "  30 by The Person <person@example.com>",
     "  1 by A. Body <a.body@example.com>",
     COMMITTED,
@@ -99,7 +100,7 @@ test("the default branch is the one that the merged profile names, in a folder i
     git(whole, "push", "--quiet", "origin", "HEAD:refs/heads/develop");
     git(whole, "switch", "--quiet", "--create", "somebody-s");
     commit(whole);
-    assert.match(looked(folder)[0] ?? "", /not on its default one, develop, which lacks 1 commit of it/);
+    assert.match(looked(folder)[0] ?? "", /not on its default one, develop, which lacks 1 commit,/);
     git(whole, "switch", "--quiet", "develop");
     assert.deepEqual(looked(folder).at(-1), FREE);
   }
@@ -109,9 +110,9 @@ test("where the default branch is not known, or not there, the last commits say 
   const folder = cloned();
   git(folder, "remote", "set-head", "origin", "--delete");
   const who = ["  1 by test <test@example.invalid>", COMMITTED, PUBLISHED, "", WAITS];
-  const last = "The last commits there, 1 at most, are:";
+  const last = "The last commits there, 100 at most, are, by the name that each author typed:";
   assert.deepEqual(looked(folder), [
-    `waiting  it stands on the branch main, and git does not know there which its default branch is, as \`git remote set-head origin --auto\` may tell it. ${last}`,
+    `waiting  it stands on the branch main, and git does not know there which its default branch is, as \`git remote set-head origin --auto\` may tell it where it has an \`origin\`. ${last}`,
     ...who,
   ]);
   const other = cloned(committed((made) => writeFileSync(join(made, "honsha.json"), '{ "defaultBranch": "develop" }')));
@@ -121,30 +122,58 @@ test("where the default branch is not known, or not there, the last commits say 
   ]);
 });
 
+test("the default branch waits too where it holds what `origin` has on another branch alone", () => {
+  const folder = cloned();
+  commit(folder);
+  git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/somebody-s");
+  assert.deepEqual(looked(folder), [
+    "waiting  it stands on its default branch, main, which on `origin` lacks 1 commit, by the name that each author typed:",
+    "  1 by A. Body <a.body@example.com>",
+    COMMITTED,
+    PUBLISHED,
+    "",
+    WAITS,
+  ]);
+});
+
+test("a commit that no branch and no tag holds waits, and a branch with none yet waits for nobody", () => {
+  const from = cloned();
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "fetch", "--quiet", pathToFileURL(from).href, "HEAD");
+  git(folder, "checkout", "--quiet", "FETCH_HEAD");
+  assert.equal(git(folder, "for-each-ref"), "");
+  const [first = "", ...others] = looked(folder);
+  assert.match(first, /^waiting {2}it stands on a commit, and on no branch, and git does not know there /);
+  assert.equal(others.at(-1), WAITS);
+  // As after `git remote add` and `git fetch` in a folder that was just made.
+  const fetched = temporaryFolder();
+  repository(fetched);
+  git(fetched, "remote", "add", "origin", pathToFileURL(from).href);
+  git(fetched, "fetch", "--quiet", "origin");
+  const free = ["ok       it holds no commit yet", COMMITTED, "ok       there is nothing to publish", "", FREE];
+  assert.deepEqual(looked(fetched), free);
+});
+
 test("what is not published is named, of the branch that is there and of the default one alone", () => {
   const one = "A. Body <a.body@example.com>: feat: one";
   const folder = cloned();
   commit(folder);
-  assert.deepEqual(looked(folder), [
-    ON_MAIN,
-    COMMITTED,
-    NOT_PUBLISHED("1 commit"),
-    `  (HEAD -> main) ${one}`,
-    "",
-    WAITS,
-  ]);
+  const unpublished = (): string[] => looked(folder).slice(looked(folder).indexOf(COMMITTED) + 1, -2);
+  assert.deepEqual(unpublished(), [NOT_PUBLISHED("1 commit"), `  (HEAD -> main) ${one}`]);
+  assert.equal(looked(folder).at(-1), WAITS);
   git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/publish/0a1b2c");
-  assert.equal(looked(folder)[3], `  (HEAD -> main, origin/publish/0a1b2c) ${one}`);
+  assert.deepEqual(unpublished().slice(1), [`  (HEAD -> main, origin/publish/0a1b2c) ${one}`]);
   git(folder, "switch", "--quiet", "--create", "level", "origin/main");
-  assert.equal(looked(folder)[3], `  (origin/publish/0a1b2c, main) ${one}`);
+  assert.deepEqual(unpublished().slice(1), [`  (origin/publish/0a1b2c, main) ${one}`]);
   git(folder, "switch", "--quiet", "main");
   git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/published");
-  assert.equal(looked(folder)[2], PUBLISHED);
+  assert.deepEqual(unpublished(), [PUBLISHED]);
   git(folder, "switch", "--quiet", "--create", "apart");
   commit(folder);
-  assert.equal(looked(folder)[3], NOT_PUBLISHED("1 commit"));
+  assert.equal(unpublished()[0], NOT_PUBLISHED("1 commit"));
   git(folder, "switch", "--quiet", "main");
-  assert.equal(looked(folder)[2], PUBLISHED);
+  assert.deepEqual(unpublished(), [PUBLISHED]);
 });
 
 test("files with the names of git's own are taken for no branch, and a repository with no commit waits for nobody", () => {
@@ -152,7 +181,7 @@ test("files with the names of git's own are taken for no branch, and a repositor
   for (const name of ["HEAD", "main"]) writeFileSync(join(folder, name), "");
   git(folder, "add", "--all");
   commit(folder);
-  assert.equal(looked(folder)[2], NOT_PUBLISHED("1 commit"));
+  assert.ok(looked(folder).includes(NOT_PUBLISHED("1 commit")));
   const empty = temporaryFolder();
   repository(empty);
   assert.deepEqual(looked(empty), [
@@ -185,7 +214,10 @@ test("a clone that lacks some of its objects is asked no remote for them", () =>
   const files = lacking("blob:none");
   const before = files.missing();
   assert.match(before, /^\?/m);
-  assert.match(looked(files.folder)[0] ?? "", /git does not know there which its default branch is/);
+  assert.match(
+    looked(files.folder)[0] ?? "",
+    /, and the `honsha\.json` that is merged there, which would name its default branch, cannot be read\. /,
+  );
   assert.equal(files.missing(), before);
   // Without the list of the files either, git cannot say what is not committed.
   const lists = lacking("tree:0");
@@ -205,20 +237,81 @@ function aProgram(): { program: string; ran: string } {
   return { program, ran };
 }
 
-test("a folder whose own configuration names a filter of files is not looked at, and the person's own filter runs", (context) => {
-  const from = committed((made) => writeFileSync(join(made, ".gitattributes"), "* filter=a-kind\n"));
+test(
+  "a clone that lacks some of its objects is not looked at by a git that cannot be told to ask no remote",
+  // The stand-in is a script, which Windows does not start as `git`.
+  { skip: process.platform === "win32" },
+  (context) => {
+    const folder = cloned();
+    const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    const bin = temporaryFolder();
+    const script = `#!/bin/sh\nfor each; do [ "$each" = --no-lazy-fetch ] && exit 129; done\nexec "${real}" "$@"\n`;
+    writeFileSync(join(bin, "git"), script, { mode: 0o755 });
+    const before = process.env.PATH;
+    context.after(() => {
+      process.env.PATH = before;
+    });
+    process.env.PATH = `${bin}:${before}`;
+    assert.equal(looked(folder).at(-1), FREE);
+    git(folder, "config", "remote.origin.promisor", "true");
+    assert.match(
+      refusal(() => looked(folder)),
+      /is not looked at: it is a clone that lacks some of its objects, and this git, older than 2\.45, /,
+    );
+  },
+);
+
+test("no filter of files is run, the folder's own or the person's, and what changed is still said", (context) => {
   const { program, ran } = aProgram();
-  const folder = cloned(from);
-  utimesSync(join(folder, ".gitignore"), 1, 1);
+  configured(context, "filter.the-person-s.process", `sh "${program}"`);
+  for (const filter of ["a-kind", "A.kind=of", "the-person-s"]) {
+    const folder = cloned(committed((made) => writeFileSync(join(made, ".gitattributes"), `* filter=${filter}\n`)));
+    if (filter !== "the-person-s") {
+      git(folder, "config", `filter.${filter}.clean`, `sh "${program}"`);
+      git(folder, "config", `filter.${filter}.required`, "true");
+    }
+    utimesSync(join(folder, ".gitignore"), 1, 1);
+    // git ran the person's own while the folder was made.
+    rmSync(ran, { force: true });
+    assert.equal(looked(folder).at(-1), FREE);
+    writeFileSync(join(folder, ".gitignore"), "/other\n");
+    assert.equal(looked(folder)[2], "   M .gitignore");
+    assert.equal(existsSync(ran), false);
+  }
+  const folder = cloned();
+  writeFileSync(join(folder, ".gitattributes"), "* filter=a-kind\n");
   git(folder, "config", "filter.a-kind.clean", `sh "${program}"`);
+  utimesSync(join(folder, ".gitignore"), 1, 1);
+  git(folder, "status");
+  assert.ok(existsSync(ran));
+  const unnamed = cloned();
+  const filter = [Buffer.from('[filter "caf'), Buffer.from([0xe9]), Buffer.from('"]\n\tclean = cat\n')];
+  appendFileSync(join(unnamed, ".git", "config"), Buffer.concat(filter));
   assert.match(
-    refusal(() => looked(folder)),
-    / is not looked at: the configuration in its \.git names a program that filters files, /,
+    refusal(() => looked(unnamed)),
+    /a filter whose name is no UTF-8 text/,
   );
+});
+
+test("the look writes nothing in the folder's index, and looks at no file inside a submodule", () => {
+  const folder = cloned();
+  const inside = pathToFileURL(committed()).href;
+  git(folder, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", inside, "inside");
+  git(folder, "commit", "--quiet", "--message", "feat: a submodule");
+  const { program, ran } = aProgram();
+  git(join(folder, "inside"), "config", "filter.a-kind.clean", `sh "${program}"`);
+  writeFileSync(join(folder, "inside", ".gitattributes"), "* filter=a-kind\n");
+  // Of another time and the same size: git reads it again, by the filter, to know whether it changed.
+  utimesSync(join(folder, "inside", ".gitignore"), 1, 1);
+  utimesSync(join(folder, ".gitignore"), 1, 1);
+  const index = (): Buffer => readFileSync(join(folder, ".git", "index"));
+  const before = index();
+  assert.ok(looked(folder).includes(COMMITTED));
+  assert.deepEqual(index(), before);
   assert.equal(existsSync(ran), false);
-  git(folder, "config", "--unset", "filter.a-kind.clean");
-  configured(context, "filter.a-kind.clean", `sh "${program}"`);
-  assert.equal(looked(folder).at(-1), FREE);
+  // The control: git by itself does both.
+  assert.match(git(folder, "status", "--porcelain"), /^ ?M inside$/);
+  assert.notDeepEqual(index(), before);
   assert.ok(existsSync(ran));
 });
 

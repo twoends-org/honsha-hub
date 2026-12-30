@@ -180,6 +180,12 @@ test("a merged profile that cannot be read says no default branch, and a reposit
   writeFileSync(join(shop, "honsha.json"), "{");
   commitAll(shop);
   assert.equal(standsOnDefault(shop), false);
+  // A commit with no branch and no tag, as of a revision that was fetched alone, is one to look at.
+  const alone = temporaryFolder();
+  repository(alone);
+  git(alone, "fetch", "--quiet", pathToFileURL(shop).href, "HEAD");
+  git(alone, "checkout", "--quiet", "FETCH_HEAD");
+  assert.equal(standsOnDefault(alone), false);
   const empty = temporaryFolder();
   repository(empty);
   git(empty, "symbolic-ref", "HEAD", "refs/heads/trunk");

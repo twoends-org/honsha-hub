@@ -133,17 +133,28 @@ export function joinOf(folder: string): Join {
   return publishes(folder, profile, branch.name, branchRef) ? "publishes" : "joined";
 }
 
-/** Null where git does not know the default branch, or cannot read what the profile there says of it. */
-function defaultOf(folder: string): string | null {
+/** The project's default branch, or why it is not known, as a line goes on after "and". */
+type Default = { name: string } | { unknown: string };
+
+const NOT_TOLD: Default = {
+  unknown:
+    "git does not know there which its default branch is, as `git remote set-head origin --auto` may tell it where it has an `origin`",
+};
+
+const NOT_READ: Default = {
+  unknown: "the `honsha.json` that is merged there, which would name its default branch, cannot be read",
+};
+
+function defaultOf(folder: string): Default {
   const usual = surelyDefault(folder);
-  if (usual === null) return null;
+  if (usual === null) return NOT_TOLD;
   if (holdsProfile(folder, usual, NOT_FROM_THE_REMOTE) !== false) {
     const named = namedIn(profileOn(folder, usual, NOT_FROM_THE_REMOTE) ?? "");
-    return named === "wrong" ? null : named.name;
+    return named === "wrong" ? NOT_READ : named;
   }
   const points = runGit(folder, ["for-each-ref", "--format=%(symref)", usual]);
-  if (!points.ok) return null;
-  return (points.out.trim() || usual).replace(/^refs\/(?:heads|remotes\/origin)\//, "");
+  if (!points.ok) return NOT_TOLD;
+  return { name: (points.out.trim() || usual).replace(/^refs\/(?:heads|remotes\/origin)\//, "") };
 }
 
 /** What is merged of a branch comes first, as `origin` holds it. */
@@ -153,20 +164,19 @@ export const refOf = (folder: string, branch: string, below = [ORIGIN, "refs/hea
     below.map((each) => `${each}${branch}`),
   )[0];
 
-/** With no commit yet, there is one branch and nothing on it. */
+/** The folder may stand on a commit that no branch holds, or on a branch with none where others have some. */
 export function isEmpty(folder: string): boolean {
-  const any = runGit(folder, ["for-each-ref", "--count=1"]);
-  return any.ok && any.out === "";
+  const asked = runGit(folder, ["rev-parse", "--quiet", "--verify", "HEAD"]);
+  return !asked.ok && asked.status === 1;
 }
 
 export interface Standing {
   /** Null where the folder stands on a commit alone. */
   branch: string | null;
   /**
-   * The default branch, or null where it is not known. The merged profile says which that is, and never the folder's own,
-   * which comes with the branch that is asked about.
+   * The merged profile says which that is, and never the folder's own, which comes with the branch that is asked about.
    */
-  standard: string | null;
+  standard: Default;
 }
 
 export function standingOf(folder: string): Standing {
@@ -177,7 +187,7 @@ export function standingOf(folder: string): Standing {
 /** Whatever is not known makes the answer no. */
 export function standsOnDefault(folder: string): boolean {
   const { branch, standard } = standingOf(folder);
-  return isEmpty(folder) || (branch !== null && branch === standard);
+  return isEmpty(folder) || ("name" in standard && branch === standard.name);
 }
 
 export interface Landed {

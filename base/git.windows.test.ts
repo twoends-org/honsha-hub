@@ -6,7 +6,7 @@ import { appendFileSync, copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { printed } from "./git-testing.ts";
-import { runGit } from "./git.ts";
+import { runGit, runGitUnfiltered } from "./git.ts";
 import { git, repository, temporaryFolder } from "./testing.ts";
 
 test(
@@ -75,4 +75,15 @@ test("no hook that the configuration defines is run, whatever its name holds", (
   // The control: git without the plugin's settings runs them, from 2.54 on.
   git(folder, "update-ref", "refs/heads/two", "HEAD");
   if (!existsSync(join(folder, "ran"))) context.diagnostic("the git here takes no hook from its configuration");
+});
+
+test("no filter of files is on where git is run without them, whatever its name holds", () => {
+  const folder = temporaryFolder();
+  repository(folder);
+  git(folder, "config", "filter.A.kind=of.smudge", "cat");
+  for (const [key, value] of Object.entries({ clean: "", smudge: "", process: "", required: "false" })) {
+    const ran = runGitUnfiltered(folder, ["config", `filter.A.kind=of.${key}`]);
+    assert.deepEqual(ran.ok && ran.out, value, key);
+  }
+  assert.equal(printed(folder, ["config", "filter.A.kind=of.smudge"]), "cat");
 });

@@ -59,10 +59,13 @@ function used(plugin: string, without: string[], gone: string[] = []): void {
   const out = new Set([...without, ...gone]);
   for (const [module, args] of USED) if (!out.has(module)) passes(args);
   for (const { name, commands = [], keeps = [] } of ALL.filter((each) => out.has(each.name))) {
-    for (const { name: command } of commands) {
+    for (const { name: command, always } of commands) {
       const { status, shown } = run(command.split(" "));
       assert.equal(status, 1, command);
-      assert.match(shown, gone.includes(name) ? /is not a command/ : new RegExp(`the module \`${name}\``), command);
+      const isOff = new RegExp(`the module \`${name}\``);
+      if (gone.includes(name)) assert.match(shown, /is not a command/, command);
+      else if (always === true) assert.doesNotMatch(shown, isOff, command);
+      else assert.match(shown, isOff, command);
     }
     for (const kept of keeps) assert.ok(!existsSync(join(hub, kept)), kept);
   }

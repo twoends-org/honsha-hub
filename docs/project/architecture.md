@@ -119,7 +119,9 @@ Each script says how it does its part; what binds several is here.
   `standingOf` in `modules/backlog/project.ts`, it and `backlog start` tell the default branch. Where there is an `origin`,
   that is the branch that git knows as its default one, or the one that the profile there names, and no other counts as it for
   having a usual name: `git remote set-head origin --auto` tells a clone that does not know. Of a branch the command counts the
-  commits by author, so that a long one hides nobody but beyond the twentieth.
+  commits by author, so that a long one hides nobody but beyond the twentieth. In a clone made without some of its objects it
+  asks the remote for none, and ends in an error where git is older than 2.45 and could not be told so. The skill acts in any
+  folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
 
 ## What is read of the plugin Honsha
 
@@ -150,8 +152,8 @@ module is off where both the folder's profile and the merged one name it under `
 - **The person follows a project's work in that project's session**, and answers there. The session that starts
   it closes the entry: it carries nobody's word, and watches nothing.
 - **A change in more than one repository has a session for each**, side by side, which starts with no question to the person,
-  who asked for the change already, but for a folder that stands on another branch than the default one: there they hear first
-  which it is and who made its commits. Honsha keeps one open round of review for each session's folder, so one session would do
+  who asked for the change already, but for a folder of which `backlog look` says that they are to be told first: on another
+  branch than the default one, or with work not committed or not published, or where git does not know the default branch. Honsha keeps one open round of review for each session's folder, so one session would do
   the repositories one after the other. What two of them have to change together stays in one.
   A part waits where a folder that it changes with no worktree holds another's work that is not committed or not published,
   since two sessions on one branch would publish each other's commits.
@@ -233,8 +235,10 @@ module is off where both the folder's profile and the merged one name it under `
 - **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin, but
   for a look at the index of the home and one at its worktrees, which ask no remote, runs no git in a folder whose own names
   a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
-  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). `backlog look` refuses one that names a
-  filter of files too, since `git status` would run it, and looks at no file inside a submodule, which has a configuration of its own. No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
+  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). `backlog look`
+  asks `git status` too, which filters files by programs: it turns each filter off by its name, the person's own as well
+  (`runGitUnfiltered`), and looks at no file inside a submodule, which has a configuration of
+  its own. No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. For Honsha's own
   commands, which run git in the folder of every project and in the home, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
   environment.

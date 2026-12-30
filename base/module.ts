@@ -32,6 +32,8 @@ export interface Command {
    * Of a command that a session waits for where it runs, why: a hook refuses it in the background, in these words.
    */
   waited?: string;
+  /** True of one that a skill needs where its module is off too, or the machine knows no home: it reads nothing of the home. */
+  always?: boolean;
   run(given: Given, context: Context): void;
 }
 
