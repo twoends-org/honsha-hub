@@ -15,7 +15,7 @@ import {
   slashes,
   temporaryFolder,
 } from "../../base/testing.ts";
-import { joinOf, landedIn, type Landed } from "./project.ts";
+import { joinOf, landedIn, type Landed, standsOnDefault } from "./project.ts";
 
 function aProject(): string {
   const shop = temporaryFolder();
@@ -88,6 +88,11 @@ test("a branch that git knows and cannot read says nothing, and the other one do
   git(shop, "ls-tree", "refs/heads/main");
   git(shop, "remote", "set-url", "origin", join(shop, "gone"));
   assert.equal(joinOf(shop), "joined");
+  // Neither does a branch that can be read, and that the folder's profile names in the place of the default one.
+  git(shop, "branch", "--quiet", "an-old-one", "refs/heads/main");
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "an-old-one" }');
+  assert.equal(joinOf(shop), "joined");
+  assert.equal(standsOnDefault(shop), false);
   // With no profile in the folder either, a branch that git cannot read is not taken for one that lacks it.
   rmSync(join(shop, "honsha.json"));
   git(shop, "update-ref", "refs/heads/main", "refs/remotes/origin/main");
@@ -117,6 +122,80 @@ test("a project whose folder stands on a branch without the profile has joined w
   assert.equal(joinOf(shop), "none");
 });
 
+test("a project has joined where its default branch holds the profile, whatever branch the folder's own names", () => {
+  const shop = aProject();
+  git(shop, "branch", "--quiet", "an-old-one");
+  writeFileSync(join(shop, "honsha.json"), "{}");
+  commitAll(shop);
+  git(shop, "switch", "--quiet", "--create", "a-change");
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "an-old-one" }');
+  commitAll(shop);
+  // With no remote, and with one that calls `main` its default branch.
+  assert.equal(joinOf(shop), "joined");
+  asMerged(shop);
+  git(shop, "update-ref", "refs/remotes/origin/main", "refs/heads/main");
+  git(shop, "update-ref", "refs/remotes/origin/an-old-one", "refs/heads/an-old-one");
+  assert.equal(joinOf(shop), "joined");
+});
+
+test("a folder stands on the default branch where the profile that is merged names it, and not where its own does", () => {
+  const shop = aProject();
+  assert.equal(standsOnDefault(shop), true);
+  git(shop, "switch", "--quiet", "--create", "a-change");
+  assert.equal(standsOnDefault(shop), false);
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "a-change" }');
+  commitAll(shop);
+  assert.equal(standsOnDefault(shop), false);
+  git(shop, "branch", "--quiet", "--force", "main", "HEAD");
+  assert.equal(standsOnDefault(shop), true);
+  git(shop, "switch", "--quiet", "main");
+  assert.equal(standsOnDefault(shop), false);
+  git(shop, "switch", "--quiet", "--detach", "a-change");
+  assert.equal(standsOnDefault(shop), false);
+});
+
+test("with no profile merged, the default branch is the one that `origin` calls so, and else a usual one", () => {
+  const shop = aProject();
+  git(shop, "branch", "--quiet", "--move", "trunk");
+  // No usual one is there, and nothing says that this is the default one. A join that names it is still told as one.
+  assert.equal(standsOnDefault(shop), false);
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "trunk" }');
+  assert.equal(joinOf(shop), "begun");
+  rmSync(join(shop, "honsha.json"));
+  git(shop, "update-ref", "refs/remotes/origin/trunk", "HEAD");
+  assert.equal(standsOnDefault(shop), false);
+  git(shop, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
+  assert.equal(standsOnDefault(shop), true);
+  git(shop, "switch", "--quiet", "--create", "main");
+  assert.equal(standsOnDefault(shop), false);
+  git(shop, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+  assert.equal(standsOnDefault(shop), true);
+  // Where there is an `origin`, a usual name alone makes no branch the default one.
+  git(shop, "remote", "add", "origin", pathToFileURL(shop).href);
+  assert.equal(standsOnDefault(shop), false);
+});
+
+test("a merged profile that cannot be read says no default branch, and a repository with no commit has nothing to look at", () => {
+  const shop = aProject();
+  writeFileSync(join(shop, "honsha.json"), "{");
+  commitAll(shop);
+  assert.equal(standsOnDefault(shop), false);
+  // A commit with no branch and no tag, as of a revision that was fetched alone, is one to look at.
+  const alone = temporaryFolder();
+  repository(alone);
+  git(alone, "fetch", "--quiet", pathToFileURL(shop).href, "HEAD");
+  git(alone, "checkout", "--quiet", "FETCH_HEAD");
+  assert.equal(standsOnDefault(alone), false);
+  const empty = temporaryFolder();
+  repository(empty);
+  git(empty, "symbolic-ref", "HEAD", "refs/heads/trunk");
+  assert.equal(standsOnDefault(empty), true);
+  // With no commit of its own, a branch where others hold some is told by its name.
+  const orphan = aProject();
+  git(orphan, "symbolic-ref", "HEAD", "refs/heads/docs");
+  assert.equal(standsOnDefault(orphan), false);
+});
+
 const OFF = '{ "modulesOff": ["guards", "upkeep", "flow"] }';
 
 function merged(shop: string, profile: string): void {
@@ -131,6 +210,9 @@ test("a project publishes from its default branch where its folder and that bran
   commitAll(shop);
   // With no remote the branch on this machine is the merged one.
   assert.equal(joinOf(shop), "publishes");
+  // With one, that branch is the default one only where `origin` is known to call it so.
+  git(shop, "remote", "add", "origin", pathToFileURL(shop).href);
+  assert.equal(joinOf(shop), "joined");
   asMerged(shop);
   assert.equal(joinOf(shop), "publishes");
 });
@@ -407,6 +489,20 @@ test("an `origin` that stops to answer is an error, at each thing that it is ask
   }
   answers(3);
   assert.deepEqual(worksOf(shop), on("develop"));
+});
+
+test("in a clone that lacks the files of the last commit git brings them, and a project that has not joined is told as one", () => {
+  const from = aProject();
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const shop = join(temporaryFolder(), "shop");
+  git(from, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
+  writeFileSync(join(from, "one.txt"), "one\n");
+  commitAll(from);
+  git(shop, "fetch", "--quiet", "origin");
+  assert.equal(joinOf(shop), "none");
+  writeFileSync(join(from, "honsha.json"), "{}");
+  commitAll(from);
+  assert.deepEqual(worksOf(shop), on("main"));
 });
 
 test("a default branch whose files git cannot list is an error, and is not one without a profile", (context) => {

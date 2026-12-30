@@ -50,6 +50,9 @@ test("a command where no home is, of a module that is off, or on files of anothe
   const off = machine({ modulesOff: ["backlog"] });
   assert.match(run(["backlog"], off).err, /^honsha-hub: the module `backlog` \(.+\) is off in this home, /);
   assert.equal(run(["projects"], off).status, 0);
+  // What a skill needs in any folder answers in both.
+  for (const at of [none, off])
+    assert.match(run(["backlog", "look", "gone"], at).err, /^honsha-hub: \S.*gone is no folder$/m);
   for (const [format, said] of [
     [FORMAT + 1, `with \`claude plugin update honsha-hub@honsha\` in ${terminalFor()}, for the sessions`],
     [0, "`format` is no whole number from 1 on"],

@@ -28,7 +28,7 @@ import { line, printable, printed, shown, type Log } from "../../base/printing.t
 import { type Listed, nameProblem, noProject, readProjects } from "../../base/projects.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 import { levelsIn } from "./levels.ts";
-import { type Join, joinOf, landedIn } from "./project.ts";
+import { type Join, joinOf, landedIn, standsOnDefault } from "./project.ts";
 
 export interface Place {
   tracker: Tracker;
@@ -196,6 +196,10 @@ const WHERE_IT_STARTS: Record<Join, string> = {
   none: "in the project's folder, with no worktree: it has not joined Honsha yet",
 };
 
+const AT_THEIR_WORD =
+  " The folder does not stand on the project's default branch, or git does not know there which that is: run " +
+  "`honsha-hub backlog look <folder>` for it, tell them first what it says, and start the session once they say so.";
+
 function folderThere(root: string, entry: Entry): { project: string; folder: string } {
   const { project, folder } = folderOf(entry, readProjects(root));
   if (!isFolder(folder)) {
@@ -211,10 +215,14 @@ const referenceOf = (entry: Entry): string => `entry ${numbered(entry.number)} o
  * Of the entry the brief holds only its number and its project's name, which `readProjects` checked: anyone who writes
  * on the host may have typed the rest, which the session reads as data.
  */
-function briefOf(root: string, entry: Entry): { project: string; folder: string; stands: Join; brief: string[] } {
+function briefOf(
+  root: string,
+  entry: Entry,
+): { project: string; folder: string; stands: Join; asksFirst: boolean; brief: string[] } {
   const four = numbered(entry.number);
   const { project, folder } = folderThere(root, entry);
   const stands = joinOf(folder);
+  const asksFirst = stands !== "joined" && !standsOnDefault(folder);
   const tells =
     `tell the session that started this one, or the person where they did, that entry ${entry.number} is on the default ` +
     "branch, so that the entry is closed.";
@@ -236,7 +244,7 @@ function briefOf(root: string, entry: Entry): { project: string; folder: string;
       : "- Once the change waits for the person's merge, end your turn with where it is. Once it is merged, or published " +
         `where the project publishes, clear what a work left with \`honsha work clear\`, and ${tells}`,
   ];
-  return { project, folder, stands, brief };
+  return { project, folder, stands, asksFirst, brief };
 }
 
 export interface NewEntry {
@@ -392,7 +400,7 @@ export function backlogStart(
     log(`No session starts for ${four}: the error says why.`);
     throw error;
   }
-  const { project, folder, stands, brief } = session;
+  const { project, folder, stands, asksFirst, brief } = session;
   log(line("ok", `${four} is started`));
   log("");
   log(`The first message of the session of ${four}, which is this brief and nothing else:`);
@@ -410,7 +418,7 @@ export function backlogStart(
   }
   log("");
   log(
-    `Start the session of ${four} now, in ${folder}, ${WHERE_IT_STARTS[stands]}. Where none starts, run \`honsha-hub backlog stop ${number}\`.`,
+    `Start the session of ${four} ${asksFirst ? "only at the person's word" : "now"}, in ${folder}, ${WHERE_IT_STARTS[stands]}.${asksFirst ? AT_THEIR_WORD : ""} Where none starts, run \`honsha-hub backlog stop ${number}\`.`,
   );
 }
 

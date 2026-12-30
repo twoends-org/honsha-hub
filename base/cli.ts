@@ -49,7 +49,11 @@ export function main(args: string[], standIns: StandIns = {}): number {
       return 1;
     }
     const { module, command, rest } = found;
-    if (module.always !== true && !modulesOn(readSettings(hubFolder()), modules).includes(module)) {
+    if (
+      module.always !== true &&
+      command.always !== true &&
+      !modulesOn(readSettings(hubFolder()), modules).includes(module)
+    ) {
       throw new Error(offHere(module));
     }
     command.run(given(command.name, rest, command.takes), {

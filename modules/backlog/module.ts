@@ -2,6 +2,7 @@
 
 import type { Context, Module } from "../../base/module.ts";
 import { line, wordsOf } from "../../base/printing.ts";
+import { backlogLook } from "./look.ts";
 import { trackerModule, trackerOf } from "./tracker.ts";
 import type { Takes } from "../../base/words.ts";
 import {
@@ -32,6 +33,7 @@ const module: Module = {
     "Which entry comes next, and which are still to sort",
     "What is refused in an entry: a secret, a sign that hides or turns a line",
     "The brief of the session that carries an entry out, and the mark that one is started",
+    "How a folder stands before a session begins in it: its branch, and what is not committed or not published",
     "Whether the change of an entry is on the default branch, and the close of the entry once it is",
     "The sessions of a change that touches more than one repository, one for each and side by side",
   ],
@@ -121,6 +123,19 @@ const module: Module = {
       takes: ONE_NUMBER,
       run({ words: [word] }, context) {
         backlogStop(kept(context)(), numberOf("backlog stop", word), context.log);
+      },
+    },
+    {
+      name: "backlog look",
+      usage: "backlog look <folder>",
+      summary:
+        "Say how a folder stands before a session begins in it with no worktree: which branch it is on, which is the " +
+        "default one and who made the commits between them, what is not committed and what is not published, and " +
+        "whether the person is to be told first. It changes nothing, and asks no remote.",
+      takes: { says: "one folder", words: [1, 1] },
+      always: true,
+      run({ words: [folder = ""] }, { log }) {
+        backlogLook(process.cwd(), folder, log);
       },
     },
     {

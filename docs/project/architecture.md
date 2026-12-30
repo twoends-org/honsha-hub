@@ -39,7 +39,8 @@ commands with each module's folder taken away.
 
 Each script says how it does its part; what binds several is here.
 
-- **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first.
+- **Every command** acts on the home that the machine names, from whatever folder it runs in, and reads its settings first, but
+  `backlog look`: that one acts on the folder that it is given, and asks nothing of the home.
 - **`init`** writes what is missing and nothing else, so it is also how another machine learns where the home is, and how a
   home gets what a module that is turned on needs. It makes no home inside the plugin's folder, inside another repository, nor
   in the user's home directory or a folder that holds it. A document of the home that is a
@@ -102,14 +103,26 @@ Each script says how it does its part; what binds several is here.
   Where the system opens a copy's path as a file of another name, as `settings.JSON` where capitals do not count, that file is
   the one held against the copy, named and replaced, under the name that it has; where neither the system nor the file's
   number says which it is, that is said and nothing is written (`pathAsHeld` in `base/files.ts`).
-- **The backlog** asks the host at every command: there is no copy that could fall behind. A command that writes reads the
+- **The backlog** asks the host at every command but `backlog look`: there is no copy that could fall behind. A command that writes reads the
   entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
   joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it is known to publish from its
-  default branch; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
-  the default branch that `origin` stands on now, by the words that this text gave, and closes nothing.
+  default branch; one that has not joins in the folder itself. It is known to publish only where the clone knows a default
+  branch, `origin`'s where it has one, and the profile there names, or leaves to be, the same branch as the folder's own does
+  (`main` where one names none): else it gets a worktree. A session that takes no worktree starts at once where the folder
+  stands on the default branch, by the merged profile and never by the folder's own, and elsewhere once the person was told
+  which branch is there and said so. **`backlog landed`** looks for the entry on the default branch that `origin` stands on
+  now, by the words that this text gave, and closes nothing.
+- **`backlog look`** says how a folder stands before a session begins in it with no worktree, for the skill `dispatch`: the
+  branch, what is not committed, and what is not published of that branch and of the default one. By one function,
+  `standingOf` in `modules/backlog/project.ts`, it and `backlog start` tell the default branch. Where there is an `origin`,
+  that is the branch that git knows as its default one, or the one that the profile there names, and no other counts as it for
+  having a usual name: `git remote set-head origin --auto` tells a clone that does not know. Of a branch the command counts the
+  commits by author, so that a long one hides nobody but beyond the twentieth. In a clone made without some of its objects it
+  asks the remote for none, and ends in an error where git is older than 2.45 and could not be told so. The skill acts in any
+  folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
 
 ## What is read of the plugin Honsha
 
@@ -139,8 +152,9 @@ module is off where both the folder's profile and the merged one name it under `
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first.
 - **The person follows a project's work in that project's session**, and answers there. The session that starts
   it closes the entry: it carries nobody's word, and watches nothing.
-- **A change in more than one repository has a session for each**, side by side, which starts with no question to the person:
-  they asked for the change already. Honsha keeps one open round of review for each session's folder, so one session would do
+- **A change in more than one repository has a session for each**, side by side, which starts with no question to the person,
+  who asked for the change already, but for a folder of which `backlog look` says that they are to be told first: on another
+  branch than the default one, or with work not committed or not published, or where git does not know the default branch. Honsha keeps one open round of review for each session's folder, so one session would do
   the repositories one after the other. What two of them have to change together stays in one.
   A part waits where a folder that it changes with no worktree holds another's work that is not committed or not published,
   since two sessions on one branch would publish each other's commits.
@@ -206,7 +220,7 @@ module is off where both the folder's profile and the merged one name it under `
   nobody for anything, open no window, and end within a time. git takes no repository that lies among a folder's own files,
   and runs no hook, of a folder or of a configuration, but two that are the person's: one that their configuration brings, by
   an `includeIf`, to the folder that `honsha-hub init` makes a repository of; and one that `git -c` keeps on, where the
-  command is started by a git that was given it.
+  command is started by a git that was given it. git tidies up nothing by itself either, in any folder.
 - **What runs by itself writes nothing in a project**: `due` runs the doctor with `--read-only`, which puts no git hook
   in place, and never the one that writes in its place, and fetches nothing there, but where git is older than 2.45 and
   the clone was made without some of its objects: git then brings by itself the ones that it is asked about.
@@ -222,7 +236,10 @@ module is off where both the folder's profile and the merged one name it under `
 - **The configuration in the `.git` of a folder** says where `origin` is, and nothing of how it is reached: this plugin, but
   for a look at the index of the home and one at its worktrees, which ask no remote, runs no git in a folder whose own names
   a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
-  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
+  helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). `backlog look`
+  asks `git status` too, which filters files by programs: it turns each filter off by its name, the person's own as well
+  (`runGitUnfiltered`), and looks at no file inside a submodule, which has a configuration of
+  its own. No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. For Honsha's own
   commands, which run git in the folder of every project and in the home, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
   environment.
