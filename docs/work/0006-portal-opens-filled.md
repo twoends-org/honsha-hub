@@ -125,7 +125,18 @@ Approved: 2026-12-30, the whole plan as it stands here, with the settings read o
 
 ### What changed
 
-<what is true now, in a few lines>
+The portal keeps its last answers in `~/.honsha-hub-portal.json`, for the user alone, and the next one opens with them, each with its age. How a project stands counts as fresh for 15 minutes and its last
+changes for one, from one opening to the next; "Read again" reads all. A reading that fails leaves the last answer in its place, and the card says when it failed and why. While something is read the page asks for the one after it,
+and the server answers as a reading ends. Each source has its own time in the file, so the settings can become one with no new form of it.
+
+Tried by the session on 2026-12-30, on Windows and on the person's own home, of three projects and the home:
+
+- With no file, the page was whole after 18.5 seconds, in 7 loads, with 40 requests to GitHub's API. The next two openings gave a page with all four cards filled 0.87 and 0.95 seconds after the command was started, a start of Node.js for the
+  trial among them, in one load and with no request to GitHub. The browser itself is not in that time: a program took its place.
+- In the session's browser the page opened filled, "Read again" led to the page that is being read and back to the page's own address, with the new time on each card.
+- With a page of a trial that asks for the next one in the same way, Edge and Firefox drew each page within half a second, while the request for the next was held for 4 seconds.
+- With GitHub out of reach, the real Honsha's answer was one that takes no place of a last answer that knew more.
+- With each of eight lines of the change taken out or turned in turn, a test failed.
 
 ### Deviations
 

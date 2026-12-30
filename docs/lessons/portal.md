@@ -5,3 +5,9 @@
 - Symptom: a session could not look at the page of the portal: `honsha-hub portal` opens it in the browser of the person, and its address, which lets one browser in once, is printed nowhere.
 - Cause: the address stands only in `honsha-portal.html` of the user home directory, which goes as soon as it was used.
 - Do: call `open(hubFolder(), console.log, <idle milliseconds>, [process.execPath, <a script that copies the file it is given>])` of `modules/portal/open.ts`, and give the address in the copy to the browser of the session; for a look at the data alone, run `node modules/portal/look.ts standing <folder>`.
+
+## 2026-12-30, 0006-portal-opens-filled
+
+- Symptom: to see whether a browser draws a page of the portal while the request for the next one is held, the tools of the session's browser pane were of no use: they refuse a page that is loading, and no paint was reported there.
+- Cause: the page asks for the one after it at once, so it is loading as long as something is read, and a pane that is hidden draws nothing.
+- Do: serve a trial page with the same `Refresh: 0` that sends each entry of a `PerformanceObserver` of `paint` to its server, and open it with `msedge --headless=new` and `firefox --headless`, each with a profile of its own; Firefox reports `first-contentful-paint` alone.
