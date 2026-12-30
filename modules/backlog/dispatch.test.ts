@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { PLUGIN_ROOT } from "../../base/paths.ts";
 import { committed, git, slashes, temporaryFolder } from "../../base/testing.ts";
+import { standsOnDefault } from "./project.ts";
 
 const skill = readFileSync(join(PLUGIN_ROOT, "modules/backlog/skills/dispatch/SKILL.md"), "utf8").replaceAll(
   "\r\n",
@@ -43,32 +44,52 @@ test("the background has no place to fill in, and is as long as the desktop app 
   assert.deepEqual(more, []);
 });
 
-/** What each command that looks at a folder prints of it, typed as the skill has it: a shell takes the quotes away. */
-function lookedAt(folder: string): string[] {
-  // The merged profile is the third: where there is none, as in a clone of these tests, git ends in an error.
-  const commands = [...skill.matchAll(/`git ([^`]*-C <folder> [^`]*)`/g)].map(([, words = ""]) =>
-    words.split(/\s+/).map((word) => word.replace(/^'(.*)'$/, "$1")),
+/** The commands that look at a folder, typed as the skill has them: a shell takes the quotes away. */
+const LOOKS = [...skill.matchAll(/`git ([^`]*-C <folder> [^`]*)`/g)].map(([, words = ""]) =>
+  words.split(/\s+/).map((word) => word.replace(/^'(.*)'$/, "$1")),
+);
+
+function look(folder: string, which: number, places: Record<string, string> = {}): string {
+  const words = LOOKS[which] ?? assert.fail("the skill has no such command");
+  return git(
+    folder,
+    ...words.map((word) =>
+      word.replace(/<(\w+)>/, (_, place: string) => ({ folder, ...places })[place] ?? assert.fail(place)),
+    ),
   );
-  assert.equal(commands.length, 5);
-  const typed = (words: string[]): string => git(folder, ...words.map((word) => (word === "<folder>" ? folder : word)));
-  return commands.filter((words) => !words.includes("cat-file")).map(typed);
+}
+
+const knows = (folder: string, name: string): boolean => git(folder, "for-each-ref", name) !== "";
+
+/** The default branch, found by the steps that the skill gives. */
+function defaultIn(folder: string): string {
+  const printed = new Map(
+    look(folder, 2)
+      .split("\n")
+      .map((line) => line.split("\t") as [string, string]),
+  );
+  const first = LOOKS[2]?.find((word) => printed.has(word)) ?? assert.fail("git knows no default branch");
+  if (git(folder, "ls-tree", first, "--", "honsha.json") === "") return printed.get(first) || first;
+  const { defaultBranch = "main" } = JSON.parse(look(folder, 3, { first })) as { defaultBranch?: string };
+  const merged = `refs/remotes/origin/${defaultBranch}`;
+  return knows(folder, merged) ? merged : `refs/heads/${defaultBranch}`;
 }
 
 /** What is not committed there, and what is not published. */
 function seenIn(folder: string): [string, string] {
-  const [status = "", unpublished = ""] = lookedAt(folder);
-  return [status.split("\n").slice(1).join("\n"), unpublished];
+  return [look(folder, 0).split("\n").slice(1).join("\n"), look(folder, 1)];
 }
 
 /** The branch that the folder stands on, the default one, and the commits that the first has beyond it. */
 function branchIn(folder: string): [string, string, string] {
-  const [status = "", , standard = "", commits = ""] = lookedAt(folder);
-  return [status.split("\n")[0] ?? "", standard, commits.replaceAll(/^[0-9a-f]+\t/gm, "")];
+  const standard = defaultIn(folder);
+  const commits = look(folder, 4, { default: standard }).replaceAll(/^[0-9a-f]+\t/gm, "");
+  return [look(folder, 0).split("\n")[0] ?? "", standard, commits];
 }
 
-function cloned(): string {
+function cloned(from: string = committed()): string {
   const folder = join(temporaryFolder(), "a-tool");
-  git(temporaryFolder(), "clone", "--quiet", pathToFileURL(committed()).href, folder);
+  git(temporaryFolder(), "clone", "--quiet", pathToFileURL(from).href, folder);
   return folder;
 }
 
@@ -143,6 +164,63 @@ test("a folder shows the branch that it stands on, the default one, and who made
   assert.deepEqual(branchIn(folder), ["## HEAD (no branch)", standard, commits]);
 });
 
+test("the skill finds the default branch where `backlog start` does", () => {
+  const develop = '{ "defaultBranch": "develop" }';
+  for (const [profile, origin, own, expected] of [
+    [null, ["HEAD", "main"], ["main"], "refs/remotes/origin/main"],
+    ["{}", ["HEAD", "main"], ["main"], "refs/remotes/origin/main"],
+    [develop, ["HEAD", "main", "develop"], ["main", "develop"], "refs/remotes/origin/develop"],
+    [develop, ["main", "develop"], ["develop"], "refs/remotes/origin/develop"],
+    [develop, [], ["main", "develop"], "refs/heads/develop"],
+    [null, ["main"], ["master"], "refs/remotes/origin/main"],
+    [null, [], ["master"], "refs/heads/master"],
+  ] as const) {
+    const folder = committed((made) => {
+      if (profile !== null) writeFileSync(join(made, "honsha.json"), profile);
+    });
+    git(folder, "switch", "--quiet", "--detach");
+    git(folder, "branch", "--quiet", "--delete", "main");
+    for (const name of origin) {
+      if (name === "HEAD") git(folder, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+      else git(folder, "update-ref", `refs/remotes/origin/${name}`, "HEAD");
+    }
+    for (const name of own) git(folder, "branch", "--quiet", name);
+    assert.equal(defaultIn(folder), expected);
+    for (const name of own) {
+      git(folder, "switch", "--quiet", name);
+      assert.equal(standsOnDefault(folder), expected.endsWith(`/${name}`), `${expected}, on ${name}`);
+    }
+  }
+});
+
+test("where the profile names another branch than `origin` does, the commits are those beyond that one", () => {
+  const folder = cloned(
+    committed((made) => writeFileSync(join(made, "honsha.json"), '{ "defaultBranch": "develop" }')),
+  );
+  commit(folder);
+  git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/develop");
+  git(folder, "switch", "--quiet", "--create", "somebody-s");
+  assert.equal(branchIn(folder)[2], "");
+  git(folder, "commit", "--quiet", "--allow-empty", "--message", "feat: one");
+  assert.match(branchIn(folder)[2], /^\S+\t\S+\tfeat: one$/);
+});
+
+test("the look at the merged profile asks the remote for nothing that the clone lacks", () => {
+  const from = committed((made) => writeFileSync(join(made, "honsha.json"), "{}"));
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const folder = join(temporaryFolder(), "a-tool");
+  git(from, "clone", "--quiet", "--no-checkout", "--filter=blob:none", pathToFileURL(from).href, folder);
+  const elsewhere = temporaryFolder();
+  const ran = slashes(join(elsewhere, "ran"));
+  const program = slashes(join(elsewhere, "program.sh"));
+  writeFileSync(program, `#!/bin/sh\n: > "${ran}"\n`, { mode: 0o755 });
+  git(folder, "config", "remote.origin.uploadpack", `sh "${program}"`);
+  assert.throws(() => defaultIn(folder));
+  assert.equal(existsSync(ran), false);
+  assert.throws(() => git(folder, "cat-file", "blob", "refs/remotes/origin/HEAD:honsha.json"));
+  assert.ok(existsSync(ran));
+});
+
 /** Each has a folder's own git name a program, which the plain command then starts. */
 const PROGRAMS: Record<string, { command: string; names: (folder: string, program: string) => void }> = {
   "the watcher of its files": {
@@ -180,6 +258,7 @@ for (const [what, { command, names }] of Object.entries(PROGRAMS)) {
     writeFileSync(program, `#!/bin/sh\n: > "${ran}"\n`, { mode: 0o755 });
     names(folder, program);
     assert.equal(seenIn(folder)[0], "");
+    branchIn(folder);
     assert.equal(existsSync(ran), false);
     git(folder, command);
     assert.ok(existsSync(ran));
