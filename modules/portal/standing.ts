@@ -21,8 +21,6 @@ export interface Unknown {
   said: string | null;
   /** Whether another reading may know it with nobody changing anything, as where a host did not answer. */
   passes: boolean;
-  /** Which thing of that part, as the scan or the host: null is the whole of it. */
-  what: string | null;
 }
 
 export interface Standing {
@@ -43,32 +41,23 @@ export const unknown = (
   of: Unknown["of"],
   why: Why,
   said: string | null = null,
-  { passes = MAY_PASS.has(why), what = null }: Partial<Pick<Unknown, "passes" | "what">> = {},
-): Unknown => ({ of, why, said: said === null ? null : shown(said, WORDS_LIMIT), passes, what });
+  passes = MAY_PASS.has(why),
+): Unknown => ({ of, why, said: said === null ? null : shown(said, WORDS_LIMIT), passes });
 
-/** What a line says is not known. Those of no kind are one thing: their words are another each time. */
-const unknownLine = (of: Unknown["of"], item: Item): Unknown =>
-  unknown(of, "said", item.text, { passes: !stands(item), what: whatOf(item) });
-
-function whatOf(item: Item): string {
-  if (item.about === "review") return item.name;
-  return item.about === "standard" ? `standard ${item.title}` : (item.about ?? "other");
+export interface Cause {
+  /** The first that may pass. */
+  why: Unknown;
+  /** What is not known until somebody acts, which the last answer does not say. */
+  stays: Unknown[];
 }
 
-const partsOf = ({ of }: Unknown): readonly Unknown["of"][] => (of === null ? PARTS : [of]);
-
-/**
- * What a new answer does not know, for a cause that may pass, where the last one had no such cause for the same thing: null
- * where nothing is lost by putting the new one in its place.
- */
-export function lost(last: Unknown[], next: Unknown[]): Unknown | null {
-  const before = last.filter(({ passes }) => passes);
-  const wasUnknown = (part: Unknown["of"], what: string | null): boolean =>
-    before.some((each) => partsOf(each).includes(part) && (each.what === null || each.what === what));
-  return next.find((each) => each.passes && !partsOf(each).every((part) => wasUnknown(part, each.what))) ?? null;
+/** Why a new answer takes no place of the last one, which knew all: null where it takes it. */
+export function failureOf(last: Unknown[], next: Unknown[]): Cause | null {
+  const why = next.find(({ passes }) => passes);
+  return last.length > 0 || why === undefined ? null : { why, stays: next.filter(({ passes }) => !passes) };
 }
 
-/** The last answer, where the next one lost some of it: what that one found all the same is not passed over. */
+/** The last answer, where the next one failed: what that one found all the same is not passed over. */
 export const withFound = (last: Standing, next: Standing): Standing => ({
   ...last,
   vulnerabilities: Math.max(last.vulnerabilities, next.vulnerabilities),
@@ -140,10 +129,10 @@ function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "op
       ...(isScanned && isCodeSaid ? [] : [unknown("security", isOff ? "off" : "unsaid")]),
       // An older Honsha says that no alert is open, and not whether anything looked.
       ...(items.some((item) => isCleanCode(item) && item.scanned === undefined) ? [unknown("security", "older")] : []),
-      ...items.filter(tellsNothing).map((item) => unknownLine("security", item)),
+      ...items.filter(tellsNothing).map((item) => unknown("security", "said", item.text, !stands(item))),
       ...items
         .filter((item) => isUnknown(item) && !OF_SECURITY.has(item.about))
-        .map((item) => unknownLine("open", item)),
+        .map((item) => unknown("open", "said", item.text, !stands(item))),
     ],
     isCodeUnread: items.some((item) => isCleanCode(item) && item.scanned === false),
   };
@@ -162,13 +151,13 @@ function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
     open: count(others, (item) => !isDone(item) && !isUnknown(item)),
     unknown: [
       ...(isSaid ? [] : [unknown("reviews", "unsaid")]),
-      ...reviews.filter(isUnknown).map((item) => unknownLine("reviews", item)),
-      ...others.filter(isUnknown).map((item) => unknownLine("open", item)),
+      ...reviews.filter(isUnknown).map((item) => unknown("reviews", "said", item.text, !stands(item))),
+      ...others.filter(isUnknown).map((item) => unknown("open", "said", item.text, !stands(item))),
     ],
   };
 }
 
-const keyOf = ({ of, why, said, what }: Unknown): string => JSON.stringify([of, why, said, what]);
+const keyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, said]);
 
 const isUnjoined = (said: Said): boolean => "why" in said && said.joined === false;
 

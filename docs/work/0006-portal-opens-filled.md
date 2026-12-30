@@ -126,7 +126,7 @@ Approved: 2026-12-30, the whole plan, with the settings read once a day left to 
 ### What changed
 
 The portal keeps its last answers in `~/.honsha-hub-portal.json`, for the user alone, and the next one opens with them, each with its age. How a project stands counts as fresh for 15 minutes and its last
-changes for one, from one opening to the next; "Read again" reads all. A reading that fails leaves the last answer in its place, and the card says when it failed and why. While something is read the page asks for the one after it,
+changes for one, from one opening to the next; "Read again" reads all. A reading that fails leaves a last answer that knew all in its place: the card says among the lines of the state when it failed and why, and marks nothing as good. While something is read the page asks for the one after it,
 and the server answers as a reading ends. Two portals opened together read each project once. Each source has its own time in the file, so the settings can become one with no new form of it.
 
 Tried by the session on 2026-12-30, on Windows and on the person's own home, of three projects and the home:
@@ -135,15 +135,15 @@ Tried by the session on 2026-12-30, on Windows and on the person's own home, of 
   trial among them, in one load and with no request to GitHub. The browser itself is not in that time: a program took its place.
 - In the session's browser the page opened filled, "Read again" led to the page that is being read and back to the page's own address, with the new time on each card.
 - With a page of a trial that asks for the next one in the same way, Edge and Firefox drew each page within half a second, while the request for the next was held for 4 seconds.
-- With GitHub out of reach, the real Honsha's answer was one that takes no place of a last answer that knew more.
+- With GitHub out of reach, "Read again" left on all four cards the numbers of before, with their time and with the failure and why among the lines of the state, and no mark of what is well. Once GitHub answered again the next reading took their place.
+- With the code as it is now, the page came filled 0.47 seconds after the command, in one load that began no reading: the proof of the criterion 9.
 - With the code as it was after the first round of the review, a second portal opened 2.5 seconds after the first: the two made 40 requests together, as one alone, and a third opened filled 0.71 seconds after the command, with none.
 - On Windows, with two programs that wrote the file without rest for 5 seconds and a third that read it, no write and no reading was refused. Without the new tries three writes in four were.
-- With each of some thirty lines of the change taken out or turned in turn, a test failed.
+- With each of some forty lines of the change taken out or turned in turn, a test failed.
 
 ### Deviations
 
-- A last answer that stays beside a reading that failed counts as many vulnerabilities, alerts, reviews and open points as that reading found, where these are more. The plan had it stay just as it was.
-- A reading that has begun is marked in the file, and another portal waits for its answer, for 200 seconds at most, so that two openings within one round ask GitHub once. The plan did not name it.
+none
 
 ### Left over
 

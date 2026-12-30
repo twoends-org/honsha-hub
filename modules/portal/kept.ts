@@ -8,17 +8,16 @@ import { objectIn, objectOf } from "../../base/files.ts";
 import { writeOwnFile } from "../../base/own-file.ts";
 import type { Change, Changes } from "./changes.ts";
 import type { Seen, Source } from "./look.ts";
-import { isWhy, PARTS, type Standing, type Unknown } from "./standing.ts";
+import { type Cause, isWhy, PARTS, type Standing, type Unknown } from "./standing.ts";
 
-export interface Failure {
+export interface Failure extends Cause {
   at: Date;
-  why: Unknown;
 }
 
 export interface KeptAnswer<What> {
   /** Null where the first reading has not ended. */
   last: { at: Date; what: What } | null;
-  /** The reading that came after the last answer and did not know what that one knew. */
+  /** The reading that came after a last answer that knew all, and did not. */
   failed: Failure | null;
   /** When the reading began that has not ended yet, in whichever portal. */
   begun: Date | null;
@@ -53,13 +52,12 @@ function dateIn(value: unknown): Date {
 }
 
 function unknownIn(value: unknown): Unknown {
-  const { of, why, said, passes, what } = objectOf(value);
+  const { of, why, said, passes } = objectOf(value);
   return {
     of: held(isPart, of),
     why: held(isWhy, why),
     said: held(isTextOrNull, said),
     passes: held(isYesOrNo, passes),
-    what: held(isTextOrNull, what),
   };
 }
 
@@ -90,10 +88,13 @@ function answerIn<What>(value: unknown, whatIn: (value: unknown) => What): KeptA
   try {
     const { last, failed, begun } = objectOf(value);
     const { at, what } = objectOf(last);
-    const { at: failedAt, why } = objectOf(failed);
+    const { at: failedAt, why, stays } = objectOf(failed);
     return {
       last: last === null ? null : { at: dateIn(at), what: whatIn(what) },
-      failed: failed === null ? null : { at: dateIn(failedAt), why: unknownIn(why) },
+      failed:
+        failed === null
+          ? null
+          : { at: dateIn(failedAt), why: unknownIn(why), stays: held(isList, stays).map(unknownIn) },
       begun: begun === null ? null : dateIn(begun),
     };
   } catch (error) {
@@ -112,7 +113,11 @@ function sourcesIn(value: unknown): KeptSources {
 const REFUSED_FOR_A_MOMENT = new Set(["EPERM", "EACCES", "EBUSY"]);
 const PAUSE_MS = 10;
 
-function onceLetThrough<Given>(act: () => Given, triesLeft = 20): Given {
+/** Nobody is answered during these pauses: whoever was refused after all of them asks for `ONCE` until it is let through. */
+export const PATIENT = 20;
+export const ONCE = 0;
+
+function onceLetThrough<Given>(act: () => Given, triesLeft: number): Given {
   try {
     return act();
   } catch (error) {
@@ -124,11 +129,11 @@ function onceLetThrough<Given>(act: () => Given, triesLeft = 20): Given {
 }
 
 /** What is not there, or cannot be read, was never kept: it is read anew from the project. */
-export function readKept(file: string): Kept {
+export function readKept(file: string, tries = PATIENT): Kept {
   let all: Record<string, unknown>;
   try {
     all = objectIn(
-      onceLetThrough(() => readFileSync(file, "utf8")),
+      onceLetThrough(() => readFileSync(file, "utf8"), tries),
       file,
     );
   } catch {
@@ -138,11 +143,11 @@ export function readKept(file: string): Kept {
 }
 
 /** Another portal that reads it meanwhile finds the file before it or the new one, and never a part of either. */
-export function writeKept(file: string, kept: Kept): void {
+export function writeKept(file: string, kept: Kept, tries = PATIENT): void {
   const whole = `${file}.${randomUUID()}.tmp`;
   try {
     writeOwnFile(whole, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
-    onceLetThrough(() => renameSync(whole, file));
+    onceLetThrough(() => renameSync(whole, file), tries);
   } catch (error) {
     rmSync(whole, { force: true });
     throw error;

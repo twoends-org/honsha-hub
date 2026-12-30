@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { temporaryFolder } from "../../base/testing.ts";
-import { type Kept, keptFile, readKept, writeKept } from "./kept.ts";
+import { type Kept, keptFile, ONCE, readKept, writeKept } from "./kept.ts";
 import { unknown } from "./standing.ts";
 
 const KEPT: Kept = new Map([
@@ -26,7 +26,11 @@ const KEPT: Kept = new Map([
             isCodeUnread: true,
           },
         },
-        failed: { at: new Date(2000), why: unknown(null, "failed", "it broke") },
+        failed: {
+          at: new Date(2000),
+          why: unknown(null, "failed", "it broke"),
+          stays: [unknown("security", "said", "off", false)],
+        },
         begun: null,
       },
       changes: {
@@ -86,7 +90,8 @@ test("a source that is lacking, or not known here, or in another form, leaves th
     { ...standing, last: undefined },
     { ...standing, begun: undefined },
     { ...standing, begun: "yesterday" },
-    { ...standing, failed: { ...standing.failed, why: { ...standing.failed.why, what: undefined } } },
+    { ...standing, failed: { ...standing.failed, why: { ...standing.failed.why, passes: undefined } } },
+    { ...standing, failed: { ...standing.failed, stays: undefined } },
     { ...standing, last: { ...standing.last, at: "yesterday" } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: "3" } } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: -1 } } },
@@ -95,7 +100,7 @@ test("a source that is lacking, or not known here, or in another form, leaves th
       last: { ...standing.last, what: { ...standing.last.what, unknown: [{ of: "all", why: "failed" }] } },
     },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, unknown: undefined } } },
-    { ...standing, failed: { at: standing.last.at, why: { ...standing.failed.why, why: "toString" } } },
+    { ...standing, failed: { ...standing.failed, why: { ...standing.failed.why, why: "toString" } } },
     { ...standing, failed: undefined },
   ];
   for (const each of wrong) {
@@ -139,6 +144,14 @@ test("a file that another portal has for a moment is written and read once that 
   refusing(context, 3);
   writeKept(file, KEPT);
   assert.deepEqual(readKept(file), KEPT);
+});
+
+test("whoever asks for one try waits for nobody", (context) => {
+  const file = fileIn();
+  writeKept(file, KEPT);
+  refusing(context, 1);
+  assert.throws(() => writeKept(file, KEPT, ONCE), /EPERM/);
+  assert.deepEqual(readKept(file, ONCE), new Map());
 });
 
 test("a file that cannot be written is an error, and leaves nothing beside it", () => {

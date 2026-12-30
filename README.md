@@ -154,7 +154,7 @@ Your home keeps the ones that you want: the first two are always on, and all the
   alone, and it ends by itself an hour after you last loaded it, which the page then says. How a project stands takes some seconds the first time: the
   page fills by itself. From then on it opens with what it read last, says when that was, and reads again what is old: how a
   project stands after a quarter of an hour, so that GitHub is not asked too often, and its last changes after a minute. "Read
-  again" reads all at once. Where a new reading fails, the last answer stays, and the page says why. The last answers are in
+  again" reads all at once. Where a new reading fails, a last answer that knew all stays, and the page says so with why. The last answers are in
   `.honsha-hub-portal.json` in your user folder, for you alone: how many weak points there are, and not which, and the titles of
   the last changes. You can delete it when you like.
 - **To open the portal without a session**, ask for a file to double click once, and say in which folder, one that is in no

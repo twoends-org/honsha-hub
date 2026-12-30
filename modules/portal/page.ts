@@ -25,14 +25,19 @@ const NONE: Markup[] = [];
 const line = (mark: Mark, text: string): Markup =>
   markup`<li class="state"><i class="mark ${mark}" aria-hidden="true"></i><span>${text}</span></li>`;
 
-function unknownLine({ of, why, said }: Unknown, words: Words, opens = words.notKnown): Markup {
-  const what = of === null ? opens : words.notKnownOf[of];
-  // The words of a program are in English, whatever the page is in.
-  const quoted = said === null ? NONE : markup` <span class="said" lang="en">${said}</span>`;
-  return markup`<li class="state"><i class="mark off" aria-hidden="true"></i><span>${what}: ${words.why[why]}${said === null ? "" : ":"}${quoted}</span></li>`;
+/** `said` is of a program, whose words are in English, whatever the page is in. */
+function notKnown(text: string, said: string | null): Markup {
+  const quoted = said === null ? NONE : markup`: <span class="said" lang="en">${said}</span>`;
+  return markup`<li class="state"><i class="mark off" aria-hidden="true"></i><span>${text}${quoted}</span></li>`;
 }
 
-function standingLines(standing: Standing, words: Words): Markup[] {
+function unknownLine({ of, why, said }: Unknown, words: Words, opens = words.notKnown): Markup {
+  const what = of === null ? opens : words.notKnownOf[of];
+  return notKnown(`${what}: ${words.why[why]}`, said);
+}
+
+/** Where a reading after this answer failed, all may be well no longer: it is said, and not marked as good. */
+function standingLines(standing: Standing, hasFailed: boolean, words: Words): Markup[] {
   const { vulnerabilities, alerts, reviews, open, unknown, isCodeUnread } = standing;
   const found: [Mark, number, (count: number) => string][] = [
     ["crit", vulnerabilities, words.vulnerabilities],
@@ -43,7 +48,7 @@ function standingLines(standing: Standing, words: Words): Markup[] {
   const lines = found.flatMap(([mark, count, say]) => (count === 0 ? [] : [line(mark, say(count))]));
   const isWell = lines.length + unknown.length === 0;
   return [
-    ...(isWell ? [line("good", words.allWell)] : lines),
+    ...(isWell ? [line(hasFailed ? "off" : "good", words.allWell)] : lines),
     ...unknown.map((each) => unknownLine(each, words)),
     ...(isCodeUnread ? [markup`<li class="quiet">${words.codeUnread}</li>`] : []),
   ];
@@ -85,14 +90,13 @@ function when({ last, isReading }: Reading<unknown>, read: Words["standingRead"]
   return `${read(ageOf(last.at, words, now), hourOf(last.at, words))}${isReading ? `, ${words.readAgain}` : "."}`;
 }
 
-/** Why a program failed is in its own words. */
-function failureIn({ failed }: Reading<unknown>, say: Words["standingFailed"], words: Words, now: Date): Markup {
-  if (failed === null) return markup``;
-  const { why, said } = failed.why;
-  const failure = say(ageOf(failed.at, words, now), hourOf(failed.at, words));
-  if (said === null) return markup` ${failure}: ${words.why[why]}`;
-  const opens = why === "failed" ? failure : `${failure}: ${words.why[why]}`;
-  return markup` ${opens}: <span lang="en">${said}</span>`;
+function failureLines({ failed }: Reading<unknown>, say: Words["standingFailed"], words: Words, now: Date): Markup[] {
+  if (failed === null) return NONE;
+  const { at, why, stays } = failed;
+  const what = say(ageOf(at, words, now), hourOf(at, words));
+  // Why a program failed is in its own words.
+  const reason = why.why === "failed" ? "" : `: ${words.why[why.why]}`;
+  return [notKnown(`${what}${reason}`, why.said), ...stays.map((each) => unknownLine(each, words))];
 }
 
 const waiting = ({ isReading }: Reading<unknown>, words: Words): string =>
@@ -102,15 +106,17 @@ function insideOf({ read }: Card, words: Words, now: Date): Markup {
   if ("unknown" in read) return markup`<ul class="states">${unknownLine(read.unknown, words)}</ul>`;
   const { standing, changes } = read;
   const branch = changes.last !== null && "branch" in changes.last.what ? changes.last.what.branch : null;
-  const states = standing.last === null ? NONE : standingLines(standing.last.what, words);
-  return markup`${
-    standing.last === null
-      ? markup`<p class="quiet">${waiting(standing, words)}</p>`
-      : markup`<ul class="states">${states}</ul>`
-  }
+  const failures = [
+    ...failureLines(standing, words.standingFailed, words, now),
+    ...failureLines(changes, words.changesFailed, words, now),
+  ];
+  const states = standing.last === null ? NONE : standingLines(standing.last.what, failures.length > 0, words);
+  const lines = [...states, ...failures];
+  return markup`${standing.last === null ? markup`<p class="quiet">${waiting(standing, words)}</p>` : NONE}
+${lines.length === 0 ? NONE : markup`<ul class="states">${lines}</ul>`}
 <h3>${words.lastChanges} <span class="quiet">${branch === null ? "" : words.ofBranch(branch)}</span></h3>
 ${changes.last === null ? markup`<p class="quiet">${waiting(changes, words)}</p>` : changesIn(changes.last.what, words, now)}
-<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}${failureIn(standing, words.standingFailed, words, now)}${failureIn(changes, words.changesFailed, words, now)}</p>`;
+<p class="when">${when(standing, words.standingRead, words, now)} ${when(changes, words.changesRead, words, now)}</p>`;
 }
 
 const cardOf = (card: Card, words: Words, now: Date): Markup => markup`<li class="card">

@@ -2,7 +2,8 @@
 // what one portal keeps for the next.
 
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
@@ -154,7 +155,11 @@ test("a reading that fails leaves the last answer, says so, and is not tried aga
   pass(OF_STANDING);
   all.read("a", "old");
   await end(standing(0, FAILED));
-  const kept = { last: { at: read, what: standing(3) }, failed: { at: at(), why: FAILED }, isReading: false };
+  const kept = {
+    last: { at: read, what: standing(3) },
+    failed: { at: at(), why: FAILED, stays: [] },
+    isReading: false,
+  };
   assert.deepEqual(all.of("standing", "a"), kept);
   begun.length = 0;
   const next = portal();
@@ -179,6 +184,9 @@ test("a first reading that fails is what there is to show, and the next one take
   };
   await takesItsPlace(standing(0, FAILED));
   await takesItsPlace(standing(1, FAILED));
+  // Nor does one that knew some of it stay before one that knows less.
+  await takesItsPlace(standing(1, unknown("open", "said", "no answer")));
+  await takesItsPlace(standing(0, FAILED));
   await takesItsPlace(standing(2));
 });
 
@@ -285,6 +293,49 @@ test("a project that left the list while it was being read is not put back in th
   all.takeIn(["b"]);
   await end();
   assert.deepEqual([...readKept(file).keys()], ["b"]);
+});
+
+test("a project that a portal opened since took off the list is not put back by one that still reads", async () => {
+  const { portal, pass, file } = machine();
+  const one = portal();
+  one.all.takeIn(["a", "b", "c"]);
+  for (const folder of ["a", "b"]) one.all.read(folder, "old");
+  await one.end();
+  pass(OF_STANDING);
+  // One is being read as it leaves the list, and the other is there from before.
+  for (const folder of ["b", "c"]) one.all.read(folder, "old");
+  portal().all.takeIn(["c"]);
+  await one.end();
+  assert.deepEqual([...readKept(file).keys()], ["c"]);
+  // It comes back with the list.
+  one.all.takeIn(["a", "c"]);
+  one.all.read("c", "all");
+  await one.end();
+  assert.deepEqual([...readKept(file).keys()], ["c", "a"]);
+});
+
+test("a file that is refused for good is tried for a while once, and then a single time at each reading", async (context) => {
+  const { portal, file } = machine();
+  mkdirSync(join(file, "a-folder"), { recursive: true });
+  const { renameSync } = fs;
+  let tries = 0;
+  context.mock.method(fs, "renameSync", (from: string, to: string) => {
+    tries += 1;
+    if (to === file) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+    renameSync(from, to);
+  });
+  syncBuiltinESMExports();
+  context.after(() => {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  const { all, end } = portal();
+  all.read("a", "old");
+  // The marks of the two readings that begin: all the tries of the first, and one of the second.
+  assert.equal(tries, 21 + 1);
+  await end();
+  assert.equal(tries, 21 + 3);
+  assert.match(all.notKept ?? "", /EPERM/);
 });
 
 test("a last answer that stays says also how many vulnerabilities the reading that failed found", async () => {

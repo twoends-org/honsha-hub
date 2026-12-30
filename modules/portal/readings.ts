@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import { failure } from "../../base/plugin.ts";
 import { wordsOf } from "../../base/printing.ts";
 import type { Which } from "./answer.ts";
-import { type Failure, type Kept, type KeptAnswer, readKept, writeKept } from "./kept.ts";
+import { type Failure, type Kept, type KeptAnswer, ONCE, PATIENT, readKept, writeKept } from "./kept.ts";
 import { failed, type Seen, type Source } from "./look.ts";
-import { lost, type Unknown, withFound } from "./standing.ts";
+import { failureOf, type Unknown, withFound } from "./standing.ts";
 
 export interface Reading<What> {
   /** Null where it was never read. */
@@ -100,6 +100,8 @@ export class Readings {
   readonly #wanted = new Set<string>();
   readonly #wakes = new Set<() => void>();
   #folders = new Set<string>();
+  /** The folders that the file had when this portal took it in or wrote it last. */
+  #inFile = new Set<string>();
   #endedCount = 0;
   #notKept: string | null = null;
 
@@ -125,7 +127,8 @@ export class Readings {
   /** Takes in what any portal kept of these folders, and has the file forget every other: they are all of the list. */
   takeIn(folders: string[]): void {
     this.#folders = new Set(folders);
-    const kept = readKept(this.#file);
+    const kept = this.#readFile();
+    this.#inFile = new Set(kept.keys());
     for (const folder of folders) for (const source of SOURCES) this.#take({ source, folder }, kept);
     const others = [...kept.keys()].filter((folder) => !this.#folders.has(folder));
     for (const folder of others) kept.delete(folder);
@@ -194,7 +197,7 @@ export class Readings {
   async #run(place: Place): Promise<void> {
     if (this.#isLeftToAnother(place)) await this.#endedElsewhere(place);
     const reading = this.#at(place);
-    const kept = readKept(this.#file);
+    const kept = this.#readFile();
     this.#take(place, kept);
     if (this.#isDue(place.source, reading, this.#wanted.delete(keyOf(place)) ? "all" : "old")) {
       this.#begun.set(keyOf(place), this.#now());
@@ -211,7 +214,7 @@ export class Readings {
   /** One that began longer ago than a reading may take was left by a portal that is gone. */
   #isLeftToAnother({ source, folder }: Place): boolean {
     if (this.#wanted.has(keyOf({ source, folder }))) return false;
-    return this.#since(readKept(this.#file).get(folder)?.[source]?.begun ?? null) < LOOK_MS;
+    return this.#since(this.#readFile().get(folder)?.[source]?.begun ?? null) < LOOK_MS;
   }
 
   async #endedElsewhere(place: Place): Promise<void> {
@@ -221,17 +224,31 @@ export class Readings {
 
   #end(place: Place, what: Seen[Source]): void {
     const reading = this.#at(place);
-    const kept = readKept(this.#file);
+    const kept = this.#readFile();
     this.#take(place, kept);
     const { last } = reading;
     const at = this.#now();
-    const why = last === null ? null : lost(unknownsIn(last.what), unknownsIn(what));
-    if (last === null || why === null) Object.assign(reading, { last: { at, what }, failed: null });
+    const cause = last === null ? null : failureOf(unknownsIn(last.what), unknownsIn(what));
+    if (last === null || cause === null) Object.assign(reading, { last: { at, what }, failed: null });
     else {
-      reading.failed = { at, why };
+      reading.failed = { at, ...cause };
       if ("alerts" in last.what && "alerts" in what) reading.last = { ...last, what: withFound(last.what, what) };
     }
     this.#write(kept, place);
+  }
+
+  get #tries(): number {
+    return this.#notKept === null ? PATIENT : ONCE;
+  }
+
+  #readFile(): Kept {
+    return readKept(this.#file, this.#tries);
+  }
+
+  /** Where the file lost a folder, a portal that was opened since took it out: the list has it no longer. */
+  #stillListed(kept: Kept): string[] {
+    if (kept.size === 0) return [...this.#folders];
+    return [...this.#folders].filter((folder) => kept.has(folder) || !this.#inFile.has(folder));
   }
 
   /**
@@ -239,7 +256,7 @@ export class Readings {
    * read is shown all the same.
    */
   #write(kept: Kept, ended?: Place): void {
-    for (const folder of this.#folders)
+    for (const folder of this.#stillListed(kept))
       for (const source of SOURCES) {
         const place = { source, folder };
         const [own, there] = [this.#at(place), kept.get(folder)?.[source] ?? NOTHING];
@@ -251,8 +268,9 @@ export class Readings {
           kept.set(folder, { ...kept.get(folder), [source]: { last, failed: after, begun } });
       }
     try {
-      writeKept(this.#file, kept);
+      writeKept(this.#file, kept, this.#tries);
       this.#notKept = null;
+      for (const folder of kept.keys()) this.#inFile.add(folder);
     } catch (error) {
       this.#notKept = wordsOf(error);
     }

@@ -38,9 +38,9 @@ one user from the others. No command reads it, and it can be deleted.
 it was used, and as it ends. One that is there while no portal runs was left by one that was ended from outside, and is to be deleted: the next portal does it.
 
 `~/.honsha-hub-portal.json`: the last answers of the portal, by the folder of each project: `{ "<folder>": { "standing": <answer>, "changes": <answer> } }`. An answer is
-`{ "last": { "at": "<ISO 8601>", "what": … }, "failed": { "at": "<ISO 8601>", "why": … }, "begun": "<ISO 8601>" }`: what the page shows and when it was read, the reading after it that failed, and when one began that has not ended yet, each null where there is none. `Standing` in `modules/portal/standing.ts` and `Changes` in
+`{ "last": { "at": "<ISO 8601>", "what": … }, "failed": { "at": "<ISO 8601>", "why": …, "stays": [ … ] }, "begun": "<ISO 8601>" }`: what the page shows and when it was read, the reading after it that failed, with why and with what stays unknown until somebody acts, and when one began that has not ended yet, each null where there is none. `Standing` in `modules/portal/standing.ts` and `Changes` in
 `modules/portal/changes.ts` are the two forms of `what`: how many weak points a project has and none of their words, and the titles of its last changes. An answer that is lacking, or in another form, is read anew, and a source that is
-not known is passed over. Nobody but the user reads it where the system keeps the files of one from the others. A folder that the list of the projects no longer has goes from it as a portal is opened. It can be deleted: the next
+not known is passed over. Nobody but the user reads it where the system keeps the files of one from the others. A folder that the list of the projects no longer has goes from it as a portal is opened, and no portal that was open before puts it back. It can be deleted: the next
 portal then begins empty. `<file>.<signs>.tmp` beside it is one that was being written: one that is there while no portal runs was left by one that was ended from outside, and can be deleted.
 
 `~/.honsha-hub-portal.mjs`: what the file of `portal --launcher` starts, with where Claude Code's user folder is. The person deletes
