@@ -1,10 +1,12 @@
 # 0007 Have the portal ask Honsha for the project alone, and for its settings once a day
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0007-portal-asks-the-project-alone
 - Reference: entry 0022
 - Opened: 2026-12-30T20:29+01:00
+- Closed: 2026-12-30T20:59+01:00
+- Development: 0h 30m
 
 ## Intent
 
@@ -132,8 +134,26 @@ none
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on 4073ade: reviewer fail (4 medium, 3 low); security-reviewer pass
+- Round 2, on 7cfa397: reviewer fail (2 medium, 2 low); security-reviewer pass; the checks failed
+- Round 3, on 1ff6956: reviewer pass (3 low); security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] modules/portal/standing.ts:221 — a point of the standard is now found again by its title, but a lacking line of another kind is still told by a count of all the lines, those of the standard among them. Take a doctor without the host that leaves unasked who can read the repository and one point. With the host, it answers that point, says one more point that nothing marked, and is silent on who can read. The two counts agree, so the settings count as all known for a day. Counting only the lines of other kinds against each other would close it. I know of no Honsha that does this.
+> 2. [low] modules/portal/page.ts:99 — where the cause is no failed command, the line of a failed reading still names only the first part that is not known. Given a last answer that knew all, then an `upkeep` whose host did not answer and a doctor that ran out of time, the card says "Vulnerabilities not known". It does not say that the reviews and the open points were not read either: `failureOf` keeps the first cause that may pass and drops the others that may pass.
+> 3. [low] dev/plugin-output.windows.test.ts:254 — `settingsOf` now relies on the doctor giving a point the same `title` with the host and without it, and the test against the real plugin compares only the number of lines. If Honsha worded a title otherwise in the two runs, every card would go on saying "Open points not known" and never be in order, with no test here failing. That file is there to notice such a change first.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0007-portal-asks-the-project-alone/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 49s, on the machine that ran it
+- coverage: the tests run 100% of the 218 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/plugin-output.windows.test.ts`, `modules/portal/kept.test.ts`, `modules/portal/look.test.ts`, `modules/portal/open.windows.test.ts`, `modules/portal/page.test.ts`, `modules/portal/readings.test.ts`, `modules/portal/standing.test.ts`, `modules/projects/status.test.ts`
+
+Verified on commit 1ff6956 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
