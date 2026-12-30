@@ -92,7 +92,15 @@ Approved: the person approved this plan and its lane on 2026-12-30, with the end
 
 ### What changed
 
-<what is true now, in a few lines>
+- Every module of Honsha is on: a change of this plugin is a work, with a plan that the person approves and a pull request that
+  they merge.
+- The pipeline runs on each pull request and on nothing else, and each of its jobs has ten minutes at most.
+  `dev/pipeline.test.ts` holds both, and failed before the pipeline was changed.
+- `.claude/rules/plugin.md` says of a plugin alone: each merge is a version, how the installed copy comes to it, where what is
+  noticed goes, and how a weakness of the security is corrected. `docs/notes.md`, which was empty, is gone.
+- `CLAUDE.md` and `docs/project/conventions.md` speak of pull requests. `CLAUDE.md` names the command that runs the tests of a
+  module, which stood in `plugin.md`.
+- That `check` runs on a pull request, this work's own shows, before the merge.
 
 ### Deviations
 
