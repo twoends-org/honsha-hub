@@ -124,7 +124,6 @@ Each script says how it does its part; what binds several is here.
   commits by author, so that a long one hides nobody but beyond the twentieth. In a clone made without some of its objects it
   asks the remote for none, and ends in an error where git is older than 2.45 and could not be told so. The skill acts in any
   folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
-
 - **`portal`** starts a server that outlives it, and nothing else here does. A command waits for what it starts: so a small
   program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server waits for
   nothing that is slow, and of git for the list of the projects alone, as the person opens the page: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
