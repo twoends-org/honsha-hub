@@ -17,6 +17,7 @@
     "modules/backlog",
     "modules/github-issues",
     "modules/machine",
+    "modules/portal",
     "modules/start"
   ],
   "outdated": ["pnpm outdated"]

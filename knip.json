@@ -7,6 +7,8 @@
     "base/{limited,together}.ts",
     "dev/skipped.ts",
     "modules/*/{module,testing}.ts",
+    "modules/portal/{begin,look,serve}.ts",
+    "modules/portal/launcher.mjs",
     "{base,modules,dev}/**/*.test.ts"
   ],
   "project": ["{base,modules,dev}/**/*.{ts,mjs}"]
