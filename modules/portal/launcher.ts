@@ -16,12 +16,20 @@ const OWN = "honsha-hub portal --launcher";
 
 const quotedForSh = (word: string): string => `'${word.replaceAll("'", "'\\''")}'`;
 
-/** The rules of a desktop entry: those of a word in quotes first, and then those of a text. */
+/**
+ * By the rules of a desktop entry, all at once: a word in quotes has a `\` before each of these signs, a text has each `\`
+ * twice, and a `%` would begin a code.
+ */
+const SIGNS_FOR_DESKTOP: Record<string, string> = {
+  '"': String.raw`\\"`,
+  "`": "\\\\`",
+  $: String.raw`\\$`,
+  "\\": String.raw`\\\\`,
+  "%": "%%",
+};
+
 const quotedForDesktop = (word: string): string =>
-  `"${word
-    .replaceAll(/["`$\\]/g, "\\$&")
-    .replaceAll("\\", "\\\\")
-    .replaceAll("%", "%%")}"`;
+  `"${word.replaceAll(/["`$\\%]/g, (sign) => SIGNS_FOR_DESKTOP[sign] ?? sign)}"`;
 
 /** cmd reads a file by its lines, in the code page that is set as it comes to each. */
 const forWindows = (node: string): string =>

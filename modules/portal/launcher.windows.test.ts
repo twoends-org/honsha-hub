@@ -37,9 +37,9 @@ test("each system has its own form, in which no sign of a path is read as anythi
   const mac = launcherFor("darwin", "/a b/node", "/it's/portal.mjs");
   assert.equal(mac.name, "Honsha.command");
   assert.ok(mac.text.startsWith("#!/bin/sh\n") && mac.text.endsWith("\nexec '/a b/node' '/it'\\''s/portal.mjs'\n"));
-  const linux = launcherFor("linux", "/a b/node", String.raw`/100%/$a"\portal.mjs`);
+  const linux = launcherFor("linux", "/a b/node", '/100%/$a"`\\portal.mjs');
   assert.equal(linux.name, "honsha.desktop");
-  assert.ok(linux.text.includes(String.raw`Exec="/a b/node" "/100%%/\\$a\\"\\\\portal.mjs"` + "\n"), linux.text);
+  assert.ok(linux.text.includes('Exec="/a b/node" "/100%%/\\\\$a\\\\"\\\\`\\\\\\\\portal.mjs"\n'), linux.text);
 });
 
 test("the file and its script are written, and written anew over their own, and it says what they do", () => {

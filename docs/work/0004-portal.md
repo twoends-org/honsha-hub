@@ -1,11 +1,11 @@
 # 0004 Open a portal in the browser that shows the projects and how each stands
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0004-portal
 - Reference: entry 0006 of the hub
 - Opened: 2026-12-30T12:15+01:00
-- Closed: 2026-12-30T14:40+01:00
+- Reopened: 2026-12-30T14:43+01:00
 - Development: 2h 21m
 
 ## Intent
