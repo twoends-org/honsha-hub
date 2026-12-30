@@ -526,6 +526,25 @@ test("a join that did not end is gone on with in the folder, until the default b
   }
 });
 
+test("an entry of a project that publishes from its default branch is worked on in its folder, and opens no work", () => {
+  const { own, shop } = withShop();
+  writeFileSync(join(shop, "honsha.json"), '{ "modulesOff": ["flow", "guards"] }');
+  commitAll(shop);
+  const written = startedIn(own);
+  for (const part of [
+    "The modules `flow` and `guards` of Honsha are off there: open no work. ",
+    `- The project's folder is ${slashes(shop)}: work in the folder itself, on its default branch and in no worktree. `,
+    "where it stands on another branch, or holds what is not committed or not published, tell the person",
+    "by a fast-forward alone",
+    "- The change goes out by `honsha publish`, as the project says.",
+    "- Once the change is published, tell the session that started this one, or the person where they did, that entry 1 is ",
+    `${IN_FOLDER}it publishes from its default branch. `,
+  ]) {
+    assert.ok(written.includes(part), part);
+  }
+  assert.doesNotMatch(written, /honsha work|honsha:work|EnterWorktree|merge/);
+});
+
 test("a start whose project has no levels to read says so in a line, and the session still starts", () => {
   const tracker = memoryTracker([{ number: 1, title: "Sell the first book", project: "shop" }]);
   const folder = slashes(join(hub, "shop"));

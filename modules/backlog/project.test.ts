@@ -117,6 +117,67 @@ test("a project whose folder stands on a branch without the profile has joined w
   assert.equal(joinOf(shop), "none");
 });
 
+const OFF = '{ "modulesOff": ["guards", "upkeep", "flow"] }';
+
+/** Commits the profile on the default branch of `origin` too, as after a merge. */
+function merged(shop: string, profile: string): void {
+  writeFileSync(join(shop, "honsha.json"), profile);
+  commitAll(shop);
+  asMerged(shop);
+}
+
+test("a project publishes from its default branch where its folder and that branch both turn `flow` and `guards` off", () => {
+  const shop = aProject();
+  writeFileSync(join(shop, "honsha.json"), OFF);
+  commitAll(shop);
+  // With no remote the branch on this machine is the merged one.
+  assert.equal(joinOf(shop), "publishes");
+  asMerged(shop);
+  assert.equal(joinOf(shop), "publishes");
+});
+
+test("a project with one of the two modules on, or with others alone off, is worked on as any that has joined", () => {
+  for (const off of ['["flow"]', '["guards"]', '["upkeep", "due"]', "[]", '"flow guards"', "null"]) {
+    const shop = aProject();
+    merged(shop, `{ "modulesOff": ${off} }`);
+    assert.equal(joinOf(shop), "joined", off);
+  }
+});
+
+test("a change that turns the two modules off, or on, counts once it is merged", () => {
+  for (const [before, after] of [
+    ["{}", OFF],
+    [OFF, "{}"],
+    [OFF, "{"],
+  ] as const) {
+    const shop = aProject();
+    merged(shop, before);
+    writeFileSync(join(shop, "honsha.json"), after);
+    assert.equal(joinOf(shop), "joined", after);
+    // Neither does a commit here that `origin` does not hold.
+    commitAll(shop);
+    assert.equal(joinOf(shop), "joined", after);
+  }
+  // A folder that stands on a branch without the profile says nothing of the modules.
+  const shop = aProject();
+  merged(shop, OFF);
+  rmSync(join(shop, "honsha.json"));
+  assert.equal(joinOf(shop), "joined");
+});
+
+test("a branch that names itself as the default one turns no module off", () => {
+  const shop = aProject();
+  merged(shop, "{}");
+  git(shop, "switch", "--quiet", "--create", "own");
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "own", "modulesOff": ["flow", "guards"] }');
+  commitAll(shop);
+  git(shop, "update-ref", "refs/remotes/origin/own", "HEAD");
+  assert.equal(joinOf(shop), "joined");
+  // Once the branch that `origin` calls its default one names it too, it is.
+  git(shop, "update-ref", "refs/remotes/origin/main", "HEAD");
+  assert.equal(joinOf(shop), "publishes");
+});
+
 test("a profile that is no file is none, as Honsha takes it", () => {
   const shop = aProject();
   mkdirSync(join(shop, "honsha.json"));
