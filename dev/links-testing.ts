@@ -14,7 +14,7 @@ import { gitleaksThat } from "../base/gitleaks-testing.ts";
 import { writePlace } from "../base/hub.ts";
 import { writeProjects } from "../base/projects.ts";
 import { allModules } from "../base/registry.ts";
-import { committed, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
+import { committed, git, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
 import { given } from "../base/words.ts";
 import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 
@@ -204,6 +204,8 @@ export function noCommandLooksThrough(file: string, context: TestContext): void 
     const own = machine();
     const shop = committed();
     published(shop);
+    // From 2.48 on the first fetch of a run would tell git this, and the second run would find another project.
+    git(shop, "remote", "set-head", "origin", "main");
     write(join(own.hub, "baselines", "a-kind", "rules.md"), "- A rule.\n");
     write(join(own.hub, "machine", "claude", "CLAUDE.md"), "- A rule.\n");
     write(join(own.hub, "machine", "needs.json"), '{ "programs": { "no-such-program": "for this test" } }\n');

@@ -1,10 +1,10 @@
 # 0003 Start a session in a project's folder where it stands on the default branch, and elsewhere at the person's word
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0003-start-on-the-default-branch
 - Opened: 2026-12-30T12:08+01:00
-- Closed: 2026-12-30T13:59+01:00
+- Reopened: 2026-12-30T14:06+01:00
 - Development: 1h 51m
 
 ## Intent
