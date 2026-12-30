@@ -135,7 +135,7 @@ Each script says how it does its part; what binds several is here.
   once for the one after it, which the server holds back until a reading ends, or for 25 seconds: so the page runs no script, and is loaded again by no clock but that one.
   How a project stands is what `honsha upkeep` and `honsha doctor --read-only --project --without-host` say, in numbers (`standing.ts`): nothing of the machine is looked at but what `upkeep` reads of it. The lines that this doctor marks as
   not asked are passed over. Its settings are what the doctor says beyond that one where it asks the host (`settingsOf`): no list of them is kept here. The card says the two as one, once both were read (`wholeOf`). Of what is not
-  known of the vulnerabilities and the alerts the page and the file have the portal's own words, whatever Honsha's are (`unknown` in `standing.ts`). Its changes are
+  known of the vulnerabilities and the alerts the page and the file have the portal's own words, and Honsha's only where the command itself failed (`unknown` in `standing.ts`). Its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
   Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, none
   is read in such a clone, as for `backlog look` (`refuseToFetch` in `base/git.ts`).

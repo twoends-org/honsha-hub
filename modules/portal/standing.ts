@@ -178,6 +178,8 @@ const keyOf = ({ of, why, said, passes }: Unknown): string => JSON.stringify([of
 /** Each command that failed says why in words of its own, for what the reader wants to know once. */
 const readKeyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, why === "failed" ? null : said]);
 
+export const readsAs = (one: Unknown, other: Unknown): boolean => readKeyOf(one) === readKeyOf(other);
+
 function onceEach(all: Unknown[], key: (each: Unknown) => string): Unknown[] {
   const keys = all.map(key);
   return all.filter((_, at) => keys.indexOf(keys[at] ?? "") === at);
@@ -212,7 +214,11 @@ export function settingsOf(whole: Said, without: Said): Settings {
   const alike = new Set(without.project.map(lineOf));
   const found = whole.project.filter((item) => item.about !== "review" && !alike.has(lineOf(item)));
   const { open, unknown: all } = pointsIn(found);
-  const isWhole = found.length >= count(without.project, (item) => item.asked === false && !isDone(item));
+  const unasked = without.project.filter((item) => item.asked === false && !isDone(item));
+  const titles = new Set(found.flatMap((item) => (item.about === "standard" ? [item.title] : [])));
+  // A line of another kind has nothing by which to find it again, and is counted.
+  const isWhole =
+    found.length >= unasked.length && unasked.every((item) => item.about !== "standard" || titles.has(item.title));
   return { open, unknown: isWhole ? all : [...all, unknown("open", "unsaid")] };
 }
 

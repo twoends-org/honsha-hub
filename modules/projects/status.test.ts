@@ -357,6 +357,7 @@ test("an answer that cannot be read is said as wrong on its project's line, and 
     wordless: report({ project: [{ text: "honsha.json" }] }),
     textless: report({ project: [{ word: "ok" }] }),
     half: report({ project: [{ ...line, about: "tool", name: "git" }] }),
+    unsure: report({ project: [{ ...line, asked: "no" }] }),
   };
   const { hub, path, doctor } = hubOf([...Object.keys(strange), "shop"]);
   const answers = Object.fromEntries(Object.entries(strange).map(([name, ran]) => [name, () => ran]));

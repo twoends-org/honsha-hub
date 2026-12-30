@@ -97,7 +97,7 @@ to read which lines are settings from the last answer of the other source, which
 
 Of `honsha topics`: an older and a newer version on one file; a call that can fail; an interface for people; text that users read; the cards code and security. No new way in, and no new data but numbers.
 
-Writes: base/plugin.ts, base/report.ts, base/report-testing.ts, modules/portal/, docs/project/architecture.md, docs/project/data-model.md, README.md, dev/plugin-output.windows.test.ts
+Writes: base/plugin.ts, base/report.ts, base/report-testing.ts, modules/portal/, docs/project/architecture.md, docs/project/data-model.md, README.md, dev/plugin-output.windows.test.ts, modules/projects/status.test.ts, docs/lessons/
 
 Approved: 2026-12-30, the whole plan as it stands here, with the settings read once a day and the words of the criterion 9.
 
@@ -128,7 +128,7 @@ none
 
 ### Left over
 
-nothing
+- `dev/tests.ts` ends with 1, and says nothing of why, where every test passed and Node.js could not read one file of the coverage. It was so once in this work, in the tests of Windows. The script could print that warning, or tell the two apart.
 
 ### Review
 

@@ -107,12 +107,12 @@ test("where a last answer stays, the card says what the reading that failed does
   const english = said({ ...card({}), read: { standing: { ...standing, failed }, settings, changes } });
   assert.match(
     english,
-    /The new reading of the state failed 3 minutes ago \(11:57 AM\): Vulnerabilities not known: a session in that project can say why Vulnerabilities not known: a session in that project can say why Last changes/,
+    /The new reading of the state failed 3 minutes ago \(11:57 AM\): Vulnerabilities not known: a session in that project can say why Last changes/,
   );
   const broke = { at: AT, why: unknown("reviews", "failed", "it broke"), stays: [] };
   assert.match(
     said({ ...card({}), read: { standing: { ...standing, failed: broke }, settings, changes } }),
-    /The new reading of the state failed 3 minutes ago \(11:57 AM\): Reviews not known: it broke Last changes/,
+    /The new reading of the state failed 3 minutes ago \(11:57 AM\): it broke Last changes/,
   );
 });
 

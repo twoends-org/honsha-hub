@@ -122,6 +122,14 @@ test("where the doctor that asks the host says fewer lines than the other left u
     open: 0,
     unknown: [{ of: "open", why: "unsaid", said: null, passes: false }],
   });
+  assert.equal(settings([], [readers("unknown", false)]).unknown[0]?.why, "unsaid");
+  // One line too many does not hide it.
+  const beside = [readers("ok"), plain("ok", "a check of the host")];
+  const lacking = settings(beside, [readers("unknown", false), point("unknown", "a squash", false)]);
+  assert.deepEqual(
+    lacking.unknown.map(({ why }) => why),
+    ["unsaid"],
+  );
   // One that the person gave up needs no answer, and both say it alike.
   assert.deepEqual(settings([point("off", "a rule")], [{ ...point("off", "a rule"), asked: false }]).unknown, []);
 });

@@ -6,7 +6,7 @@ import { type Markup, markup, styleOf } from "../../base/markup.ts";
 import type { Change, Changes } from "./changes.ts";
 import type { Seen, Source } from "./look.ts";
 import type { Reading } from "./readings.ts";
-import { type Standing, wholeOf, type Unknown } from "./standing.ts";
+import { readsAs, type Standing, type Unknown, wholeOf } from "./standing.ts";
 import type { Words } from "./words.ts";
 
 export interface Card {
@@ -94,12 +94,12 @@ function failureLines({ failed }: Reading<unknown>, say: Words["standingFailed"]
   if (failed === null) return NONE;
   const { at, why, stays } = failed;
   const what = say(ageOf(at, words, now), hourOf(at, words));
-  const unread = why.of === null ? [] : [words.notKnownOf[why.of]];
-  // Why a program failed is in its own words.
+  // Why a program failed is in its own words, and more than one part may be unread by it.
   const reason = why.why === "failed" ? [] : [words.why[why.why]];
+  const unread = why.of === null || why.why === "failed" ? [] : [words.notKnownOf[why.of]];
   return [
     notKnown([what, ...unread, ...reason].join(": "), why.said),
-    ...stays.map((each) => unknownLine(each, words)),
+    ...stays.filter((each) => !readsAs(each, why)).map((each) => unknownLine(each, words)),
   ];
 }
 
