@@ -20,5 +20,6 @@
     "modules/portal",
     "modules/start"
   ],
-  "outdated": ["pnpm outdated"]
+  "outdated": ["pnpm outdated"],
+  "publish": ["claude plugin update honsha-hub@honsha"]
 }
