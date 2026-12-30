@@ -1,10 +1,12 @@
 # 0002 Keep one list of projects, each worked on as its honsha.json says
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0002-one-list-of-projects
 - Reference: entry 0013 of the hub
 - Opened: 2026-12-30T11:16+01:00
+- Closed: 2026-12-30T11:48+01:00
+- Development: 0h 32m
 
 ## Intent
 
@@ -140,8 +142,24 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on f143390: reviewer fail (2 medium, 3 low); security-reviewer pass (1 low)
+- Round 2, on 22df09e: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass (1 low)
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] modules/backlog/project.ts:97 — a project whose profile names `trunk`, with `flow` and `guards` off in its folder and on `origin/trunk`, is sent to a worktree and told to open a work in two cases: where the clone knows no `origin/HEAD`, `main` or `master`, as one made by `git init` and a push may, and where `origin`'s default branch holds no profile yet. `modules/backlog/project.test.ts:175` and `:179` hold this on purpose, and the answer is today's, so nothing is lost. But no document says it: `docs/project/architecture.md:110` has only "where it is known to publish", and line 124 there, with line 116 of this file and the test at `modules/backlog/project.test.ts:53`, still takes the branch that the profile names for the default one. A person with such a project cannot tell why it gets a worktree, nor what would make the branch known. A sentence in `docs/project/architecture.md` would do.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0002-one-list-of-projects/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 20s, on the machine that ran it
+- coverage: the tests run 100% of the 144 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/cli.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/project.test.ts`, `modules/baselines/baseline.test.ts`, `modules/baselines/baseline.windows.test.ts`, `modules/cross-review/cross-review.test.ts`, `modules/due/due.test.ts`, `modules/projects/list.test.ts`, `modules/projects/status.test.ts`
+- criterion 4, not verified by the review: not verifiable from the code — Seen: with the two modules off in the folder and on a default branch that the usual one confirms, `modules/backlog/project.ts:99` gives `publishes`, and `modules/backlog/commands.ts:162`, `:183`, `:194` and `:227` give the last line and the brief that the criterion asks for, held by `modules/backlog/commands.test.ts:529` and `modules/backlog/project.test.ts:128`. Not seen: whether "its default branch" takes in a branch that the folder's profile names and the usual default branch does not confirm. Since this round `modules/backlog/project.ts:97` sends such a project to a worktree (finding 1). `docs/project/architecture.md:124` calls that branch the default one, while the plan's "any doubt gives a worktree" speaks for the code. The proof would be the person's word on this criterion, or Honsha's own rule, which is outside the repository.
+
+Verified on commit 13b2add by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
