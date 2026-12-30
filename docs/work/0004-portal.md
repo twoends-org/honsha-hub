@@ -124,15 +124,29 @@ Approved: 2026-12-30, the whole plan, with the file to double click, and with th
 
 ### What changed
 
-<what is true now, in a few lines>
+`honsha-hub portal` opens in the browser a page with a card for each project of the home and one for the home: how many known
+vulnerabilities, alerts, reviews due and open points each has, or that it is in order, its last three changes, and when both were read. What was not
+read is not known, with why. The page is in English or in Italian, runs no script, and fills by itself. `--launcher <folder>` writes a file that opens it with a
+double click, with no session. The escape of a page and the writing of a file for the user alone are in the base, for `due` and the portal.
+
+Tried by the session on 2026-12-30:
+
+- On Windows, with the person's own home and three projects: the command and the double click each opened the page in their browser, and the file that opens it was
+  gone about half a second later. In the session's browser the page was looked at in light and dark, at 375 points of width, where nothing runs over, and its
+  link was followed by keyboard alone. With no `honsha` on the PATH the page held the real state all the same.
+- On Linux, in the container of the tests, with a program in the place of the browser and one in the place of Honsha: the command opened the page, and the file to double
+  click was written. No desktop started it.
+- With each of the server's four refusals taken out in turn, a test of `modules/portal/answer.test.ts` failed.
 
 ### Deviations
 
-none
+- How a project stands is read from `honsha upkeep` too, and not from `honsha doctor` alone, as the entry and the plan's second step had it: the doctor says nothing of
+  vulnerabilities, of alerts or of what is left open. The two run side by side, in 4 to 10 seconds for a project.
+- Three programs of each source run at once, and not six of both: one that reads how a project stands runs two commands of Honsha's.
 
 ### Left over
 
-nothing
+- Nobody tried a macOS, a browser on Linux, or the double click on a desktop of Linux.
 
 ### Review
 
