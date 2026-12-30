@@ -19,7 +19,7 @@ const HOLE: Item = {
 };
 const plain = (word: string, text = `SECRET ${word}`): Item => ({ word, text, about: null });
 const review = (name: string, word = "ok", text = `SECRET ${name}`): Item => ({ word, text, about: "review", name });
-const saidOf = (text: string) => ({ of: "security", why: "said", said: text, passes: true });
+const saidOf = (what: string, text: string) => ({ of: "security", why: "said", said: text, passes: true, what });
 const REVIEWS = ["security", "quality", "upkeep"].map((name) => review(name));
 
 const project = (...items: Item[]): Said => ({ project: items, machine: [] });
@@ -48,21 +48,23 @@ test("vulnerabilities, alerts, reviews and open points are counted, and none of 
 test("where a scan or the host did not answer, the vulnerabilities are not known, with its words for why", () => {
   const host: Item = { word: "unknown", text: "the host did not answer", about: "host", stands: false };
   const scan: Item = { word: "hole", text: "the scan read nothing", about: "scan" };
-  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [saidOf("the host did not answer")]);
+  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [saidOf("host", "the host did not answer")]);
   assert.deepEqual(standing([SCANNED, CODE, { ...host, stands: true }]).unknown, [
-    { ...saidOf("the host did not answer"), passes: false },
+    { ...saidOf("host", "the host did not answer"), passes: false },
   ]);
   const code: Item = { word: "unknown", text: "it is off", about: "code", stands: true, scanned: false };
-  assert.deepEqual(standing([SCANNED, code]).unknown, [{ ...saidOf("it is off"), passes: false }]);
-  assert.deepEqual(standing([SCANNED, { ...code, stands: false }]).unknown, [saidOf("it is off")]);
-  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("the scan read nothing")] });
+  assert.deepEqual(standing([SCANNED, code]).unknown, [{ ...saidOf("code", "it is off"), passes: false }]);
+  assert.deepEqual(standing([SCANNED, { ...code, stands: false }]).unknown, [saidOf("code", "it is off")]);
+  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("scan", "the scan read nothing")] });
 });
 
 test("where Honsha says nothing of the vulnerabilities or of the code, they are not known, and not none", () => {
   const off: Item = { word: "off", text: "security", about: "module", name: "security" };
   for (const items of [[], [SCANNED], [CODE]])
-    assert.deepEqual(standing(items).unknown, [{ of: "security", why: "unsaid", said: null, passes: false }]);
-  assert.deepEqual(standing([off]).unknown, [{ of: "security", why: "off", said: null, passes: false }]);
+    assert.deepEqual(standing(items).unknown, [
+      { of: "security", why: "unsaid", said: null, passes: false, what: null },
+    ]);
+  assert.deepEqual(standing([off]).unknown, [{ of: "security", why: "off", said: null, passes: false, what: null }]);
 });
 
 test("a code that no scan reads is said, and one of which an older Honsha does not say it is not known", () => {
@@ -72,13 +74,13 @@ test("a code that no scan reads is said, and one of which an older Honsha does n
   const unsaid: Item = { word: "ok", text: "none", about: "code", stands: false };
   assert.deepEqual(standing([SCANNED, unsaid]), {
     ...WELL,
-    unknown: [{ of: "security", why: "older", said: null, passes: false }],
+    unknown: [{ of: "security", why: "older", said: null, passes: false, what: null }],
   });
 });
 
 test("a review of which nothing is said, and any other line that is not known, are not known", () => {
   assert.deepEqual(standing([SCANNED, CODE], [review("security")]).unknown, [
-    { of: "reviews", why: "unsaid", said: null, passes: false },
+    { of: "reviews", why: "unsaid", said: null, passes: false, what: null },
   ]);
   const found = standing(
     [SCANNED, CODE, plain("unknown", "one")],
@@ -100,7 +102,7 @@ test("a folder that has not joined is said once, by the doctor alone: the other 
   const unjoined: Said = { ran: true, joined: false, why: "it has not joined", machine: [] };
   assert.deepEqual(standingOf(failed, unjoined), {
     ...WELL,
-    unknown: [{ of: null, why: "unjoined", said: null, passes: false }],
+    unknown: [{ of: null, why: "unjoined", said: null, passes: false, what: null }],
   });
 });
 
@@ -112,7 +114,7 @@ test("a Honsha that did not run, or that is too old, is said once, of all", () =
   for (const [said, why] of cases)
     assert.deepEqual(standingOf(said, said), {
       ...WELL,
-      unknown: [{ of: null, why, said: null, passes: why === "absent" }],
+      unknown: [{ of: null, why, said: null, passes: why === "absent", what: null }],
     });
 });
 
@@ -136,7 +138,10 @@ test("where one of the two commands failed, what the other says stays, and the r
 });
 
 test("a new answer loses what the last one knew only where the cause may pass", () => {
-  const [noAnswer, alertsOff] = [unknown("security", "said", "no answer"), unknown("security", "said", "off", false)];
+  const [noAnswer, alertsOff] = [
+    unknown("security", "said", "no answer"),
+    unknown("security", "said", "off", { passes: false }),
+  ];
   const failed = unknown(null, "failed", "it broke");
   assert.equal(lost([], []), null);
   assert.equal(lost([], [noAnswer]), noAnswer);
@@ -151,8 +156,30 @@ test("a new answer loses what the last one knew only where the cause may pass", 
   assert.equal(lost([failed], [failed]), null);
 });
 
-test("a last answer that stays never counts fewer vulnerabilities or alerts than the next one found", () => {
+const NO_SCAN: Item = { word: "hole", text: "no answer", about: "scan" };
+const NO_HOST: Item = { word: "unknown", text: "no answer", about: "host", stands: false };
+const point = (title: string): Item => ({ word: "unknown", text: "no answer", about: "standard", title });
+
+test("what one thing did not say hides nothing of what another said before", () => {
+  const [host, scan] = [standing([HOLE, CODE, NO_HOST]), standing([CODE, NO_SCAN, NO_HOST])];
+  assert.equal(lost(host.unknown, scan.unknown)?.what, "scan");
+  assert.equal(lost(scan.unknown, host.unknown), null);
+  const doctor = (...items: Item[]) => standing([SCANNED, CODE], [...REVIEWS, ...items]).unknown;
+  assert.equal(lost(doctor(point("one")), doctor(point("one"), point("two")))?.what, "standard two");
+  assert.equal(lost(doctor(plain("unknown", "after 3 s")), doctor(plain("unknown", "after 4 s"))), null);
+  const reviews = REVIEWS.slice(1);
+  const [one, both] = [
+    [review("security", "unknown"), ...reviews],
+    [review("security", "unknown"), review("quality", "unknown")],
+  ];
+  assert.equal(lost(standing([SCANNED, CODE], one).unknown, standing([SCANNED, CODE], both).unknown)?.what, "quality");
+  // A command that failed says nothing of any of them.
+  assert.equal(lost([unknown("security", "failed")], scan.unknown), null);
+  assert.equal(lost(scan.unknown, [unknown("security", "failed")])?.why, "failed");
+});
+
+test("a last answer that stays never counts fewer of anything than the next one found", () => {
   const last: Standing = { ...WELL, alerts: 3, reviews: 1, open: 2 };
   const next: Standing = { ...WELL, vulnerabilities: 1, alerts: 1, open: 9, unknown: [unknown(null, "failed")] };
-  assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1 });
+  assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1, open: 9 });
 });

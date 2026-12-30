@@ -2,9 +2,10 @@
 // another version left there stops nothing.
 
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { temporaryFolder } from "../../base/testing.ts";
 import { type Kept, keptFile, readKept, writeKept } from "./kept.ts";
 import { unknown } from "./standing.ts";
@@ -85,6 +86,7 @@ test("a source that is lacking, or not known here, or in another form, leaves th
     { ...standing, last: undefined },
     { ...standing, begun: undefined },
     { ...standing, begun: "yesterday" },
+    { ...standing, failed: { ...standing.failed, why: { ...standing.failed.why, what: undefined } } },
     { ...standing, last: { ...standing.last, at: "yesterday" } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: "3" } } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: -1 } } },
@@ -112,6 +114,31 @@ test("changes in another form are none", () => {
     );
     assert.deepEqual(readKept(file), new Map([["a", {}]]), JSON.stringify(what));
   }
+});
+
+/** Has the system refuse so many times to replace the file, and to read it, as Windows does while another program is at it. */
+function refusing(context: TestContext, times: number): void {
+  for (const name of ["renameSync", "readFileSync"] as const) {
+    const real = fs[name] as (...given: unknown[]) => unknown;
+    let left = times;
+    context.mock.method(fs, name, (...given: unknown[]) => {
+      left -= 1;
+      if (left >= 0) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+      return real(...given);
+    });
+  }
+  syncBuiltinESMExports();
+  context.after(() => {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+}
+
+test("a file that another portal has for a moment is written and read once that is over", (context) => {
+  const file = fileIn();
+  refusing(context, 3);
+  writeKept(file, KEPT);
+  assert.deepEqual(readKept(file), KEPT);
 });
 
 test("a file that cannot be written is an error, and leaves nothing beside it", () => {

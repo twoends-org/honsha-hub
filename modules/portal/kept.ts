@@ -53,12 +53,13 @@ function dateIn(value: unknown): Date {
 }
 
 function unknownIn(value: unknown): Unknown {
-  const { of, why, said, passes } = objectOf(value);
+  const { of, why, said, passes, what } = objectOf(value);
   return {
     of: held(isPart, of),
     why: held(isWhy, why),
     said: held(isTextOrNull, said),
     passes: held(isYesOrNo, passes),
+    what: held(isTextOrNull, what),
   };
 }
 
@@ -107,11 +108,29 @@ function sourcesIn(value: unknown): KeptSources {
   return { ...(standing === null ? {} : { standing }), ...(changes === null ? {} : { changes }) };
 }
 
+/** Windows lets nothing take the place of a file that another program has open, nor open one that is being replaced. */
+const REFUSED_FOR_A_MOMENT = new Set(["EPERM", "EACCES", "EBUSY"]);
+const PAUSE_MS = 10;
+
+function onceLetThrough<Given>(act: () => Given, triesLeft = 20): Given {
+  try {
+    return act();
+  } catch (error) {
+    const { code = "" } = error as NodeJS.ErrnoException;
+    if (triesLeft === 0 || !REFUSED_FOR_A_MOMENT.has(code)) throw error;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE_MS);
+    return onceLetThrough(act, triesLeft - 1);
+  }
+}
+
 /** What is not there, or cannot be read, was never kept: it is read anew from the project. */
 export function readKept(file: string): Kept {
   let all: Record<string, unknown>;
   try {
-    all = objectIn(readFileSync(file, "utf8"), file);
+    all = objectIn(
+      onceLetThrough(() => readFileSync(file, "utf8")),
+      file,
+    );
   } catch {
     return new Map();
   }
@@ -123,7 +142,7 @@ export function writeKept(file: string, kept: Kept): void {
   const whole = `${file}.${randomUUID()}.tmp`;
   try {
     writeOwnFile(whole, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
-    renameSync(whole, file);
+    onceLetThrough(() => renameSync(whole, file));
   } catch (error) {
     rmSync(whole, { force: true });
     throw error;

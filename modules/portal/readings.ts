@@ -96,6 +96,8 @@ export class Readings {
   readonly #running: Record<Source, number> = { standing: 0, changes: 0 };
   /** When each reading began that this portal has not ended. */
   readonly #begun = new Map<string, Date>();
+  /** What the person asked to have read, whatever its age, and has not begun. */
+  readonly #wanted = new Set<string>();
   readonly #wakes = new Set<() => void>();
   #folders = new Set<string>();
   #endedCount = 0;
@@ -134,10 +136,12 @@ export class Readings {
   read(folder: string, which: Which): void {
     this.#folders.add(folder);
     for (const source of SOURCES) {
-      const reading = this.#at({ source, folder });
+      const place = { source, folder };
+      const reading = this.#at(place);
+      if (which === "all" && !this.#begun.has(keyOf(place))) this.#wanted.add(keyOf(place));
       if (reading.isReading || !this.#isDue(source, reading, which)) continue;
       reading.isReading = true;
-      this.#waiting[source].push(() => this.#run({ source, folder }, which));
+      this.#waiting[source].push(() => this.#run(place));
       this.#next(source);
     }
   }
@@ -187,12 +191,12 @@ export class Readings {
   }
 
   /** What another portal reads, or read while this waited for its turn, is not asked for twice. */
-  async #run(place: Place, which: Which): Promise<void> {
-    if (which !== "all" && this.#isReadElsewhere(place)) await this.#endedElsewhere(place);
+  async #run(place: Place): Promise<void> {
+    if (this.#isLeftToAnother(place)) await this.#endedElsewhere(place);
     const reading = this.#at(place);
     const kept = readKept(this.#file);
     this.#take(place, kept);
-    if (this.#isDue(place.source, reading, which)) {
+    if (this.#isDue(place.source, reading, this.#wanted.delete(keyOf(place)) ? "all" : "old")) {
       this.#begun.set(keyOf(place), this.#now());
       this.#write(kept);
       const what = await this.#look(place.source, place.folder);
@@ -205,13 +209,14 @@ export class Readings {
   }
 
   /** One that began longer ago than a reading may take was left by a portal that is gone. */
-  #isReadElsewhere({ source, folder }: Place): boolean {
+  #isLeftToAnother({ source, folder }: Place): boolean {
+    if (this.#wanted.has(keyOf({ source, folder }))) return false;
     return this.#since(readKept(this.#file).get(folder)?.[source]?.begun ?? null) < LOOK_MS;
   }
 
   async #endedElsewhere(place: Place): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
-    if (this.#isReadElsewhere(place)) await this.#endedElsewhere(place);
+    if (this.#isLeftToAnother(place)) await this.#endedElsewhere(place);
   }
 
   #end(place: Place, what: Seen[Source]): void {
@@ -230,8 +235,8 @@ export class Readings {
   }
 
   /**
-   * Puts in the file, as it was just read, what this portal knows better. `ended` is of the reading that is over. The page
-   * says why it failed: what was read is shown all the same.
+   * Puts in the file, as it was just read, what this portal knows better. The page says why it failed: what was
+   * read is shown all the same.
    */
   #write(kept: Kept, ended?: Place): void {
     for (const folder of this.#folders)

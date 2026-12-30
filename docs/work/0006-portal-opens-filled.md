@@ -137,11 +137,12 @@ Tried by the session on 2026-12-30, on Windows and on the person's own home, of 
 - With a page of a trial that asks for the next one in the same way, Edge and Firefox drew each page within half a second, while the request for the next was held for 4 seconds.
 - With GitHub out of reach, the real Honsha's answer was one that takes no place of a last answer that knew more.
 - With the code as it was after the first round of the review, a second portal opened 2.5 seconds after the first: the two made 40 requests together, as one alone, and a third opened filled 0.71 seconds after the command, with none.
-- With each of some twenty lines of the change taken out or turned in turn, a test failed.
+- On Windows, with two programs that wrote the file without rest for 5 seconds and a third that read it, no write and no reading was refused. Without the new tries three writes in four were.
+- With each of some thirty lines of the change taken out or turned in turn, a test failed.
 
 ### Deviations
 
-- A last answer that stays beside a reading that failed counts as many vulnerabilities and alerts as that reading found, where these are more. The plan had it stay just as it was.
+- A last answer that stays beside a reading that failed counts as many vulnerabilities, alerts, reviews and open points as that reading found, where these are more. The plan had it stay just as it was.
 - A reading that has begun is marked in the file, and another portal waits for its answer, for 200 seconds at most, so that two openings within one round ask GitHub once. The plan did not name it.
 
 ### Left over

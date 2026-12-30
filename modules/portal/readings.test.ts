@@ -350,6 +350,61 @@ test("a reading of a portal that is gone is waited for no longer than one may ta
   assert.equal(other.begun.length, 2);
 });
 
+test("a portal that writes leaves what another one is reading marked as it is", async (context) => {
+  const { portal, pass, file } = machine();
+  const [one, other] = [portal(), portal()];
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  one.all.read("a", "old");
+  await one.end();
+  pass(OF_STANDING);
+  one.all.read("a", "old");
+  other.all.takeIn(["a", "b"]);
+  for (const folder of ["a", "b"]) other.all.read(folder, "old");
+  assert.deepEqual(other.begun, ["changes b", "standing b"]);
+  pass(1);
+  await other.end();
+  assert.notEqual(readKept(file).get("a")?.standing?.begun ?? null, null);
+  context.mock.timers.tick(500);
+  await turn();
+  assert.deepEqual(other.begun, ["changes b", "standing b"]);
+});
+
+test("where the person asks for all, what was waiting for another portal or for its turn is read whatever its age", async (context) => {
+  const { portal, pass } = machine();
+  const [gone, one] = [portal(), portal()];
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  gone.all.read("a", "old");
+  one.all.read("a", "old");
+  one.all.read("a", "all");
+  context.mock.timers.tick(500);
+  await turn();
+  assert.deepEqual(one.begun, ["changes a", "standing a"]);
+  // What is being read is what the person asks for: none of it is left for later.
+  one.all.read("a", "all");
+  pass(1);
+  await one.end();
+  pass(OF_STANDING);
+  const next = portal();
+  next.all.read("a", "old");
+  one.all.read("a", "old");
+  assert.deepEqual([next.begun.length, one.begun.length], [2, 2]);
+});
+
+test("a portal that could not write does so as it is loaded again, and says until then that it did not", async () => {
+  const folder = temporaryFolder();
+  const { portal, file } = machine(join(folder, "gone", "kept.json"));
+  const { all, end } = portal();
+  all.takeIn(["a"]);
+  all.read("a", "old");
+  await end(standing(1));
+  all.takeIn(["a"]);
+  assert.match(all.notKept ?? "", /ENOENT/);
+  mkdirSync(join(folder, "gone"));
+  all.takeIn(["a"]);
+  assert.equal(all.notKept, null);
+  assert.deepEqual(readKept(file).get("a")?.standing?.last?.what, standing(1));
+});
+
 test("what another portal read while this one waited for its turn is not asked for again", async () => {
   const { portal, pass } = machine();
   const [one, other] = [portal(), portal()];
