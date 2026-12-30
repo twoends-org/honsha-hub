@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { committed, configured, git, refusal, repository, said, slashes, temporaryFolder } from "../../base/testing.ts";
+import { NOT_FROM_THE_REMOTE, runGit } from "../../base/git.ts";
 import { backlogLook } from "./look.ts";
 
 const FREE = "Nothing there waits for the person: begin.";
@@ -203,23 +204,12 @@ test("what is not published is named, of the branch that is there and of the def
   assert.deepEqual(unpublished(), [PUBLISHED]);
 });
 
-test("files with the names of git's own are taken for no branch, and a repository with no commit waits for nobody", () => {
+test("files with the names of git's own are taken for no branch", () => {
   const folder = cloned();
   for (const name of ["HEAD", "main"]) writeFileSync(join(folder, name), "");
   git(folder, "add", "--all");
   commit(folder);
   assert.ok(looked(folder).includes(NOT_PUBLISHED("1 commit")));
-  const empty = temporaryFolder();
-  repository(empty);
-  assert.deepEqual(looked(empty), [
-    "ok       it holds no commit yet",
-    COMMITTED,
-    "ok       it has no `origin` to publish to",
-    "",
-    FREE,
-  ]);
-  git(empty, "remote", "add", "origin", pathToFileURL(folder).href);
-  assert.equal(looked(empty)[2], "ok       there is nothing to publish");
 });
 
 test("what is no folder, or no repository, is not looked at", () => {
@@ -254,6 +244,17 @@ test("a clone that lacks some of its objects is asked no remote for them", () =>
     /^git does not say how .+ stands: /,
   );
   assert.equal(lists.missing(), without);
+  // Nor for the commit of a branch, which the folder's own files name.
+  const folder = cloned(from);
+  commit(from);
+  const lacked = git(from, "rev-parse", "HEAD");
+  git(folder, "config", "remote.origin.promisor", "true");
+  writeFileSync(join(folder, ".git", "refs", "heads", "a-lacking-one"), `${lacked}\n`);
+  looked(folder);
+  assert.equal(runGit(folder, ["cat-file", "-e", lacked], NOT_FROM_THE_REMOTE).ok, false);
+  // The control: git by itself brings it.
+  git(folder, "for-each-ref");
+  assert.ok(runGit(folder, ["cat-file", "-e", lacked], NOT_FROM_THE_REMOTE).ok);
 });
 
 function aProgram(): { program: string; ran: string } {

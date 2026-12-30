@@ -85,12 +85,6 @@ test("a branch that git knows and cannot read says nothing, and the other one do
   commitAll(from);
   git(shop, "fetch", "--quiet", "origin");
   writeFileSync(join(shop, "honsha.json"), "{}");
-  // The remote is not asked for it, while it still gives it.
-  const missing = (): string => git(shop, "rev-list", "--objects", "--missing=print", "origin/main");
-  const before = missing();
-  assert.match(before, /^\?/m);
-  assert.equal(joinOf(shop), "joined");
-  assert.equal(missing(), before);
   git(shop, "ls-tree", "refs/heads/main");
   git(shop, "remote", "set-url", "origin", join(shop, "gone"));
   assert.equal(joinOf(shop), "joined");
@@ -495,6 +489,20 @@ test("an `origin` that stops to answer is an error, at each thing that it is ask
   }
   answers(3);
   assert.deepEqual(worksOf(shop), on("develop"));
+});
+
+test("in a clone that lacks the files of the last commit git brings them, and a project that has not joined is told as one", () => {
+  const from = aProject();
+  git(from, "config", "uploadpack.allowFilter", "true");
+  const shop = join(temporaryFolder(), "shop");
+  git(from, "clone", "--quiet", "--no-checkout", "--filter=tree:0", pathToFileURL(from).href, shop);
+  writeFileSync(join(from, "one.txt"), "one\n");
+  commitAll(from);
+  git(shop, "fetch", "--quiet", "origin");
+  assert.equal(joinOf(shop), "none");
+  writeFileSync(join(from, "honsha.json"), "{}");
+  commitAll(from);
+  assert.deepEqual(worksOf(shop), on("main"));
 });
 
 test("a default branch whose files git cannot list is an error, and is not one without a profile", (context) => {
