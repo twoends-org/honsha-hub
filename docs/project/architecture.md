@@ -126,16 +126,18 @@ Each script says how it does its part; what binds several is here.
   folder, so the command answers also where the module is off, or the machine knows no home (`always` in `base/module.ts`).
 - **`portal`** starts a server that outlives it, and nothing else here does. A command waits for what it starts: so a small
   program (`begin.ts`) starts the server (`serve.ts`) on its own, has the browser open its page, and ends. The server itself
-  asks git for the list of the projects alone, as the person opens the page, and the system whether each folder is there: what a project says is read by a program for each project and source (`look.ts`), three of each at once, and the
+  asks git for the list of the projects alone, as the person opens the page, and the system whether each folder is there: what a project says is read by a program for each project and source (`look.ts`), three of each at once and two of the settings, and the
   page is of the last answers. These are in the server's memory and in a file of the user's (`kept.ts`), from which the next portal begins, so that it opens filled. Each source has
-  its own time there, and says in one place for how long it counts as fresh (`FRESH_MS` in `readings.ts`): a quarter of an hour for how a project stands, which takes some ten requests to its host,
-  and a minute for its changes, which ask nobody. What is older is read again as the person opens the page or loads it again, all of it where they ask, and nothing by itself. A reading that does not know all, for a cause that may
+  its own time there, and says in one place for how long it counts as fresh (`FRESH_MS` in `readings.ts`): a quarter of an hour for how a project stands, which takes some five requests to its host,
+  a day for its settings there, which take some four, and a minute for its changes, which ask nobody. Settings that are not all known, or whose last reading failed, are read again after a quarter of an hour. What is older is read again as the person opens the page or loads it again, all of it where they ask, and nothing by itself. A reading that does not know all, for a cause that may
   pass, takes no place of a last answer that did (`failureOf` in `standing.ts`), and any other takes it: nothing compares what two answers do not know. The page then says that it failed and why, and marks nothing as good, it counts as asked for
   all the same, and the page counts no fewer of anything than it found (`withFound`). Several portals may be open: what one of them is reading is marked in the file, and the others wait for its answer. While something is read the page has the browser ask at
   once for the one after it, which the server holds back until a reading ends, or for 25 seconds: so the page runs no script, and is loaded again by no clock but that one.
-  How a project stands is what `honsha upkeep` and `honsha doctor --read-only` say, in numbers (`standing.ts`); its changes are
+  How a project stands is what `honsha upkeep` and `honsha doctor --read-only --project --without-host` say, in numbers (`standing.ts`): nothing of the machine is looked at but what `upkeep` reads of it. Its settings are the lines
+  that this doctor marks as not asked, by what the same one without `--without-host` says of them (`settingsOf`): no list of them is kept here. The card says the two as one, once both were read (`together`). Of what is not
+  known of the vulnerabilities and the alerts the page and the file have the portal's own words, whatever Honsha's are (`unknown` in `standing.ts`). Its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
-  Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, neither
+  Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, none
   is read in such a clone, as for `backlog look` (`refuseToFetch` in `base/git.ts`).
   What was not read is not known, with why, and never none. The server ends an hour after the page was last loaded, and a page that
   stays open says so shortly before.

@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { test } from "node:test";
 import type { Seen } from "./look.ts";
 import { brokenPage, type Card, endedPage, pageOf } from "./page.ts";
-import { type Standing, unknown } from "./standing.ts";
+import { type Settings, type Standing, unknown } from "./standing.ts";
 import { textIn } from "./testing.ts";
 import { en } from "./words-en.ts";
 import { it } from "./words-it.ts";
@@ -21,12 +21,21 @@ const CHANGES: Seen["changes"] = {
 
 const last = <What>(what: What | null): { at: Date; what: What } | null => (what === null ? null : { at: AT, what });
 
-function card(standing: Partial<Standing> | null, changes: Seen["changes"] | null = CHANGES, isReading = false): Card {
+const SETTINGS: Settings = { open: 0, unknown: [] };
+
+/** `settings` is null where they were never read. */
+function card(
+  standing: Partial<Standing> | null,
+  changes: Seen["changes"] | null = CHANGES,
+  isReading = false,
+  settings: Settings | null = standing === null ? null : SETTINGS,
+): Card {
   return {
     name: "shop",
     isHome: false,
     read: {
       standing: { last: last(standing === null ? null : { ...WELL, ...standing }), failed: null, isReading },
+      settings: { last: last(settings), failed: null, isReading },
       changes: { last: last(changes), failed: null, isReading },
     },
   };
@@ -60,59 +69,108 @@ test("a card says in each language how many of each thing there are, one or more
 
 test("only a project of which all is known, and nothing is to do, is in order", () => {
   assert.match(said(card({})), /shop in order Last changes/);
-  const partly = said(card({ unknown: [unknown("security", "said", "no answer")] }));
-  assert.match(partly, /shop Vulnerabilities not known: Honsha says why: no answer Last changes/);
+  const partly = said(card({ unknown: [unknown("open", "said", "no answer")] }));
+  assert.match(partly, /shop Open points not known: Honsha says why: no answer Last changes/);
   assert.doesNotMatch(partly, /in order/);
   assert.match(said(card({ isCodeUnread: true })), /in order Nothing looks for weak points in its code\./);
 });
 
-test("a card says when each of the two was read, and that it is read again", () => {
-  assert.match(said(card({})), /State read 3 minutes ago \(11:57 AM\)\. Changes read 3 minutes ago \(11:57 AM\)\./);
+test("where the vulnerabilities are not known the card says who can say why", () => {
+  const one = card({ unknown: [unknown("security", "said", "SECRET")] });
+  assert.match(said(one), /shop Vulnerabilities not known: a session in that project can say why Last changes/);
+  assert.match(
+    said(one, it),
+    /shop Vulnerabilità non note: il perché lo può dire una sessione in quel progetto Ultime/,
+  );
+});
+
+test("a card counts the open points among the settings, and is in order only where they are too", () => {
+  const withSettings = (settings: Settings | null, isReading = false): string =>
+    said(card({ open: 1 }, CHANGES, isReading, settings));
+  assert.match(withSettings({ open: 2, unknown: [] }), /shop 3 open points Last changes/);
+  assert.match(
+    withSettings({ open: 0, unknown: [unknown("open", "said", "no answer")] }),
+    /shop 1 open point Open points not known: Honsha says why: no answer Last changes/,
+  );
+  assert.doesNotMatch(said(card({}, CHANGES, false, { open: 1, unknown: [] })), /in order/);
+  // Until both were read once, neither is said, nor when it was read.
+  assert.match(withSettings(null, true), /shop being read… Last changes/);
+  assert.match(withSettings(null), /shop not read yet Last changes/);
+  assert.doesNotMatch(withSettings(null, true), /open point|State read/);
+  assert.match(said(card(null, CHANGES, true, SETTINGS)), /shop being read… Last changes/);
+});
+
+test("the settings have an age of their own, and a reading of them that failed is said as any other", () => {
+  const { standing, settings, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
+  const yesterday = new Date(2026, 11, 29, 12, 0);
+  const at = new Date(2026, 11, 30, 11, 59);
+  const old = { ...settings, last: { at: yesterday, what: SETTINGS } };
+  const pageWith = (each: typeof settings, words = en): string =>
+    pageOf([{ ...card({}), read: { standing, settings: each, changes } }], words, "/again", NOW);
+  assert.match(
+    textIn(pageWith(old)),
+    /State read 3 minutes ago \(11:57 AM\)\. Settings read yesterday \(12:00 PM\)\. Changes/,
+  );
+  assert.match(textIn(pageWith(old, it)), /Impostazioni lette ieri \(12:00\)\. Modifiche/);
+  const failed = { ...old, failed: { at, why: unknown("open", "said", "no answer"), stays: [] } };
+  assert.match(
+    textIn(pageWith(failed)),
+    /shop in order The new reading of the settings failed 1 minute ago \(11:59 AM\): Honsha says why: no answer Last changes/,
+  );
+  assert.match(textIn(pageWith(failed, it)), /La nuova lettura delle impostazioni non è riuscita 1 minuto fa/);
+  assert.doesNotMatch(pageWith(failed), /class="mark good"/);
+});
+
+test("a card says when each of the three was read, and that it is read again", () => {
+  assert.match(
+    said(card({})),
+    /State read 3 minutes ago \(11:57 AM\)\. Settings read 3 minutes ago \(11:57 AM\)\. Changes read 3 minutes ago \(11:57 AM\)\./,
+  );
   assert.match(
     said(card({}, CHANGES, true), it),
-    /Stato letto 3 minuti fa \(11:57\), in rilettura… Modifiche lette 3 minuti fa \(11:57\), in rilettura…/,
+    /Stato letto 3 minuti fa \(11:57\), in rilettura… Impostazioni lette 3 minuti fa \(11:57\), in rilettura… Modifiche lette 3 minuti fa \(11:57\), in rilettura…/,
   );
 });
 
 test("a card keeps the last answer beside a reading that failed, and says when it did and why", () => {
-  const { standing, changes } = card({ open: 2 }).read as Extract<Card["read"], { standing: unknown }>;
+  const { standing, settings, changes } = card({ open: 2 }).read as Extract<Card["read"], { standing: unknown }>;
   const at = new Date(2026, 11, 30, 11, 59);
   const silent = {
     ...standing,
     failed: {
       at,
-      why: unknown("security", "said", "the host <b>did not answer</b>"),
-      stays: [unknown("security", "said", "alerts are off", false)],
+      why: unknown("open", "said", "the host <b>did not answer</b>"),
+      stays: [unknown("reviews", "said", "a link", false)],
     },
   };
-  const english = said({ ...card({}), read: { standing: silent, changes } });
+  const english = said({ ...card({}), read: { standing: silent, settings, changes } });
   assert.match(
     english,
-    /shop 2 open points The new reading of the state failed 1 minute ago \(11:59 AM\): Honsha says why: the host <b>did not answer<\/b> Vulnerabilities not known: Honsha says why: alerts are off Last changes/,
+    /shop 2 open points The new reading of the state failed 1 minute ago \(11:59 AM\): Honsha says why: the host <b>did not answer<\/b> Reviews not known: Honsha says why: a link Last changes/,
   );
-  assert.match(english, /State read 3 minutes ago \(11:57 AM\)\. Changes read 3 minutes ago \(11:57 AM\)\./);
+  assert.match(english, /State read 3 minutes ago \(11:57 AM\)\. Settings read/);
   const broke = { ...changes, failed: { at, why: unknown(null, "failed", "it broke"), stays: [] } };
   const absent = { ...standing, failed: { at, why: unknown(null, "absent"), stays: [] } };
   assert.match(
-    said({ ...card({}), read: { standing: absent, changes: broke } }, it),
+    said({ ...card({}), read: { standing: absent, settings, changes: broke } }, it),
     /La nuova lettura dello stato non è riuscita 1 minuto fa \(11:59\): il plugin Honsha non è stato trovato o non è partito La nuova lettura delle modifiche non è riuscita 1 minuto fa \(11:59\): it broke/,
   );
 });
 
 test("a card shows no mark of what is well beside a reading that failed, of either source, and says it all the same", () => {
-  const { standing, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
+  const { standing, settings, changes } = card({}).read as Extract<Card["read"], { standing: unknown }>;
   const failed = { at: AT, why: unknown(null, "failed", "it broke"), stays: [] };
   const pageWith = (read: Card["read"]): string => pageOf([{ ...card({}), read }], en, "/again", NOW);
-  assert.match(pageWith({ standing, changes }), /class="mark good"/);
+  assert.match(pageWith({ standing, settings, changes }), /class="mark good"/);
   for (const read of [
-    { standing: { ...standing, failed }, changes },
-    { standing, changes: { ...changes, failed } },
+    { standing: { ...standing, failed }, settings, changes },
+    { standing, settings, changes: { ...changes, failed } },
   ]) {
     assert.doesNotMatch(pageWith(read), /class="mark good"/);
     assert.match(textIn(pageWith(read)), /shop in order The new reading of the (state|changes) failed/);
   }
   // Of a state that was never read there is nothing else to say.
-  const unread = { standing: { last: null, failed: null, isReading: true }, changes: { ...changes, failed } };
+  const unread = { standing: { last: null, failed: null, isReading: true }, settings, changes: { ...changes, failed } };
   assert.match(textIn(pageWith(unread)), /shop being read… The new reading of the changes failed/);
 });
 

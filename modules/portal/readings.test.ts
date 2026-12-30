@@ -12,12 +12,15 @@ import type { Which } from "./answer.ts";
 import { keptFile, readKept } from "./kept.ts";
 import type { Seen, Source } from "./look.ts";
 import { type Look, lookWith, Readings } from "./readings.ts";
-import { type Standing, type Unknown, unknown } from "./standing.ts";
+import { type Settings, type Standing, type Unknown, unknown } from "./standing.ts";
 
 const CHANGES: Seen["changes"] = { branch: "main", last: [] };
 const MINUTE = 60_000;
 const OF_STANDING = 15 * MINUTE;
+const DAY = 24 * 60 * MINUTE;
 const FAILED = unknown(null, "failed", "it broke");
+
+const settings = (open: number, ...unknowns: Unknown[]): Settings => ({ open, unknown: unknowns });
 
 const standing = (open: number, ...unknowns: Unknown[]): Standing => ({
   vulnerabilities: 0,
@@ -30,9 +33,12 @@ const standing = (open: number, ...unknowns: Unknown[]): Standing => ({
 
 interface Trial {
   all: Readings;
+  /** Of the changes and of how a project stands. */
   begun: string[];
-  /** Ends what is being read: the changes with `CHANGES`, and how a project stands with what is given. */
-  end: (what?: Standing) => Promise<void>;
+  /** The folders whose settings began to be read. */
+  begunSettings: string[];
+  /** Ends what is being read: the changes with `CHANGES`, and the other two with what is given. */
+  end: (what?: Standing, ofSettings?: Settings) => Promise<void>;
 }
 
 /** The time of a machine, which several portals may share, and their file. */
@@ -47,17 +53,21 @@ function machine(file = keptFile(temporaryFolder())) {
     /** Each look waits until the test ends it. */
     portal(): Trial {
       const begun: string[] = [];
-      const ending: ((what: Standing) => void)[] = [];
+      const begunSettings: string[] = [];
+      const ending: ((what: Standing, ofSettings: Settings) => void)[] = [];
       const look = ((source: Source, folder: string) =>
         new Promise((resolve) => {
-          begun.push(`${source} ${folder}`);
-          ending.push((what) => resolve((source === "standing" ? what : CHANGES) as never));
+          if (source === "settings") begunSettings.push(folder);
+          else begun.push(`${source} ${folder}`);
+          ending.push((what, ofSettings) =>
+            resolve({ standing: what, settings: ofSettings, changes: CHANGES }[source] as never),
+          );
         })) as Look;
-      const end = async (what = standing(0)): Promise<void> => {
-        for (const each of ending.splice(0)) each(what);
+      const end = async (what = standing(0), ofSettings = settings(0)): Promise<void> => {
+        for (const each of ending.splice(0)) each(what, ofSettings);
         await turn();
       };
-      return { all: new Readings(file, look, () => new Date(now)), begun, end };
+      return { all: new Readings(file, look, () => new Date(now)), begun, begunSettings, end };
     },
   };
 }
@@ -102,7 +112,65 @@ test("what is being read is not asked for twice, nor what is fresh, but where th
   assert.deepEqual(beginsNow("all"), ["changes a", "standing a"]);
 });
 
-test("three of each source are read at once, and each that ends lets the next begin", async () => {
+test("the settings that are all known are read once a day, in whichever portal, and where the person asks", async () => {
+  const { portal, pass, at } = machine();
+  const first = portal();
+  first.all.takeIn(["a"]);
+  first.all.read("a", "old");
+  await first.end(standing(1), settings(2));
+  const read = at();
+  pass(DAY - 1);
+  const next = portal();
+  next.all.takeIn(["a"]);
+  next.all.read("a", "old");
+  assert.deepEqual([first.begunSettings, next.begunSettings], [["a"], []]);
+  // How the project stands is new by now, and the settings keep their own time.
+  await next.end(standing(3));
+  assert.deepEqual(next.all.of("standing", "a").last, { at: at(), what: standing(3) });
+  assert.deepEqual(next.all.of("settings", "a").last, { at: read, what: settings(2) });
+  next.all.read("a", "all");
+  assert.deepEqual(next.begunSettings, ["a"]);
+  await next.end(standing(3), settings(4));
+  pass(DAY);
+  next.all.read("a", "old");
+  assert.deepEqual(next.begunSettings, ["a", "a"]);
+});
+
+test("settings that are not all known, or whose last reading failed, are read again after a quarter of an hour", async () => {
+  const { portal, pass } = machine();
+  const { all, begunSettings, end } = portal();
+  const readsAgainAfterAQuarter = async (then: Settings): Promise<void> => {
+    begunSettings.length = 0;
+    pass(OF_STANDING - 1);
+    all.read("a", "old");
+    assert.deepEqual(begunSettings, []);
+    await end();
+    pass(1);
+    all.read("a", "old");
+    assert.deepEqual(begunSettings, ["a"]);
+    await end(standing(0), then);
+  };
+  all.read("a", "old");
+  await end(standing(0), settings(0, unknown("open", "unjoined")));
+  await readsAgainAfterAQuarter(settings(1));
+  all.read("a", "all");
+  await end(standing(0), settings(2, unknown("open", "said", "no answer")));
+  // What the reading that failed found is not passed over.
+  const { last, failed } = all.of("settings", "a");
+  assert.deepEqual([last?.what, failed?.why.said], [settings(2), "no answer"]);
+  await readsAgainAfterAQuarter(settings(3));
+  assert.deepEqual(all.of("settings", "a").last?.what, settings(3));
+});
+
+test("the settings of two projects at the most are read at once", async () => {
+  const { all, begunSettings, end } = machine().portal();
+  for (const folder of ["a", "b", "c", "d", "e"]) all.read(folder, "old");
+  assert.deepEqual(begunSettings, ["a", "b"]);
+  await end();
+  assert.deepEqual(begunSettings, ["a", "b", "c", "d"]);
+});
+
+test("three of each of the other sources are read at once, and each that ends lets the next begin", async () => {
   const { all, begun, end } = machine().portal();
   for (const folder of ["a", "b", "c", "d", "e"]) all.read(folder, "old");
   assert.equal(begun.length, 6);
@@ -331,10 +399,10 @@ test("a file that is refused for good is tried for a while once, and then a sing
   });
   const { all, end } = portal();
   all.read("a", "old");
-  // The marks of the two readings that begin: all the tries of the first, and one of the second.
-  assert.equal(tries, 21 + 1);
+  // The marks of the three readings that begin: all the tries of the first, and one of each of the others.
+  assert.equal(tries, 21 + 2);
   await end();
-  assert.equal(tries, 21 + 3);
+  assert.equal(tries, 21 + 5);
   assert.match(all.notKept ?? "", /EPERM/);
 });
 
@@ -378,7 +446,7 @@ test("what one portal is reading another does not ask for: it waits, and has the
   await one.end(standing(3));
   await later();
   assert.deepEqual(other.begun, []);
-  assert.equal(other.all.endedCount, 2);
+  assert.equal(other.all.endedCount, 3);
   const { last, isReading } = other.all.of("standing", "a");
   assert.deepEqual([last?.what, isReading], [standing(3), false]);
 });
@@ -480,7 +548,7 @@ test("whoever waits for the next answer hears as a reading ends, and at once whe
   await turn();
   assert.equal(heard, 0);
   await end();
-  assert.equal(all.endedCount, 2);
+  assert.equal(all.endedCount, 3);
   await turn();
   assert.equal(heard, 0, "those that end together are waited for");
   context.mock.timers.tick(250);
@@ -491,7 +559,7 @@ test("whoever waits for the next answer hears as a reading ends, and at once whe
   await turn();
   assert.equal(heard, 2);
   // It comes back by itself too, before a browser would give up.
-  waits(2);
+  waits(3);
   context.mock.timers.tick(25_000);
   await turn();
   context.mock.timers.tick(250);

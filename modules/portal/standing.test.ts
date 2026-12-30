@@ -5,7 +5,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OLDER } from "../../base/plugin.ts";
 import type { Item, Said } from "../../base/report.ts";
-import { failureOf, type Standing, standingOf, unknown, withFound } from "./standing.ts";
+import {
+  failureOf,
+  type Settings,
+  settingsOf,
+  type Standing,
+  standingOf,
+  together,
+  unknown,
+  withFound,
+} from "./standing.ts";
 
 const SCANNED: Item = { word: "ok", text: "none", about: "scan" };
 const CODE: Item = { word: "ok", text: "none", about: "code", stands: false, scanned: true };
@@ -19,7 +28,20 @@ const HOLE: Item = {
 };
 const plain = (word: string, text = `SECRET ${word}`): Item => ({ word, text, about: null });
 const review = (name: string, word = "ok", text = `SECRET ${name}`): Item => ({ word, text, about: "review", name });
-const saidOf = (text: string) => ({ of: "security", why: "said", said: text, passes: true });
+const point = (word: string, title: string, asked?: boolean): Item => ({
+  word,
+  text: `${title}: why`,
+  about: "standard",
+  title,
+  ...(asked === undefined ? {} : { asked }),
+});
+const readers = (word: string, asked?: boolean): Item => ({
+  word,
+  text: "who can read it",
+  about: "readers",
+  ...(asked === undefined ? {} : { asked }),
+});
+const UNSHOWN = { of: "security", why: "unshown", said: null, passes: true };
 const REVIEWS = ["security", "quality", "upkeep"].map((name) => review(name));
 
 const project = (...items: Item[]): Said => ({ project: items, machine: [] });
@@ -45,17 +67,91 @@ test("vulnerabilities, alerts, reviews and open points are counted, and none of 
   assert.doesNotMatch(JSON.stringify(found), /SECRET/);
 });
 
-test("where a scan or the host did not answer, the vulnerabilities are not known, with its words for why", () => {
-  const host: Item = { word: "unknown", text: "the host did not answer", about: "host", stands: false };
-  const scan: Item = { word: "hole", text: "the scan read nothing", about: "scan" };
-  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [saidOf("the host did not answer")]);
-  assert.deepEqual(standing([SCANNED, CODE, { ...host, stands: true }]).unknown, [
-    { ...saidOf("the host did not answer"), passes: false },
-  ]);
-  const code: Item = { word: "unknown", text: "it is off", about: "code", stands: true, scanned: false };
-  assert.deepEqual(standing([SCANNED, code]).unknown, [{ ...saidOf("it is off"), passes: false }]);
-  assert.deepEqual(standing([SCANNED, { ...code, stands: false }]).unknown, [saidOf("it is off")]);
-  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("the scan read nothing")] });
+test("where a scan or the host did not answer, the vulnerabilities are not known, in no words of Honsha's", () => {
+  const host: Item = { word: "unknown", text: "SECRET", about: "host", stands: false };
+  const scan: Item = { word: "hole", text: "SECRET", about: "scan" };
+  const code: Item = { word: "unknown", text: "SECRET", about: "code", stands: false, scanned: false };
+  const stays = { ...UNSHOWN, passes: false };
+  assert.deepEqual(standing([SCANNED, CODE, host]).unknown, [UNSHOWN]);
+  assert.deepEqual(standing([SCANNED, CODE, { ...host, stands: true }]).unknown, [stays]);
+  assert.deepEqual(standing([SCANNED, code]).unknown, [UNSHOWN]);
+  assert.deepEqual(standing([SCANNED, { ...code, stands: true }]).unknown, [stays]);
+  assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [UNSHOWN] });
+  // The two that say the same are one line, which another reading may take away where it may take either.
+  for (const both of [
+    [{ ...host, stands: true }, code],
+    [host, { ...code, stands: true }],
+  ])
+    assert.deepEqual(standing([SCANNED, ...both]).unknown, [UNSHOWN]);
+});
+
+test("a line that the doctor did not ask the host for is neither counted nor said to be not known", () => {
+  const unasked = [point("unknown", "a squash", false), readers("unknown", false), point("off", "a rule", false)];
+  assert.deepEqual(standing([SCANNED, CODE], [...REVIEWS, ...unasked]), WELL);
+  assert.equal(standing([SCANNED, CODE], [...REVIEWS, readers("unknown")]).unknown.length, 1);
+});
+
+const settings = (whole: Item[], without: Item[]): Settings => settingsOf(project(...whole), project(...without));
+
+test("the settings are the lines that the doctor leaves unasked without the host, by what it says with it", () => {
+  const without = [
+    ...REVIEWS,
+    plain("wrong"),
+    point("unknown", "a squash", false),
+    point("unknown", "a rule", false),
+    readers("unknown", false),
+  ];
+  const others = [review("security", "old"), plain("wrong"), plain("unknown"), point("unknown", "a README")];
+  const well = [point("ok", "a squash"), point("missing", "a rule"), readers("ok")];
+  assert.deepEqual(settings([...others, ...well], without), { open: 0, unknown: [] });
+  assert.deepEqual(
+    settings([...others, point("unknown", "a squash"), point("ok", "a rule"), readers("wrong")], without),
+    {
+      open: 1,
+      unknown: [{ of: "open", why: "said", said: "a squash: why", passes: true }],
+    },
+  );
+  assert.deepEqual(settings(others, [...REVIEWS, plain("wrong")]), { open: 0, unknown: [] });
+});
+
+test("a setting of which the doctor that asks the host says nothing is not known", () => {
+  assert.deepEqual(settings([readers("ok")], [readers("unknown", false), point("unknown", "a squash", false)]), {
+    open: 0,
+    unknown: [{ of: "open", why: "unsaid", said: null, passes: false }],
+  });
+});
+
+test("where either of the two doctors failed the settings are not known, with why", () => {
+  const well = project(readers("ok"));
+  const cases: [Said, string, string | null][] = [
+    [{ ran: true, why: "it failed", machine: [] }, "failed", "it failed"],
+    [{ ran: true, why: OLDER, machine: [] }, "older", null],
+    [{ ran: true, joined: false, why: "it has not joined", machine: [] }, "unjoined", null],
+  ];
+  for (const [said, why, words] of cases)
+    for (const found of [settingsOf(said, well), settingsOf(well, said), settingsOf(said, said)])
+      assert.deepEqual(
+        [found.open, found.unknown.map((each) => [each.of, each.why, each.said])],
+        [0, [["open", why, words]]],
+      );
+});
+
+test("the card counts the open points of the two together, and says once what neither knows", () => {
+  const [older, silent] = [unknown("open", "older"), unknown("open", "said", "no answer")];
+  const own = unknown("reviews", "older");
+  assert.deepEqual(together({ ...WELL, open: 2, alerts: 1 }, { open: 3, unknown: [silent] }), {
+    ...WELL,
+    open: 5,
+    alerts: 1,
+    unknown: [silent],
+  });
+  assert.deepEqual(together({ ...WELL, unknown: [own, older] }, { open: 0, unknown: [older] }).unknown, [own, older]);
+  // Where nothing is known, the settings are not said apart.
+  const unjoined = unknown(null, "unjoined");
+  assert.deepEqual(
+    together({ ...WELL, unknown: [unjoined] }, { open: 0, unknown: [unknown("open", "unjoined")] }).unknown,
+    [unjoined],
+  );
 });
 
 test("where Honsha says nothing of the vulnerabilities or of the code, they are not known, and not none", () => {
@@ -136,7 +232,7 @@ test("where one of the two commands failed, what the other says stays, and the r
 });
 
 test("only a last answer that knew all stays, and only where the new one may know more by itself", () => {
-  const [noAnswer, alertsOff] = [unknown("security", "said", "no answer"), unknown("security", "said", "off", false)];
+  const [noAnswer, alertsOff] = [unknown("open", "said", "no answer"), unknown("open", "said", "off", false)];
   const failed = unknown(null, "failed", "it broke");
   assert.equal(failureOf([], []), null);
   assert.equal(failureOf([], [alertsOff]), null);
@@ -149,4 +245,9 @@ test("a last answer that stays never counts fewer of anything than the next one 
   const last: Standing = { ...WELL, alerts: 3, reviews: 1, open: 2 };
   const next: Standing = { ...WELL, vulnerabilities: 1, alerts: 1, open: 9, unknown: [unknown(null, "failed")] };
   assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1, open: 9 });
+  const settingsLeft: Settings = { open: 1, unknown: [] };
+  assert.deepEqual(withFound(settingsLeft, { open: 2, unknown: [unknown("open", "failed")] }), {
+    open: 2,
+    unknown: [],
+  });
 });

@@ -14,8 +14,9 @@ export const cardsOf = (root: string, listed: Listed[], readings: Readings, whic
     if (path === null) return { ...card, read: { unknown: unknown(null, "untold") } };
     if (!isFolder(path)) return { ...card, read: { unknown: unknown(null, "gone") } };
     readings.read(path, which);
-    return { ...card, read: { standing: readings.of("standing", path), changes: readings.of("changes", path) } };
+    const [standing, settings] = [readings.of("standing", path), readings.of("settings", path)];
+    return { ...card, read: { standing, settings, changes: readings.of("changes", path) } };
   });
 
 export const isReading = (cards: Card[]): boolean =>
-  cards.some(({ read }) => "standing" in read && (read.standing.isReading || read.changes.isReading));
+  cards.some(({ read }) => "standing" in read && Object.values(read).some((each) => each.isReading));

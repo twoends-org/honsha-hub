@@ -21,14 +21,23 @@ export interface Reading<What> {
 
 export type Look = <Of extends Source>(source: Of, folder: string) => Promise<Seen[Of]>;
 
-const SOURCES = ["changes", "standing"] as const;
+const SOURCES = ["changes", "standing", "settings"] as const;
+
+const MINUTE_MS = 60_000;
 
 /**
- * What was asked for less than this ago is not read again but where the person asks. How a project stands takes some ten
- * requests to GitHub, which allows an account 5000 an hour: with twenty projects, a portal opened again and again stays
- * under a fifth of them. The changes ask nobody.
+ * What was asked for less than this ago is not read again but where the person asks. How a project stands takes some five
+ * requests to GitHub, and its settings some four, of the 5000 an hour that GitHub allows an account: with twenty projects, a
+ * portal opened again and again stays under a tenth of them. The changes ask nobody.
  */
-const FRESH_MS: Record<Source, number> = { standing: 15 * 60_000, changes: 60_000 };
+const FRESH_MS: Record<Source, number> = {
+  standing: 15 * MINUTE_MS,
+  settings: 24 * 60 * MINUTE_MS,
+  changes: MINUTE_MS,
+};
+
+/** For the settings, where not all is known: what kept it from being known, as a plugin that is too old, may be gone today. */
+const FRESH_IN_PART_MS = 15 * MINUTE_MS;
 
 /** For how long one request waits for a reading to end: a browser gives up on one that is never answered. */
 const HOLD_MS = 25_000;
@@ -37,10 +46,11 @@ const HOLD_MS = 25_000;
 const TOGETHER_MS = 250;
 
 /**
- * How many programs of each source run at once: one that reads how a project stands runs two commands of Honsha's, and the
- * machine is the person's. The changes, which come at once, wait for none of these.
+ * How many programs of each source run at once: one that reads how a project stands, or its settings, runs two commands of
+ * Honsha's, of which one asks GitHub two things at once, and the machine is the person's. The changes, which come at once, wait
+ * for none of these.
  */
-const AT_ONCE: Record<Source, number> = { standing: 3, changes: 3 };
+const AT_ONCE: Record<Source, number> = { standing: 3, settings: 2, changes: 3 };
 
 const LOOK = fileURLToPath(new URL("./look.ts", import.meta.url));
 
@@ -78,6 +88,9 @@ const unknownsIn = (what: Seen[Source]): Unknown[] => {
   return Array.isArray(what.unknown) ? what.unknown : [what.unknown];
 };
 
+const freshFor = (source: Source, what: Seen[Source], after: Failure | null): number =>
+  after === null && unknownsIn(what).length === 0 ? FRESH_MS[source] : Math.min(FRESH_MS[source], FRESH_IN_PART_MS);
+
 interface Place {
   source: Source;
   folder: string;
@@ -92,8 +105,8 @@ export class Readings {
   readonly #look: Look;
   readonly #now: () => Date;
   readonly #held = new Map<string, Reading<Seen[Source]>>();
-  readonly #waiting: Record<Source, (() => Promise<void>)[]> = { standing: [], changes: [] };
-  readonly #running: Record<Source, number> = { standing: 0, changes: 0 };
+  readonly #waiting: Record<Source, (() => Promise<void>)[]> = { standing: [], settings: [], changes: [] };
+  readonly #running: Record<Source, number> = { standing: 0, settings: 0, changes: 0 };
   /** When each reading began that this portal has not ended. */
   readonly #begun = new Map<string, Date>();
   /** What the person asked to have read, whatever its age, and has not begun. */
@@ -174,9 +187,9 @@ export class Readings {
     return this.#since((after ?? last)?.at ?? null);
   }
 
-  #isDue(source: Source, reading: Reading<unknown>, which: Which): boolean {
+  #isDue(source: Source, reading: Reading<Seen[Source]>, which: Which): boolean {
     if (reading.last === null || which === "all") return true;
-    return which === "old" && this.#ageOf(reading) >= FRESH_MS[source];
+    return which === "old" && this.#ageOf(reading) >= freshFor(source, reading.last.what, reading.failed);
   }
 
   #at(place: Place): Reading<Seen[Source]> {
@@ -232,7 +245,7 @@ export class Readings {
     if (last === null || cause === null) Object.assign(reading, { last: { at, what }, failed: null });
     else {
       reading.failed = { at, ...cause };
-      if ("alerts" in last.what && "alerts" in what) reading.last = { ...last, what: withFound(last.what, what) };
+      if ("open" in last.what && "open" in what) reading.last = { ...last, what: withFound(last.what, what) };
     }
     this.#write(kept, place);
   }

@@ -5,8 +5,11 @@ import { OLDER } from "../../base/plugin.ts";
 import { shown } from "../../base/printing.ts";
 import type { Item, Said } from "../../base/report.ts";
 
-/** What the page says in the reader's language. `failed` and `said` come with the words of the program, in English. */
-const WHYS = ["untold", "gone", "unjoined", "absent", "older", "unsaid", "off", "failed", "said"] as const;
+/**
+ * What the page says in the reader's language. `failed` and `said` come with the words of the program, in English, and
+ * `unshown` is where the program says why and the page does not.
+ */
+const WHYS = ["untold", "gone", "unjoined", "absent", "older", "unsaid", "off", "failed", "said", "unshown"] as const;
 
 export type Why = (typeof WHYS)[number];
 
@@ -33,16 +36,21 @@ export interface Standing {
   isCodeUnread: boolean;
 }
 
+/** What the project's host alone knows of how it is set, which is read less often. */
+export interface Settings {
+  open: number;
+  unknown: Unknown[];
+}
+
 const WORDS_LIMIT = 300;
 
 const MAY_PASS = new Set<Why>(["absent", "failed", "said"]);
 
-export const unknown = (
-  of: Unknown["of"],
-  why: Why,
-  said: string | null = null,
-  passes = MAY_PASS.has(why),
-): Unknown => ({ of, why, said: said === null ? null : shown(said, WORDS_LIMIT), passes });
+/** Each is made here, one that was kept too: what Honsha says of the vulnerabilities and of the alerts goes no further. */
+export function unknown(of: Unknown["of"], why: Why, said: string | null = null, passes = MAY_PASS.has(why)): Unknown {
+  if (of === "security" && why === "said") return { of, why: "unshown", said: null, passes };
+  return { of, why, said: said === null ? null : shown(said, WORDS_LIMIT), passes };
+}
 
 export interface Cause {
   /** The first that may pass. */
@@ -58,13 +66,11 @@ export function failureOf(last: Unknown[], next: Unknown[]): Cause | null {
 }
 
 /** The last answer, where the next one failed: what that one found all the same is not passed over. */
-export const withFound = (last: Standing, next: Standing): Standing => ({
-  ...last,
-  vulnerabilities: Math.max(last.vulnerabilities, next.vulnerabilities),
-  alerts: Math.max(last.alerts, next.alerts),
-  reviews: Math.max(last.reviews, next.reviews),
-  open: Math.max(last.open, next.open),
-});
+export function withFound<What extends Standing | Settings>(last: What, next: What): What {
+  const found = Object.entries(next).filter(([, value]) => typeof value === "number");
+  const most = found.map(([key, count]) => [key, Math.max(last[key as "open"], count)]);
+  return { ...last, ...Object.fromEntries(most) };
+}
 
 function whyOf(of: Unknown["of"], said: Extract<Said, { why: string }>): Unknown {
   if (said.joined === false) return unknown(of, "unjoined");
@@ -83,7 +89,7 @@ const isUnknown = ({ word }: Item): boolean => word === "unknown";
 /** Those that tell of the vulnerabilities and of the alerts, but for the ones that are each a vulnerability or an alert. */
 const OF_SECURITY = new Set<Item["about"]>(["scan", "host", "code"]);
 
-/** `scan` where the scan read nothing, `host` and `code` where the host did not say: each says why, and names no weak point. */
+/** `scan` where the scan read nothing, `host` and `code` where the host did not say. */
 const tellsNothing = (item: Item): boolean => OF_SECURITY.has(item.about) && !isDone(item);
 
 /** Of a scan that read nothing Honsha does not say it. */
@@ -141,23 +147,43 @@ function byUpkeep(said: Said): Pick<Standing, "vulnerabilities" | "alerts" | "op
 /** Nothing asks a project for a point of the standard that it lacks. */
 const isProposed = ({ word, about }: Item): boolean => about === "standard" && word === "missing";
 
+/** Of the lines of a doctor, but for the reviews. */
+function pointsIn(items: Item[]): Settings {
+  const asked = items.filter((item) => !isProposed(item));
+  return {
+    open: count(asked, (item) => !isDone(item) && !isUnknown(item)),
+    unknown: asked.filter(isUnknown).map((item) => unknown("open", "said", item.text, !stands(item))),
+  };
+}
+
+/** Only the host knows what it says. */
+const isUnasked = (item: Item): boolean =>
+  (item.about === "standard" || item.about === "readers") && item.asked === false;
+
+/** The doctor is the one that asked the host nothing: what it did not ask is of the settings. */
 function byDoctor(said: Said): Pick<Standing, "reviews" | "open" | "unknown"> {
   if ("why" in said) return { reviews: 0, open: 0, unknown: [whyOf("reviews", said), whyOf("open", said)] };
   const reviews = said.project.filter(({ about }) => about === "review");
-  const others = said.project.filter((item) => item.about !== "review" && !isProposed(item));
+  const others = pointsIn(said.project.filter((item) => item.about !== "review" && !isUnasked(item)));
   const isSaid = REVIEWS.every((name) => reviews.some((item) => item.about === "review" && item.name === name));
   return {
     reviews: count(reviews, (item) => !isDone(item) && !isUnknown(item)),
-    open: count(others, (item) => !isDone(item) && !isUnknown(item)),
+    open: others.open,
     unknown: [
       ...(isSaid ? [] : [unknown("reviews", "unsaid")]),
       ...reviews.filter(isUnknown).map((item) => unknown("reviews", "said", item.text, !stands(item))),
-      ...others.filter(isUnknown).map((item) => unknown("open", "said", item.text, !stands(item))),
+      ...others.unknown,
     ],
   };
 }
 
 const keyOf = ({ of, why, said }: Unknown): string => JSON.stringify([of, why, said]);
+
+/** Of two that read alike, the one that may pass. */
+function onceEach(all: Unknown[]): Unknown[] {
+  const passing = new Set(all.filter(({ passes }) => passes).map(keyOf));
+  return [...new Map(all.map((each) => [keyOf(each), { ...each, passes: passing.has(keyOf(each)) }])).values()];
+}
 
 const isUnjoined = (said: Said): boolean => "why" in said && said.joined === false;
 
@@ -165,7 +191,7 @@ export function standingOf(upkeep: Said, doctor: Said): Standing {
   const [kept, looked] = [byUpkeep(upkeep), byDoctor(doctor)];
   // `upkeep` fails there, and the doctor alone says why.
   if (isUnjoined(upkeep) || isUnjoined(doctor)) return { ...kept, ...looked, unknown: [unknown(null, "unjoined")] };
-  const all = [...new Map([...kept.unknown, ...looked.unknown].map((each) => [keyOf(each), each])).values()];
+  const all = onceEach([...kept.unknown, ...looked.unknown]);
   const [first] = all;
   // Both commands ended in one way, as where the plugin is not there: it is said once, and of all.
   const isAll =
@@ -177,3 +203,27 @@ export function standingOf(upkeep: Said, doctor: Said): Standing {
     unknown: isAll && first !== undefined ? [{ ...first, of: null }] : all,
   };
 }
+
+/** What a line of the doctor's is of, by which it is found in another run of it. */
+const subjectOf = (item: Item): string => JSON.stringify([item.about, item.about === "standard" ? item.title : null]);
+
+/** By the doctor that asks the host, and by the one that does not, which alone marks the lines that need its answer. */
+export function settingsOf(whole: Said, without: Said): Settings {
+  const failures = [whole, without].flatMap((said) => ("why" in said ? [whyOf("open", said)] : []));
+  if ("why" in whole || "why" in without) return { open: 0, unknown: onceEach(failures) };
+  const needed = new Set(without.project.filter(isUnasked).map(subjectOf));
+  const found = whole.project.filter((item) => needed.has(subjectOf(item)));
+  const said = new Set(found.map(subjectOf));
+  const { open, unknown: all } = pointsIn(found);
+  const isWhole = [...needed].every((subject) => said.has(subject));
+  return { open, unknown: isWhole ? all : [...all, unknown("open", "unsaid")] };
+}
+
+/** What a card says of the two. */
+export const together = (standing: Standing, settings: Settings): Standing => ({
+  ...standing,
+  open: standing.open + settings.open,
+  unknown: standing.unknown.some(({ of }) => of === null)
+    ? standing.unknown
+    : onceEach([...standing.unknown, ...settings.unknown]),
+});
