@@ -11,8 +11,8 @@
   folder that holds what a person's projects have in common, by `readSettings`, `readLists` and, of what a machine needs, `needsIn`, at every read; what the host answers strictly, in the module of the tracker. What is in another form is
   refused, and nothing guesses.
 
-`.claude/rules/plugin.md` says how a change is made, and what becomes of a weakness of the security; `CLAUDE.md`, what is of
-this plugin alone.
+A change is a work, as Honsha's skill `honsha:work` says. `.claude/rules/plugin.md` says what a plugin adds to it, and what
+becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone.
 
 ## Rules
 
@@ -28,11 +28,10 @@ this plugin alone.
   they lack of a new command, or of a path that `init` does not make.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - `docs/` is left out of Prettier.
-- Whoever installs the plugin receives `main`, so it moves only to a commit that the pipeline passed: `publishChecks` in
-  `honsha.json` names the pipeline's job `check`, which passes where all the others did, and `honsha host` says whether the
-  host's rule on `main` asks for it too. That rule is what holds a push that comes by another way: the pipeline runs on the
-  branch `publish/…` alone, and not again on `main`. A check is taken away in the order that Honsha's
-  [reference](https://github.com/twoends-org/honsha/blob/main/docs/reference.md) gives.
+- Whoever installs the plugin receives `main`, so it moves only by a pull request that the pipeline passed: the host's rule on
+  `main` asks for the pipeline's job `check`, which passes where all the others did, on a branch that is level with `main`.
+  The pipeline runs on the pull request alone, and not again on `main`. No command says whether that rule is still there. A job
+  that takes the place of `check` is asked for there, by the person, before the old one goes, or no pull request could be merged.
 - pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
   and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
 
@@ -78,7 +77,6 @@ this plugin alone.
 
 Each opens again only where the person opens it, or on the condition said.
 
-- Works, issues or pull requests on this plugin or on Honsha.
 - A watch on a project's change, a relay of the person's words to a session that runs already, or a way to start sessions
   without the desktop app. The last opens where a person's home is on a server.
 - Packs of practice for a technology.

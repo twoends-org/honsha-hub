@@ -12,7 +12,7 @@ group, with changes that others wrote among their own: that the person who maint
 
 The README names every module, `docs/reference.md` every command and skill, and a test holds both.
 
-The command `honsha-hub` runs the installed version, which is the last one published, on the person's own home:
+The command `honsha-hub` runs the installed version, which is the last merged one that they took, on their own home:
 `node base/start.mjs <command>` runs the one that you are changing, on that same home. The tests use homes, and users'
 home directories, of their own.
 
@@ -23,9 +23,10 @@ form: it is each machine's, and whoever reads it goes on reading what an earlier
 What `honsha` itself lacks is changed in its own repository, as its `CLAUDE.md` says. What this plugin reads of it is
 in `docs/project/architecture.md`, under "What is read of the plugin Honsha": that changes in both together.
 
-| To                                        | Run                              |
-| ----------------------------------------- | -------------------------------- |
-| Run the tests of the last commit          | `node dev/tests.ts`              |
-| Install what checks the scripts           | `pnpm install --frozen-lockfile` |
-| Check types, lint, unused code and format | `pnpm check`                     |
-| Try a checkout for a session              | `claude --plugin-dir <folder>`   |
+| To                                        | Run                                    |
+| ----------------------------------------- | -------------------------------------- |
+| Run the tests of a module                 | `node --test modules/<name>/*.test.ts` |
+| Run the tests of the last commit          | `node dev/tests.ts`                    |
+| Install what checks the scripts           | `pnpm install --frozen-lockfile`       |
+| Check types, lint, unused code and format | `pnpm check`                           |
+| Try a checkout for a session              | `claude --plugin-dir <folder>`         |
