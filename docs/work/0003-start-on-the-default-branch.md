@@ -73,7 +73,16 @@ Approved: the person approved this plan and its lane on 2026-12-30.
 
 ### What changed
 
-<what is true now, in a few lines>
+- A project has joined Honsha where its real default branch holds a `honsha.json`: a branch that the folder's profile names in its
+  place no longer makes `backlog start` speak of a join that did not end.
+- Where a session takes no worktree and the folder does not stand on the default branch, or git does not know which that is, the last
+  line of `backlog start` has it begin at the person's word alone, once they heard which branch is there and who made its commits.
+  Everywhere else the line is as it was.
+- `dispatch` follows that line, and asks the same before a part of a change that has no entry. It passes over nothing that it sees
+  in the folder, of a join either.
+- `docs/project/architecture.md` says both, and when a project is known to publish from its default branch.
+- The new tests failed before the change, and taking each condition of the two functions away was seen to fail one. The commands of git
+  that `dispatch` names were run on a repository made for it, with and without a default branch of `origin`.
 
 ### Deviations
 
