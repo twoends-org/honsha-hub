@@ -50,7 +50,6 @@ function takeAway(file: string, page: string): void {
   }
 }
 
-/** Of the list of the projects, those whose folder is said. */
 const foldersOf = (listed: Listed[]): string[] => listed.flatMap(({ path }) => (path === null ? [] : [path]));
 
 function pagesOf(root: string, readings: Readings): Pages {
@@ -65,14 +64,14 @@ function pagesOf(root: string, readings: Readings): Pages {
           readings.takeIn(foldersOf(listed));
         }
         const cards = cardsOf(root, listed, readings, which);
-        const { ended, notKept } = readings;
-        return { html: pageOf(cards, words, again, new Date(), notKept), isReading: isReading(cards), ended };
+        const { endedCount, notKept } = readings;
+        return { html: pageOf(cards, words, again, new Date(), notKept), isReading: isReading(cards), endedCount };
       } catch (error) {
         listed = null;
-        return { html: brokenPage(wordsOf(error), words, again), isReading: false, ended: readings.ended };
+        return { html: brokenPage(wordsOf(error), words, again), isReading: false, endedCount: readings.endedCount };
       }
     },
-    outOfDate: (ended) => readings.next(ended),
+    outOfDate: (endedCount) => readings.next(endedCount),
     ended: (language) => endedPage(wordsFor(language)),
   };
 }
@@ -90,15 +89,9 @@ function serve(root: string, idleMs: number): void {
   let door: Door | undefined;
   let opening: { file: string; page: string } | null = null;
   const respond = async (asked: Asked, response: ServerResponse): Promise<void> => {
-    await door?.waited(asked);
-    // The browser went elsewhere meanwhile, and what it asked for is not shown.
-    if (response.destroyed) return;
-    const answer: Answer = door?.answer(asked) ?? {
-      status: 503,
-      headers: {},
-      body: "",
-      keeps: false,
-    };
+    const notYet: Answer = { status: 503, headers: {}, body: "", keeps: false };
+    const answer = door === undefined ? notYet : await door.respond(asked, () => response.destroyed);
+    if (answer === null) return;
     if (answer.keeps) ending.refresh();
     if (opening !== null && door?.isOpened === true) {
       takeAway(opening.file, opening.page);

@@ -130,8 +130,9 @@ Each script says how it does its part; what binds several is here.
   page is of the last answers. These are in the server's memory and in a file of the user's (`kept.ts`), from which the next portal begins, so that it opens filled. Each source has
   its own time there, and says in one place for how long it counts as fresh (`FRESH_MS` in `readings.ts`): a quarter of an hour for how a project stands, which takes some ten requests to its host,
   and a minute for its changes, which ask nobody. What is older is read again as the person opens the page or loads it again, all of it where they ask, and nothing by itself. A reading that does not know, for a cause that may
-  pass, what the last answer knew takes no place of it (`lost` in `standing.ts`): the page says that it failed and why, and it counts as asked for all the same. While something is read the page has the browser ask at
-  once for the one after it, which the server holds back until a reading ends: so the page runs no script, and is loaded again only where it has something new.
+  pass, what the last answer knew takes no place of it (`lost` in `standing.ts`): the page says that it failed and why, it counts as asked for all the same, and what it found of vulnerabilities and alerts is shown
+  (`withFound`). Several portals may be open: what one of them is reading is marked in the file, and the others wait for its answer. While something is read the page has the browser ask at
+  once for the one after it, which the server holds back until a reading ends, or for 25 seconds: so the page runs no script, and is loaded again by no clock but that one.
   How a project stands is what `honsha upkeep` and `honsha doctor --read-only` say, in numbers (`standing.ts`); its changes are
   those of `origin`'s default branch as the clone last fetched it, or else of the branch that the folder is on (`changes.ts`).
   Each git that these start is told to ask no remote for what a clone made without some of its objects lacks; where git is older than 2.45, neither

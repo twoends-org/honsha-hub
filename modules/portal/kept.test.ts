@@ -26,6 +26,7 @@ const KEPT: Kept = new Map([
           },
         },
         failed: { at: new Date(2000), why: unknown(null, "failed", "it broke") },
+        begun: null,
       },
       changes: {
         last: {
@@ -33,12 +34,14 @@ const KEPT: Kept = new Map([
           what: { branch: "origin/main", last: [{ at: "2026-12-30T12:00:00Z", title: "Sell" }] },
         },
         failed: null,
+        begun: new Date(4000),
       },
     },
   ],
+  ["C:/new", { standing: { last: null, failed: null, begun: new Date(5000) } }],
   [
     "/a/__proto__",
-    { changes: { last: { at: new Date(1), what: { unknown: unknown(null, "failed") } }, failed: null } },
+    { changes: { last: { at: new Date(1), what: { unknown: unknown(null, "failed") } }, failed: null, begun: null } },
   ],
 ]);
 
@@ -51,7 +54,12 @@ test("what is written is read back, and the file is the user's alone, with none 
   writeKept(file, KEPT);
   assert.deepEqual(readKept(file), KEPT);
   assert.deepEqual(readdirSync(home), [".honsha-hub-portal.json"]);
-  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+});
+
+test("no other user of the machine can read the file", { skip: process.platform === "win32" }, () => {
+  const file = fileIn();
+  writeKept(file, KEPT);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
 });
 
 test("a file that is not there, that is no JSON or that is a list holds nothing", () => {
@@ -67,14 +75,16 @@ test("a source that is lacking, or not known here, or in another form, leaves th
   const file = fileIn();
   writeKept(file, KEPT);
   const held = JSON.parse(readFileSync(file, "utf8"));
-  held["C:/shop"].settings = { last: { at: "2026-12-30T12:00:00Z", what: {} }, failed: null };
+  held["C:/shop"].settings = { last: { at: "2026-12-30T12:00:00Z", what: {} }, failed: null, begun: null };
   const changes = KEPT.get("C:/shop")?.changes;
   const { standing } = held["C:/shop"];
   const wrong = [
     undefined,
     7,
     {},
-    { ...standing, last: null },
+    { ...standing, last: undefined },
+    { ...standing, begun: undefined },
+    { ...standing, begun: "yesterday" },
     { ...standing, last: { ...standing.last, at: "yesterday" } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: "3" } } },
     { ...standing, last: { ...standing.last, what: { ...standing.last.what, open: -1 } } },
@@ -98,9 +108,9 @@ test("changes in another form are none", () => {
   for (const what of [{}, { branch: 1, last: [] }, { branch: null, last: [{ at: "a day" }] }, { branch: null }]) {
     writeFileSync(
       file,
-      JSON.stringify({ a: { changes: { last: { at: "2026-12-30T12:00:00Z", what }, failed: null } } }),
+      JSON.stringify({ a: { changes: { last: { at: "2026-12-30T12:00:00Z", what }, failed: null, begun: null } } }),
     );
-    assert.deepEqual(readKept(file), new Map([["a", {}]]));
+    assert.deepEqual(readKept(file), new Map([["a", {}]]), JSON.stringify(what));
   }
 });
 

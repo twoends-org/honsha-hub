@@ -26,15 +26,15 @@ export interface Page {
   html: string;
   /** Whether something is still being read, so that the page is out of date soon. */
   isReading: boolean;
-  /** How many readings had ended as it was made. */
-  ended: number;
+  /** Of the readings, as it was made. */
+  endedCount: number;
 }
 
 export interface Pages {
   /** Reads what is due and gives the page as it is now, without waiting for what it reads. */
   shown(which: Which, language: string | undefined, again: string): Page;
   /** Comes back once a page that was made after so many readings is out of date, or after a while. */
-  outOfDate(ended: number): Promise<void>;
+  outOfDate(endedCount: number): Promise<void>;
   ended(language: string | undefined): string;
 }
 
@@ -109,11 +109,13 @@ export class Door {
     return this.#ticket === null;
   }
 
-  /** What is waited for before `answer`: nothing, for whoever is not let in. */
-  async waited({ method, host, url = "", cookie = "" }: Asked): Promise<void> {
-    if (host !== this.#host || method !== "GET" || !this.#holdsKey(cookie)) return;
-    const ended = this.#endedBefore(url);
-    if (ended !== null) await this.#pages.outOfDate(ended);
+  /** Null where the browser went elsewhere while its request was held. Nobody waits who is not let in. */
+  async respond(asked: Asked, isGone: () => boolean): Promise<Answer | null> {
+    const { method, host, url = "", cookie = "" } = asked;
+    const endedCount = this.#endedCountIn(url);
+    if (endedCount !== null && host === this.#host && method === "GET" && this.#holdsKey(cookie))
+      await this.#pages.outOfDate(endedCount);
+    return isGone() ? null : this.answer(asked);
   }
 
   answer({ method, host, url = "", cookie = "", language }: Asked): Answer {
@@ -128,7 +130,7 @@ export class Door {
       this.#hasRead = false;
       return this.#page(which, language);
     }
-    if (url === `${this.#root}reading` || this.#endedBefore(url) !== null) return this.#whileReading(language);
+    if (url === `${this.#root}reading` || this.#endedCountIn(url) !== null) return this.#whileReading(language);
     if (url === `${this.#root}ended`)
       return { status: 200, headers: HEADERS, body: this.#pages.ended(language), keeps: false };
     if (url === `${this.#root}again`) {
@@ -146,9 +148,9 @@ export class Door {
     return plain(303, "", { Location: this.#root, "Set-Cookie": cookie });
   }
 
-  #endedBefore(url: string): number | null {
-    const [, ended] = (url.startsWith(this.#root) && NEXT.exec(url.slice(this.#root.length))) || [];
-    return ended === undefined ? null : Number(ended);
+  #endedCountIn(url: string): number | null {
+    const [, count] = (url.startsWith(this.#root) && NEXT.exec(url.slice(this.#root.length))) || [];
+    return count === undefined ? null : Number(count);
   }
 
   #holdsKey(cookie: string): boolean {
@@ -170,8 +172,8 @@ export class Door {
   }
 
   /** The browser asks for the next page at once, and shows this one until that comes. */
-  #given({ html, isReading, ended }: Page): Answer {
-    const [seconds, next] = isReading ? [0, `reading/${ended}`] : [this.#endsAfterSeconds, "ended"];
+  #given({ html, isReading, endedCount }: Page): Answer {
+    const [seconds, next] = isReading ? [0, `reading/${endedCount}`] : [this.#endsAfterSeconds, "ended"];
     const headers = { ...HEADERS, Refresh: `${seconds}; url=${this.#root}${next}` };
     return { status: 200, headers, body: html, keeps: true };
   }

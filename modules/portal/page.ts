@@ -159,7 +159,6 @@ ${notKept === null ? NONE : markup`<p>${words.notKept}: <span lang="en">${notKep
   }\n`;
 }
 
-/** `notKept` is why the last answers could not be kept, in English. */
 export function pageOf(cards: Card[], words: Words, again: string, now: Date, notKept: string | null = null): string {
   const projects = cards.filter(({ isHome }) => !isHome).length;
   const list = markup`<ul class="cards">

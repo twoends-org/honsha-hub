@@ -16,9 +16,12 @@ export interface Failure {
 }
 
 export interface KeptAnswer<What> {
-  last: { at: Date; what: What };
+  /** Null where the first reading has not ended. */
+  last: { at: Date; what: What } | null;
   /** The reading that came after the last answer and did not know what that one knew. */
   failed: Failure | null;
+  /** When the reading began that has not ended yet, in whichever portal. */
+  begun: Date | null;
 }
 
 type KeptSources = { [Of in Source]?: KeptAnswer<Seen[Of]> };
@@ -84,12 +87,13 @@ function changesIn(value: unknown): Changes | { unknown: Unknown } {
 
 function answerIn<What>(value: unknown, whatIn: (value: unknown) => What): KeptAnswer<What> | null {
   try {
-    const { last, failed } = objectOf(value);
+    const { last, failed, begun } = objectOf(value);
     const { at, what } = objectOf(last);
     const { at: failedAt, why } = objectOf(failed);
     return {
-      last: { at: dateIn(at), what: whatIn(what) },
+      last: last === null ? null : { at: dateIn(at), what: whatIn(what) },
       failed: failed === null ? null : { at: dateIn(failedAt), why: unknownIn(why) },
+      begun: begun === null ? null : dateIn(begun),
     };
   } catch (error) {
     if (error instanceof OtherForm) return null;

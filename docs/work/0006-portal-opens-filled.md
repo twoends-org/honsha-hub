@@ -127,7 +127,7 @@ Approved: 2026-12-30, the whole plan as it stands here, with the settings read o
 
 The portal keeps its last answers in `~/.honsha-hub-portal.json`, for the user alone, and the next one opens with them, each with its age. How a project stands counts as fresh for 15 minutes and its last
 changes for one, from one opening to the next; "Read again" reads all. A reading that fails leaves the last answer in its place, and the card says when it failed and why. While something is read the page asks for the one after it,
-and the server answers as a reading ends. Each source has its own time in the file, so the settings can become one with no new form of it.
+and the server answers as a reading ends. Two portals opened together read each project once. Each source has its own time in the file, so the settings can become one with no new form of it.
 
 Tried by the session on 2026-12-30, on Windows and on the person's own home, of three projects and the home:
 
@@ -136,11 +136,13 @@ Tried by the session on 2026-12-30, on Windows and on the person's own home, of 
 - In the session's browser the page opened filled, "Read again" led to the page that is being read and back to the page's own address, with the new time on each card.
 - With a page of a trial that asks for the next one in the same way, Edge and Firefox drew each page within half a second, while the request for the next was held for 4 seconds.
 - With GitHub out of reach, the real Honsha's answer was one that takes no place of a last answer that knew more.
-- With each of eight lines of the change taken out or turned in turn, a test failed.
+- With the code as it was after the first round of the review, a second portal opened 2.5 seconds after the first: the two made 40 requests together, as one alone, and a third opened filled 0.71 seconds after the command, with none.
+- With each of some twenty lines of the change taken out or turned in turn, a test failed.
 
 ### Deviations
 
-none
+- A last answer that stays beside a reading that failed counts as many vulnerabilities and alerts as that reading found, where these are more. The plan had it stay just as it was.
+- A reading that has begun is marked in the file, and another portal waits for its answer, for 200 seconds at most, so that two openings within one round ask GitHub once. The plan did not name it.
 
 ### Left over
 

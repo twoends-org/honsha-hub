@@ -2,7 +2,7 @@
 // what one portal keeps for the next.
 
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
@@ -162,7 +162,7 @@ test("a reading that fails leaves the last answer, says so, and is not tried aga
   assert.deepEqual(next.all.of("standing", "a"), kept);
   pass(OF_STANDING - 1);
   for (const each of [all, next.all]) each.read("a", "old");
-  assert.deepEqual([...begun, ...next.begun], ["changes a", "changes a"]);
+  assert.deepEqual([...begun, ...next.begun], ["changes a"]);
   await end();
   pass(1);
   all.read("a", "old");
@@ -242,9 +242,125 @@ test("where the file cannot be written the answers are shown all the same, and k
   await end(standing(2));
   assert.equal(all.notKept, null);
   assert.deepEqual(
-    [...readKept(file).values()].map(({ standing: each }) => each?.last.what),
+    [...readKept(file).values()].map(({ standing: each }) => each?.last?.what),
     [standing(1), standing(2)],
   );
+});
+
+test("an answer that could not be written takes no place of a newer one of another portal once it can", async () => {
+  const folder = temporaryFolder();
+  const { portal, pass, file } = machine(join(folder, "gone", "kept.json"));
+  const [one, other] = [portal(), portal()];
+  one.all.read("a", "old");
+  await one.end(standing(1));
+  mkdirSync(join(folder, "gone"));
+  pass(1);
+  other.all.read("a", "old");
+  await other.end(standing(2));
+  one.all.read("b", "old");
+  await one.end(standing(3));
+  const kept = readKept(file);
+  assert.deepEqual(
+    [kept.get("a")?.standing?.last?.what, kept.get("b")?.standing?.last?.what],
+    [standing(2), standing(3)],
+  );
+});
+
+test("a file that went while a portal was open is written whole again", async () => {
+  const { portal, file } = machine();
+  const { all, end } = portal();
+  all.read("a", "old");
+  await end();
+  rmSync(file);
+  all.read("b", "old");
+  await end();
+  assert.deepEqual([...readKept(file).keys()], ["a", "b"]);
+});
+
+test("a project that left the list while it was being read is not put back in the file", async () => {
+  const { portal, file } = machine();
+  const { all, end } = portal();
+  all.takeIn(["a", "b"]);
+  for (const folder of ["a", "b"]) all.read(folder, "old");
+  all.takeIn(["b"]);
+  await end();
+  assert.deepEqual([...readKept(file).keys()], ["b"]);
+});
+
+test("a last answer that stays says also how many vulnerabilities the reading that failed found", async () => {
+  const { portal, pass, at } = machine();
+  const { all, end } = portal();
+  all.read("a", "all");
+  await end(standing(0));
+  const read = at();
+  pass(1);
+  all.read("a", "all");
+  await end({ ...standing(0, FAILED), vulnerabilities: 1 });
+  const { last, failed } = all.of("standing", "a");
+  assert.deepEqual([last, failed?.why], [{ at: read, what: { ...standing(0), vulnerabilities: 1 } }, FAILED]);
+  // It stays until a reading knows as much as the last answer did.
+  all.read("a", "all");
+  await end(standing(0, FAILED));
+  assert.deepEqual(all.of("standing", "a").last, last);
+  all.read("a", "all");
+  await end(standing(0));
+  assert.deepEqual(all.of("standing", "a").last?.what, standing(0));
+});
+
+test("what one portal is reading another does not ask for: it waits, and has the answer of the first", async (context) => {
+  const { portal, pass } = machine();
+  const [one, other] = [portal(), portal()];
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const later = async (): Promise<void> => {
+    context.mock.timers.tick(500);
+    await turn();
+  };
+  for (const { all } of [one, other]) {
+    all.takeIn(["a"]);
+    all.read("a", "old");
+  }
+  assert.deepEqual([one.begun, other.begun], [["changes a", "standing a"], []]);
+  assert.ok(other.all.of("standing", "a").isReading);
+  await later();
+  assert.deepEqual(other.begun, []);
+  pass(1);
+  await one.end(standing(3));
+  await later();
+  assert.deepEqual(other.begun, []);
+  assert.equal(other.all.endedCount, 2);
+  const { last, isReading } = other.all.of("standing", "a");
+  assert.deepEqual([last?.what, isReading], [standing(3), false]);
+});
+
+test("a reading of a portal that is gone is waited for no longer than one may take, and `all` waits for none", async (context) => {
+  const { portal, pass } = machine();
+  const [gone, other, asking] = [portal(), portal(), portal()];
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  gone.all.read("a", "old");
+  asking.all.read("a", "all");
+  assert.equal(asking.begun.length, 2);
+  other.all.read("a", "old");
+  pass(199_999);
+  context.mock.timers.tick(500);
+  await turn();
+  assert.deepEqual(other.begun, []);
+  pass(1);
+  context.mock.timers.tick(500);
+  await turn();
+  assert.equal(other.begun.length, 2);
+});
+
+test("what another portal read while this one waited for its turn is not asked for again", async () => {
+  const { portal, pass } = machine();
+  const [one, other] = [portal(), portal()];
+  for (const folder of ["a", "b", "c", "d"]) one.all.read(folder, "old");
+  assert.ok(!one.begun.includes("standing d"));
+  other.all.read("d", "old");
+  pass(1);
+  await other.end(standing(4));
+  await one.end();
+  assert.ok(!one.begun.includes("standing d"));
+  assert.deepEqual(one.all.of("standing", "d").last?.what, standing(4));
 });
 
 test("whoever waits for the next answer hears as a reading ends, and at once where one ended before or none is left", async (context) => {
@@ -258,7 +374,7 @@ test("whoever waits for the next answer hears as a reading ends, and at once whe
   await turn();
   assert.equal(heard, 0);
   await end();
-  assert.equal(all.ended, 2);
+  assert.equal(all.endedCount, 2);
   await turn();
   assert.equal(heard, 0, "those that end together are waited for");
   context.mock.timers.tick(250);

@@ -15,10 +15,10 @@ const ENDED = 7;
 const pages = (isReading = () => false, asked: Which[] = [], waited: number[] = []): Pages => ({
   shown(which) {
     asked.push(which);
-    return { html: SECRET, isReading: isReading(), ended: ENDED };
+    return { html: SECRET, isReading: isReading(), endedCount: ENDED };
   },
-  outOfDate(ended) {
-    waited.push(ended);
+  outOfDate(endedCount) {
+    waited.push(endedCount);
     return Promise.resolve();
   },
   ended: () => ENDS,
@@ -31,7 +31,7 @@ interface Opened {
   asked: Which[];
   /** Of which page each request waited for the next. */
   waited: number[];
-  wait(more?: Partial<Asked>): Promise<void>;
+  respond(more?: Partial<Asked>, isGone?: boolean): Promise<Answer | null>;
   ask(more?: Partial<Asked>): Answer;
   /** The path of the page, and the cookie that the browser sends for it. */
   root: string;
@@ -57,11 +57,10 @@ function opened(isReading?: () => boolean): Opened {
   const root = headers.Location ?? "";
   const cookie = headers["Set-Cookie"]?.split(";")[0] ?? "";
   const request = (more?: Partial<Asked>): Asked => get(root, { cookie, ...more });
-  const [ask, wait] = [
-    (more?: Partial<Asked>) => door.answer(request(more)),
-    (more?: Partial<Asked>) => door.waited(request(more)),
-  ];
-  return { door, asked, waited, root, cookie, ask, wait };
+  const ask = (more?: Partial<Asked>): Answer => door.answer(request(more));
+  const respond = (more?: Partial<Asked>, isGone = false): Promise<Answer | null> =>
+    door.respond(request(more), () => isGone);
+  return { door, asked, waited, root, cookie, ask, respond };
 }
 
 function refused({ status, headers, body, keeps }: Answer, expected = 403): void {
@@ -191,15 +190,28 @@ test("every answer keeps the browser from running or loading anything, from keep
 });
 
 test("only a page that asks for the next one waits, and nobody waits who is not let in", async () => {
-  const { door, wait, waited, root, cookie } = opened();
+  const { door, respond, waited, root, cookie } = opened();
   const url = `${root}reading/3`;
   const others = [root, `${root}reading`, `${root}again`, `${root}ended`, "/reading/3"].map((other) => ({
     url: other,
   }));
-  const outsiders = [{ cookie: "" }, { cookie: `${cookie}a` }, { host: "a-page.example:4711" }, { method: "POST" }];
-  await Promise.all([...others, ...outsiders.map((more) => ({ url, ...more }))].map(wait));
-  await door.waited(get(pathOf(door.address)));
+  await Promise.all(others.map((other) => respond(other)));
+  const outsiders = [{ cookie: "" }, { cookie: `${cookie}a` }, { host: "a-page.example:4711" }];
+  for (const answer of await Promise.all(outsiders.map((more) => respond({ url, ...more })))) {
+    assert.ok(answer);
+    refused(answer);
+  }
+  await respond({ url, method: "POST" });
+  await door.respond(get(pathOf(door.address)), () => false);
   assert.deepEqual(waited, []);
-  await wait({ url });
+  assert.equal((await respond({ url }))?.status, 303);
   assert.deepEqual(waited, [3]);
+});
+
+test("a held request that the browser left has no answer, and leaves the person's next reload as it would be", async () => {
+  const { ask, asked, respond, root } = opened();
+  assert.equal(await respond({ url: `${root}reading/3` }, true), null);
+  assert.deepEqual(asked, []);
+  ask();
+  assert.deepEqual(asked, ["old"]);
 });

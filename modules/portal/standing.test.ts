@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OLDER } from "../../base/plugin.ts";
 import type { Item, Said } from "../../base/report.ts";
-import { lost, type Standing, standingOf, unknown } from "./standing.ts";
+import { lost, type Standing, standingOf, unknown, withFound } from "./standing.ts";
 
 const SCANNED: Item = { word: "ok", text: "none", about: "scan" };
 const CODE: Item = { word: "ok", text: "none", about: "code", stands: false, scanned: true };
@@ -52,6 +52,9 @@ test("where a scan or the host did not answer, the vulnerabilities are not known
   assert.deepEqual(standing([SCANNED, CODE, { ...host, stands: true }]).unknown, [
     { ...saidOf("the host did not answer"), passes: false },
   ]);
+  const code: Item = { word: "unknown", text: "it is off", about: "code", stands: true, scanned: false };
+  assert.deepEqual(standing([SCANNED, code]).unknown, [{ ...saidOf("it is off"), passes: false }]);
+  assert.deepEqual(standing([SCANNED, { ...code, stands: false }]).unknown, [saidOf("it is off")]);
   assert.deepEqual(standing([CODE, scan]), { ...WELL, unknown: [saidOf("the scan read nothing")] });
 });
 
@@ -146,4 +149,10 @@ test("a new answer loses what the last one knew only where the cause may pass", 
   assert.equal(lost([noAnswer], [failed]), failed);
   assert.equal(lost([failed], [noAnswer]), null);
   assert.equal(lost([failed], [failed]), null);
+});
+
+test("a last answer that stays never counts fewer vulnerabilities or alerts than the next one found", () => {
+  const last: Standing = { ...WELL, alerts: 3, reviews: 1, open: 2 };
+  const next: Standing = { ...WELL, vulnerabilities: 1, alerts: 1, open: 9, unknown: [unknown(null, "failed")] };
+  assert.deepEqual(withFound(last, next), { ...last, vulnerabilities: 1 });
 });

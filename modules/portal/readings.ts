@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import { failure } from "../../base/plugin.ts";
 import { wordsOf } from "../../base/printing.ts";
 import type { Which } from "./answer.ts";
-import { type Failure, type KeptAnswer, readKept, writeKept } from "./kept.ts";
+import { type Failure, type Kept, type KeptAnswer, readKept, writeKept } from "./kept.ts";
 import { failed, type Seen, type Source } from "./look.ts";
-import { lost, type Unknown } from "./standing.ts";
+import { lost, type Unknown, withFound } from "./standing.ts";
 
 export interface Reading<What> {
   /** Null where it was never read. */
@@ -47,6 +47,9 @@ const LOOK = fileURLToPath(new URL("./look.ts", import.meta.url));
 /** Each step of the program has a limit of its own: this one is for where several of them come near it. */
 const LOOK_MS = 200_000;
 
+/** How often a portal looks whether another has ended a reading. */
+const LOOK_AGAIN_MS = 500;
+
 /** Where the program fails, that is what is said of the project. */
 export const lookWith =
   (program: readonly string[], limitMs = LOOK_MS): Look =>
@@ -75,14 +78,14 @@ const unknownsIn = (what: Seen[Source]): Unknown[] => {
   return Array.isArray(what.unknown) ? what.unknown : [what.unknown];
 };
 
-/** Of a reading that failed too: it asked as much as another. */
-const askedAt = ({ last, failed: after }: Pick<Reading<unknown>, "last" | "failed">): number =>
-  (after ?? last)?.at.getTime() ?? -Infinity;
-
 interface Place {
   source: Source;
   folder: string;
 }
+
+const keyOf = ({ source, folder }: Place): string => `${source} ${folder}`;
+
+const NOTHING = { last: null, failed: null, begun: null };
 
 export class Readings {
   readonly #file: string;
@@ -91,25 +94,24 @@ export class Readings {
   readonly #held = new Map<string, Reading<Seen[Source]>>();
   readonly #waiting: Record<Source, (() => Promise<void>)[]> = { standing: [], changes: [] };
   readonly #running: Record<Source, number> = { standing: 0, changes: 0 };
-  /** What the file lacks: more than the last answer where it could not be written. */
-  readonly #unwritten = new Map<string, Place>();
+  /** When each reading began that this portal has not ended. */
+  readonly #begun = new Map<string, Date>();
   readonly #wakes = new Set<() => void>();
-  #ended = 0;
+  #folders = new Set<string>();
+  #endedCount = 0;
   #notKept: string | null = null;
 
-  /** `file` is where the last answers are kept. */
   constructor(file: string, look: Look = lookWith([process.execPath, LOOK]), now: () => Date = () => new Date()) {
     this.#file = file;
     this.#look = look;
     this.#now = now;
   }
 
-  /** How many readings ended. */
-  get ended(): number {
-    return this.#ended;
+  get endedCount(): number {
+    return this.#endedCount;
   }
 
-  /** Why the last answers could not be kept, where they could not. */
+  /** Why, in English, the last answers could not be written. */
   get notKept(): string | null {
     return this.#notKept;
   }
@@ -120,29 +122,29 @@ export class Readings {
 
   /** Takes in what any portal kept of these folders, and has the file forget every other: they are all of the list. */
   takeIn(folders: string[]): void {
+    this.#folders = new Set(folders);
     const kept = readKept(this.#file);
-    for (const folder of folders)
-      for (const source of SOURCES) this.#take({ source, folder }, kept.get(folder)?.[source]);
-    const others = [...kept.keys()].filter((folder) => !folders.includes(folder));
-    if (others.length === 0) return;
+    for (const folder of folders) for (const source of SOURCES) this.#take({ source, folder }, kept);
+    const others = [...kept.keys()].filter((folder) => !this.#folders.has(folder));
     for (const folder of others) kept.delete(folder);
-    this.#keep(() => writeKept(this.#file, kept));
+    if (others.length > 0 || this.#notKept !== null) this.#write(kept);
   }
 
   /** `unread` reads what was never read alone, `old` what is no longer fresh too, and `all` whatever is not being read. */
   read(folder: string, which: Which): void {
+    this.#folders.add(folder);
     for (const source of SOURCES) {
       const reading = this.#at({ source, folder });
       if (reading.isReading || !this.#isDue(source, reading, which)) continue;
       reading.isReading = true;
-      this.#waiting[source].push(async () => this.#end({ source, folder }, await this.#look(source, folder)));
+      this.#waiting[source].push(() => this.#run({ source, folder }, which));
       this.#next(source);
     }
   }
 
   /** Comes back once more readings ended than `seen`, or none is left to end, or after a while. */
   async next(seen: number): Promise<void> {
-    if (this.#ended !== seen || ![...this.#held.values()].some(({ isReading }) => isReading)) return;
+    if (this.#endedCount !== seen || ![...this.#held.values()].some(({ isReading }) => isReading)) return;
     await new Promise<void>((resolve) => {
       const wake = (): void => {
         clearTimeout(late);
@@ -154,52 +156,97 @@ export class Readings {
     });
   }
 
-  #isDue(source: Source, reading: Reading<unknown>, which: Which): boolean {
-    if (reading.last === null || which === "all") return true;
-    const age = this.#now().getTime() - askedAt(reading);
-    // One of the future was kept before the clock was set back.
-    return which === "old" && (age < 0 || age >= FRESH_MS[source]);
+  /** A time still to come, as after the clock was set back, counts as long past. */
+  #since(at: Date | null): number {
+    const ms = at === null ? Infinity : this.#now().getTime() - at.getTime();
+    return ms < 0 ? Infinity : ms;
   }
 
-  #at({ source, folder }: Place): Reading<Seen[Source]> {
-    const key = `${source} ${folder}`;
-    const held = this.#held.get(key) ?? { last: null, failed: null, isReading: false };
-    this.#held.set(key, held);
+  /** Of the last reading, also where that one failed. */
+  #ageOf({ last, failed: after }: Pick<Reading<unknown>, "last" | "failed">): number {
+    return this.#since((after ?? last)?.at ?? null);
+  }
+
+  #isDue(source: Source, reading: Reading<unknown>, which: Which): boolean {
+    if (reading.last === null || which === "all") return true;
+    return which === "old" && this.#ageOf(reading) >= FRESH_MS[source];
+  }
+
+  #at(place: Place): Reading<Seen[Source]> {
+    const held = this.#held.get(keyOf(place)) ?? { last: null, failed: null, isReading: false };
+    this.#held.set(keyOf(place), held);
     return held;
   }
 
   /** The file holds a newer one where another portal read it since. */
-  #take(place: Place, kept: KeptAnswer<Seen[Source]> | undefined): void {
+  #take({ source, folder }: Place, kept: Kept): void {
+    const reading = this.#at({ source, folder });
+    const there: KeptAnswer<Seen[Source]> = kept.get(folder)?.[source] ?? NOTHING;
+    if (there.last !== null && (reading.last === null || this.#ageOf(there) < this.#ageOf(reading)))
+      Object.assign(reading, { last: there.last, failed: there.failed });
+  }
+
+  /** What another portal reads, or read while this waited for its turn, is not asked for twice. */
+  async #run(place: Place, which: Which): Promise<void> {
+    if (which !== "all" && this.#isReadElsewhere(place)) await this.#endedElsewhere(place);
     const reading = this.#at(place);
-    if (kept !== undefined && askedAt(kept) > askedAt(reading)) Object.assign(reading, kept);
+    const kept = readKept(this.#file);
+    this.#take(place, kept);
+    if (this.#isDue(place.source, reading, which)) {
+      this.#begun.set(keyOf(place), this.#now());
+      this.#write(kept);
+      const what = await this.#look(place.source, place.folder);
+      this.#begun.delete(keyOf(place));
+      this.#end(place, what);
+    }
+    reading.isReading = false;
+    this.#endedCount += 1;
+    for (const wake of this.#wakes) wake();
+  }
+
+  /** One that began longer ago than a reading may take was left by a portal that is gone. */
+  #isReadElsewhere({ source, folder }: Place): boolean {
+    return this.#since(readKept(this.#file).get(folder)?.[source]?.begun ?? null) < LOOK_MS;
+  }
+
+  async #endedElsewhere(place: Place): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
+    if (this.#isReadElsewhere(place)) await this.#endedElsewhere(place);
   }
 
   #end(place: Place, what: Seen[Source]): void {
     const reading = this.#at(place);
     const kept = readKept(this.#file);
-    this.#take(place, kept.get(place.folder)?.[place.source]);
+    this.#take(place, kept);
+    const { last } = reading;
     const at = this.#now();
-    const why = reading.last === null ? null : lost(unknownsIn(reading.last.what), unknownsIn(what));
-    if (why === null) Object.assign(reading, { last: { at, what }, failed: null });
-    else reading.failed = { at, why };
-    reading.isReading = false;
-    this.#unwritten.set(`${place.source} ${place.folder}`, place);
-    this.#keep(() => {
-      for (const each of this.#unwritten.values()) {
-        const { last, failed: after } = this.#at(each);
-        kept.set(each.folder, { ...kept.get(each.folder), [each.source]: { last, failed: after } });
-      }
-      writeKept(this.#file, kept);
-      this.#unwritten.clear();
-    });
-    this.#ended += 1;
-    for (const wake of this.#wakes) wake();
+    const why = last === null ? null : lost(unknownsIn(last.what), unknownsIn(what));
+    if (last === null || why === null) Object.assign(reading, { last: { at, what }, failed: null });
+    else {
+      reading.failed = { at, why };
+      if ("alerts" in last.what && "alerts" in what) reading.last = { ...last, what: withFound(last.what, what) };
+    }
+    this.#write(kept, place);
   }
 
-  /** The page says why it failed: what was read is shown all the same. */
-  #keep(write: () => void): void {
+  /**
+   * Puts in the file, as it was just read, what this portal knows better. `ended` is of the reading that is over. The page
+   * says why it failed: what was read is shown all the same.
+   */
+  #write(kept: Kept, ended?: Place): void {
+    for (const folder of this.#folders)
+      for (const source of SOURCES) {
+        const place = { source, folder };
+        const [own, there] = [this.#at(place), kept.get(folder)?.[source] ?? NOTHING];
+        const isOver = ended !== undefined && keyOf(ended) === keyOf(place);
+        const isNewer = isOver || there.last === null || this.#ageOf(own) < this.#ageOf(there);
+        const { last, failed: after } = isNewer ? own : there;
+        const begun = this.#begun.get(keyOf(place)) ?? (isOver ? null : there.begun);
+        if (last !== null || begun !== null)
+          kept.set(folder, { ...kept.get(folder), [source]: { last, failed: after, begun } });
+      }
     try {
-      write();
+      writeKept(this.#file, kept);
       this.#notKept = null;
     } catch (error) {
       this.#notKept = wordsOf(error);

@@ -61,6 +61,13 @@ function whyOf(of: Unknown["of"], said: Extract<Said, { why: string }>): Unknown
   return said.why === OLDER ? unknown(of, "older") : unknown(of, "failed", said.why);
 }
 
+/** The last answer, where the next one lost some of it: what that one found all the same is not passed over. */
+export const withFound = (last: Standing, next: Standing): Standing => ({
+  ...last,
+  vulnerabilities: Math.max(last.vulnerabilities, next.vulnerabilities),
+  alerts: Math.max(last.alerts, next.alerts),
+});
+
 const REVIEWS = ["security", "quality", "upkeep"];
 
 const count = (items: Item[], is: (item: Item) => boolean): number => items.filter(is).length;
