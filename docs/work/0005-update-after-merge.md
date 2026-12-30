@@ -1,10 +1,12 @@
 # 0005 Bring the installed plugin to each merged version by honsha work clear
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0005-update-after-merge
 - Reference: entry 0018 of the hub
 - Opened: 2026-12-30T14:55+01:00
+- Closed: 2026-12-30T15:03+01:00
+- Development: 0h 08m
 
 ## Intent
 
@@ -105,8 +107,25 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on be95d4c: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] modules/backlog/skills/dispatch/SKILL.md:53 — "One that it names is the entry's, and it landed" is now said with no reserve, while the approved plan accepts that `backlog landed` may name a work whose `entry 0012` is of a list of the project's own. In such a project a session that was told of a merge which did not reach the default branch would take the other work for the proof, and close the entry. The person took that cost with the plan, so this fails nothing; a few words there, to look at whether the work named is the one that was reported, would keep the skill true.
+
+**reviewer**: what it saw of the security goes in no commit. Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0005-update-after-merge/reviewer-report.md`.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0005-update-after-merge/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 46s, on the machine that ran it
+- coverage: the tests run 100% of the 12 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/plugin-output.windows.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/project.test.ts`
+- criterion 2, not verified by the review: not verifiable from the code — Honsha's default branch is outside this repository, so I could not compare the two texts sign for sign. Here only the paragraph on the installed copy changed (`.claude/rules/plugin.md:12-14`), as the plan says. The proof is the run of `honsha-hub baseline` that the plan names, against Honsha's default branch.
+
+Verified on commit be95d4c by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
