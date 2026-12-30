@@ -1,10 +1,12 @@
 # 0008 Tell apart in the portal what waits for the person and what waits for the next upkeep
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0008-portal-notes-apart
 - Reference: entry 0023
 - Opened: 2026-12-30T21:56+01:00
+- Closed: 2026-12-30T22:17+01:00
+- Development: 0h 21m
 
 ## Intent
 
@@ -133,8 +135,24 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on a092849: reviewer pass (2 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] base/report.ts:87 — An `about` that is there but is no text, as a list or an object of a later Honsha, is read as "about nothing", with no `isOfNewKind`. A `finding` with such an `about` would be counted in grey, where the plan wants what nobody weighed yet on the yellow side. I know of no Honsha that prints one. Only an `about` that is lacking or null is surely about nothing.
+> 2. [low] modules/portal/module.ts:22 — The help of `honsha-hub portal` still lists what the page counts as vulnerabilities, alerts, reviews due and open points, while the same sentence in `docs/reference.md:37` now names the notes too. Whoever reads the help does not learn of the grey number, and the two texts have drifted apart.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0008-portal-notes-apart/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `verify` took 1m 52s, on the machine that ran it
+- coverage: the tests run 100% of the 35 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `modules/portal/kept.test.ts`, `modules/portal/page.test.ts`, `modules/portal/readings.test.ts`, `modules/portal/standing.test.ts`
+- criterion 1, not verified by the review: not verifiable from the code — What I verified: a line of `left`, `finding`, `held`, `old` or `double` that is about nothing counts as a note and leaves `open` (`modules/portal/standing.ts:108`, `:111`, `:147`, `:148`), held by `modules/portal/standing.test.ts:79`. What I could not see: the plan's table puts `left`, `held`, `old` and `double` on the grey side whatever they are about, while the code asks `about === null` of all five. So the criterion holds only if Honsha gives these lines no `about` of a known kind, as `lesson` on an `old` or a `double`. The stand-in in `base/report-testing.ts:37` gives them none, but no test of `dev/plugin-output.windows.test.ts` looks at these words. The proof would be in Honsha's `docs/programs.md`, or in the trial on the person's home. Were it otherwise, such a line would stay yellow.
+
+Verified on commit cbfcb92 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
