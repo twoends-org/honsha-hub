@@ -65,7 +65,7 @@ what makes it known, `git remote set-head origin --auto`.
 
 Of `honsha topics`: the cards code and security.
 
-Writes: modules/backlog/, docs/project/architecture.md
+Writes: modules/backlog/, docs/project/architecture.md, docs/reference.md
 
 Approved: the person approved this plan and its lane on 2026-12-30.
 
@@ -86,7 +86,9 @@ Approved: the person approved this plan and its lane on 2026-12-30.
 
 ### Deviations
 
-none
+- Criterion 5 speaks of `origin`'s default branch alone. A project with no `origin` publishes by the default branch of its own clone, as
+  before this work, and `docs/project/architecture.md` says so.
+- `docs/reference.md` said that `dispatch` starts its sessions without asking again: it names the one case where it asks.
 
 ### Left over
 

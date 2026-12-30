@@ -150,7 +150,6 @@ test("a folder stands on the default branch where the profile that is merged nam
   assert.equal(standsOnDefault(shop), true);
   git(shop, "switch", "--quiet", "main");
   assert.equal(standsOnDefault(shop), false);
-  // On a commit and on no branch.
   git(shop, "switch", "--quiet", "--detach", "a-change");
   assert.equal(standsOnDefault(shop), false);
 });

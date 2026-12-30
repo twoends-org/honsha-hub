@@ -576,7 +576,9 @@ test("a session that takes no worktree starts at the person's word where the fol
     }
     assert.ok(!last.includes("somebody-s"), last);
   }
-  // One that takes a worktree starts at once, wherever the folder stands.
+});
+
+test("a session that takes a worktree starts at once, wherever the folder stands", () => {
   const { own, shop } = withShop();
   writeFileSync(join(shop, "honsha.json"), "{}");
   commitAll(shop);

@@ -108,8 +108,9 @@ Each script says how it does its part; what binds several is here.
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
   joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it is known to publish from its
-  default branch; one that has not joins in the folder itself. It is known to publish only where the clone knows a default
-  branch, `origin`'s first, and the profile there names that same branch as the folder's own does: else it gets a worktree, and
+  default branch; one that has not joins in the folder itself. It is known to publish only where the clone knows
+  the default branch, `origin`'s where it has one, and the profile there names, or leaves to be, that same branch, as the folder's
+  own does (`main` where one names none): else it gets a worktree, and
   `git remote set-head origin --auto` may tell the clone which that is. A session that takes no worktree starts at once where
   the folder stands on the default branch, by the merged profile and never by the folder's own, and elsewhere once the person
   was told which branch is there and said so. **`backlog landed`** looks for the entry on
@@ -143,8 +144,9 @@ module is off where both the folder's profile and the merged one name it under `
 - **Only the commands write a thing to do**, so that what is written is checked, and gitleaks reads it first.
 - **The person follows a project's work in that project's session**, and answers there. The session that starts
   it closes the entry: it carries nobody's word, and watches nothing.
-- **A change in more than one repository has a session for each**, side by side, which starts with no question to the person:
-  they asked for the change already. Honsha keeps one open round of review for each session's folder, so one session would do
+- **A change in more than one repository has a session for each**, side by side, which starts with no question to the person,
+  who asked for the change already, but for a folder that stands on another branch than the default one: there they hear first
+  which it is and who made its commits. Honsha keeps one open round of review for each session's folder, so one session would do
   the repositories one after the other. What two of them have to change together stays in one.
   A part waits where a folder that it changes with no worktree holds another's work that is not committed or not published,
   since two sessions on one branch would publish each other's commits.

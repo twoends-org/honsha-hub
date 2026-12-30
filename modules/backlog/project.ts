@@ -117,8 +117,7 @@ export function joinOf(folder: string): Join {
   const [branchRef] = known;
   if (branchRef === undefined) return "joined";
   if (known.every((name) => holdsProfile(folder, name) === false)) {
-    // The folder's own profile may name a branch that is not the default one: where that one holds a profile, or cannot
-    // be read, the join ended.
+    // The folder's own profile may name a branch that is not the default one.
     const [usual] = knownOf(folder, USUAL);
     return usual === undefined || holdsProfile(folder, usual) === false ? "begun" : "joined";
   }
@@ -139,8 +138,8 @@ function defaultOf(folder: string): string | null {
 }
 
 /**
- * Whether the folder stands on the project's default branch. The merged profile says which that is, and never the folder's
- * own, which comes with the branch that is asked about. Whatever is not known makes the answer no.
+ * The merged profile says which branch is the default one, and never the folder's own, which comes with the branch that is
+ * asked about. Whatever is not known makes the answer no.
  */
 export function standsOnDefault(folder: string): boolean {
   const head = runGit(folder, ["symbolic-ref", "--quiet", "HEAD"]);

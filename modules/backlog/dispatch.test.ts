@@ -44,12 +44,26 @@ test("the background has no place to fill in, and is as long as the desktop app 
 });
 
 /** What each command that looks at a folder prints of it, typed as the skill has it: a shell takes the quotes away. */
-function seenIn(folder: string): string[] {
+function lookedAt(folder: string): string[] {
+  // The merged profile is the third: where there is none, as in a clone of these tests, git ends in an error.
   const commands = [...skill.matchAll(/`git ([^`]*-C <folder> [^`]*)`/g)].map(([, words = ""]) =>
     words.split(/\s+/).map((word) => word.replace(/^'(.*)'$/, "$1")),
   );
-  assert.equal(commands.length, 2);
-  return commands.map((words) => git(folder, ...words.map((word) => (word === "<folder>" ? folder : word))));
+  assert.equal(commands.length, 5);
+  const typed = (words: string[]): string => git(folder, ...words.map((word) => (word === "<folder>" ? folder : word)));
+  return commands.filter((words) => !words.includes("cat-file")).map(typed);
+}
+
+/** What is not committed there, and what is not published. */
+function seenIn(folder: string): [string, string] {
+  const [status = "", unpublished = ""] = lookedAt(folder);
+  return [status.split("\n").slice(1).join("\n"), unpublished];
+}
+
+/** The branch that the folder stands on, the default one, and the commits that the first has beyond it. */
+function branchIn(folder: string): [string, string, string] {
+  const [status = "", , standard = "", commits = ""] = lookedAt(folder);
+  return [status.split("\n")[0] ?? "", standard, commits.replaceAll(/^[0-9a-f]+\t/gm, "")];
 }
 
 function cloned(): string {
@@ -111,6 +125,22 @@ test("a folder in use shows what waits on origin for the pipeline, or failed the
   assert.match(seenIn(folder)[1] ?? "", /^[0-9a-f]+ \(HEAD -> main, origin\/publish\/0a1b2c\) feat: not published$/);
   git(folder, "push", "--quiet", "origin", "HEAD:refs/heads/published");
   assert.equal(seenIn(folder)[1], "");
+});
+
+test("a folder shows the branch that it stands on, the default one, and who made the commits between them", () => {
+  const folder = cloned();
+  const standard = "refs/remotes/origin/main";
+  assert.deepEqual(branchIn(folder), ["## main...origin/main", standard, ""]);
+  git(folder, "switch", "--quiet", "--create", "somebody-s");
+  const author = "--author=A. Body <a.body@example.com>";
+  git(folder, "commit", "--quiet", "--allow-empty", author, "--message", "feat: one");
+  git(folder, "push", "--quiet", "origin", "somebody-s");
+  // Published on its own branch, it shows here alone.
+  assert.deepEqual(seenIn(folder), ["", ""]);
+  const commits = "A. Body\ta.body@example.com\tfeat: one";
+  assert.deepEqual(branchIn(folder), ["## somebody-s", standard, commits]);
+  git(folder, "switch", "--quiet", "--detach");
+  assert.deepEqual(branchIn(folder), ["## HEAD (no branch)", standard, commits]);
 });
 
 /** Each has a folder's own git name a program, which the plain command then starts. */
