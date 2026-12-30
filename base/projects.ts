@@ -140,7 +140,7 @@ export function readProjects(root: string): Listed[] {
 }
 
 /** No project has this name: it holds a space. */
-const HOME = "the home";
+export const HOME = "the home";
 
 export function readWithHome(root: string): Listed[] {
   const projects = readProjects(root);

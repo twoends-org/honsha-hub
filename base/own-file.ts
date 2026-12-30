@@ -1,4 +1,4 @@
-// A file that names the weak points of the projects, and so is the person's alone.
+// A file that is the person's alone, as one that names the weak points of the projects or opens the portal.
 
 import { rmSync, writeFileSync } from "node:fs";
 

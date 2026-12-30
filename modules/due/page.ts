@@ -3,8 +3,9 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { printable, shown, slashes } from "../../base/printing.ts";
-import { writeOwnFile } from "./own-file.ts";
+import { type Markup, markup } from "../../base/markup.ts";
+import { writeOwnFile } from "../../base/own-file.ts";
+import { shown, slashes } from "../../base/printing.ts";
 import {
   type Cell,
   cellOf,
@@ -19,30 +20,6 @@ import {
   type Section,
   totalOf,
 } from "./sections.ts";
-
-/**
- * A piece of the page. `markup` makes each, and escapes every text that it is given. The style sheet alone is made one by
- * hand, since it is a file of this plugin: whatever comes from elsewhere is given to `markup` as a text.
- */
-interface Markup {
-  readonly markup: string;
-}
-
-const SIGNS: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-const escaped = (text: string): string => printable(text).replaceAll(/[&<>"']/g, (sign) => SIGNS[sign] ?? "");
-
-function markup(parts: TemplateStringsArray, ...given: (string | Markup | Markup[])[]): Markup {
-  const texts = given.map((each) =>
-    typeof each === "string"
-      ? escaped(each)
-      : [each]
-          .flat()
-          .map((piece) => piece.markup)
-          .join("\n"),
-  );
-  return { markup: String.raw({ raw: parts }, ...texts) };
-}
 
 const HEADS: Record<Column, string> = {
   security: "Security",
@@ -105,14 +82,15 @@ function tile(sections: Section[], column: Column): Markup {
 </div>`;
 }
 
+const items = (lines: string[], state: State): Markup[] =>
+  lines.map((each) => markup`<li class="${state}">${each}</li>`);
+
 function kindIn(kind: Kind): Markup {
   const none = noneOf(kind);
   if (none !== null) {
     const why = kind.unlooked === null ? "" : shown(`, but nothing looks there: ${kind.unlooked}`, LINE_LIMIT);
     return markup`<section class="empty"><h3>${kind.title}</h3><p>${none}${why}</p></section>`;
   }
-  const items = (lines: string[], state: State): Markup[] =>
-    lines.map((each) => markup`<li class="${state}">${each}</li>`);
   return markup`<section><h3>${kind.title}</h3>
 <ul>
 ${items(linesOf({ lines: kind.lines }), "some")}
