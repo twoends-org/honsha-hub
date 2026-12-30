@@ -14,12 +14,24 @@ export interface Ran {
 }
 
 /** Each prints one object by `--json`, whose form docs/programs.md of Honsha holds. */
-export type ObjectCommand = "doctor" | "doctor --read-only" | "upkeep" | "outdated" | "levels";
+export type ObjectCommand = DoctorCommand | "upkeep" | "outdated" | "levels";
+
+/** With `--project` it says nothing of the machine; with `--without-host` too, it asks the project's host nothing. */
+export type DoctorCommand =
+  "doctor" | "doctor --read-only" | "doctor --read-only --project" | "doctor --read-only --project --without-host";
 
 /** Fixed strings, since a shell reads them. */
 type PluginCommand = ObjectCommand | "times" | "lesson share .";
 
-const AS_OBJECT: ReadonlySet<PluginCommand> = new Set(["doctor", "doctor --read-only", "upkeep", "outdated", "levels"]);
+const AS_OBJECT: ReadonlySet<PluginCommand> = new Set([
+  "doctor",
+  "doctor --read-only",
+  "doctor --read-only --project",
+  "doctor --read-only --project --without-host",
+  "upkeep",
+  "outdated",
+  "levels",
+]);
 
 const wordsFor = (command: PluginCommand): string => `honsha ${command}${AS_OBJECT.has(command) ? " --json" : ""}`;
 

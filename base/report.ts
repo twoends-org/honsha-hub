@@ -2,13 +2,27 @@
 // print for programs: docs/programs.md of Honsha holds its form.
 
 import { objectOf } from "./files.ts";
-import { objectFrom, pluginJob, type Ran, ranNowhere, RUN_MS, runTogether, unknownForm } from "./plugin.ts";
+import {
+  type DoctorCommand,
+  objectFrom,
+  pluginJob,
+  type Ran,
+  ranNowhere,
+  RUN_MS,
+  runTogether,
+  unknownForm,
+} from "./plugin.ts";
 import { line } from "./printing.ts";
 import { folderHere, type Listed, samePath } from "./projects.ts";
 
 export const MACHINE = "On this machine:";
 
-export type ReportCommand = "doctor" | "doctor --read-only" | "upkeep";
+export type ReportCommand = DoctorCommand | "upkeep";
+
+interface Asked {
+  /** False where the line needs the host's answer and the doctor was run without the host: it is there alone. */
+  asked?: boolean;
+}
 
 /** What a line holds beside its word and its text, by what it is about. */
 interface Facts {
@@ -34,7 +48,9 @@ interface Facts {
   code: { stands: boolean; scanned?: boolean };
   lesson: { topic: string; lesson: string };
   /** A point of the standard of a project, which nothing asks for. */
-  standard: { title: string };
+  standard: { title: string } & Asked;
+  /** Whether anyone can read the repository. */
+  readers: Asked;
 }
 
 type About = keyof Facts;
@@ -44,6 +60,8 @@ export type Item = { word: string; text: string } & (
 );
 
 const isText = (value: unknown): boolean => typeof value === "string";
+
+const isYesNoOrUnsaid = (value: unknown): boolean => value === undefined || typeof value === "boolean";
 
 const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boolean> } = {
   plugin: {},
@@ -57,10 +75,11 @@ const KEYS: { [Kind in About]: Record<keyof Facts[Kind], (value: unknown) => boo
   alert: { number: isText, severity: isText },
   code: {
     stands: (value) => typeof value === "boolean",
-    scanned: (value) => value === undefined || typeof value === "boolean",
+    scanned: isYesNoOrUnsaid,
   },
   lesson: { topic: isText, lesson: isText },
-  standard: { title: isText },
+  standard: { title: isText, asked: isYesNoOrUnsaid },
+  readers: { asked: isYesNoOrUnsaid },
 };
 
 function itemIn(held: unknown): Item {

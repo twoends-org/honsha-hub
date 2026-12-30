@@ -13,7 +13,7 @@ import { PATH_ALONE } from "../base/git.ts";
 import { FORMAT, writeSettings } from "../base/hub.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { judged, objectFrom, OLDER, RUN_MS, runPlugin, runShell, runTogether } from "../base/plugin.ts";
-import { reportOf } from "../base/report.ts";
+import { type Item, reportOf } from "../base/report.ts";
 import { claudeCodeAskedIn, committed, git, quiet, said, slashes, temporaryFolder } from "../base/testing.ts";
 import { levelsIn } from "../modules/backlog/levels.ts";
 import { landedIn } from "../modules/backlog/project.ts";
@@ -229,6 +229,34 @@ test(
     assert.ok("project" in kept, "why" in kept ? kept.why : "");
     const off = kept.project.flatMap((each) => (each.about === "module" ? [`${each.word} ${each.name}`] : []));
     assert.deepEqual(off, ["off flow"]);
+  },
+);
+
+const isOfHost = (item: Item): boolean =>
+  (item.about === "standard" || item.about === "readers") && item.asked === false;
+
+const subjectOf = (item: Item): string => (item.about === "standard" ? item.title : String(item.about));
+
+const linesOf = (command: "doctor --read-only --project" | "doctor --read-only --project --without-host"): Item[] => {
+  const seen = reportOf(command, made, runPlugin(command, made, RUN_MS));
+  assert.ok("project" in seen, "why" in seen ? seen.why : "");
+  assert.deepEqual(seen.machine, []);
+  return seen.project;
+};
+
+test(
+  "the doctor marks what it did not ask the host, and says each with the host by the same title",
+  { skip: NO_PLUGIN },
+  () => {
+    const unasked = linesOf("doctor --read-only --project --without-host").filter(isOfHost).map(subjectOf);
+    assert.ok(unasked.length > 1 && unasked.includes("readers"), unasked.join(", "));
+    const whole = linesOf("doctor --read-only --project");
+    assert.ok(!whole.some(isOfHost));
+    const subjects = new Set(whole.map(subjectOf));
+    assert.deepEqual(
+      unasked.filter((each) => !subjects.has(each)),
+      [],
+    );
   },
 );
 
