@@ -1,12 +1,12 @@
 # 0004 Open a portal in the browser that shows the projects and how each stands
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0004-portal
 - Reference: entry 0006 of the hub
 - Opened: 2026-12-30T12:15+01:00
-- Reopened: 2026-12-30T14:43+01:00
-- Development: 2h 21m
+- Closed: 2026-12-30T14:46+01:00
+- Development: 2h 24m
 
 ## Intent
 
@@ -175,15 +175,16 @@ Of the criteria that the review could not verify from the code:
 - Round 5, on 8a94e87: reviewer pass; security-reviewer pass (1 low)
 - Round 6, on f53e6b7: reviewer fail (1 medium, 3 low); security-reviewer pass (1 low)
 - Round 7, on 0c5cb4d: reviewer fail (1 medium, 2 low); security-reviewer pass (1 low); the checks failed
-- Round 8, on 10febbe: reviewer pass (3 low), 3 criteria not verified; security-reviewer pass (1 low)
+- Round 8, on 10febbe: reviewer pass (3 low); security-reviewer pass (1 low)
+- Round 9, on cf62149: reviewer pass (3 low), 3 criteria not verified; security-reviewer pass (1 low)
 
 What the last round left open, in the reviewers' words:
 
 **reviewer**, findings:
 
-> 1. [low] modules/portal/cards.ts:12 — `samePath` and `isFolder` still look at each listed folder inside the server, at every load. Where a project is on a network disk that does not answer, the whole server waits for the system. `docs/project/architecture.md:129` says that the server asks this itself, so no document is untrue. It is low because I could not try how long a system holds such a question.
+> 1. [low] modules/portal/cards.ts:12 — `samePath` and `isFolder` look at each listed folder inside the server, at every load. Where a project is on a network disk that does not answer, the whole server waits for the system. `docs/project/architecture.md:129` says that the server asks this itself, so no document is untrue. It is low because I could not try how long a system holds such a question.
 > 2. [low] modules/backlog/look.ts:5 — The plan's `Writes` names neither `modules/backlog/`, whose `look.ts` and `look.test.ts` the change touches, nor `knip.json`, changed at lines 10, 11 and 14. The move of `refuseToFetch` to the base follows the project's own rule for what two modules use, and nothing goes wrong by either.
-> 3. [low] modules/portal/look.ts:53 — `refuseToFetch` asks through `runGit`, which throws where the folder's own `.git` sets an alias, a credential helper or a proxy (`base/git.ts:114`). So since this round how such a project stands is not known on the page, while `honsha-hub status` still runs Honsha there (`base/report.ts:142`). The case is a listed project in which the person sets one after `projects add`, which would have refused it. The page says why and counts nothing, so no result is wrong. But the comment at `modules/portal/look.ts:47` and `docs/project/architecture.md:134` give a clone that lacks objects as the only reason.
+> 3. [low] modules/portal/look.ts:53 — `refuseToFetch` asks through `runGit`, which throws where the folder's own `.git` sets an alias, a credential helper or a proxy (`base/git.ts:114`). So how such a project stands is not known on the page, while `honsha-hub status` runs Honsha there (`base/report.ts:142`). The case is a listed project in which the person sets one after `projects add`, which would have refused it. The page says why and counts nothing, so no result is wrong, but the comment at `modules/portal/look.ts:47` and `docs/project/architecture.md:134` give a clone that lacks objects as the only reason.
 
 **security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0004-portal/security-reviewer-report.md`.
 
@@ -192,11 +193,11 @@ What the last round left open, in the reviewers' words:
 - gitleaks: no secret in the change's commits
 - `pnpm check`: passed
 - `node dev/tests.ts`: passed
-- `verify` took 1m 52s, on the machine that ran it
-- coverage: the tests run 98% of the 1380 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/markup.test.ts`, `modules/backlog/look.test.ts`, `modules/portal/answer.test.ts`, `modules/portal/changes.test.ts`, `modules/portal/honsha.test.ts`, `modules/portal/launcher.mjs`, `modules/portal/launcher.windows.test.ts`, `modules/portal/look.test.ts`, `modules/portal/open.windows.test.ts`, `modules/portal/page.test.ts`, `modules/portal/readings.test.ts`, `modules/portal/standing.test.ts`, `modules/portal/words.test.ts`
+- `verify` took 1m 43s, on the machine that ran it
+- coverage: the tests run 98% of the 1388 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/markup.test.ts`, `modules/backlog/look.test.ts`, `modules/portal/answer.test.ts`, `modules/portal/changes.test.ts`, `modules/portal/honsha.test.ts`, `modules/portal/launcher.mjs`, `modules/portal/launcher.windows.test.ts`, `modules/portal/look.test.ts`, `modules/portal/open.windows.test.ts`, `modules/portal/page.test.ts`, `modules/portal/readings.test.ts`, `modules/portal/standing.test.ts`, `modules/portal/words.test.ts`
 - changed since the plan was approved, in commit c07f56b: Plan
-- criterion 1, not verified by the review: not verifiable from the code — By reading, a small program starts the server on its own and ends (`modules/portal/begin.ts:23`, `modules/portal/open.ts:27`), and the server ends 60 minutes after the last request that it let in (`modules/portal/serve.ts:92` and `:99`, `modules/portal/open.ts:15`). Real runs with a stand-in for the browser hold this, and both messages name the file to open by hand (`modules/portal/open.windows.test.ts:111`, `:206` and `:215`). What I could not see is that `rundll32`, `xdg-open` and `open` do open a browser: the proof would be in the trials that the plan names.
-- criterion 10, not verified by the review: not verifiable from the code — The part that failed in round 7 is corrected. Before either source is read, each git that the program starts is told to ask no remote, and a clone that lacks objects is not read where git is too old to be told so (`modules/portal/look.ts:51` and `:53`). `modules/portal/look.test.ts:18` and `:23` hold both. The portal's own code writes nothing in a project or in the home, and a run with a stand-in for Honsha leaves both folders clean (`modules/portal/open.windows.test.ts:165`). What I could not see is what `honsha upkeep --json` and `honsha doctor --read-only --json` write or fetch by themselves, and that they hand that variable on to their own git: the proof would be in Honsha's repository, or in a real run with the state of a project held before and after.
-- criterion 11, not verified by the review: not verifiable from the code — The form for each system, the refusal of a file that is not its own, and the search for the installed version are there (`modules/portal/launcher.ts:56` and `:62`, `modules/portal/launcher.mjs:21`). A test runs the file of Windows and, on Linux, its script alone (`modules/portal/launcher.windows.test.ts:94`). That a double click opens it on a Linux desktop or on macOS I could not see: the proof would be a trial, and the plan says that nobody tries macOS.
+- criterion 1, not verified by the review: not verifiable from the code — By reading, a small program starts the server on its own and ends (`modules/portal/begin.ts:23`, `modules/portal/open.ts:27`), and the server ends 60 minutes after the last request that it let in (`modules/portal/serve.ts:92` and `:99`, `modules/portal/open.ts:15`). Both messages name the file to open by hand (`modules/portal/open.ts:38` and `:39`), and real runs with a stand-in for the browser hold all this (`modules/portal/open.windows.test.ts:111`, `:206` and `:215`). What I could not see is that `rundll32`, `xdg-open` and `open` do open a browser: the proof would be in the trials that the plan names.
+- criterion 10, not verified by the review: not verifiable from the code — Before either source is read, each git that the program starts is told to ask no remote, and a clone that lacks objects is not read where git is too old to be told so (`modules/portal/look.ts:51` and `:53`, held by `modules/portal/look.test.ts:18` and `:23`). The portal's own code writes nothing in a project or in the home, and a run with a stand-in for Honsha leaves both folders clean (`modules/portal/open.windows.test.ts:165`). What I could not see is what `honsha upkeep --json` and `honsha doctor --read-only --json` write or fetch by themselves, and that they hand that variable on to their own git: the proof would be in Honsha's repository, or in a real run with the state of a project held before and after.
+- criterion 11, not verified by the review: not verifiable from the code — The form for each system, the refusal of a file that is not its own, and the search for the installed version are there (`modules/portal/launcher.ts:64` and `:70`, `modules/portal/launcher.mjs:21`). The new escape of a desktop entry gives, sign by sign, the same text as the one before it, and `modules/portal/launcher.windows.test.ts:40` holds all five signs, the backquote now among them. A test runs the file of Windows and, on Linux, its script alone (`modules/portal/launcher.windows.test.ts:94`). That a double click opens it on a Linux desktop or on macOS I could not see: the proof would be a trial, and the plan says that nobody tries macOS.
 
-Verified on commit 10febbe by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
+Verified on commit cf62149 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
