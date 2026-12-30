@@ -1,6 +1,5 @@
-// What holds together the profile and the pipeline that a commit passes before `main` moves to it: `honsha publish` waits
-// on a branch `publish/…` for the checks that the profile names, by the names that the host gives to the pipeline's jobs,
-// and the pipeline does there what the profile has the machine of a developer do.
+// What holds the pipeline that a pull request passes before it can be merged: the host's rule on `main` asks for its job
+// `check`, by that name, and the pipeline does what the profile has the machine of a developer do.
 
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -10,7 +9,7 @@ import { PLUGIN_ROOT } from "../base/paths.ts";
 
 const read = (path: string): string => textOf(join(PLUGIN_ROOT, path));
 
-const { verify, publishChecks } = objectIn(read("honsha.json"), "honsha.json");
+const { verify } = objectIn(read("honsha.json"), "honsha.json");
 
 const uncommented = read(".github/workflows/check.yml").replaceAll(/^ *#.*\n/gm, "");
 const [beforeJobs = "", afterJobs = ""] = uncommented.split(/^jobs:\n/m);
@@ -19,13 +18,13 @@ const linesOfJob = new Map(
   afterJobs.split(/^(?= {2}[\w-]+:$)/m).map((lines) => [/^ {2}([\w-]+):/.exec(lines)?.[1] ?? "", lines.trimEnd()]),
 );
 
-test("a publication waits for a job of the pipeline, which runs on the branch that the commit waits on alone", () => {
-  assert.match(beforeJobs, /^on:\n {2}push:\n {4}branches: \["publish\/\*\*"\]\n\n/m);
+test("the pipeline runs on each pull request and on nothing else, and has the job `check` that the host asks for", () => {
+  // Whole, up to the key that follows: `pull_request_target` would give a stranger's code the rights of the repository,
+  // and a filter by branch or by path would leave a pull request without the check, which could then not be merged.
+  assert.match(beforeJobs, /^on:\n {2}pull_request:\n\npermissions:\n {2}contents: read\n$/m);
   // A job with a name of its own is a check of that name, and not of its key's.
   assert.doesNotMatch(afterJobs, /^ {4}name:/m);
-  // Not all of them: a job that is to go leaves the profile first, and the pipeline once that is published.
-  assert.ok(Array.isArray(publishChecks) && publishChecks.includes("check"));
-  for (const check of publishChecks) assert.ok(linesOfJob.has(String(check)), String(check));
+  assert.ok(linesOfJob.has("check"));
 });
 
 test("the job `check` runs however the others ended, and passes only where each of them did", () => {
@@ -36,7 +35,7 @@ test("the job `check` runs however the others ended, and passes only where each 
     `    needs: [${others.join(", ")}]`,
     "    if: always()",
     "    runs-on: ubuntu-24.04",
-    "    timeout-minutes: 4",
+    "    timeout-minutes: 10",
     "    steps:",
     `      - run: ${others.map((name) => `test "$${name.toUpperCase()}" = success`).join(" && ")}`,
     "        env:",
@@ -48,8 +47,8 @@ test("the job `check` runs however the others ended, and passes only where each 
   assert.equal([...afterJobs.matchAll(/\bif:/g)].length, 1);
 });
 
-test("each job has four minutes at most, since `honsha publish` gives up on a `check` that waits for five", () => {
-  for (const [name, lines] of linesOfJob) assert.match(lines, /^ {4}timeout-minutes: [1-4]$/m, name);
+test("each job has ten minutes at most, where the host would give it six hours", () => {
+  for (const [name, lines] of linesOfJob) assert.match(lines, /^ {4}timeout-minutes: (?:[1-9]|10)$/m, name);
 });
 
 test("the pipeline does what the commands of `verify` do, the tests in parts that together are all of them", () => {

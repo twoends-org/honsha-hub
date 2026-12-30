@@ -1,23 +1,20 @@
-# The plugin's checks on a clean machine: what the commands of `verify` in honsha.json do. A branch `publish/…` holds a
-# commit that `honsha publish` moves `main` to once this passed, since `publishChecks` in honsha.json names `check`. A push
-# to `main` begins none: the host's rule on it asks for `check`, so what lands there has passed already. It reads, and
-# holds no secret.
+# The plugin's checks on a clean machine: what the commands of `verify` in honsha.json do, on each pull request, joined with
+# `main` as the host does. A push to `main` begins none: the host's rule on it asks for `check` on a branch that is level
+# with it, so what lands there has passed already. It runs what anyone may have written: so it reads, and holds no secret.
 
 name: check
 
 on:
-  push:
-    branches: ["publish/**"]
+  pull_request:
 
 permissions:
   contents: read
 
-# `honsha publish` gives up where `check` has not begun after five minutes, and `check` waits for the other jobs: so each
-# of them has four, which leave one for GitHub to find it a machine.
+# Each job takes a few minutes, and one that hangs would hold a machine for the six hours that GitHub gives it.
 jobs:
   scripts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +42,7 @@ jobs:
       matrix:
         part: [1, 2, 3]
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +57,7 @@ jobs:
     needs: [scripts, tests]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
       - run: test "$SCRIPTS" = success && test "$TESTS" = success
         env:
