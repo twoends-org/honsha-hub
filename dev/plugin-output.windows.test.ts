@@ -80,10 +80,13 @@ test("a work that the plugin opens for an entry is found by the words that it wa
     const profile = { language: "en", defaultBranch: "main", provider: "none", verify: [], sensitivePaths: [] };
     writeFileSync(join(folder, "honsha.json"), `${JSON.stringify(profile, null, 2)}\n`);
   });
-  const ran = spawnSync(
-    'honsha work new sell --lane quick --reference "entry 0012" --title "Sell the first book"',
-    { cwd: from, encoding: "utf8", env: { ...process.env, [PATH_ALONE]: "1" }, shell: true, timeout: RUN_MS },
-  );
+  const ran = spawnSync('honsha work new sell --lane quick --reference "entry 0012" --title "Sell the first book"', {
+    cwd: from,
+    encoding: "utf8",
+    env: { ...process.env, [PATH_ALONE]: "1" },
+    shell: true,
+    timeout: RUN_MS,
+  });
   assert.equal(ran.status, 0, ran.stderr);
   git(from, "add", "--all");
   git(from, "commit", "--quiet", "--no-verify", "--message", "feat: sell the first book");

@@ -244,15 +244,7 @@ export function landedIn(folder: string, references: string[], stale: () => void
   const { name, commit } = mergedOn(folder, first);
   const branch = `origin/${name}`;
   const lines = references.flatMap((each) => ["-e", `^- Reference: ${each}[[:space:]]*$`]);
-  const found = runGit(folder, [
-    "grep",
-    "--files-with-matches",
-    "--basic-regexp",
-    ...lines,
-    commit,
-    "--",
-    "docs/work",
-  ]);
+  const found = runGit(folder, ["grep", "--files-with-matches", "--basic-regexp", ...lines, commit, "--", "docs/work"]);
   // git answers this question by what it ends with: 1 says that nothing was found, and any other that it could not look.
   if (found.ok) {
     return { branch, works: found.out.split("\n").map((file) => file.slice(commit.length + 1)), commits: [] };
