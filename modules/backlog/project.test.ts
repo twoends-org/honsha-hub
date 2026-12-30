@@ -1,7 +1,7 @@
 // Tests of how a project stands with Honsha, and of what landed on the default branch of its `origin`.
 
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -119,7 +119,6 @@ test("a project whose folder stands on a branch without the profile has joined w
 
 const OFF = '{ "modulesOff": ["guards", "upkeep", "flow"] }';
 
-/** Commits the profile on the default branch of `origin` too, as after a merge. */
 function merged(shop: string, profile: string): void {
   writeFileSync(join(shop, "honsha.json"), profile);
   commitAll(shop);
@@ -149,6 +148,7 @@ test("a change that turns the two modules off, or on, counts once it is merged",
     ["{}", OFF],
     [OFF, "{}"],
     [OFF, "{"],
+    ["{", OFF],
   ] as const) {
     const shop = aProject();
     merged(shop, before);
@@ -162,6 +162,31 @@ test("a change that turns the two modules off, or on, counts once it is merged",
   const shop = aProject();
   merged(shop, OFF);
   rmSync(join(shop, "honsha.json"));
+  assert.equal(joinOf(shop), "joined");
+});
+
+test("a project whose default branch is not known, or holds no profile, does not count as one that publishes", () => {
+  const shop = aProject();
+  asMerged(shop);
+  git(shop, "switch", "--quiet", "--create", "develop");
+  writeFileSync(join(shop, "honsha.json"), '{ "defaultBranch": "develop", "modulesOff": ["flow", "guards"] }');
+  commitAll(shop);
+  git(shop, "update-ref", "refs/remotes/origin/develop", "HEAD");
+  assert.equal(joinOf(shop), "joined");
+  git(shop, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+  git(shop, "update-ref", "-d", "refs/remotes/origin/main");
+  git(shop, "branch", "--quiet", "--delete", "--force", "main");
+  assert.equal(joinOf(shop), "joined");
+  git(shop, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop");
+  assert.equal(joinOf(shop), "publishes");
+  // The branch that the usual one names may hold a profile that cannot be read.
+  git(shop, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(shop, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  const own = readFileSync(join(shop, "honsha.json"), "utf8");
+  writeFileSync(join(shop, "honsha.json"), "{");
+  commitAll(shop);
+  git(shop, "update-ref", "refs/remotes/origin/develop", "HEAD");
+  writeFileSync(join(shop, "honsha.json"), own);
   assert.equal(joinOf(shop), "joined");
 });
 

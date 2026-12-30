@@ -38,7 +38,8 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
   person what the error says.
 - Where that last line says no worktree, look at the project's folder first, as the section 4 says of one that is changed
   with none: two sessions there would share one branch. While another is at work in it, start none, and put the entry back
-  with `honsha-hub backlog stop <entry>`.
+  with `honsha-hub backlog stop <entry>`. What is there of a join that the line says did not end does not count: the
+  entry's session goes on with it.
 - Start the session with `start_session`: the project's folder as `cwd`, a worktree of its own or none as that last line
   says, the first message and the `background` that the command printed, and the model and the effort of the project's
   `plan`, as printed. Add nothing of what the entry holds. Where the app refuses that model or effort, start it without;

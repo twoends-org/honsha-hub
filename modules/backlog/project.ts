@@ -87,16 +87,16 @@ function profileOn(folder: string, name: string): string | null {
 
 /**
  * A module is off where the folder's profile and the merged one both say so, as Honsha counts it: a change that turns one
- * off is held to it until it is merged. The usual default branch says which one is merged into, where it holds a
- * profile: a branch could else name itself. `merged` is the branch that the folder's profile names, by its whole name.
+ * off is held to it until it is merged. The branch that the folder's profile names is the default one only where the
+ * profile on the usual default branch names it too. Whatever is not known makes the answer no.
  */
-function publishes(folder: string, profile: string, branch: string, merged: string): boolean {
-  if (!letsPublish(profile) || !letsPublish(profileOn(folder, merged) ?? "")) return false;
+function publishes(folder: string, profile: string, branch: string, branchRef: string): boolean {
+  if (!letsPublish(profile)) return false;
   const [usual] = knownOf(folder, USUAL);
   const own = usual === undefined ? null : profileOn(folder, usual);
-  if (own === null) return true;
+  if (own === null) return false;
   const named = namedIn(own);
-  return named !== "wrong" && named.name === branch;
+  return named !== "wrong" && named.name === branch && letsPublish(profileOn(folder, branchRef) ?? "");
 }
 
 /**
@@ -114,10 +114,10 @@ export function joinOf(folder: string): Join {
   if (branch === "wrong") return "joined";
   // `origin`'s comes first: what is only on this machine's branch is not merged.
   const known = knownOf(folder, [`${ORIGIN}${branch.name}`, `refs/heads/${branch.name}`]);
-  const [merged] = known;
-  if (merged === undefined) return "joined";
+  const [branchRef] = known;
+  if (branchRef === undefined) return "joined";
   if (known.every((name) => holdsProfile(folder, name) === false)) return "begun";
-  return publishes(folder, profile, branch.name, merged) ? "publishes" : "joined";
+  return publishes(folder, profile, branch.name, branchRef) ? "publishes" : "joined";
 }
 
 export interface Landed {

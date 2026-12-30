@@ -107,8 +107,8 @@ Each script says how it does its part; what binds several is here.
   says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
-  joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it publishes from its default
-  branch; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
+  joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it is known to publish from its
+  default branch; one that has not joins in the folder itself. **`backlog landed`** looks for the entry on
   the default branch that `origin` stands on now, by the words that this text gave, and closes nothing.
 
 ## What is read of the plugin Honsha
@@ -224,7 +224,7 @@ module is off where both the folder's profile and the merged one name it under `
   a program, a proxy, a certificate, a sign-in, a way or an alias, as `core.sshCommand`, `http.proxy` or a credential
   helper, and `projects add` refuses it, and one where git cannot work (`base/git.ts`). No clone or fetch brings one: a folder that someone hands over with its `.git` inside may, and is cloned anew before the home is told of
   it. The person's own configuration may say all of it, for one folder too, by an `includeIf`. For Honsha's own
-  commands, which run git in every folder of the lists, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
+  commands, which run git in the folder of every project and in the home, `runShell` in `base/plugin.ts` turns `core.fsmonitor` off, by the
   environment.
 - **Where the projects are on a machine** is that machine's alone to say. git writes a `folders.json` that a commit brings over
   the one that it was told to ignore, and whoever writes in the home's repository would then say in which folders the commands
