@@ -2,7 +2,7 @@
 // to project is seen. It reads none of a project's files, judges nothing and writes nothing.
 
 import { bounded as boundedAt, line, shown as shownAt, type Log } from "../../base/printing.ts";
-import { NONE, noProject, readLooked, readWithHome } from "../../base/projects.ts";
+import { NONE, noProject, readProjects, readWithHome } from "../../base/projects.ts";
 import { type Ask, type Item, lineOf, type Looked, lookAt, MACHINE, notOk, onceEach } from "../../base/report.ts";
 
 const LINE_LIMIT = 300;
@@ -92,7 +92,7 @@ export function crossReview(root: string, name: string | undefined, log: Log, as
   const listed = readWithHome(root);
   const wanted = name === undefined ? listed : listed.filter((each) => each.name === name);
   if (wanted.length === 0) throw new Error(noProject(listed, name ?? ""));
-  if (name === undefined && readLooked(root).length === 0) log(NONE);
+  if (name === undefined && readProjects(root).length === 0) log(NONE);
   const { looked, nowhere } = lookAt("upkeep", wanted, ask);
   if (nowhere !== null) throw new Error(shown(nowhere));
   const found = looked.map(foundIn);

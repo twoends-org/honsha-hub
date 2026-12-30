@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { THE_HOME } from "../../base/hub.ts";
 import type { Tracker } from "../../base/module.ts";
-import { samePath, writeLists } from "../../base/projects.ts";
+import { samePath, writeProjects } from "../../base/projects.ts";
 import {
   asMerged,
   git,
@@ -549,7 +549,7 @@ function withOrigin(): { own: string; from: string; shop: string } {
   const own = hubOf([]);
   const shop = join(temporaryFolder(), "shop");
   git(own, "clone", "--quiet", pathToFileURL(from).href, shop);
-  writeLists(own, { projects: [{ name: "shop", path: slashes(shop), baselines: [] }], beside: [] });
+  writeProjects(own, [{ name: "shop", path: slashes(shop), baselines: [] }]);
   return { own, from, shop };
 }
 
@@ -765,16 +765,14 @@ test("a list of the projects that a hand broke stops a close before anything is 
   assert.equal(tracker.asked(), 0);
 });
 
-test("a folder beside the projects takes no entry", () => {
+test("a project of the second list that a home once held takes an entry as any other", () => {
   const own = hubOf(["shop"]);
-  const path = slashes(temporaryFolder());
-  writeLists(own, { projects: [], beside: [{ name: "a-tool", path, baselines: [] }] });
-  assert.equal(
-    refusal(() =>
-      backlogAdd(own, { project: "a-tool", title: "x" }, quiet, { tracker: () => memoryTracker([]), gitleaks: CLEAN }),
-    ),
-    "a-tool takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says",
+  writeFileSync(join(own, "projects.json"), '{"projects": [{"name": "shop"}], "beside": [{"name": "a-tool"}]}');
+  const tracker = memoryTracker([]);
+  const out = said((log) =>
+    backlogAdd(own, { project: "a-tool", title: "x" }, log, { tracker: () => tracker, gitleaks: CLEAN }),
   );
+  assert.match(out, /^ok {7}0001 is opened for a-tool$/m);
 });
 
 test("where the place of the entries cannot be read, one line says why, though git says it in more than one", () => {

@@ -25,7 +25,7 @@ import { isFolder } from "../../base/files.ts";
 import { THE_HOME } from "../../base/hub.ts";
 import type { Tracker } from "../../base/module.ts";
 import { line, printable, printed, shown, type Log } from "../../base/printing.ts";
-import { type Listed, nameProblem, noProject, readLists, readProjects } from "../../base/projects.ts";
+import { type Listed, nameProblem, noProject, readProjects } from "../../base/projects.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 import { levelsIn } from "./levels.ts";
 import { type Join, joinOf, landedIn } from "./project.ts";
@@ -264,11 +264,7 @@ export function backlogAdd(
 ): void {
   const problem = nameProblem(entry.project);
   if (problem !== null) throw new Error(problem);
-  const { projects: listed, beside } = readLists(root);
-  if (beside.some(({ name }) => name === entry.project))
-    throw new Error(
-      `${entry.project} takes no entry: it stands beside the projects, and is changed in its own folder, as that folder says`,
-    );
+  const listed = readProjects(root);
   if (!listed.some(({ name }) => name === entry.project)) throw new Error(noProject(listed, entry.project));
   const title = entry.title.trim();
   if (title === "") throw new Error("backlog add takes a title, and what it was given is empty");

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { FORMAT, writeSettings } from "../../base/hub.ts";
 import { OLDER, type Ran } from "../../base/plugin.ts";
 import type { Log } from "../../base/printing.ts";
-import { readLists, writeLists } from "../../base/projects.ts";
+import { readProjects, writeProjects } from "../../base/projects.ts";
 import { foundInProject } from "../../base/registry.ts";
 import { type Ask } from "../../base/report.ts";
 import { itemOf, joinedNowhere, printing, saying } from "../../base/report-testing.ts";
@@ -104,7 +104,7 @@ test("the home is looked at as a project is, after them, also where it manages n
 
 test("a home that is in its own list is looked at once, under the name that it has there", () => {
   const hub = emptyHub();
-  projectsAdd(hub, hub, { folder: ".", name: "base", beside: true }, quiet);
+  projectsAdd(hub, hub, { folder: ".", name: "base" }, quiet);
   const out = said((log) =>
     status(
       hub,
@@ -227,9 +227,11 @@ test("a file that differs from a baseline of the project is said under it, whate
     mkdirSync(join(hub, "baselines", name), { recursive: true });
     writeFileSync(join(hub, "baselines", name, file), text);
   }
-  const lists = readLists(hub);
   const baselines = ["typescript-7", "a-plugin"];
-  writeLists(hub, { ...lists, projects: lists.projects.map((each) => ({ ...each, baselines })) });
+  writeProjects(
+    hub,
+    readProjects(hub).map((each) => ({ ...each, baselines })),
+  );
   writeFileSync(join(path("shop"), ".gitattributes"), "* text=auto\n");
   for (const file of [".gitattributes", "rules.md"]) writeFileSync(join(path("blog"), file), text);
   rmSync(path("gone"), { recursive: true });

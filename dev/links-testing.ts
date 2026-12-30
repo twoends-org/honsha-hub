@@ -12,7 +12,7 @@ import { type Machine, machine, write } from "../base/cli-testing.ts";
 import { main } from "../base/cli.ts";
 import { gitleaksThat } from "../base/gitleaks-testing.ts";
 import { writePlace } from "../base/hub.ts";
-import { writeLists } from "../base/projects.ts";
+import { writeProjects } from "../base/projects.ts";
 import { allModules } from "../base/registry.ts";
 import { committed, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
 import { given } from "../base/words.ts";
@@ -47,7 +47,7 @@ const typedAfter = (hub: string, shop: string): Record<string, string[][]> => ({
   // Both end where `origin` does not answer: after that it reads of the home what is published alone.
   "machine apply": [[], ["a-sign"]],
   projects: [[]],
-  "projects add": [[shop], [shop, "shop", "--beside"]],
+  "projects add": [[shop], [shop, "shop"]],
   "projects remove": [["no-such"]],
   init: [[hub], [hub, "--without", "due"]],
 });
@@ -206,7 +206,7 @@ export function noCommandLooksThrough(file: string, context: TestContext): void 
     write(join(own.hub, "baselines", "a-kind", "rules.md"), "- A rule.\n");
     write(join(own.hub, "machine", "claude", "CLAUDE.md"), "- A rule.\n");
     write(join(own.hub, "machine", "needs.json"), '{ "programs": { "no-such-program": "for this test" } }\n');
-    writeLists(own.hub, { projects: [{ name: "shop", path: slashes(shop), baselines: ["a-kind"] }], beside: [] });
+    writeProjects(own.hub, [{ name: "shop", path: slashes(shop), baselines: ["a-kind"] }]);
     const typed = everyCommand(own.hub, shop);
     // What the home lacks is made first, so that the two runs below find the same.
     said(context, own, [["init", own.hub]]);

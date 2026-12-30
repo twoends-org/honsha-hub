@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { emptyHub, quiet, said, slashes, temporaryFolder } from "../../base/testing.ts";
 import { apart, baseline, follow } from "./baseline.ts";
 import { BASELINE, write } from "./baselines-testing.ts";
-import { type Listed, NONE, readLists, writeLists } from "../../base/projects.ts";
+import { type Listed, NONE, readProjects, writeProjects } from "../../base/projects.ts";
 
 function held(folder: string): string[] {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -20,7 +20,7 @@ function held(folder: string): string[] {
 
 function manage(hub: string, from: string, ...names: string[]): void {
   const projects: Listed[] = names.map((name) => ({ name, path: slashes(join(from, name)), baselines: [] }));
-  writeLists(hub, { projects, beside: [] });
+  writeProjects(hub, projects);
 }
 
 function hubWith(...baselines: string[]): string {
@@ -38,7 +38,7 @@ test("a project follows the baselines of the home that are given, in the place o
     said((log) => follow(hub, "shop", ["typescript-7"], log)),
     "ok       shop follows the baseline typescript-7",
   );
-  const followed = (): string[][] => readLists(hub).projects.map((each) => each.baselines);
+  const followed = (): string[][] => readProjects(hub).map((each) => each.baselines);
   assert.deepEqual(followed(), [["typescript-7"], []]);
   follow(hub, "blog", ["java-21"], quiet);
   assert.equal(
@@ -51,14 +51,12 @@ test("a project follows the baselines of the home that are given, in the place o
     "ok       shop follows no baseline",
   );
   assert.deepEqual(followed(), [[], ["java-21"]]);
-  // What stands beside the projects follows them as they do.
-  const { projects } = readLists(hub);
-  writeLists(hub, { projects: [], beside: projects });
+  // A home that kept a second list is left with one here too.
+  writeFileSync(join(hub, "projects.json"), '{"projects": [{"name": "blog"}], "beside": [{"name": "shop"}]}');
   follow(hub, "shop", ["typescript-7"], quiet);
-  assert.deepEqual(
-    readLists(hub).beside.map((each) => each.baselines),
-    [["typescript-7"], ["java-21"]],
-  );
+  assert.deepEqual(JSON.parse(readFileSync(join(hub, "projects.json"), "utf8")), {
+    projects: [{ name: "blog" }, { name: "shop", baselines: ["typescript-7"] }],
+  });
 });
 
 test("a baseline that the home does not hold, or those that the project follows already, are refused, and the list stays", () => {
