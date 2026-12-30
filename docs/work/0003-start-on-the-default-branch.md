@@ -1,11 +1,11 @@
 # 0003 Start a session in a project's folder where it stands on the default branch, and elsewhere at the person's word
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0003-start-on-the-default-branch
 - Opened: 2026-12-30T12:08+01:00
-- Reopened: 2026-12-30T14:06+01:00
-- Development: 1h 51m
+- Closed: 2026-12-30T14:12+01:00
+- Development: 1h 54m
 
 ## Intent
 
@@ -122,6 +122,7 @@ Approved: the person approved this plan and its lane on 2026-12-30, and on the s
 - Round 5, on b35a527: reviewer fail (2 medium, 2 low); security-reviewer pass (1 high)
 - Round 6, on facfdc4: reviewer fail (2 medium, 1 low); security-reviewer pass (1 low)
 - Round 7, on 38a1580: reviewer pass (1 low); security-reviewer pass
+- Round 8, on f1e4f44: reviewer pass (1 low); security-reviewer pass
 
 What the last round left open, in the reviewers' words:
 
@@ -136,8 +137,8 @@ What the last round left open, in the reviewers' words:
 - gitleaks: no secret in the change's commits
 - `pnpm check`: passed
 - `node dev/tests.ts`: passed
-- `verify` took 1m 24s, on the machine that ran it
-- coverage: the tests run 100% of the 328 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/cli.test.ts`, `base/git.windows.test.ts`, `dev/without.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/dispatch.test.ts`, `modules/backlog/look.test.ts`, `modules/backlog/project.test.ts`
+- `verify` took 2m 0s, on the machine that ran it
+- coverage: the tests run 100% of the 331 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/cli.test.ts`, `base/git.windows.test.ts`, `dev/without.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/dispatch.test.ts`, `modules/backlog/look.test.ts`, `modules/backlog/project.test.ts`
 - changed since the plan was approved, in commit e5c451a: Intent, Scope, Acceptance criteria, Plan
 
-Verified on commit 0f017f4 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
+Verified on commit f1e4f44 by `honsha work check`, and closed on 2026-12-30 by `honsha work close`.
