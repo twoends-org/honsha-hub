@@ -19,8 +19,8 @@ const linesOfJob = new Map(
 );
 
 test("the pipeline runs on each pull request and on nothing else, and has the job `check` that the host asks for", () => {
-  // Whole, up to the key that follows: `pull_request_target` would give a stranger's code the rights of the repository, and a filter by branch or by
-  // path would leave a pull request without the check, which could then not be merged.
+  // Whole, up to the key that follows: `pull_request_target` would give a stranger's code the rights of the repository,
+  // and a filter by branch or by path would leave a pull request without the check, which could then not be merged.
   assert.match(beforeJobs, /^on:\n {2}pull_request:\n\npermissions:\n {2}contents: read\n$/m);
   // A job with a name of its own is a check of that name, and not of its key's.
   assert.doesNotMatch(afterJobs, /^ {4}name:/m);
