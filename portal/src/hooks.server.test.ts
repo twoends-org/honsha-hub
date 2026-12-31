@@ -1,4 +1,4 @@
-// Tests of what each answer of the app says to the browser beside its content.
+// Tests of what the answers of the app's routes say to the browser beside their content.
 
 import type { RequestEvent } from "@sveltejs/kit";
 import { expect, test } from "vitest";

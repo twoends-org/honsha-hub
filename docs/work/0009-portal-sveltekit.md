@@ -75,8 +75,8 @@ that exact version, with its reason and the day on which it goes. The rule of th
 merge piece by piece; the build in the repository from now on, which each component would have to make again.
 
 **Tried before this plan**, on a small app outside the repository, for the works that follow: SvelteKit's handler works behind a server with a secret path that is another at each run, and is
-given data with each request. A build on Windows and one on Linux are the same with `.pnpmfile.mjs` of `sveltekit-3`, with `precompress: false`, and with the lists of the files and of
-their types put in order by a few lines around the adapter; without any one of the three they differ.
+given data with each request. A build on Windows and one on Linux are the same with `.pnpmfile.mjs` of `sveltekit-3`, with `precompress: false`, and with the list of the files'
+types put in order by a few lines around the adapter; without any one of the three they differ.
 
 Of `honsha topics`: the cards code and security; a dependency to choose; CI.
 
@@ -118,6 +118,9 @@ Tried by the session on 2026-12-31, on Windows:
 
 ### Left over
 
+- The coverage of the round counts no line of `portal/src/`: the one script that is there is run whole by its tests. The work of the first component brings in `@vitest/coverage-v8`
+  and joins the two reports.
+- The tests in the browser take the port 4173, as the baseline has it: two sessions that run them at once on one machine have the second one fail, and pass once run again.
 - The two exceptions of `portal/pnpm-workspace.yaml` are of no use from 2027-01-01 on: the next work takes them out, and the file is then the baseline's again.
 - `honsha-hub baseline` looks at the root of a project alone: nothing says where `portal/` leaves its baselines.
 - The app has no icon, so the browser asks for `/favicon.ico` and is told that it is not there. It comes with the frame, and the test in the browser then stops passing it over.

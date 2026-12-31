@@ -30,9 +30,9 @@
   schedule. The [README](../../README.md) says what each one does.
 - `dev/`: the tests of the whole, and `tests.ts`, which runs all the tests, in a container where the machine is not Linux.
 - `portal/`: an app of SvelteKit, empty for now, that is to take the place of the page that the module `portal` makes. It is a package of its own, with its own
-  lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it, and the checks and the
-  tests of the root do not read it. Its pages run the app's own scripts and no other, and load nothing from outside, by the policy in `sveltekit.base.ts`; every other
-  answer has a closed one, by `src/hooks.server.ts`.
+  lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it. The checks and
+  the tests of the root pass it over, but for `dev/packages.test.ts`, which holds pnpm's settings and version there. Its pages run the app's own scripts and no other, and
+  load nothing from outside, by the policy in `sveltekit.base.ts`; every other answer of its routes has a closed one, by `src/hooks.server.ts`.
 
 Two rules, which `dev/shape.test.ts` holds: the base imports no module and has no file that one module alone uses; a
 module imports the base and its own files alone. What two modules need of each other goes through the base: `backlog` asks

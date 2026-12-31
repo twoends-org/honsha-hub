@@ -35,17 +35,20 @@ test("the empty portal starts, with nothing refused by its policy, asked of anot
 
 test("the browser refuses a script and an image that are not the portal's own", async ({ page }) => {
   await page.goto("/");
+  // It comes back once both were refused: where one is not, the test ends by its own limit.
   const refused = await page.evaluate(async () => {
     const found: string[] = [];
-    document.addEventListener("securitypolicyviolation", ({ effectiveDirective }) => found.push(effectiveDirective));
+    const both = new Promise<void>((resolve) => {
+      document.addEventListener("securitypolicyviolation", ({ effectiveDirective }) => {
+        if (found.push(effectiveDirective) === 2) resolve();
+      });
+    });
     const script = document.createElement("script");
     script.textContent = "document.title = 'taken'";
     const image = document.createElement("img");
     image.src = "http://127.0.0.1:9/a.png";
     document.body.append(script, image);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
+    await both;
     return found.toSorted();
   });
   expect(refused).toEqual(["img-src", "script-src-elem"]);

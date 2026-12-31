@@ -21,5 +21,5 @@
 ## 2026-12-31, 0009-portal-sveltekit
 
 - Symptom: two builds of the portal's app from the same files, one on Windows and one on Linux, held scripts of other names and files of other bytes.
-- Cause: pnpm cuts its folders' names at 60 signs on Windows and 120 elsewhere, which reach the scripts' names; gzip writes in a file the system that made it; SvelteKit lists files and types in the disk's order (pnpm 12.30.1, SvelteKit 3.7.0, adapter-node 6.0.8).
-- Do: keep virtualStoreDirMaxLength at 60, give adapter-node precompress: false and a builder whose mimeTypes and writeClient are put in order; compare with a build made in a Linux container, with more kinds of files than the app has.
+- Cause: pnpm cuts its folders' names at 60 signs on Windows and 120 elsewhere, which reach the scripts' names; gzip writes in a file the system that made it; SvelteKit lists the types of the files in the disk's order (pnpm 12.30.1, SvelteKit 3.7.0, adapter-node 6.0.8).
+- Do: keep virtualStoreDirMaxLength at 60, give adapter-node precompress: false and a builder whose mimeTypes are put in order; compare with a build made in a Linux container, with more kinds of files than the app has.

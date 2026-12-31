@@ -32,6 +32,12 @@ const STARTING = ended(0, " 0 0\n", "the engine is starting\n");
  * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
  * Desktop unless it says so, and the clock moves by the pauses alone. `meanwhile` is what happens in the first of them.
  */
+/** Which tests run on this machine, by the last word that node is given: none of the app of the portal, which has its own. */
+const HERE: Record<string, string> = {
+  "{base,dev,modules}/**/*.test.ts": "all",
+  "{base,dev,modules}/**/*.windows.test.ts": "of Windows",
+};
+
 async function on(
   platform: NodeJS.Platform,
   docker: Record<string, Ended | Ended[]> = {},
@@ -58,7 +64,7 @@ async function on(
       return Promise.resolve((clock.ms += ms));
     },
     run(program, args, more = {}) {
-      const here = args.at(-1)?.endsWith("/*.windows.test.ts") === true ? "of Windows" : "all";
+      const here = HERE[args.at(-1) ?? ""] ?? "of no pattern that is known";
       const what = program === "docker" ? args.slice(0, args[0] === "desktop" ? 2 : 1).join(" ") : here;
       const inTurn = [answers[what] ?? []].flat();
       const answer = inTurn[ran.filter((each) => each.what === what).length] ?? inTurn.at(-1) ?? ended(1);
