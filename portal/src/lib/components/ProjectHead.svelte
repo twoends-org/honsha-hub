@@ -1,4 +1,4 @@
-<!-- The head of the page of a project, or of the home: the way back, its mark or its icon, and its name. -->
+<!-- The head of the page of a project, which the overview sums up, or of the home, which stands beside it: where it is, its mark or icon, and its name. -->
 <script lang="ts">
   import type { Component } from "svelte";
   import type { SvelteHTMLElements } from "svelte/elements";
@@ -21,11 +21,13 @@
 
 <nav aria-label="Where this page is" class="border-b border-line-soft px-4 wide:px-5">
   <ol class="flex h-12 items-center gap-2">
-    <li>
-      <a href={resolve("/")} class="-ml-2 quiet py-1 text-muted">Overview</a>
-    </li>
+    {#if "project" in head}
+      <li class="flex items-center gap-2">
+        <a href={resolve("/")} class="-ml-2 quiet py-1 text-muted">Overview</a>
+        <ChevronRight class="size-3.5 flex-none text-muted" />
+      </li>
+    {/if}
     <li class="flex min-w-0 items-center gap-2" aria-current="page">
-      <ChevronRight class="size-3.5 flex-none text-muted" />
       {#if "project" in head}<Mark name={head.project} />{:else}<head.icon class="size-4 flex-none" />{/if}
       <span class="truncate font-medium text-strong">{title}</span>
     </li>

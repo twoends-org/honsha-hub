@@ -47,6 +47,13 @@ test("each page has a title and a heading of its own", () => {
   expect(named(page)).toEqual([`${first.name} · Honsha`, first.name]);
 });
 
+test("the page of a project stands under the overview, and the home's beside it", () => {
+  const overview = /<a [^>]*href="[^"]*"[^>]*>Overview<\/a>/;
+  const page = render(Project, { props: { data: { ...data, project: first }, params: { name: first.name } } });
+  expect(page.body).toMatch(overview);
+  expect(render(Home, { props: { data, params: {} } }).body).not.toMatch(overview);
+});
+
 test("a page stands in the frame, whose menu marks it, and has the icon of the app", async () => {
   expect(loadLayout()).toEqual(data);
   open.page.route.id = "/projects/[name]";
