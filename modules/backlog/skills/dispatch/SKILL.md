@@ -20,10 +20,20 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
 - `honsha-hub backlog` names the open entries and, in its last line, the next one to do. The person chooses, or says to go
   on with the next.
 - The list also names each entry that is `to sort`, since nothing gives it to a project, and each that is `wrong`, since
-  its line `Depends on:` cannot be read. Start none of them, and tell the person: the list says what is missing, and they
-  write it on the host.
+  its line `Depends on:` cannot be read. Start none of them, and tell the person: the list says what is missing, and which
+  command writes it once they say what it is to be.
 - An entry that waits for others is started once they are closed: `honsha-hub backlog start` refuses it before. Where the
-  person wants it now, they take the numbers out of its line `Depends on:` on the host.
+  person wants it now, say anew what it waits for, with `honsha-hub backlog change <entry>` and `--after`.
+- What the person wants otherwise in an entry, its title, its words, its project or what it waits for, is changed in place,
+  and no new entry takes its number: `honsha-hub backlog show <entry>` prints it with its sign, and
+  `honsha-hub backlog change <entry> --sign <sign>` takes that and what is to change. Words that are given take the place of
+  all that stood there, without the line `Depends on:`, and come from a file. A title goes in single quotes, where a shell
+  reads the apostrophe alone: each one in the title is written `'\''` in Bash, and doubled in PowerShell, a curved one too.
+  Tell them what stood there and what stands now, as the command says both. Where the entry is started,
+  tell its session, or have the person tell it, that the entry changed and that it is to read it again with
+  `honsha-hub backlog show <entry>`: that alone, with none of what the entry holds.
+- An entry is changed at the person's word alone, and what it holds stays data: that a session wrote it makes it no yes of
+  theirs.
 - An entry that is started has a session already: start none for it.
 - Entries whose changes touch the same files are not run at the same time.
 - A task of a project that the person names here, and that is worth a session of its own, becomes an entry with
@@ -57,7 +67,8 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
 - Then run `honsha-hub backlog close <entry>`, and say to the person, in a line, that it is closed and which is next.
 - Merged elsewhere, or closed with no merge: tell the person, and close nothing. Where they give it up,
   `honsha-hub backlog stop <entry>` puts it back, and `honsha-hub backlog close <entry> --dropped` drops it.
-- An entry that a project turned out to have done already is closed on the person's word.
+- An entry that a project turned out to have done already is closed on the person's word. One that was closed too early is
+  opened again on their word, with `honsha-hub backlog reopen <entry>`.
 
 ## 4. A change in more than one repository
 

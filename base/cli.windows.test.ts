@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 import { gitleaksThat } from "./gitleaks-testing.ts";
 import {
   environmentWithGitAlone,
@@ -26,6 +27,7 @@ import {
   NO_GH,
   refused,
   run,
+  runWith,
   standingIn,
   START,
   write,
@@ -96,11 +98,16 @@ test("an entry's words are read from a file redirected to the standard input, an
   const own = machine();
   manage(own, "shop");
   const add = ["backlog", "add", "shop", "Sell the first book", "--intent", "-"];
-  const fromFile = (text: string, gitleaks?: readonly string[]): ReturnType<typeof run> => {
+  const fromFile = (
+    text: string,
+    gitleaks?: readonly string[],
+    gh = MISSING_GH,
+    args = add,
+  ): ReturnType<typeof run> => {
     const path = join(temporaryFolder(), "words.md");
     writeFileSync(path, text);
     const input = openSync(path, "r");
-    const words = gitleaks === undefined ? [START, ...add] : standingIn(MISSING_GH, gitleaks, add);
+    const words = gitleaks === undefined ? [START, ...args] : standingIn(gh, gitleaks, args);
     try {
       const ran = spawnSync(process.execPath, words, {
         cwd: own.hub,
@@ -158,6 +165,12 @@ test("an entry's words are read from a file redirected to the standard input, an
         "repository reads it",
     ),
   );
+
+  const gh = ghThat({ issues: [anIssue(1, "Sell the first book", ["project:shop"])] });
+  const [, sign = ""] = / --sign (\w+)`/.exec(runWith(gh.command, ["backlog", "show", "1"], own).out) ?? [];
+  const change = ["backlog", "change", "1", "--sign", sign, "--intent", "-"];
+  assert.equal(fromFile("In $HOME.\r\n", gitleaks.command, gh.command, change).status, 0);
+  assert.equal(gh.issues()[0]?.body, "Depends on: none\n\nIn $HOME.\n");
 });
 
 test("the commands run from the command line, on the home that the user's home directory names", () => {

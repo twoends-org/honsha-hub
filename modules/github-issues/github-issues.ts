@@ -2,7 +2,7 @@
 // project, a priority that is not normal, and that a session was started.
 
 import { originOf } from "../../base/git.ts";
-import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/module.ts";
+import { type Kept, PRIORITIES, type Priority, refuseChanged, type Tracker } from "../../base/module.ts";
 import { slashes } from "../../base/printing.ts";
 import {
   closeIssue,
@@ -15,7 +15,9 @@ import {
   openIssue,
   type Readers,
   readersOf,
+  reopenIssue,
   repositoryOf,
+  rewriteIssue,
 } from "./gh.ts";
 
 interface Label {
@@ -35,17 +37,23 @@ function priorityLabels(priority: Priority): Label[] {
   return [{ name: `${PRIORITY_LABEL}${priority}`, colour: priority === "high" ? "b60205" : "c5def5" }];
 }
 
+/** GitHub holds one label for names that differ in capitals alone, and no project's name holds one. */
+const projectIn = (label: string): string | null => {
+  const name = label.toLowerCase();
+  return name.startsWith(PROJECT_LABEL) ? name.slice(PROJECT_LABEL.length) : null;
+};
+
 /**
  * Of the labels of two priorities the sooner one counts, and an issue closed otherwise than as completed was given up.
  * The day of its close is the one at Greenwich, so that it is the same on every machine.
  */
 export function keptOf({ number, title, body, labels, open, reason, closed, author }: Issue): Kept {
-  const [project, ...others] = labels.filter((label) => label.startsWith(PROJECT_LABEL));
+  const [project = null, ...others] = labels.map(projectIn).filter((each) => each !== null);
   return {
     number,
     title,
     text: body,
-    project: project === undefined || others.length > 0 ? null : project.slice(PROJECT_LABEL.length),
+    project: others.length > 0 ? null : project,
     priority: PRIORITIES.find((each) => priorityLabels(each).some(({ name }) => labels.includes(name))) ?? "normal",
     started: labels.includes(STARTED.name),
     closed:
@@ -78,6 +86,18 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
     for (const { name, colour } of labels) ensureLabel(root, repository, name, colour, gh);
     return labels.map(({ name }) => name);
   };
+  /** Asked each time: a repository may be made public at any moment, by a hand on GitHub. */
+  const readBy = (does: "opened" | "changed"): string => {
+    const readers = readersOf(root, repository, gh);
+    if (readers === "anyone") {
+      throw new Error(
+        `${repository} is public on GitHub, and no entry is ${does} there: anyone would read the names of the person's ` +
+          "projects, and the entry's words. The person makes it private, in its settings on GitHub",
+      );
+    }
+    const [owner = ""] = repository.split("/");
+    return READ_BY[readers](owner);
+  };
   return {
     place: `the issues of ${repository}`,
     read: (which) => issues(root, repository, which, gh).map(keptOf),
@@ -86,18 +106,10 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
       return found === null ? null : keptOf(found);
     },
     open({ title, text, project, priority }) {
-      // Asked each time: a repository may be made public at any moment, by a hand on GitHub.
-      const readers = readersOf(root, repository, gh);
-      if (readers === "anyone") {
-        throw new Error(
-          `${repository} is public on GitHub, and no entry is opened there: anyone would read the names of the person's ` +
-            "projects, and the entry's words. The person makes it private, in its settings on GitHub",
-        );
-      }
+      const readers = readBy("opened");
       const labels = ensured([projectLabel(project), ...priorityLabels(priority)]);
       const number = openIssue(root, repository, { title, body: text, labels }, gh);
-      const [owner = ""] = repository.split("/");
-      return { number, readers: READ_BY[readers](owner) };
+      return { number, readers };
     },
     change({ number, marks }, { priority, started }) {
       const wanted = [
@@ -113,8 +125,23 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
       if (add.length === 0 && remove.length === 0) return;
       labelIssue(root, repository, number, { add: ensured(add), remove }, gh);
     },
+    rewrite(item, { title, text, project }) {
+      const readers = readBy("changed");
+      const wanted = project === undefined ? [] : ensured([projectLabel(project)]);
+      // GitHub writes whatever stands there by then: between this look and the write nothing else is asked.
+      const now = issue(root, repository, item.number, gh);
+      refuseChanged(now === null ? null : keptOf(now), item);
+      const labels = now?.labels ?? [];
+      const add = labels.some((label) => projectIn(label) === project) ? [] : wanted;
+      const remove = project === undefined ? [] : labels.filter((label) => ![null, project].includes(projectIn(label)));
+      rewriteIssue(root, repository, item.number, { title, body: text, add, remove }, gh);
+      return readers;
+    },
     close({ number }, done) {
       closeIssue(root, repository, number, done ? "completed" : "not planned", gh);
+    },
+    reopen({ number }) {
+      reopenIssue(root, repository, number, gh);
     },
   };
 }

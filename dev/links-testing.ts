@@ -15,7 +15,9 @@ import { writePlace } from "../base/hub.ts";
 import { writeProjects } from "../base/projects.ts";
 import { allModules } from "../base/registry.ts";
 import { committed, git, honshaThat, published, slashes, temporaryFolder } from "../base/testing.ts";
+import { kept } from "../base/tracker-testing.ts";
 import { given } from "../base/words.ts";
+import { entryOf, signOf } from "../modules/backlog/entries.ts";
 import { anIssue, ghThat } from "../modules/github-issues/gh-testing.ts";
 
 const modules = allModules();
@@ -27,6 +29,11 @@ const withTheFoldersAbove = (path: string): string[] => {
 
 export const keptPaths = [...new Set(modules.flatMap(({ keeps = [] }) => keeps).flatMap(withTheFoldersAbove))];
 
+const issues = [1, 2, 3].map((number) => anIssue(number, "Sell a book", ["project:shop"]));
+
+/** `backlog change` goes on only with the sign of what stands. */
+const SIGN = signOf(entryOf(kept({ number: 3, title: "Sell a book", project: "shop" })));
+
 /**
  * What is typed after each command that takes something, from the fewest words that it takes to the most, with each of its
  * options at least once. None of it changes what the home holds.
@@ -35,11 +42,15 @@ const typedAfter = (hub: string, shop: string): Record<string, string[][]> => ({
   backlog: [[], ["shop", "--all"]],
   "backlog show": [["1"]],
   "backlog add": [["shop", "A book", "--intent", "Sell it.", "--priority", "low", "--after", "1"]],
+  "backlog change": [
+    ["3", "--sign", SIGN, "--title", "Two books", "--intent", "Sell them.", "--project", "shop", "--after", "2"],
+  ],
   "backlog start": [["1"]],
   "backlog stop": [["1"]],
   "backlog look": [[shop]],
   "backlog landed": [["1"]],
   "backlog close": [["1"], ["2", "--dropped"]],
+  "backlog reopen": [["1"]],
   "backlog priority": [["3", "low"]],
   baseline: [[]],
   "baseline follow": [["no-such"], ["shop", "a-kind"]],
@@ -160,7 +171,6 @@ function said(context: TestContext, { hub, env }: Machine, typed: string[][]): [
   const home = temporaryFolder();
   writePlace(hub, home);
   Object.assign(process.env, { HOME: home, USERPROFILE: home, PATH: `${honsha}${delimiter}${env.PATH}` });
-  const issues = [1, 2, 3].map((number) => anIssue(number, "Sell a book", ["project:shop"]));
   const labels = ["project:shop", "started", "priority:high", "priority:low"];
   const standIns = { tracker: ghThat({ issues, labels }).command, gitleaks: gitleaksThat().command };
   // `machine apply` looks at nothing inside a session of Claude Code.

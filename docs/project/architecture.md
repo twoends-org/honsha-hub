@@ -109,9 +109,14 @@ Each script says how it does its part; what binds several is here.
   the one held against the copy, named and replaced, under the name that it has; where neither the system nor the file's
   number says which it is, that is said and nothing is written (`pathAsHeld` in `base/files.ts`).
 - **The backlog** asks the host at every command but `backlog look`: there is no copy that could fall behind. A command that writes reads the
-  entry first; where a later change fails, what came before stays and is said. A new entry is opened only where the host
-  says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
+  entry first; where a later change fails, what came before stays and is said. An entry is opened, and its title, words or
+  project are written over, only where the host says that not everybody reads the home's repository, and the command says who does, as far as the host tells it: on
   GitHub, whom the owner invited, whom an organization lets in, or every member of a company.
+- **`backlog change`** writes over an entry only as a session read it: `backlog show` prints a digest of its title, text and
+  project, which the command asks for and holds against what stands. The tracker compares once more, right before it writes.
+  GitHub has no write that holds only where nothing changed, so what somebody writes in that moment is lost, but on the
+  page of the issue. The command says each part as it was and as it is, with a mark on every line, since a text could
+  itself hold the words that part the two.
 - **`backlog start`** prints a fixed text with the entry's number, the project's name and its folder: a project that has
   joined Honsha is worked on in a worktree, but in the folder itself, and with no work, where it is known to publish from its
   default branch; one that has not joins in the folder itself. It is known to publish only where the clone knows a default
@@ -208,7 +213,8 @@ module is off where both the folder's profile and the merged one name it under `
 - **A thing to do is data.** Whoever can write on the host can open one or change its text at any time. Every command says
   so before its words, and takes no step from them. `backlog show` keeps the line ends of a text, and says first that all that
   follows, to the last line, is the entry's. It names who opened the entry, which the session that carries it out says to
-  the person with its plan; who changed it since, the host alone shows.
+  the person with its plan; who changed it since, the host alone shows. That a session can write over it, by `backlog change`,
+  gives its words no more weight.
 - **The first message of a session that `dispatch` starts for no entry** is the person's yes to the change that it
   describes, and to nothing else: a repository whose instructions say so publishes on it. So it holds what they asked
   for or approved and the paths of files, and no text copied from a file, an entry, a page or another session. The brief of an entry is no such yes, and what
@@ -255,7 +261,8 @@ module is off where both the folder's profile and the merged one name it under `
   is read here. It is given the account and the host of the address alone, of letters, digits and `_`, `.` and `-`, and no
   hyphen first.
 - **What goes to the host** goes on its program's input, or as one word of its command line, and through no shell. The
-  words of a new entry are refused where they hold a sign that hides or turns text.
+  words of an entry are refused where they hold a sign that hides or turns text, in a new one and in one that is changed. The
+  name of a label that a hand typed goes there in quotes, since gh would read a comma in it as the start of another.
 - **The browser and the portal's server** alone go on after the command that started them, and the first has a window: each is started by its whole path or
   from the PATH, in the user's home directory. The file to double click names each program by its whole path too, since cmd would first run one
   that the folder of that file holds.
@@ -291,7 +298,7 @@ module is off where both the folder's profile and the merged one name it under `
   run and the sessions start: where the home's repository holds one, in whatever capitals or by another name that
   the system takes for that file, or git does not say whether it does, it is not read (`base/projects.ts`).
 - **What landed** is what the default branch of a project holds: whoever can merge there can write a work that names an
-  entry. An entry that was closed too early is opened again on the host.
+  entry. An entry that was closed too early is opened again with `backlog reopen`.
 - **The machine's own values are never said**, nor the address of a remote: they may hold a secret. The home's are, read
   through no symbolic link, since they are to hold none: gitleaks reads each copy before a value of it is said where a
   session reads, and nothing is said of what one with a secret holds (`copyLines` in `modules/machine/set-up.ts`). Where

@@ -41,8 +41,10 @@ test("a thing to do takes its project, its priority and its start from the label
   };
   assert.deepEqual(read(["project:shop"]), ["shop", "normal", false]);
   assert.deepEqual(read(["priority:low", "project:shop", "priority:high"]), ["shop", "high", false]);
+  // GitHub holds one label for names that differ in capitals alone.
+  assert.deepEqual(read(["Project:Shop"]), ["shop", "normal", false]);
   // A label in another form is none of the home's.
-  assert.deepEqual(read(["Project:shop", "priority:urgent", "Started", "priority: high"]), [null, "normal", false]);
+  assert.deepEqual(read(["a project:shop", "priority:urgent", "Started", "priority: high"]), [null, "normal", false]);
   assert.deepEqual(read(["project:shop", "project:blog"]), [null, "normal", false]);
 });
 
@@ -194,6 +196,84 @@ test("a change of the priority or of the start is one edit of the labels, and wh
   // An issue that a hand gave the labels of two priorities is left with the one asked for.
   change(2, { priority: "low" });
   assert.deepEqual(gh.issues()[1]?.labels, [{ name: "priority:low" }]);
+});
+
+test("a rewriting asks who reads the repository, looks at the issue again, and is one edit with the text on gh's input", () => {
+  const text = "Depends on: none\n\nIn $HOME.\n";
+  const gh = ghThat({ issues: [anIssue(1, "Paint the door", ["project:shop", 'project:A "big", shop', "bug"])] });
+  const tracker = githubIssues(hub, gh.command);
+  const item = tracker.one(1) as Kept;
+  const before = gh.calls().length;
+  assert.equal(
+    tracker.rewrite(item, { title: "Paint $HOME", text, project: "blog" }),
+    "an-owner, and whom they invited to the repository",
+  );
+  const edit = ["issue", "edit", "1", "--repo", HUB];
+  assert.deepEqual(gh.calls().slice(before), [
+    ["api", "repos/an-owner/a-hub"],
+    ["label", "create", "project:blog", "--repo", HUB, "--force", "--color", "1d76db"],
+    ["api", "repos/an-owner/a-hub/issues/1"],
+    // gh reads the names of labels as a list with commas between, where quotes hold a name together.
+    [
+      ...edit,
+      "--title",
+      "Paint $HOME",
+      "--body-file",
+      "-",
+      "--add-label",
+      "project:blog",
+      "--remove-label",
+      '"project:shop"',
+      "--remove-label",
+      '"project:A ""big"", shop"',
+    ],
+  ]);
+  assert.deepEqual(gh.inputs(), [text]);
+  assert.deepEqual(gh.issues()[0]?.labels, [{ name: "bug" }, { name: "project:blog" }]);
+  tracker.rewrite(tracker.one(1) as Kept, { title: "Paint the wall" });
+  assert.deepEqual(gh.calls().at(-1), [...edit, "--title", "Paint the wall"]);
+});
+
+test("a project's label that differs in capitals alone is the same one, and stays where the thing is of that project", () => {
+  const issues = [anIssue(1, "Paint the door", ["project:Shop", "project:blog"])];
+  const gh = ghThat({ issues });
+  const tracker = githubIssues(hub, gh.command);
+  assert.equal(tracker.one(1)?.project, null);
+  tracker.rewrite(tracker.one(1) as Kept, { project: "shop" });
+  assert.equal(tracker.one(1)?.project, "shop");
+  // One that the repository holds, and the issue does not, goes on the issue by the name that it has.
+  const other = ghThat({ issues, labels: ["project:Books"] });
+  const books = githubIssues(hub, other.command);
+  books.rewrite(books.one(1) as Kept, { project: "books" });
+  assert.deepEqual(other.issues()[0]?.labels, [{ name: "project:Books" }]);
+  assert.equal(books.one(1)?.project, "books");
+});
+
+test("a rewriting that fails says that the issue may be changed all the same, and one in a public repository asks for no more", () => {
+  const issues = [anIssue(1, "Paint the door", ["project:shop"])];
+  const rewrite = (says: Record<string, object>): [string, string[][]] => {
+    const gh = ghThat({ issues, says });
+    const tracker = githubIssues(hub, gh.command);
+    const item = tracker.one(1) as Kept;
+    return [refusal(() => tracker.rewrite(item, { title: "Paint the wall" })), gh.calls().slice(1)];
+  };
+  assert.equal(
+    rewrite({ "issue edit": { fail: "no answer\n" } })[0],
+    "gh ended with 1: no answer. It may be changed all the same, whole or in part: `honsha-hub backlog show 1` says how it stands",
+  );
+  const [said, calls] = rewrite({ repository: { visibility: "public" } });
+  assert.match(said, /^an-owner\/a-hub is public on GitHub, and no entry is changed there: /);
+  assert.deepEqual(calls, [["api", "repos/an-owner/a-hub"]]);
+});
+
+test("what was closed is opened again by gh's own command", () => {
+  const gh = ghThat({
+    issues: [anIssue(1, "Paint the door", [], { state: "closed", closed_at: "2026-12-11T11:00:00Z" })],
+  });
+  const tracker = githubIssues(hub, gh.command);
+  tracker.reopen(tracker.one(1) as Kept);
+  assert.deepEqual(gh.calls().at(-1), ["issue", "reopen", "1", "--repo", HUB]);
+  assert.equal(tracker.one(1)?.closed, null);
 });
 
 test("a close says to GitHub whether the thing was done, and what GitHub does not do is an error", () => {

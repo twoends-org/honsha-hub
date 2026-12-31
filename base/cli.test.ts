@@ -116,6 +116,16 @@ test("what is no command, and a command with the wrong words after it, end in an
       "honsha-hub: --intent - reads the entry's words from a file redirected to the standard input: --intent - < <file>",
     ],
     [["backlog", "start"], "honsha-hub: `backlog start` takes the number of one entry"],
+    [["backlog", "change", "--title", "x"], "honsha-hub: `backlog change` takes the number of one entry"],
+    [
+      ["backlog", "change", "1", "--after", "none", "--after", "2"],
+      'honsha-hub: --after takes the number of an entry, and is given once for each: "none,2"',
+    ],
+    [
+      ["backlog", "change", "1", "--sign", "x"],
+      "honsha-hub: `backlog change` takes what is to change: --title, --intent, --project or --after",
+    ],
+    [["backlog", "reopen"], "honsha-hub: `backlog reopen` takes the number of one entry"],
     [["backlog", "stop", "1", "2"], 'honsha-hub: `backlog stop` takes the number of one entry: "1 2"'],
     [["backlog", "close", "first"], 'honsha-hub: `backlog close` takes the number of one entry: "first"'],
     [
@@ -264,6 +274,8 @@ test(
         ["backlog", "close", number],
         ["backlog", "close", number, "--dropped"],
         ["backlog", "priority", number, "low"],
+        ["backlog", "change", number, "--sign", "a-sign", "--title", "x"],
+        ["backlog", "reopen", number],
       ]) {
         assert.deepEqual(run(args, own), unread("0030"), args.join(" "));
       }
@@ -286,6 +298,45 @@ test(
     assert.equal(git(own.hub, "status", "--porcelain"), "M projects.json");
   },
 );
+
+test("an entry is changed from the command line by the sign that `backlog show` prints, and a closed one is opened again", () => {
+  const own = machine();
+  manage(own, "shop");
+  manage(own, "blog");
+  const gh = ghThat({
+    issues: [anIssue(1, "Sell the first book"), anIssue(2, "Sell the second", ["project:shop"])],
+  });
+  const typed = (...args: string[]): Ran => runWith(gh.command, ["backlog", ...args], own);
+  const changed = (...options: string[]): string[] => {
+    const [, sign = ""] = / --sign (\w+)`/.exec(typed("show", "1").out) ?? [];
+    const { status, out, err } = typed("change", "0001", "--sign", sign, ...options);
+    assert.deepEqual([status, err], [0, ""]);
+    return out.split("\n").slice(3);
+  };
+  assert.deepEqual(
+    changed("--title", "Sell it & more", "--intent", "In $HOME.", "--project", "blog", "--after", "0002"),
+    [
+      "was      title: Sell the first book",
+      "now      title: Sell it & more",
+      "was      project: none",
+      "now      project: blog",
+      "was      waits for: none",
+      "now      waits for: 0002",
+      "was      words:",
+      "now      words:",
+      "now      In $HOME.",
+    ],
+  );
+  assert.match(typed().out, /^0001 {2}blog {2}Sell it & more \(waits for 0002\)$/m);
+  assert.deepEqual(changed("--after", "none"), ["was      waits for: 0002", "now      waits for: none"]);
+  assert.equal(gh.issues()[0]?.body, "Depends on: none\n\nIn $HOME.\n");
+  assert.equal(typed("close", "1").status, 0);
+  assert.deepEqual(typed("reopen", "1"), {
+    status: 0,
+    out: "ok       0001 is open again: it was done since 2026-12-11",
+    err: "",
+  });
+});
 
 test("an entry's text reaches the session that reads it with its tabs, and with no other sign that speaks to a terminal", () => {
   const own = machine();

@@ -1,6 +1,7 @@
 // The entries of the backlog: the things to do on the projects, as a tracker holds them, with what an entry's text says
 // that it waits for. The home's own commands open and change them, and no command of a project does.
 
+import { createHash } from "node:crypto";
 import { type Kept, PRIORITIES, type Priority, type Tracker } from "../../base/module.ts";
 import { shown } from "../../base/printing.ts";
 import { nameProblem, type Listed } from "../../base/projects.ts";
@@ -43,11 +44,27 @@ const codeOf = (sign: string): string => `U+${(sign.codePointAt(0) ?? 0).toStrin
 const HIDDEN = /[\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}\p{Variation_Selector}]/u;
 
 /** A sign beyond the first plane counts as one, though a text of JavaScript holds it in two units. */
-export const signsIn = (text: string): number => [...text].length;
+const signsIn = (text: string): number => [...text].length;
 
-export function hiddenSign(text: string): string | undefined {
+function hiddenSign(text: string): string | undefined {
   const sign = HIDDEN.exec(text)?.[0];
   return sign === undefined ? undefined : codeOf(sign);
+}
+
+export function entryTitle(given: string): string {
+  const title = given.trim();
+  if (title === "") throw new Error("an entry takes a title, and what was given is empty");
+  // The title goes on a command line and in one line of the list: no control character, and nothing that ends a line.
+  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(title) || signsIn(title) > TITLE_LIMIT) {
+    throw new Error(`a title is one line of ${TITLE_LIMIT} signs at most: longer words go under --intent`);
+  }
+  const hidden = hiddenSign(title);
+  if (hidden !== undefined) {
+    throw new Error(
+      `the title holds ${hidden}, a sign that turns the direction of a line or that no reader shows: a title holds none`,
+    );
+  }
+  return title;
 }
 
 /**
@@ -95,13 +112,30 @@ export function textOf(dependsOn: number[], words: string): string {
   return `${DEPENDS} ${waits}\n${said === "" ? "" : `\n${said}\n`}`;
 }
 
-/**
- * Reads the first line that begins `Depends on:`; an entry that a hand opened may have none, and waits for nothing. A
- * line in another form is not guessed at: it makes the entry wrong.
- */
+/** An entry that a hand opened may have no such line. */
+function partsOf(text: string): { depends: string | undefined; words: string } {
+  const lines = text.split(/\r?\n/);
+  const at = lines.findIndex((each) => each.startsWith(DEPENDS));
+  return {
+    depends: lines[at],
+    words: lines
+      .filter((_, each) => each !== at)
+      .join("\n")
+      .trim(),
+  };
+}
+
+export const wordsIn = (text: string): string => partsOf(text).words;
+
+/** Whole, where `wrong` cuts it: what is written over is said to its end. */
+export const dependsIn = (text: string): string => partsOf(text).depends ?? "";
+
+/** The words of an entry as `backlog show` prints them come with that line: it is no part of them. */
+export const beginsWithDepends = (words: string): boolean => words.trimStart().startsWith(DEPENDS);
+
+/** An entry with no such line waits for nothing. One in another form is not guessed at: it makes the entry wrong. */
 function dependsOf(text: string): Pick<Entry, "dependsOn" | "wrong"> {
-  const line = text.split(/\r?\n/).find((each) => each.startsWith(DEPENDS));
-  const value = line?.slice(DEPENDS.length).trim();
+  const value = partsOf(text).depends?.slice(DEPENDS.length).trim();
   if (value === undefined || value === "none") return { dependsOn: [], wrong: null };
   const numbers = value.split(",").map((each) => each.trim());
   if (numbers.every((each) => /^#\d+$/.test(each))) {
@@ -123,6 +157,15 @@ export function entryOf(kept: Kept): Entry {
   };
 }
 
+/**
+ * Whoever gives it read the entry as it stands. The digest is whole, since whoever writes on the host could look for two
+ * that share a part.
+ */
+export const signOf = ({ title, text, project }: Entry): string =>
+  createHash("sha256")
+    .update(JSON.stringify([title, text, project]))
+    .digest("hex");
+
 export function readEntries(tracker: Tracker, which: "open" | "all"): Entry[] {
   return tracker
     .read(which)
@@ -140,22 +183,35 @@ function oneOf(tracker: Tracker, number: number): Kept | null {
   }
 }
 
-export function readEntry(tracker: Tracker, number: number): Entry {
+/** As the tracker holds it, which is what a rewriting is held against. */
+export function readKept(tracker: Tracker, number: number): Kept {
   const found = oneOf(tracker, number);
   if (found === null) {
     throw new Error(`${numbered(number)} is of something else in ${tracker.place}, as a pull request, and no entry`);
   }
-  return entryOf(found);
+  return found;
 }
 
-export const unsorted = (byHand: string): string => `nothing names one project for it, as ${byHand} does`;
+export const readEntry = (tracker: Tracker, number: number): Entry => entryOf(readKept(tracker, number));
+
+const changedBy = (number: number, option: string, whatItDoes: string): string =>
+  `\`honsha-hub backlog change ${number} ${option}\` ${whatItDoes}, with the sign that \`honsha-hub backlog show ${number}\` prints`;
+
+export const waitsAnew = (number: number): string =>
+  changedBy(number, "--after <number>", "says anew what it waits for, or `none`");
+
+export const unsorted = (number: number): string =>
+  `nothing names one project for it. ${changedBy(number, "--project <project>", "gives it one")}`;
+
+export const unmanaged = (number: number): string =>
+  `\`honsha-hub projects add\` takes that in, or ${changedBy(number, "--project <project>", "gives it another")}`;
+
+export const unreadable = (number: number): string => changedBy(number, "--after <number>", "writes it again");
 
 export function folderOf(entry: Entry, projects: Listed[]): { project: string; folder: string } {
   const four = numbered(entry.number);
   if (entry.project === null) {
-    throw new Error(
-      `${four} is to sort: nothing names one project for it. \`honsha-hub backlog\` says how one is given`,
-    );
+    throw new Error(`${four} is to sort: ${unsorted(entry.number)}`);
   }
   const folder = projects.find(({ name }) => name === entry.project)?.path;
   if (folder === undefined) {
@@ -186,10 +242,30 @@ export function stillWaitsFor(tracker: Tracker, { number, dependsOn }: Entry): n
   } catch (error) {
     throw new Error(
       `${numbered(number)} names in its line \`${DEPENDS}\` what cannot be asked for: ${(error as Error).message}. Where that is ` +
-        "no entry, a hand takes it out of the line on the host",
+        `no entry, ${waitsAnew(number)}`,
       { cause: error },
     );
   }
+}
+
+/**
+ * The entries by which one of `after` waits for `number`, that one first, or null where none does. `entries` holds the
+ * closed ones too: one that is opened again waits for what it names.
+ */
+export function wayBack(number: number, after: Entry[], entries: Entry[]): number[] | null {
+  const known = new Map([...entries, ...after].map((each) => [each.number, each]));
+  /** Each entry that was reached, and the one that named it first: the loop goes on to those that it adds. */
+  const reachedBy = new Map<number, number | null>(after.map((each) => [each.number, null]));
+  for (const reached of reachedBy.keys()) {
+    const dependsOn = known.get(reached)?.dependsOn ?? [];
+    if (dependsOn.includes(number)) {
+      const way: number[] = [];
+      for (let at: number | null = reached; at !== null; at = reachedBy.get(at) ?? null) way.push(at);
+      return way.toReversed();
+    }
+    for (const each of dependsOn) if (!reachedBy.has(each)) reachedBy.set(each, reached);
+  }
+  return null;
 }
 
 export function inOrder(entries: Entry[]): Entry[] {

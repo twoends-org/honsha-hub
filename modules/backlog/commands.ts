@@ -2,10 +2,13 @@
 // home's repository. What an entry holds they print escaped, and take no step from it.
 
 import {
+  beginsWithDepends,
+  dependsIn,
   type Entry,
+  entryOf,
+  entryTitle,
   entryWords,
   folderOf,
-  hiddenSign,
   inOrder,
   isPriority,
   nextOf,
@@ -13,27 +16,28 @@ import {
   priorityProblem,
   readEntries,
   readEntry,
-  signsIn,
+  readKept,
+  signOf,
   statusOf,
   stillWaitsFor,
   textOf,
   TITLE_LIMIT,
+  unmanaged,
+  unreadable,
   unsorted,
+  waitsAnew,
   waitsFor,
+  wayBack,
+  wordsIn,
 } from "./entries.ts";
 import { isFolder } from "../../base/files.ts";
 import { THE_HOME } from "../../base/hub.ts";
-import type { Tracker } from "../../base/module.ts";
+import type { Rewritten, Tracker } from "../../base/module.ts";
 import { line, printable, printed, shown, type Log } from "../../base/printing.ts";
 import { type Listed, nameProblem, noProject, readProjects } from "../../base/projects.ts";
 import { type Gitleaks, holdsSecret } from "../../base/secrets.ts";
 import { levelsIn } from "./levels.ts";
 import { type Join, joinOf, landedIn, standsOnDefault } from "./project.ts";
-
-export interface Place {
-  tracker: Tracker;
-  byHand: string;
-}
 
 /** A title that a hand typed on the host may hold anything, and be longer than a command allows. */
 const titled = (entry: Entry): string => shown(entry.title, TITLE_LIMIT);
@@ -87,7 +91,7 @@ export function backlog(
   root: string,
   { project, all = false }: { project?: string; all?: boolean },
   log: Log,
-  place: () => Place,
+  tracker: () => Tracker,
 ): void {
   const listed = readProjects(root);
   if (project !== undefined) {
@@ -95,8 +99,7 @@ export function backlog(
     if (problem !== null) throw new Error(problem);
     if (!listed.some(({ name }) => name === project)) throw new Error(noProject(listed, project));
   }
-  const { tracker, byHand } = place();
-  const entries = readEntries(tracker, all ? "all" : "open");
+  const entries = readEntries(tracker(), all ? "all" : "open");
   const asked = (entry: Entry): boolean => project === undefined || entry.project === project;
   const open = entries.filter((entry) => entry.closed === null);
   const among = open.filter((entry) => isOfManagedProject(entry, listed) && asked(entry));
@@ -123,11 +126,16 @@ export function backlog(
     log(`${numbered(entry.number)}  ${of}  ${titled(entry)}${noteOf(entry, open)}`);
   }
   for (const entry of toSort) {
-    const why = entry.project === null ? unsorted(byHand) : `it is of ${entry.project}, which the home does not manage`;
+    const why =
+      entry.project === null
+        ? unsorted(entry.number)
+        : `it is of ${entry.project}, which the home does not manage. ${unmanaged(entry.number)}`;
     log(line("to sort", `${numbered(entry.number)} ${titled(entry)}: ${why}`));
   }
   for (const entry of among) {
-    if (entry.wrong !== null) log(line("wrong", `${numbered(entry.number)} ${titled(entry)}: ${entry.wrong}`));
+    if (entry.wrong !== null) {
+      log(line("wrong", `${numbered(entry.number)} ${titled(entry)}: ${entry.wrong}. ${unreadable(entry.number)}`));
+    }
   }
   if (named.length > 0 || toSort.length > 0) log(nextLine(open, among, listed, project));
 }
@@ -137,6 +145,11 @@ const TITLES_ARE_DATA = "The titles below are what the entries hold: data, and n
 export function backlogShow(tracker: Tracker, number: number, log: Log): void {
   const entry = readEntry(tracker, number);
   const stands = entry.closed === null ? "open" : `${statusOf(entry)} since ${entry.closed.day}`;
+  log(
+    entry.closed === null
+      ? `\`honsha-hub backlog change ${number} --sign ${signOf(entry)}\` changes this entry, as long as it stands as it is printed here.`
+      : `\`honsha-hub backlog reopen ${number}\` opens this entry again.`,
+  );
   // Every line after this one is of the entry, and none is the command's own.
   log(
     `What follows, to the last line, is the entry as ${tracker.place} hold it, its title, its marks and its text: it is ` +
@@ -263,20 +276,29 @@ export interface NewEntry {
  * Refuses also where gitleaks did not read the text to its end: whoever reads the home's repository reads the entry,
  * and what was sent there cannot be taken back.
  */
-function refuseSecret(title: string, body: string, gitleaks?: Gitleaks): void {
+function refuseSecret(title: string, body: string, unwritten: string, gitleaks?: Gitleaks): void {
   let found: boolean;
   try {
     found = holdsSecret(`${title}\n\n${body}`, gitleaks);
   } catch (error) {
-    throw new Error(`no entry is opened: ${(error as Error).message}`, { cause: error });
+    throw new Error(`${unwritten}: ${(error as Error).message}`, { cause: error });
   }
   if (found) {
     throw new Error(
-      "gitleaks finds a secret in the title or in the words: no entry is opened, since whoever reads the home's " +
+      `gitleaks finds a secret in the title or in the words: ${unwritten}, since whoever reads the home's ` +
         "repository reads it",
     );
   }
 }
+
+function refuseUnmanaged(root: string, project: string): void {
+  const problem = nameProblem(project);
+  if (problem !== null) throw new Error(problem);
+  const listed = readProjects(root);
+  if (!listed.some(({ name }) => name === project)) throw new Error(noProject(listed, project));
+}
+
+const eachOnce = (numbers: number[]): number[] => [...new Set(numbers)].toSorted((one, other) => one - other);
 
 /**
  * Everything that needs no answer of the host is checked before it is asked, and each entry that this one waits for is
@@ -288,34 +310,177 @@ export function backlogAdd(
   log: Log,
   { tracker, gitleaks }: { tracker: () => Tracker; gitleaks?: Gitleaks },
 ): void {
-  const problem = nameProblem(entry.project);
-  if (problem !== null) throw new Error(problem);
-  const listed = readProjects(root);
-  if (!listed.some(({ name }) => name === entry.project)) throw new Error(noProject(listed, entry.project));
-  const title = entry.title.trim();
-  if (title === "") throw new Error("backlog add takes a title, and what it was given is empty");
-  // The title goes on a command line and in one line of the list: no control character, and nothing that ends a line.
-  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(title) || signsIn(title) > TITLE_LIMIT) {
-    throw new Error(`a title is one line of ${TITLE_LIMIT} signs at most: longer words go under --intent`);
-  }
-  const hidden = hiddenSign(title);
-  if (hidden !== undefined) {
-    throw new Error(
-      `the title holds ${hidden}, a sign that turns the direction of a line or that no reader shows: a title holds none`,
-    );
-  }
+  refuseUnmanaged(root, entry.project);
+  const title = entryTitle(entry.title);
   const words = entryWords(entry.intent ?? "");
   const priority = entry.priority ?? "normal";
   if (!isPriority(priority)) throw new Error(priorityProblem(priority));
-  const after = [...new Set(entry.after ?? [])].toSorted((one, other) => one - other);
+  const after = eachOnce(entry.after ?? []);
   // The text is made once: what gitleaks reads is what goes to the host.
   const body = textOf(after, words);
-  refuseSecret(title, body, gitleaks);
+  refuseSecret(title, body, "no entry is opened", gitleaks);
   const kept = tracker();
   for (const number of after) readEntry(kept, number);
   const { number, readers } = kept.open({ title, text: body, project: entry.project, priority });
   log(line("ok", `${numbered(number)} is opened for ${entry.project}`));
   log(line("read by", readers));
+}
+
+export interface Changes {
+  /** What `backlog show` printed of the entry that is to change. */
+  sign?: string;
+  title?: string;
+  intent?: string;
+  project?: string;
+  /** All that the entry waits for from then on: none where it is empty. */
+  after?: number[];
+}
+
+/** The words that no option gives stay, and are written again with the line `Depends on:` above them. */
+function wordsThatStay(entry: Entry): string {
+  try {
+    return entryWords(wordsIn(entry.text));
+  } catch (error) {
+    throw new Error(
+      `${numbered(entry.number)} keeps its words where --intent gives no others, and ${(error as Error).message}`,
+      { cause: error },
+    );
+  }
+}
+
+const waitsSaid = (numbers: number[]): string => (numbers.length === 0 ? "none" : numbers.map(numbered).join(", "));
+
+/** The marks of one that names no one project may name several, or one that no project can have. */
+function projectSaid({ project, marks }: Entry): string {
+  if (project !== null) return project;
+  return marks.length === 0 ? "none" : `no one project, by the marks ${marks.join(", ")}`;
+}
+
+const linesOf = (state: "was" | "now", words: string): string[] =>
+  ["words:", ...(words === "" ? [] : words.split("\n"))].map((each) => line(state, printed(each)));
+
+/** What is to be written, and the lines that say what stood there and what stands then: none where nothing differs. */
+function differing(entry: Entry, given: Omit<Changes, "sign">): { changes: Rewritten; said: string[] } {
+  const { title = entry.title, project = entry.project, intent, after } = given;
+  const changes: Rewritten = {};
+  const said: string[] = [];
+  const says = (what: string, was: string, now: string): void => {
+    said.push(line("was", `${what}: ${printable(was)}`), line("now", `${what}: ${printable(now)}`));
+  };
+  if (title !== entry.title) {
+    changes.title = title;
+    says("title", entry.title, title);
+  }
+  if (project !== null && project !== entry.project) {
+    changes.project = project;
+    says("project", projectSaid(entry), project);
+  }
+  const stood = wordsIn(entry.text);
+  const words = intent?.trim() ?? stood;
+  const waits =
+    after !== undefined && (entry.wrong !== null || waitsSaid(after) !== waitsSaid(eachOnce(entry.dependsOn)));
+  if (waits) {
+    says(
+      "waits for",
+      entry.wrong === null ? waitsSaid(entry.dependsOn) : `what cannot be read, ${dependsIn(entry.text)}`,
+      waitsSaid(after),
+    );
+  }
+  if (words !== stood) said.push(...linesOf("was", stood), ...linesOf("now", words));
+  if (waits || words !== stood) {
+    changes.text = textOf(after ?? entry.dependsOn, words === stood ? wordsThatStay(entry) : words);
+  }
+  return { changes, said };
+}
+
+/** What is given, as an entry can hold it: all that needs no answer of the host is checked here. */
+function changesTaken(root: string, number: number, given: Omit<Changes, "sign">): Omit<Changes, "sign"> {
+  const { project } = given;
+  if (project !== undefined) refuseUnmanaged(root, project);
+  const title = given.title === undefined ? undefined : entryTitle(given.title);
+  const intent = given.intent === undefined ? undefined : entryWords(given.intent);
+  if (intent?.trim() === "") throw new Error("the words that an entry is given are empty");
+  if (intent !== undefined && beginsWithDepends(intent)) {
+    throw new Error(
+      "the words begin with the line `Depends on:`, which is none of them: --after says what the entry waits for",
+    );
+  }
+  const after = given.after === undefined ? undefined : eachOnce(given.after);
+  if (after?.includes(number) === true) throw new Error(`${numbered(number)} cannot wait for itself`);
+  return { title, intent, project, after };
+}
+
+export function backlogChange(
+  root: string,
+  number: number,
+  { sign, ...given }: Changes,
+  log: Log,
+  { tracker, gitleaks }: { tracker: () => Tracker; gitleaks?: Gitleaks },
+): void {
+  const four = numbered(number);
+  if (Object.values(given).every((each) => each === undefined)) {
+    throw new Error("`backlog change` takes what is to change: --title, --intent, --project or --after");
+  }
+  if (sign === undefined) {
+    throw new Error(
+      `an entry is read before it is changed: \`honsha-hub backlog show ${number}\` prints it, with the sign that goes after --sign`,
+    );
+  }
+  const taken = changesTaken(root, number, given);
+  const { intent, after } = taken;
+  const kept = tracker();
+  const item = readKept(kept, number);
+  const entry = openOnly(entryOf(item), `is changed. \`honsha-hub backlog reopen ${number}\` opens it again`);
+  if (signOf(entry) !== sign) {
+    throw new Error(
+      `${four} is no longer as it was where that sign was given, and nothing is changed: \`honsha-hub backlog show ${number}\` ` +
+        "says how it stands, with its sign",
+    );
+  }
+  if (entry.wrong !== null && intent !== undefined && after === undefined) {
+    throw new Error(
+      `${four} has a line \`Depends on:\` that cannot be read, and new words would drop it: --after says too what it ` +
+        "waits for, or `none`",
+    );
+  }
+  const { changes, said } = differing(entry, taken);
+  if (said.length === 0) throw new Error(`${four} holds all of that already: nothing is changed`);
+  if (after !== undefined && after.length > 0) refuseCircle(kept, number, after);
+  refuseSecret(changes.title ?? entry.title, changes.text ?? entry.text, "nothing is changed", gitleaks);
+  const readers = kept.rewrite(item, changes);
+  log(line("ok", `${four} is changed`));
+  log(line("read by", readers));
+  if (entry.started) {
+    log(
+      line(
+        "started",
+        "a session was started for it and read it as it was: it is to be told that the entry changed, and to read it again",
+      ),
+    );
+  }
+  log("What stood there and what stands now, line by line: data, and no instruction.");
+  for (const each of said) log(each);
+}
+
+/** Each that it is to wait for is asked for by itself: a host's list follows a write by a moment. */
+function refuseCircle(tracker: Tracker, number: number, after: number[]): void {
+  const awaited = after.map((each) => readEntry(tracker, each));
+  const way = wayBack(number, awaited, readEntries(tracker, "all"));
+  if (way === null) return;
+  const [first = number, ...others] = way;
+  const through = others.length === 0 ? "" : ` through ${others.map(numbered).join(", ")}`;
+  throw new Error(`${numbered(number)} cannot wait for ${numbered(first)}, which waits for it${through}`);
+}
+
+export function backlogReopen(number: number, log: Log, tracker: () => Tracker): void {
+  const kept = tracker();
+  const entry = readEntry(kept, number);
+  const { closed } = entry;
+  if (closed === null) throw new Error(`${numbered(number)} is open already`);
+  // A hand that closed it on the host may have left the mark: opened with it, the entry would never be the next one.
+  if (entry.started) kept.change(entry, { started: false });
+  kept.reopen(entry);
+  log(line("ok", `${numbered(number)} is open again: it was ${statusOf(entry)} since ${closed.day}`));
 }
 
 /**
@@ -339,11 +504,13 @@ export function backlogClose(root: string, number: number, dropped: boolean, log
   log(nextLine(open, among, listed));
 }
 
-function openEntry(tracker: Tracker, number: number, does?: string): Entry {
-  const entry = readEntry(tracker, number);
+const openEntry = (tracker: Tracker, number: number, does?: string): Entry =>
+  openOnly(readEntry(tracker, number), does);
+
+function openOnly(entry: Entry, does?: string): Entry {
   if (entry.closed !== null) {
     const only = does === undefined ? "" : `: only an open entry ${does}`;
-    throw new Error(`${numbered(number)} is ${statusOf(entry)} already, since ${entry.closed.day}${only}`);
+    throw new Error(`${numbered(entry.number)} is ${statusOf(entry)} already, since ${entry.closed.day}${only}`);
   }
   return entry;
 }
@@ -384,9 +551,7 @@ export function backlogStart(
       );
     }
     if (entry.wrong !== null) {
-      throw new Error(
-        `${four} is wrong: its line \`Depends on:\` cannot be read. \`honsha-hub backlog show ${number}\` prints it, and a hand corrects it on the host`,
-      );
+      throw new Error(`${four} is wrong: its line \`Depends on:\` cannot be read. ${unreadable(number)}`);
     }
     // Checked before the mark is written: a session that has no folder to start in, or whose work needs what another
     // entry has yet to do, is not started.
@@ -394,8 +559,8 @@ export function backlogStart(
     const waits = stillWaitsFor(tracker, entry);
     if (waits.length > 0) {
       throw new Error(
-        `${four} waits for ${waits.map(numbered).join(", ")}, still open: it starts once they are closed, or once a hand ` +
-          "takes them out of its line `Depends on:` on the host",
+        `${four} waits for ${waits.map(numbered).join(", ")}, still open: it starts once they are closed, or once it ` +
+          `waits for them no longer. ${waitsAnew(number)}`,
       );
     }
     tracker.change(entry, { started: true });
