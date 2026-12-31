@@ -88,7 +88,9 @@ brings Inter up to date.
    for only where a text needs them.
 9. **Where a look is written**: one that comes back with the same meaning, once and with a name, in `src/app.css`, as `link` and `quiet` for the links; a component only for what brings a
    structure, a behaviour or words for a screen reader, as the round button; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
-10. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
+10. **The entry of the menu and the sign**: an entry leads to a project, which has its mark, or to a page with an icon of the library, and the types refuse anything between; how it stands is always
+   said, by `null` where there is nothing to say. The frame closes its menu by itself, with nothing handed down for it. The signs are Lucide's, with words of their own each. No linter is turned off where there is another way.
+11. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
@@ -123,7 +125,7 @@ Writes: portal/, dev/, honsha.json, docs/
 
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
-first close, on the same day: the person looks at the parts of the frame one by one before the merge, and step 9 is the first thing decided there.
+first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there.
 
 ## Outcome
 

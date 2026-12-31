@@ -20,6 +20,11 @@
     drawer.showModal();
   }
 
+  /** By a click beside it, or on a link of its menu, the one to the open page too. */
+  function closeWhereChosen({ target }: MouseEvent): void {
+    if (target === drawer || (target instanceof Element && target.closest("a"))) drawer.close();
+  }
+
   /** On a window that became wide the menu is at its side. */
   function closeWhereWide(): void {
     if (!bar.checkVisibility()) drawer.close();
@@ -58,7 +63,7 @@
   aria-label="Menu"
   class="m-2 h-[calc(100dvh-1rem)] max-h-none w-[min(18rem,calc(100%-4rem))] rounded-xl border border-line bg-panel text-text backdrop:bg-veil"
   onclose={() => (shown = false)}
-  onclick={({ target }) => target === drawer && drawer.close()}
+  onclick={closeWhereChosen}
 >
-  {#if shown}<Menu {followed} {open} onchoose={() => drawer.close()} />{/if}
+  {#if shown}<Menu {followed} {open} />{/if}
 </dialog>

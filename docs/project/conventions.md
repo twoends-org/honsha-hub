@@ -31,6 +31,7 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
   an `@utility`, as `link` and `quiet` for the links. The title of a page has its look on `h1`, in the base layer. A component is made only for what brings a structure, a behaviour
   or words for a screen reader that would be written again, as the round button: never for a link, a title or a paragraph. All else is classes where it is used. What decides is whether
   a change of the one has to change the other too.
+- In the app in `portal/`, no comment turns a rule of a linter or of the types off where the code can be written so that the rule holds. One that stays says beside it why there is no other way.
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only by a pull request that the pipeline passed: the host's rule on
   `main` asks for the pipeline's job `check`, which passes where all the others did, on a branch that is level with `main`.

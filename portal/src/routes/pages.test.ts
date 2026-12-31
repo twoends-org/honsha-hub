@@ -32,8 +32,7 @@ const named = ({ head, body }: { head: string; body: string }): (string | undefi
   /<h1[^>]*>\s*(.*?)\s*<\/h1>/s.exec(body)?.[1],
 ];
 const askedFor = async (name: string): Promise<unknown> =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page reads these two alone
-  load({ params: { name }, parent: () => Promise.resolve(data) } as unknown as Parameters<typeof load>[0]);
+  load({ params: { name }, parent: () => Promise.resolve(data) });
 
 beforeEach(() => {
   open.page = { route: { id: "/" }, params: {}, status: 200, error: null };
@@ -49,8 +48,7 @@ test("each page has a title and a heading of its own", () => {
 });
 
 test("a page stands in the frame, whose menu marks it, and has the icon of the app", async () => {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it reads nothing of what it is given
-  expect(await loadLayout({} as Parameters<typeof loadLayout>[0])).toEqual(data);
+  expect(loadLayout()).toEqual(data);
   open.page.route.id = "/projects/[name]";
   open.page.params = { name: first.name };
   const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));

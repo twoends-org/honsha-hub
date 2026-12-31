@@ -1,31 +1,36 @@
-<!-- An entry of the menu: a sign or a mark, its words, and how what it leads to stands. -->
+<!-- An entry of the menu: a project with its mark, or another page with an icon, and how what it leads to stands. -->
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import type { Component } from "svelte";
+  import type { SvelteHTMLElements } from "svelte/elements";
+  import { resolve } from "$app/paths";
   import type { Standing } from "#lib/project.ts";
+  import Mark from "./Mark.svelte";
   import Sign from "./Sign.svelte";
 
-  interface Props {
-    /** As `resolve()` gave it. */
-    href: string;
-    label: string;
+  interface Shared {
     open: boolean;
-    standing?: Standing;
-    onchoose: (() => void) | undefined;
-    children: Snippet;
+    /** Null where what it leads to has none. */
+    standing: Standing | null;
   }
-  const { href, label, open, standing = "good", onchoose, children }: Props = $props();
+  interface ToProject extends Shared {
+    project: string;
+  }
+  interface ToPage extends Shared {
+    page: "/" | "/home";
+    label: string;
+    icon: Component<SvelteHTMLElements["svg"]>;
+  }
+  const entry: ToProject | ToPage = $props();
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- the menu resolved it -->
 <li>
   <a
-    {href}
+    href={"project" in entry ? resolve("/projects/[name]", { name: entry.project }) : resolve(entry.page)}
     class="flex h-10 items-center gap-2.5 quiet wide:h-7.5"
-    aria-current={open ? "page" : undefined}
-    onclick={onchoose}
+    aria-current={entry.open ? "page" : undefined}
   >
-    {@render children()}
-    <span class="min-w-0 flex-1 truncate">{label}</span>
-    {#if standing !== "good"}<Sign {standing} />{/if}
+    {#if "project" in entry}<Mark name={entry.project} />{:else}<entry.icon class="mx-px size-4 flex-none" />{/if}
+    <span class="min-w-0 flex-1 truncate">{"project" in entry ? entry.project : entry.label}</span>
+    {#if entry.standing !== null && entry.standing !== "good"}<Sign standing={entry.standing} />{/if}
   </a>
 </li>

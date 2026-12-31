@@ -31,18 +31,18 @@ async function linksOf(standings: Standing[], open: { route: string | null; proj
 test.for<[Standing[], string[]]>([
   [
     ["good", "good"],
-    ["Overview", "shop-0", "shop-1", "The home Needs attention"],
+    ["Overview", "shop-0", "shop-1", "The home Something is due"],
   ],
-  [[], ["Overview", "The home Needs attention"]],
+  [[], ["Overview", "The home Something is due"]],
   [
     ["grave", "due", "unknown", "good"],
     [
       "Overview",
       "shop-0 Needs attention",
-      "shop-1 Needs attention",
+      "shop-1 Something is due",
       "shop-2 Not known",
       "shop-3",
-      "The home Needs attention",
+      "The home Something is due",
     ],
   ],
 ])(
