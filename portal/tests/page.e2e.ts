@@ -4,7 +4,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-/** One of each kind, and an address of none. */
+/** One of each kind, and addresses of none: the long name has no place to break, and its line would pass a phone's width. */
 const PAGES = [
   { path: "/", heading: "Overview", status: 200 },
   { path: "/projects/Cinder", heading: "Cinder", status: 200 },

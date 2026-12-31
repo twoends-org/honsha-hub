@@ -1,10 +1,11 @@
-// Tests of the frame as it is used in a browser: the menu of a narrow window, and the change of the theme.
+// Tests of the frame in a browser: what its menu names and marks, the menu of a narrow window, and the change of the theme.
 
 import { createRawSnippet } from "svelte";
 import { beforeEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../app.css";
+import type { Standing } from "#lib/project.ts";
 import Frame from "./Frame.svelte";
 
 const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
@@ -17,6 +18,62 @@ beforeEach(async () => {
   document.cookie = "honsha-theme=; Max-Age=0; Path=/";
   document.documentElement.dataset.theme = "";
   await page.viewport(360, 700);
+});
+
+/** The links of the menu, on a window that has it at its side. */
+async function linksOf(standings: Standing[], open: { route: string | null; project?: string } = { route: "/" }) {
+  await page.viewport(1200, 700);
+  const projects = standings.map((standing, at) => ({ name: `shop-${at}`, standing }));
+  await render(Frame, { ...props, followed: { projects, home: "good" }, open });
+  return page.getByRole("navigation", { name: "Portal" }).getByRole("link");
+}
+
+test.for<[Standing[], string[]]>([
+  [
+    ["good", "good"],
+    ["Overview", "shop-0", "shop-1", "The home"],
+  ],
+  [[], ["Overview", "The home"]],
+  [
+    ["grave", "due", "unknown", "good"],
+    ["Overview", "shop-0 Needs attention", "shop-1 Needs attention", "shop-2 Not known", "shop-3", "The home"],
+  ],
+])(
+  "the menu names the overview, each project and how it stands, the home, and nothing else: %j",
+  async ([standings, names]) => {
+    const links = await linksOf(standings);
+    await expect.element(links).toHaveLength(names.length);
+    await Promise.all(names.map((name, at) => expect.element(links.nth(at)).toHaveAccessibleName(name)));
+  },
+);
+
+test("a project that is not in order has a sign of its own form", async () => {
+  const links = await linksOf(["grave", "due", "unknown", "good"]);
+  await expect.element(links).toHaveLength(6);
+  // The shapes without their classes, which hold the colours.
+  const forms = links
+    .elements()
+    .slice(1, 5)
+    .map((link) =>
+      [...link.querySelectorAll("svg *")]
+        .map((shape) => ["d", "r", "stroke-dasharray"].map((name) => shape.getAttribute(name)).join())
+        .join(" "),
+    );
+  expect(forms[3]).toBe("");
+  expect(new Set(forms).size).toBe(4);
+});
+
+test.for<[{ route: string | null; project?: string }, string[]]>([
+  [{ route: "/" }, ["Overview"]],
+  [{ route: "/projects/[name]", project: "shop-1" }, ["shop-1"]],
+  [{ route: "/home" }, ["The home"]],
+  [{ route: "/projects/[name]", project: "another" }, []],
+  [{ route: null }, []],
+])("the entry of the open page is marked, and no other: %j", async ([open, marked]) => {
+  const links = await linksOf(["good", "good"], open);
+  await expect.element(links).toHaveLength(4);
+  const current = links.elements().filter((link) => link.getAttribute("aria-current") === "page");
+  expect(current.map((link) => link.querySelector(":scope > span:last-child")?.textContent)).toEqual(marked);
 });
 
 test("a narrow window has the menu behind a button, which has the focus again once it is closed", async () => {
