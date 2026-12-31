@@ -27,6 +27,9 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
   tell whether it leads to anything. What a program that a command starts looks at by itself they do not see. They name what
   they lack of a new command, or of a path that `init` does not make.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
+- In the app in `portal/`, how a plain element looks, as a link in a text or the title of a page, is written once, on the element, in the base layer
+  of `src/app.css`: who writes a link writes `<a>` and no class for its look. A component is made for what has a structure or a behaviour of its own, or is used
+  in two places at least, as the round button. The classes of what is used once stay where it is.
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only by a pull request that the pipeline passed: the host's rule on
   `main` asks for the pipeline's job `check`, which passes where all the others did, on a branch that is level with `main`.

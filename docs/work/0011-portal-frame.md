@@ -86,7 +86,9 @@ brings Inter up to date.
    the criteria 2 to 7. Each is seen to fail first.
 8. **Inter.** The build then holds the Latin letters (73 KB) and those with the signs of other European languages (133 KB), which the browser asks
    for only where a text needs them.
-9. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
+9. **Where a look is written**: that of a plain element, as a link in a text or the title of a page, once, in the base layer of `src/app.css`; a component for what has a structure or a
+   behaviour of its own, or is used in two places at least, as the round button; the classes of what is used once stay there. No page looks otherwise for it.
+10. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
@@ -120,7 +122,8 @@ They take the place of the list of the work 0009. Each is designed with the pers
 Writes: portal/, dev/, honsha.json, docs/
 
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
-brought up to date once it can be; so the two exceptions stay for the change that does it.
+brought up to date once it can be; so the two exceptions stay for the change that does it. After the
+first close, on the same day: the person looks at the parts of the frame one by one before the merge, and step 9 is the first thing decided there.
 
 ## Outcome
 

@@ -2,6 +2,7 @@
 <script lang="ts">
   import Contrast from "~icons/lucide/contrast";
   import { cookieOf, themeIn, turned } from "#lib/theme.ts";
+  import RoundButton from "./RoundButton.svelte";
 
   function turn(): void {
     const { dataset } = document.documentElement;
@@ -12,12 +13,6 @@
   }
 </script>
 
-<button
-  type="button"
-  class="grid size-7 place-items-center rounded-full bg-control shadow-control hover:text-strong"
-  aria-label="Change between light and dark"
-  title="Light or dark"
-  onclick={turn}
->
+<RoundButton label="Change between light and dark" title="Light or dark" onclick={turn}>
   <Contrast class="size-4 [&_path]:fill-current" />
-</button>
+</RoundButton>

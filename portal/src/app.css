@@ -70,6 +70,20 @@
     line-height: 1.45;
     letter-spacing: -0.01em;
   }
+  h1 {
+    color: var(--color-strong);
+    font-size: 1.5625rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  /* A link in a text. One that has a form of its own, as an entry of the menu, takes the line away. */
+  a {
+    color: var(--color-strong);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
