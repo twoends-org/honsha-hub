@@ -25,7 +25,9 @@ const TESTS = [
   "--test-reporter-destination=stdout",
 ];
 
-const OF_WINDOWS = "**/*.windows.test.ts";
+/** Not those of `portal/`, a package of its own whose tests ask for its packages. */
+const ALL = "{base,dev,modules}/**/*.test.ts";
+const OF_WINDOWS = "{base,dev,modules}/**/*.windows.test.ts";
 
 /**
  * Several times as long as they take. The container holds this limit itself, since it goes on where what started it is ended.
@@ -68,7 +70,7 @@ const INSIDE = [
   "cd work",
   'git fetch --quiet --no-tags /repository "$1"',
   "git checkout --quiet --detach FETCH_HEAD",
-  `timeout --kill-after=10 ${LONGEST_SECONDS} node ${IN_CONTAINER.join(" ")} || status=$?`,
+  `timeout --kill-after=10 ${LONGEST_SECONDS} node ${IN_CONTAINER.join(" ")} '${ALL}' || status=$?`,
   // Tests that end with the status of a docker that failed are tests that failed all the same.
   `[ "$status" != ${DOCKER_FAILED} ] || exit 1`,
   'exit "$status"',
@@ -219,7 +221,7 @@ export async function runTests(root: string, machine: Machine): Promise<number> 
     writeFileSync(join(root, REPORT), reports.map(({ stdout }) => stdout).join(""));
   };
   const allHere = async (where: string): Promise<number> => {
-    const ended = await run(process.execPath, TESTS);
+    const ended = await run(process.execPath, [...TESTS, ALL]);
     report(ended);
     return told(where, ended);
   };

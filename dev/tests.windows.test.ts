@@ -27,6 +27,12 @@ const WELL = ended(0, "linux 33 1000\n");
 const OFF = ended(1, " 0 0\n", "no such pipe\n");
 const STARTING = ended(0, " 0 0\n", "the engine is starting\n");
 
+/** Which tests run on this machine, by the last word that node is given: none of the app of the portal, which has its own. */
+const HERE: Record<string, string> = {
+  "{base,dev,modules}/**/*.test.ts": "all",
+  "{base,dev,modules}/**/*.windows.test.ts": "of Windows",
+};
+
 /**
  * `docker` gives how each program ends, by docker's first word, or its first two for Docker Desktop, or by `all` and
  * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
@@ -58,7 +64,7 @@ async function on(
       return Promise.resolve((clock.ms += ms));
     },
     run(program, args, more = {}) {
-      const here = args.at(-1) === "**/*.windows.test.ts" ? "of Windows" : "all";
+      const here = HERE[args.at(-1) ?? ""] ?? "of no pattern that is known";
       const what = program === "docker" ? args.slice(0, args[0] === "desktop" ? 2 : 1).join(" ") : here;
       const inTurn = [answers[what] ?? []].flat();
       const answer = inTurn[ran.filter((each) => each.what === what).length] ?? inTurn.at(-1) ?? ended(1);
@@ -95,6 +101,8 @@ test("all the tests run in the container, which reads git's folder alone, and th
   );
   const inside = args.at(-3) ?? "";
   assert.match(inside, /^timeout --kill-after=10 600 node --test /m);
+  // The app of the portal is a package of its own, whose packages are not in the container.
+  assert.ok(inside.includes(" '{base,dev,modules}/**/*.test.ts' || status=$?"), inside);
   // A test that runs in neither place fails, and so do tests that end with docker's own status.
   assert.ok(inside.includes(" --test-reporter=./dev/skipped.ts ") && !inside.includes("=dot"), inside);
   assert.match(inside, /\n\[ "\$status" != 125 \] \|\| exit 1\nexit "\$status"$/);

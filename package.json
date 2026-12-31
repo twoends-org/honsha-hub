@@ -8,7 +8,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"{base,dev,modules}/**/*.test.ts\"",
     "check": "tsc && oxlint base modules dev && knip && prettier --check .",
     "format": "prettier --write ."
   },

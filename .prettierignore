@@ -2,5 +2,7 @@
 pnpm-lock.yaml
 # Prettier would pad every row of a table to its longest one.
 docs/
+# A package of its own, with its own settings and checks.
+portal/
 # The desktop app keeps a session's worktree here, and another branch's files are not this one's to check.
 .claude/worktrees/

@@ -3,7 +3,7 @@
   "defaultBranch": "main",
   "provider": "github",
   "public": true,
-  "verify": ["pnpm check", "node dev/tests.ts"],
+  "verify": ["pnpm check", "node dev/tests.ts", "pnpm --dir portal check", "pnpm --dir portal test"],
   "coverageReport": "coverage/lcov.info",
   "coverageMinimum": 90,
   "sensitivePaths": [
@@ -18,8 +18,9 @@
     "modules/github-issues",
     "modules/machine",
     "modules/portal",
-    "modules/start"
+    "modules/start",
+    "portal"
   ],
-  "outdated": ["pnpm outdated"],
+  "outdated": ["pnpm outdated", "pnpm --dir portal outdated"],
   "publish": ["claude plugin update honsha-hub@honsha"]
 }

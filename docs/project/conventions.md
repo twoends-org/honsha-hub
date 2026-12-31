@@ -33,11 +33,17 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
   The pipeline runs on the pull request alone, and not again on `main`. No command says whether that rule is still there. Another
   job takes the place of `check` in this order, or no pull request could be merged: it runs beside it, the person has the rule
   ask for it and no more for `check`, and only then `check` leaves the pipeline.
-- pnpm refuses a version of a package younger than seven days, with no exception. The pipeline holds each action to a commit,
-  and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this.
+- pnpm refuses a version of a package younger than seven days. One that corrects a known vulnerability may come in sooner, on the
+  person's yes: that exact version alone stands under `minimumReleaseAgeExclude` of `pnpm-workspace.yaml`, with the vulnerability and the day on which
+  it is seven days old, and the first change of the packages after that day takes it out. The pipeline holds each action to a commit,
+  and pnpm to the digest that `pnpm-lock.yaml` keeps of it. `dev/packages.test.ts` holds both files to this, and the settings
+  of the app in `portal/` to the same rule.
 
 ## Tests
 
+- The app in `portal/` has tests of its own, by Vitest and, on the built app in the Edge of the machine, by Playwright. They run on the
+  person's machine and in a job of the pipeline, never in the container, which has neither its packages nor a browser. The coverage counts nothing of its
+  `src/` yet. What is below is of the others.
 - All the tests run in Linux: in the pipeline, in parts of their files on machines that run side by side, and in the round
   of a change by `node dev/tests.ts`, which starts a container where the machine is not Linux. On Windows only the files
   `*.windows.test.ts` run beside it, in about a minute.
