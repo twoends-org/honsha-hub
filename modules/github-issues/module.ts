@@ -14,7 +14,6 @@ const module: Module = {
   without: "a home on GitHub has nowhere to write its things to do; one on another host needs none of it",
   tracker: {
     label: "GitHub",
-    byHand: "the label `project:<name>`",
     holds: (address) => repositoryOf(address) !== null,
     at: githubIssues,
   },

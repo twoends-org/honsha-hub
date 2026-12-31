@@ -1,5 +1,5 @@
 // What the module asks of GitHub, through its command line: the issues of the home's repository, which it reads, opens,
-// labels and closes. gh is told the repository in every call, so that it takes none from the folder that it runs in.
+// changes and closes. gh is told the repository in every call, so that it takes none from the folder that it runs in.
 
 import { spawnSync } from "node:child_process";
 import { onThePathAlone } from "../../base/git.ts";
@@ -295,6 +295,27 @@ export function labelIssue(
   run(folder, ["issue", "edit", digits(number), "--repo", repository, ...changes], command);
 }
 
+/** gh takes a list of names with commas between: in quotes, a name that a hand typed is one, whatever it holds. */
+const inQuotes = (name: string): string => `"${name.replaceAll('"', '""')}"`;
+
+/** All in one edit. The title is a word of gh's command line: the caller has checked that it is one line. */
+export function rewriteIssue(
+  folder: string,
+  repository: string,
+  number: number,
+  { title, body, add, remove }: { title?: string; body?: string; add: string[]; remove: string[] },
+  command: Gh = GH,
+): void {
+  const changes = [
+    ...(title === undefined ? [] : ["--title", title]),
+    ...(body === undefined ? [] : ["--body-file", "-"]),
+    ...labelled("--add-label", add),
+    ...remove.flatMap((name) => ["--remove-label", inQuotes(name)]),
+  ];
+  const left = `. It may be changed all the same, whole or in part: \`honsha-hub backlog show ${number}\` says how it stands`;
+  run(folder, ["issue", "edit", digits(number), "--repo", repository, ...changes], command, body, left);
+}
+
 export function closeIssue(
   folder: string,
   repository: string,
@@ -303,6 +324,10 @@ export function closeIssue(
   command: Gh = GH,
 ): void {
   run(folder, ["issue", "close", digits(number), "--repo", repository, "--reason", reason], command);
+}
+
+export function reopenIssue(folder: string, repository: string, number: number, command: Gh = GH): void {
+  run(folder, ["issue", "reopen", digits(number), "--repo", repository], command);
 }
 
 /**

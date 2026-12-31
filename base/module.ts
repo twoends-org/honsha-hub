@@ -80,15 +80,37 @@ export interface Tracker {
   one(number: number): Kept | null;
   open(item: Pick<Kept, "title" | "text" | "priority"> & { project: string }): Opened;
   change(item: Kept, changes: Partial<Pick<Kept, "priority" | "started">>): void;
+  /**
+   * Writes over the title, the text or the project of an open thing, and gives back who can read it, as `open` does.
+   * Writes nothing where anyone can, or where the thing is no longer as `item` holds it, which `refuseChanged` says of
+   * what the host answers right before the write.
+   */
+  rewrite(item: Kept, changes: Rewritten): string;
   close(item: Kept, done: boolean): void;
+  /** Opens a closed thing again. */
+  reopen(item: Kept): void;
+}
+
+export type Rewritten = Partial<Pick<Kept, "title" | "text"> & { project: string }>;
+
+/** The priority and the mark of a start may be others by now: no rewriting touches them. */
+export function refuseChanged(now: Kept | null, read: Kept): void {
+  const same =
+    now !== null &&
+    now.title === read.title &&
+    now.text === read.text &&
+    now.project === read.project &&
+    (now.closed === null) === (read.closed === null);
+  if (same) return;
+  throw new Error(
+    `it was changed since it was read, and nothing is written over: \`honsha-hub backlog show ${read.number}\` says how it stands`,
+  );
 }
 
 /** `docs/trackers.md` says how one is made. */
 export interface TrackerModule {
   /** The host's name, as a person writes it. */
   label: string;
-  /** How a person says on the host which project a thing is of, as "the label `project:<name>`". */
-  byHand: string;
   /** Whether the address of a remote is of this host. It may hold a token: a tracker says it nowhere. */
   holds(address: string): boolean;
   at(root: string, program?: StandIn): Tracker;

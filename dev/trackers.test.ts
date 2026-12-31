@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { PRIORITIES, type Kept } from "../base/module.ts";
+import { PRIORITIES, type Kept, type Tracker } from "../base/module.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
 import { allModules } from "../base/registry.ts";
 import { git, hubOf, refusal } from "../base/testing.ts";
@@ -59,7 +59,7 @@ for (const tracker of known) {
           address,
         );
       for (const address of EXAMPLES.others) assert.equal(tracker.holds(address), false, address);
-      assert.ok(tracker.label !== "" && tracker.byHand !== "");
+      assert.notEqual(tracker.label, "");
     });
 
     test("a home on the host keeps its things to do there, also where its settings name it, and not where it is off", () => {
@@ -104,14 +104,76 @@ for (const tracker of known) {
     // Where the host has no place that anyone can read the test is left out, and not passed over: the container fails
     // on one that runs nowhere.
     if (inPublic !== null)
-      test("nothing is opened where anyone can read it, and what is there is read, changed and closed all the same", () => {
+      test("nothing is opened or rewritten where anyone can read it, and what is there is read, marked, closed and opened again", () => {
         const kept = trackerOf(hubThere(), { tracker: inPublic([{ number: 1, title: "One", project: "shop" }]) });
         assert.throws(() => kept.open({ title: "Two", text: "", project: "shop", priority: "normal" }));
         assert.equal(kept.read("all").length, 1);
+        const item = kept.one(1) as Kept;
+        for (const changes of [{ title: "Two" }, { text: "Two" }, { project: "blog" }])
+          assert.throws(() => kept.rewrite(item, changes));
+        assert.deepEqual(kept.one(1), item);
         kept.change(kept.one(1) as Kept, { started: true });
         kept.close(kept.one(1) as Kept, true);
         assert.equal(kept.one(1)?.closed?.done, true);
+        kept.reopen(kept.one(1) as Kept);
+        assert.equal(kept.one(1)?.closed, null);
       });
+
+    /** What is asked back of one, but for its marks, which are the host's own. */
+    const heldBy = (kept: Tracker, number: number): Partial<Kept> => {
+      const { title, text, project, priority, started, closed } = kept.one(number) as Kept;
+      return { title, text: text.trimEnd(), project, priority, started, closed };
+    };
+
+    test("the title, the text and the project are rewritten, each alone or together, and the rest stays", () => {
+      const kept = at([
+        { number: 1, title: "One", text: "First.", project: "shop", priority: "high", started: true },
+        { number: 2, title: "Of no project" },
+      ]);
+      const stood = heldBy(kept, 1);
+      const rewrite = (number: number, changes: Parameters<typeof kept.rewrite>[1]): unknown => {
+        assert.match(kept.rewrite(kept.one(number) as Kept, changes), /\S/);
+        return heldBy(kept, number);
+      };
+      const title = 'Sell "the first" & $HOME';
+      assert.deepEqual(rewrite(1, { title }), { ...stood, title });
+      const text = "Depends on: #2\n\nBefore the fair, in $HOME and `date`.";
+      assert.deepEqual(rewrite(1, { text }), { ...stood, title, text });
+      assert.deepEqual(rewrite(1, { project: "paint-shop" }), { ...stood, title, text, project: "paint-shop" });
+      const all = { title: "Again", text: "Second.", project: "blog" };
+      assert.deepEqual(rewrite(1, all), { ...stood, ...all });
+      assert.equal((rewrite(2, { project: "shop" }) as Kept).project, "shop");
+      assert.equal(kept.read("all").length, 2);
+    });
+
+    test("what is another by now than it was read, or is closed, is not written over", () => {
+      const kept = at([{ number: 1, title: "One", text: "First.", project: "shop" }]);
+      for (const changes of [{ title: "Two" }, { text: "Second." }, { project: "blog" }]) {
+        const read = kept.one(1) as Kept;
+        kept.rewrite(read, changes);
+        const stands = heldBy(kept, 1);
+        assert.throws(() => kept.rewrite(read, { title: "Mine", text: "Mine.", project: "mine" }), /changed since/);
+        assert.deepEqual(heldBy(kept, 1), stands);
+      }
+      const read = kept.one(1) as Kept;
+      // Neither the priority nor a start is written over by a rewriting.
+      kept.change(read, { priority: "high", started: true });
+      kept.rewrite(read, { title: "Three" });
+      assert.deepEqual([kept.one(1)?.priority, kept.one(1)?.started], ["high", true]);
+      const open = kept.one(1) as Kept;
+      kept.close(open, true);
+      assert.throws(() => kept.rewrite(open, { title: "Four" }), /changed since/);
+    });
+
+    test("what was closed is opened again, with all that it held", () => {
+      const kept = at([{ number: 1, title: "One", text: "First.", project: "shop", priority: "low" }]);
+      const stood = heldBy(kept, 1);
+      for (const done of [true, false]) {
+        kept.close(kept.one(1) as Kept, done);
+        kept.reopen(kept.one(1) as Kept);
+        assert.deepEqual(heldBy(kept, 1), stood);
+      }
+    });
 
     test("a priority and a start are given and taken away, each without the other", () => {
       const kept = at([{ number: 1, title: "Sell the first book", project: "shop" }]);
