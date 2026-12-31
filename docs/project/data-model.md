@@ -117,14 +117,14 @@ A thing to do, as `backlog` reads it from the tracker:
 | Of the entry | Note                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------- |
 | number       | the host gives it; said in four digits, as `0008`                                                   |
-| title        | one line, as `backlog add` takes it                                                                 |
+| title        | one line, as `backlog add` and `backlog change` take it                                             |
 | project      | the name of a project, where exactly one is named                                                   |
 | priority     | `high`, `normal` or `low`                                                                           |
 | started      | from `backlog start` until `backlog stop` or the close                                              |
 | status       | `open`, `done` or `dropped`                                                                         |
 | closed       | the day of the close at Greenwich (UTC), as 2026-01-31                                              |
 | depends on   | the first line `Depends on:` of the text: the entries to close before it, as `#12, #15`, or `none`  |
-| words        | the text after that line, as `backlog add` was given them                                           |
+| words        | the text without that line, as `backlog add` or `backlog change` was given them                     |
 | opened by    | whom the host names as having opened it, or nobody; not who changed it since                        |
 
 - An open one that names no one project, or a project that the home does not manage, is to sort.
@@ -150,7 +150,9 @@ As an issue on GitHub, by `github-issues`:
 
 - A project follows any number of baselines, each by its name.
 - An entry names one project. The open ones of a project that the home manages no longer are to sort.
-- An entry waits for those of the entries that it depends on that are still open, and is not started while one is.
+- An entry waits for those of the entries that it depends on that are still open, and is not started while one is. No
+  command has it depend on itself, or on one that depends on it, through others too, closed ones among them: one of these may
+  be opened again.
 - The work of a project that carries an entry out says `entry <four digits>` as its reference, or `entry <four digits> of
   the hub`, which the brief gave before: the skill `dispatch` has `backlog landed` look for both on the default branch
   before it closes the entry.
@@ -162,13 +164,16 @@ As an issue on GitHub, by `github-issues`:
   it does not know. `baseline follow` refuses a baseline that the home does not hold.
 - An answer of the host in another form, or of another repository than the one asked, is an error, and never an entry in
   some state.
-- The title of a new entry is one line of 100 signs at most. Its words are 32,000 signs at most. Neither holds a control
+- The title of an entry is one line of 100 signs at most. Its words are 32,000 signs at most. Neither holds a control
   sign, but tab and line ends in the words, nor a sign that turns the direction of a line, a tag, or a selector of a
-  variation, as an emoji may. `backlog add` refuses them. What a hand writes on the host is not checked, and is printed
+  variation, as an emoji may. `backlog add` and `backlog change` refuse them. What a hand writes on the host is not checked, and is printed
   with these signs escaped, but where they are part of an emoji.
-- The line `Depends on:` is the first of the text that `backlog add` writes, so that no line of the words is read in its
+- The line `Depends on:` is the first of the text that a command writes, so that no line of the words is read in its
   place.
-- Only an open entry is closed, started, stopped or given another priority; one is started once, and only where its
+- An entry keeps its number for good. It is changed only by whoever gives the sign of its title, text and project as they
+  stand.
+- Only an open entry is closed, started, stopped, changed or given another priority, and only a closed one is opened again,
+  with no mark of a start; one is started once, and only where its
   project's folder is there.
 - `machine apply` reads every copy before it writes, and writes nothing where one is broken, nor without the sign of what
   stands at that moment.

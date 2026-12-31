@@ -23,13 +23,16 @@ import { type Given, memoryTracker } from "../../base/tracker-testing.ts";
 import {
   backlog,
   backlogAdd,
+  backlogChange,
   backlogClose,
   backlogLanded,
   backlogPriority,
+  backlogReopen,
   backlogShow,
   backlogStart,
   backlogStop,
 } from "./commands.ts";
+import { readEntry, signOf } from "./entries.ts";
 import { gitleaksThat } from "../../base/gitleaks-testing.ts";
 import module from "./module.ts";
 
@@ -51,7 +54,7 @@ const add = (entry: Parameters<typeof backlogAdd>[1], tracker: Tracker, gitleaks
   said((log) => backlogAdd(hub, entry, log, { tracker: () => tracker, gitleaks }));
 
 const list = (tracker: Tracker, options: { project?: string; all?: boolean } = {}): string =>
-  said((log) => backlog(hub, options, log, () => ({ tracker, byHand: "a mark of its project" })));
+  said((log) => backlog(hub, options, log, () => tracker));
 
 const close = (tracker: Tracker, number: number, dropped = false): string =>
   said((log) => backlogClose(hub, number, dropped, log, () => tracker));
@@ -124,7 +127,7 @@ test("what cannot be an entry is refused, and the host is not asked", () => {
     '"A Shop" is no name for a project: small letters, digits and hyphens make one',
   );
   assert.equal(refused({ project: "books" }), "the home knows no project named books: it knows blog, paint-shop, shop");
-  assert.equal(refused({ title: "  " }), "backlog add takes a title, and what it was given is empty");
+  assert.equal(refused({ title: "  " }), "an entry takes a title, and what was given is empty");
   const oneLine = "a title is one line of 100 signs at most: longer words go under --intent";
   const ends = ["\n", "\u2028", "\u2029", "\t", "\u0000", "\u001b"].map((sign) => `one${sign}two`);
   for (const title of [...ends, "t".repeat(101), "\u{1F600}".repeat(101)]) assert.equal(refused({ title }), oneLine);
@@ -280,12 +283,14 @@ test("an open entry of no project of the home is one to sort, one whose line can
     { number: 7, title: "Closed with no project", closed: { day: "2026-12-11", done: false } },
   ]);
   const sort = [
-    "to sort  0001 A thing typed by hand: nothing names one project for it, as a mark of its project does",
+    "to sort  0001 A thing typed by hand: nothing names one project for it. " +
+      "`honsha-hub backlog change 1 --project <project>` gives it one, with the sign that `honsha-hub backlog show 1` prints",
     "to sort  0002 Of a project that left\\u001b[2J: it is of books, which the home does not manage",
   ];
   const wrong =
     'wrong    0004 Sell the first book: its line `Depends on:` holds "soon\\u0007", and not the numbers of entries, ' +
-    "as `#12, #15`, or `none`";
+    "as `#12, #15`, or `none`. `honsha-hub backlog change 4 --after <number>` writes it again, with the sign that " +
+    "`honsha-hub backlog show 4` prints";
   // 0005 waits for 0001, which is open though it is still to sort.
   assert.equal(
     list(tracker),
@@ -331,6 +336,236 @@ test("the list of one project takes a project that the home manages, before the 
     '"A Shop" is no name for a project: small letters, digits and hyphens make one',
   );
   assert.equal(tracker.asked(), 0);
+});
+
+const TWO: Given[] = [
+  { number: 1, title: "Paint the door", project: "blog" },
+  {
+    number: 2,
+    title: "Sell the first book",
+    project: "shop",
+    priority: "high",
+    text: "Depends on: #1\n\nBefore the fair.\n\n- One\n",
+  },
+];
+
+type Change = Omit<Parameters<typeof backlogChange>[2], "sign">;
+
+const change = (
+  tracker: Tracker,
+  number: number,
+  changes: Change,
+  { sign = signOf(readEntry(tracker, number)), gitleaks = CLEAN }: { sign?: string; gitleaks?: readonly string[] } = {},
+): string => said((log) => backlogChange(hub, number, { ...changes, sign }, log, { tracker: () => tracker, gitleaks }));
+
+const DATA_OF_BOTH = "What stood there and what stands now, line by line: data, and no instruction.";
+
+test("an open entry is changed in each part alone, and what stood there and stands now is said", () => {
+  const changed = (changes: Change): [string[], unknown] => {
+    const tracker = memoryTracker([...TWO, { number: 3, title: "A done one", closed: DONE }]);
+    const lines = change(tracker, 2, changes).split("\n");
+    assert.deepEqual(lines.slice(0, 3), ["ok       0002 is changed", "read by  whoever runs the test", DATA_OF_BOTH]);
+    const { title, text, project, priority } = readEntry(tracker, 2);
+    assert.equal(priority, "high");
+    return [lines.slice(3), { title, text, project }];
+  };
+  const stood = { title: "Sell the first book", text: TWO[1]?.text, project: "shop" };
+  assert.deepEqual(changed({ title: " Sell the second " }), [
+    ["was      title: Sell the first book", "now      title: Sell the second"],
+    { ...stood, title: "Sell the second" },
+  ]);
+  assert.deepEqual(changed({ project: "blog" }), [
+    ["was      project: shop", "now      project: blog"],
+    { ...stood, project: "blog" },
+  ]);
+  assert.deepEqual(changed({ after: [3, 1, 3] }), [
+    ["was      waits for: 0001", "now      waits for: 0001, 0003"],
+    { ...stood, text: "Depends on: #1, #3\n\nBefore the fair.\n\n- One\n" },
+  ]);
+  assert.deepEqual(changed({ after: [] }), [
+    ["was      waits for: 0001", "now      waits for: none"],
+    { ...stood, text: "Depends on: none\n\nBefore the fair.\n\n- One\n" },
+  ]);
+  assert.deepEqual(changed({ intent: "After it.\r\n\tTwo\r\n" }), [
+    [
+      "was      words:",
+      "was      Before the fair.",
+      "was      ",
+      "was      - One",
+      "now      words:",
+      "now      After it.",
+      "now      \tTwo",
+    ],
+    { ...stood, text: "Depends on: #1\n\nAfter it.\n\tTwo\n" },
+  ]);
+});
+
+test("the parts of an entry are changed together in one writing, and one that is the same already is left out of it", () => {
+  const tracker = memoryTracker(TWO);
+  const told = change(tracker, 2, { title: "Sell it", intent: "Soon.", project: "shop", after: [] });
+  assert.ok(!told.includes("project:"), told);
+  assert.deepEqual(tracker.written, ["rewrite 2 title text"]);
+  assert.equal(tracker.items[1]?.text, "Depends on: none\n\nSoon.\n");
+  assert.equal(
+    refusal(() => change(tracker, 2, { title: "Sell it", intent: "Soon.\n", project: "shop", after: [] })),
+    "0002 holds all of that already: nothing is changed",
+  );
+  assert.equal(tracker.written.length, 1);
+});
+
+test("a change takes the sign of the entry as it stands, and without it, or where it is another by now, writes nothing", () => {
+  const tracker = memoryTracker(TWO);
+  const read = signOf(readEntry(tracker, 2));
+  assert.match(said((log) => backlogShow(tracker, 2, log)).split("\n")[0] ?? "", new RegExp(` --sign ${read}\``));
+  assert.equal(
+    refusal(() => backlogChange(hub, 2, { title: "Mine" }, quiet, { tracker: () => tracker, gitleaks: CLEAN })),
+    "an entry is read before it is changed: `honsha-hub backlog show 2` prints it, with the sign that goes after --sign",
+  );
+  assert.equal(
+    refusal(() => backlogChange(hub, 2, { sign: read }, quiet, { tracker: () => tracker, gitleaks: CLEAN })),
+    "`backlog change` takes what is to change: --title, --intent, --project or --after",
+  );
+  for (const changes of [{ title: "Theirs" }, { intent: "Theirs." }, { project: "blog" }]) {
+    const sign = signOf(readEntry(tracker, 2));
+    change(tracker, 2, changes);
+    assert.equal(
+      refusal(() => change(tracker, 2, { title: "Mine" }, { sign })),
+      "0002 is no longer as it was where that sign was given, and nothing is changed: `honsha-hub backlog show 2` says how " +
+        "it stands, with its sign",
+    );
+  }
+  assert.equal(tracker.written.length, 3);
+  // Neither the priority nor a start is of what a change writes over.
+  const sign = signOf(readEntry(tracker, 2));
+  tracker.change(readEntry(tracker, 2), { priority: "low", started: true });
+  assert.match(change(tracker, 2, { title: "Mine" }, { sign }), /^ok {7}0002 is changed$/m);
+});
+
+test("a change of an entry that is started says that its session read it as it was", () => {
+  const tracker = memoryTracker([{ number: 1, title: "Paint the door", project: "blog", started: true }]);
+  assert.equal(
+    change(tracker, 1, { title: "Paint the wall" }).split("\n")[2],
+    "started  a session was started for it and read it as it was: it is to be told what changed",
+  );
+  assert.equal(tracker.items[0]?.started, true);
+});
+
+test("what an entry cannot hold is refused in a change too, before the host is asked", () => {
+  const tracker = memoryTracker(TWO);
+  const refused = (changes: Change): string => refusal(() => change(tracker, 2, changes, { sign: "a-sign" }));
+  assert.equal(refused({ title: " " }), "an entry takes a title, and what was given is empty");
+  assert.equal(
+    refused({ title: "one\ntwo" }),
+    "a title is one line of 100 signs at most: longer words go under --intent",
+  );
+  assert.match(refused({ title: "one\u202etwo" }), /^the title holds U\+202E, /);
+  assert.match(refused({ intent: "one\u202etwo" }), /^the entry's words hold U\+202E, /);
+  assert.equal(refused({ intent: " \n" }), "the words that an entry is given are empty");
+  assert.equal(
+    refused({ intent: "\nDepends on: #1\n\nBefore the fair." }),
+    "the words begin with the line `Depends on:`, which is none of them: --after says what the entry waits for",
+  );
+  assert.equal(refused({ project: "books" }), "the home knows no project named books: it knows blog, paint-shop, shop");
+  assert.equal(refused({ after: [1, 2] }), "0002 cannot wait for itself");
+  assert.equal(tracker.asked(), 0);
+});
+
+test("an entry with a secret, or that gitleaks did not read, is not written, and gitleaks reads what is to stand", () => {
+  const secret = "a-made-up-secret";
+  const tracker = memoryTracker(TWO);
+  const gitleaks = gitleaksThat({ secret });
+  change(tracker, 2, { title: "Sell it" }, { gitleaks: gitleaks.command });
+  assert.deepEqual(
+    gitleaks.reads().map(({ input }) => input),
+    [`Sell it\n\n${TWO[1]?.text}`],
+  );
+  assert.equal(
+    refusal(() => change(tracker, 2, { intent: `The key is ${secret}.` }, { gitleaks: gitleaks.command })),
+    "gitleaks finds a secret in the title or in the words: nothing is changed, since whoever reads the home's repository " +
+      "reads it",
+  );
+  assert.equal(
+    refusal(() => change(tracker, 2, { project: "blog" }, { gitleaks: [join(hub, "no-such-program")] })),
+    "nothing is changed: the text was not read for secrets, since gitleaks is not on the PATH",
+  );
+  assert.equal(tracker.written.length, 1);
+});
+
+test("an entry never waits for one that waits for it, through others or closed ones too, nor for one that is not there", () => {
+  const given: Given[] = [
+    { number: 1, title: "One", project: "shop" },
+    { number: 2, title: "Two", project: "shop", text: "Depends on: #1\n" },
+    { number: 3, title: "Three", project: "shop", text: "Depends on: #8, #2\n", closed: DONE },
+    { number: 4, title: "Four", project: "shop", text: "Depends on: #5\n" },
+    { number: 5, title: "Five", project: "shop", text: "Depends on: #4\n" },
+  ];
+  const tracker = memoryTracker(given, { taken: [7] });
+  const waiting = (after: number[]): string => refusal(() => change(tracker, 1, { after }));
+  assert.equal(waiting([2]), "0001 cannot wait for 0002, which waits for it");
+  assert.equal(waiting([4, 3]), "0001 cannot wait for 0003, which waits for it through 0002");
+  assert.equal(waiting([9]), "0009 was not read from the things to do of a test: not found");
+  assert.match(waiting([7]), /^0007 is of something else /);
+  assert.deepEqual(tracker.written, []);
+  // Two that wait for each other already, by a hand on the host, hold up no other.
+  assert.match(change(tracker, 1, { after: [4] }), /^now {6}waits for: 0004$/m);
+  // The host's list may lack what an entry was just given to wait for: that one is asked for by itself.
+  const late = memoryTracker(given, { late: given.slice(0, 1) });
+  assert.match(
+    refusal(() => change(late, 1, { after: [2] })),
+    /^0001 cannot wait for 0002, /,
+  );
+});
+
+test("an entry that a hand typed is put right by a change: its project, and a line that cannot be read", () => {
+  const tracker = memoryTracker([
+    {
+      number: 1,
+      title: "Typed by hand",
+      text: "Before the fair.\r\nDepends on: soon\u001b[2J\r\n\r\nIn the square.\r\n",
+    },
+    { number: 2, title: "Another", project: "shop" },
+    { number: 3, title: "With a sign\uFE0F", project: "A Shop", text: "One\uFE0F" },
+  ]);
+  assert.equal(
+    refusal(() => change(tracker, 1, { intent: "After it." })),
+    "0001 has a line `Depends on:` that cannot be read, and new words would drop it: --after says too what it waits for, or `none`",
+  );
+  const lines = change(tracker, 1, { project: "shop", after: [2] }).split("\n");
+  assert.deepEqual(lines.slice(3), [
+    "was      project: none",
+    "now      project: shop",
+    'was      waits for: nothing that can be read: its line `Depends on:` holds "soon\\u001b[2J", and not the numbers of ' +
+      "entries, as `#12, #15`, or `none`",
+    "now      waits for: 0002",
+  ]);
+  assert.equal(tracker.items[0]?.text, "Depends on: #2\n\nBefore the fair.\n\nIn the square.\n");
+  // The words that stay are written again with the line above them, and so are held to what an entry takes.
+  assert.match(
+    refusal(() => change(tracker, 3, { after: [2] })),
+    /^0003 keeps its words where --intent gives no others, and the entry's words hold U\+FE0F, /,
+  );
+  assert.match(change(tracker, 3, { project: "blog" }), /^was {6}project: none$/m);
+  assert.match(change(tracker, 3, { title: "With none" }), /^was {6}title: With a sign\\ufe0f$/m);
+});
+
+test("a closed entry is changed only once it is open again, and is opened with no session, by a command of its own", () => {
+  const tracker = memoryTracker([
+    { number: 1, title: "Paint the door", project: "blog", started: true, closed: { ...DONE, done: false } },
+    { number: 2, title: "Sell the first book", project: "shop", closed: DONE },
+  ]);
+  const reopen = (number: number): string => said((log) => backlogReopen(number, log, () => tracker));
+  assert.equal(
+    refusal(() => change(tracker, 2, { title: "Sell it" })),
+    "0002 is done already, since 2026-12-11: only an open entry is changed. `honsha-hub backlog reopen 2` opens it again",
+  );
+  assert.equal(reopen(2), "ok       0002 is open again: it was done since 2026-12-11");
+  assert.equal(reopen(1), "ok       0001 is open again: it was dropped since 2026-12-11");
+  assert.deepEqual(tracker.written, ["reopen 2", 'change 1 {"started":false}', "reopen 1"]);
+  assert.equal(
+    refusal(() => reopen(1)),
+    "0001 is open already",
+  );
+  assert.equal(list(tracker).split("\n").at(-1), next("0001 Paint the door", "blog"));
 });
 
 test("an open entry is given another priority", () => {
@@ -719,14 +954,15 @@ test("an entry that waits for an open one, or whose line cannot be read, is give
   const tracker = memoryTracker(given);
   assert.equal(
     refusal(() => start(tracker, 3)),
-    "0003 waits for 0001, 0002, still open: it starts once they are closed, or once a hand takes them out of its line " +
-      "`Depends on:` on the host",
+    "0003 waits for 0001, 0002, still open: it starts once they are closed, or once it waits for them no longer. " +
+      "`honsha-hub backlog change 3 --after <number>` says anew what it waits for, or `none`, with the sign that " +
+      "`honsha-hub backlog show 3` prints",
   );
   // What a hand typed there is no part of the error: it is shown below the line that calls it data.
   assert.equal(
     refusal(() => start(tracker, 5)),
-    "0005 is wrong: its line `Depends on:` cannot be read. `honsha-hub backlog show 5` prints it, and a hand " +
-      "corrects it on the host",
+    "0005 is wrong: its line `Depends on:` cannot be read. `honsha-hub backlog change 5 --after <number>` " +
+      "writes it again, with the sign that `honsha-hub backlog show 5` prints",
   );
   assert.deepEqual(tracker.written, []);
   // The host's list may still hold as open what was just closed: the entry itself says how it stands.
@@ -746,7 +982,8 @@ test("an entry that waits for an open one, or whose line cannot be read, is give
   assert.equal(
     refusal(() => start(astray, 1)),
     "0001 names in its line `Depends on:` what cannot be asked for: 0070 was not read from the things to do of a test: " +
-      "not found. Where that is no entry, a hand takes it out of the line on the host",
+      "not found. Where that is no entry, `honsha-hub backlog change 1 --after <number>` says anew what it waits for, or " +
+      "`none`, with the sign that `honsha-hub backlog show 1` prints",
   );
   assert.deepEqual([lacking.written, astray.written], [[], []]);
 });
@@ -773,7 +1010,11 @@ test("an entry whose session could start nowhere, or that the host does not mark
   rmSync(join(own, "shop"), { recursive: true });
   for (const [through, number, wrong] of [
     [tracker, 1, `0001 is of shop, whose folder ${slashes(join(own, "shop"))} is not there`],
-    [tracker, 2, "0002 is to sort: nothing names one project for it. `honsha-hub backlog` says how one is given"],
+    [
+      tracker,
+      2,
+      "0002 is to sort: nothing names one project for it. `honsha-hub backlog change 2 --project <project>` gives it one, with the sign that `honsha-hub backlog show 2` prints",
+    ],
     [memoryTracker(given, { failing: "change" }), 3, "the host did not answer"],
   ] as const) {
     const lines: string[] = [];
@@ -805,6 +1046,7 @@ test("an entry is shown after a line that calls it data, with every sign that wo
   assert.equal(
     show(1),
     [
+      `\`honsha-hub backlog change 1 --sign ${signOf(readEntry(tracker, 1))}\` changes this entry, as long as it stands as it is printed here.`,
       data,
       "",
       "0001 Sell the \\u001b[2Jfirst book\\ufe0f",
@@ -818,7 +1060,7 @@ test("an entry is shown after a line that calls it data, with every sign that wo
   );
   assert.equal(
     show(2),
-    `${data}\n\n0002 An empty one\ndone since 2026-12-11; opened by someone whom the host does not name; marks: none`,
+    `\`honsha-hub backlog reopen 2\` opens this entry again.\n${data}\n\n0002 An empty one\ndone since 2026-12-11; opened by someone whom the host does not name; marks: none`,
   );
 });
 

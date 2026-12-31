@@ -115,7 +115,7 @@ priority or a comment moves too; an editor of the whole text, where the line `De
 Of `honsha topics`: code, for one home of each check and the errors; security, for text from outside, what bounds it, and who
 can read what is written.
 
-Writes: base/module.ts, base/tracker-testing.ts, modules/backlog/, modules/github-issues/, dev/trackers.test.ts, docs/reference.md, docs/trackers.md, docs/project/architecture.md, docs/project/data-model.md, docs/project/conventions.md, docs/lessons/, docs/work/0010-change-an-entry-in-place.md
+Writes: base/module.ts, base/tracker-testing.ts, base/cli.test.ts, dev/links-testing.ts, modules/backlog/, modules/github-issues/, dev/trackers.test.ts, docs/reference.md, docs/trackers.md, docs/project/architecture.md, docs/project/data-model.md, docs/project/conventions.md, docs/lessons/, docs/work/0010-change-an-entry-in-place.md
 
 Approved: the whole plan, with the trial on the home's backlog, 2026-12-31.
 

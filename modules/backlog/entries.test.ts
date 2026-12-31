@@ -173,7 +173,8 @@ test("an entry's project gives the folder of its session, where the home manages
     message: "0008 is of books, which the home does not manage: `honsha-hub projects add` takes it in",
   });
   assert.throws(() => folderOf(entry(8, { project: null }), projects), {
-    message: "0008 is to sort: nothing names one project for it. `honsha-hub backlog` says how one is given",
+    message:
+      "0008 is to sort: nothing names one project for it. `honsha-hub backlog change 8 --project <project>` gives it one, with the sign that `honsha-hub backlog show 8` prints",
   });
 });
 

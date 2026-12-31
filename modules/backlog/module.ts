@@ -8,9 +8,11 @@ import type { Takes } from "../../base/words.ts";
 import {
   backlog,
   backlogAdd,
+  backlogChange,
   backlogClose,
   backlogLanded,
   backlogPriority,
+  backlogReopen,
   backlogShow,
   backlogStart,
   backlogStop,
@@ -31,7 +33,8 @@ const module: Module = {
   competences: [
     "What an entry is: its project, its priority, what it waits for, its words",
     "Which entry comes next, and which are still to sort",
-    "What is refused in an entry: a secret, a sign that hides or turns a line",
+    "What is refused in an entry: a secret, a sign that hides or turns a line, a wait for one that waits for it",
+    "How an entry is changed in place, only as it was read, and a closed one opened again",
     "The brief of the session that carries an entry out, and the mark that one is started",
     "How a folder stands before a session begins in it: its branch, and what is not committed or not published",
     "Whether the change of an entry is on the default branch, and the close of the entry once it is",
@@ -56,17 +59,16 @@ const module: Module = {
         "open ones that are still to sort, since nothing names a project of the home for them; with --all, the " +
         "closed ones too.",
       takes: { says: "one project at most", words: [0, 1], flags: ["--all"] },
-      run({ words: [project], options }, { root, log, standIns }) {
-        backlog(root, { project, all: options.has("--all") }, log, () => {
-          const { at, byHand } = trackerModule(root);
-          return { tracker: at(root, standIns.tracker), byHand };
-        });
+      run({ words: [project], options }, context) {
+        backlog(context.root, { project, all: options.has("--all") }, context.log, kept(context));
       },
     },
     {
       name: "backlog show",
       usage: "backlog show <number>",
-      summary: "Print a thing to do whole: its title, how it stands, who opened it, its marks and its text.",
+      summary:
+        "Print a thing to do whole: its title, how it stands, who opened it, its marks and its text, and " +
+        "the sign by which it is changed.",
       takes: ONE_NUMBER,
       run({ words: [word] }, context) {
         backlogShow(kept(context)(), numberOf("backlog show", word), context.log);
@@ -98,6 +100,37 @@ const module: Module = {
             title,
             intent: intent === "-" ? wordsOfFile() : intent,
             priority: options.get("--priority"),
+            after,
+          },
+          context.log,
+          { tracker: kept(context), gitleaks: context.standIns.gitleaks },
+        );
+      },
+    },
+    {
+      name: "backlog change",
+      usage:
+        'backlog change <number> --sign <sign> [--title "<title>"] [--intent "<words>" | --intent - < <file>] ' +
+        "[--project <project>] [--after <number>|none]...",
+      summary:
+        "Change an open thing to do in place, and say what stood there and what stands now: its title, its words, its " +
+        "project, and all that it waits for from then on, or none. What is not given stays. It takes the sign that " +
+        "`backlog show` prints, and writes nothing where the thing is another by now, nor what `backlog add` refuses, " +
+        "nor that it waits for itself or for one that waits for it.",
+      takes: { ...ONE_NUMBER, valued: ["--sign", "--title", "--intent", "--project"], repeated: ["--after"] },
+      run({ words: [word], options }, context) {
+        const number = numberOf("backlog change", word);
+        const waits = options.get("--after");
+        const after = waits === "none" ? [] : waits === undefined ? undefined : numbersOf(waits, "--after");
+        const intent = options.get("--intent");
+        backlogChange(
+          context.root,
+          number,
+          {
+            sign: options.get("--sign"),
+            title: options.get("--title"),
+            intent: intent === "-" ? wordsOfFile() : intent,
+            project: options.get("--project"),
             after,
           },
           context.log,
@@ -158,6 +191,15 @@ const module: Module = {
       run({ words: [word], options }, context) {
         const number = numberOf("backlog close", word);
         backlogClose(context.root, number, options.has("--dropped"), context.log, kept(context));
+      },
+    },
+    {
+      name: "backlog reopen",
+      usage: "backlog reopen <number>",
+      summary: "Open a closed thing to do again, with its number and with no session started for it.",
+      takes: ONE_NUMBER,
+      run({ words: [word] }, context) {
+        backlogReopen(numberOf("backlog reopen", word), context.log, kept(context));
       },
     },
     {

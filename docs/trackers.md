@@ -17,15 +17,14 @@ A folder `modules/<name>/`. Nothing else in the plugin names it.
 | File         | Holds                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | `module.ts`  | The declaration, with a `tracker` (`TrackerModule` in `base/module.ts`)                        |
-| `<name>.ts`  | The tracker: how a thing to do is read, opened, changed and closed there                       |
+| `<name>.ts`  | The tracker: how a thing to do is read, opened, changed, closed and opened again there         |
 | `testing.ts` | `EXAMPLES`, what the common tests try it with (`TrackerExamples` in `base/tracker-testing.ts`) |
 
 | Of `tracker` | What it is                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | `label`      | The host's name, as a person writes it                                                          |
-| `byHand`     | How a person says on the host which project a thing is of: a label, a component, a tag, a field |
 | `holds`      | Whether the address of the home's `origin` is of this host                                      |
-| `at`         | The `Tracker` of one home: its place in words, `read`, `one`, `open`, `change`, `close`         |
+| `at`         | The `Tracker` of one home: its place in words, `read`, `one`, `open`, `change`, `rewrite`, `close`, `reopen` |
 
 A tracker that is not where the home's repository is, as a tool that keeps tasks alone, answers false to `holds`, and
 the person names it in `honsha-hub.json`: `"tracker": "<name>"`. Its `EXAMPLES` give no address then.
@@ -55,8 +54,16 @@ it goes and comes back as it was given.
    person's tasks, and that test is then not made. With the number of one that you open, give back who can read it, in
    words, a whole organization too: `backlog add` says it to the person. Where a call to open one failed after it was
    started, say that the thing may be there all the same.
-7. Add tests of your own for how you read the host's answers, as `modules/github-issues/gh.test.ts`.
-8. Add the module to the table of `README.md`, and run `pnpm test` and
+7. `change` gives a priority or the mark of a start, and `rewrite` the title, the text or the project, each alone or
+   together: what it is not given stays as it is on the host, the priority and that mark too. It refuses where anyone can
+   read the place, as `open` does, and gives back who can. Right before it writes it reads the thing once more, and gives it
+   to `refuseChanged` of `base/module.ts` with the one that it was given: what somebody changed or closed meanwhile is not
+   written over. Where the host takes a write only if nothing changed since a version that you name, use that too. Elsewhere,
+   as on GitHub, a change made between that look and the write is lost, but where the host keeps what stood before. Where a
+   call failed after it was started, say that the thing may be changed all the same, in part too. `reopen` opens a closed
+   thing again, with all that it held.
+8. Add tests of your own for how you read the host's answers, as `modules/github-issues/gh.test.ts`.
+9. Add the module to the table of `README.md`, and run `pnpm test` and
    `pnpm check`.
 
 The tests reach no host: they prove that the module keeps the contract, and not that the host answers as you expect. Try it

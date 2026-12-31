@@ -198,7 +198,7 @@ test("a change of the priority or of the start is one edit of the labels, and wh
 
 test("a rewriting asks who reads the repository, looks at the issue again, and is one edit with the text on gh's input", () => {
   const text = "Depends on: none\n\nIn $HOME.\n";
-  const gh = ghThat({ issues: [anIssue(1, "Paint the door", ["project:shop", "project:A \"big\", shop", "bug"])] });
+  const gh = ghThat({ issues: [anIssue(1, "Paint the door", ["project:shop", 'project:A "big", shop', "bug"])] });
   const tracker = githubIssues(hub, gh.command);
   const item = tracker.one(1) as Kept;
   const before = gh.calls().length;
@@ -214,8 +214,16 @@ test("a rewriting asks who reads the repository, looks at the issue again, and i
     // gh reads the names of labels as a list with commas between, where quotes hold a name together.
     [
       ...edit,
-      ...["--title", "Paint $HOME", "--body-file", "-", "--add-label", "project:blog"],
-      ...["--remove-label", '"project:shop"', "--remove-label", '"project:A ""big"", shop"'],
+      "--title",
+      "Paint $HOME",
+      "--body-file",
+      "-",
+      "--add-label",
+      "project:blog",
+      "--remove-label",
+      '"project:shop"',
+      "--remove-label",
+      '"project:A ""big"", shop"',
     ],
   ]);
   assert.deepEqual(gh.inputs(), [text]);
@@ -242,7 +250,9 @@ test("a rewriting that fails says that the issue may be changed all the same, an
 });
 
 test("what was closed is opened again by gh's own command", () => {
-  const gh = ghThat({ issues: [anIssue(1, "Paint the door", [], { state: "closed", closed_at: "2026-12-11T11:00:00Z" })] });
+  const gh = ghThat({
+    issues: [anIssue(1, "Paint the door", [], { state: "closed", closed_at: "2026-12-11T11:00:00Z" })],
+  });
   const tracker = githubIssues(hub, gh.command);
   tracker.reopen(tracker.one(1) as Kept);
   assert.deepEqual(gh.calls().at(-1), ["issue", "reopen", "1", "--repo", HUB]);

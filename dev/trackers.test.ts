@@ -33,6 +33,12 @@ test("the plugin holds a tracker, and a home whose repository is on no host that
   );
 });
 
+/** What is asked back of one, but for its marks, which are the host's own. */
+const heldBy = (kept: Tracker, number: number): Partial<Kept> => {
+  const { title, text, project, priority, started, closed } = kept.one(number) as Kept;
+  return { title, text: text.trimEnd(), project, priority, started, closed };
+};
+
 for (const tracker of known) {
   describe(`the tracker \`${tracker.name}\``, async () => {
     const file = join(PLUGIN_ROOT, "modules", tracker.name, "testing.ts");
@@ -118,12 +124,6 @@ for (const tracker of known) {
         kept.reopen(kept.one(1) as Kept);
         assert.equal(kept.one(1)?.closed, null);
       });
-
-    /** What is asked back of one, but for its marks, which are the host's own. */
-    const heldBy = (kept: Tracker, number: number): Partial<Kept> => {
-      const { title, text, project, priority, started, closed } = kept.one(number) as Kept;
-      return { title, text: text.trimEnd(), project, priority, started, closed };
-    };
 
     test("the title, the text and the project are rewritten, each alone or together, and the rest stays", () => {
       const kept = at([

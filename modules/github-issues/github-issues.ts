@@ -128,9 +128,7 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
       const labels = now?.labels ?? [];
       const add = wanted.filter((name) => !labels.includes(name));
       const remove =
-        project === undefined
-          ? []
-          : labels.filter((name) => name.startsWith(PROJECT_LABEL) && !wanted.includes(name));
+        project === undefined ? [] : labels.filter((name) => name.startsWith(PROJECT_LABEL) && !wanted.includes(name));
       rewriteIssue(root, repository, item.number, { title, body: text, add, remove }, gh);
       return readers;
     },

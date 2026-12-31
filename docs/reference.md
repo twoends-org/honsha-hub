@@ -21,13 +21,15 @@ up to 75 seconds, and the list of a project's updates up to 165.
 | `honsha-hub projects remove <name>`                        | `projects`     | Leaves a project out, and its folder as it is                                    |
 | `honsha-hub status`                                        | `projects`     | Says what is not as it should be in each project, the files that differ from its baselines among it, in the home and on the machine, whether a newer version is published, which scheduled run no task there names, and in a line what a project could have by [the standard of Honsha](https://github.com/twoends-org/honsha/blob/main/docs/standard.md) |
 | `honsha-hub backlog [project] [--all]`                     | `backlog`      | Names the open entries by priority, and the next one to do                       |
-| `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole, and who opened it                                         |
+| `honsha-hub backlog show <number>`                         | `backlog`      | Prints an entry whole, who opened it, and the sign by which it is changed        |
 | `honsha-hub backlog add <project> "<title>"`               | `backlog`      | Opens an entry, where not everybody can read the home's repository, and says who can; `--intent`, `--priority` and `--after` say more |
+| `honsha-hub backlog change <number> --sign <sign>`         | `backlog`      | Changes an open entry in place, by `--title`, `--intent`, `--project` and `--after`, and says what stood there and what stands now; nothing where it is another by now than `backlog show` printed it |
 | `honsha-hub backlog start <number>`                        | `backlog`      | Marks an entry that waits for no open one as started, and prints what its session starts with |
 | `honsha-hub backlog stop <number>`                         | `backlog`      | Takes the mark away, where the session is gone                                   |
 | `honsha-hub backlog look <folder>`                         | `backlog`      | Says how a folder stands before a session begins in it: its branch, what is not committed or not published, and whether you are to be told first |
 | `honsha-hub backlog landed <number>`                       | `backlog`      | Says whether an entry's change is on its project's default branch                |
 | `honsha-hub backlog close <number> [--dropped]`            | `backlog`      | Closes an entry as done, or as one that will not be                              |
+| `honsha-hub backlog reopen <number>`                       | `backlog`      | Opens a closed entry again                                                       |
 | `honsha-hub backlog priority <number> <high\|normal\|low>` | `backlog`      | Gives an entry another priority                                                  |
 | `honsha-hub baseline`                                      | `baselines`    | Says which baselines each project follows, and which of their files it lacks or holds otherwise |
 | `honsha-hub baseline follow <name> [baseline]…`            | `baselines`    | Has a project follow the baselines that are given, in the place of those before, or none |
@@ -68,14 +70,15 @@ The plugin has no agents: the ones that review a change are `honsha`'s.
 | `CLAUDE.md`, `README.md` | `start` | What a session in your home reads first, and what the folder is: yours to change, and never written again by the plugin. How "What is open?" is answered, and what becomes of a point of `accepted.md`, is in neither: the plugin says it to each session in your home at its start, once `honsha-hub init <folder>` had the machine know it. Where your `CLAUDE.md` says it too, ask a session to take it out, since that copy stays as it was |
 | `.gitattributes`, `.gitignore` | `start`, `projects` | How git writes the files, and that `folders.json` is in no commit |
 
-- **It is private**, and holds no secret: gitleaks reads a new entry before it goes to the host, where it is installed the
-  way `honsha doctor` says. Without gitleaks no entry is opened. It reads the copies in `machine/claude/` too, whenever
+- **It is private**, and holds no secret: gitleaks reads an entry before it goes to the host, a new one or one that is
+  changed, where it is installed the way `honsha doctor` says. Without gitleaks no entry is opened or changed. It reads the copies in `machine/claude/` too, whenever
   `honsha-hub status` or `honsha-hub due` holds the machine against them: of one with a secret, these say so and nothing that it
   holds, and without gitleaks that they do not know.
 - **It follows the plugin.** `claude plugin update honsha-hub@honsha`, in a terminal, on Windows with PowerShell, takes a
   newer version.
 - **An entry** is one thing to do on a project. One that you type on the host is `to sort` until it says its project, and `wrong` where its
-  line `Depends on:` cannot be read; neither is ever the next one.
+  line `Depends on:` cannot be read; neither is ever the next one, and `honsha-hub backlog change` puts both right. An entry
+  keeps its number whatever changes in it.
 - **The machine's files** are changed in your home, and reach a machine by `machine apply`, which only you run, in a
   terminal of your own, in two steps. The first asks the remote, says which one and all that would change, with every line that
   would come into a `CLAUDE.md`, then says how many of those lines are of `settings.json`, of `CLAUDE.md` and of the other files, and ends with the line of the second, which holds the sign of what was said. That one asks and
