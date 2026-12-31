@@ -17,3 +17,9 @@
 - Symptom: a trial of the portal on the person's own home, with nothing kept or against the version before, seemed to need their file of the last answers moved away and their browser.
 - Cause: the server takes that file from the user's home directory, whose other files Honsha, git and gh need as they are.
 - Do: from a script, give `Readings` a file of the trial's own and call `takeIn`, then `cardsOf` until `isReading` says no; take the version before from `git archive origin/main`. `HTTPS_PROXY` to a small proxy, with `NODE_USE_ENV_PROXY=1`, counts connections, each of one request or more.
+
+## 2026-12-31, 0009-portal-sveltekit
+
+- Symptom: two builds of the portal's app from the same files, one on Windows and one on Linux, held scripts of other names and files of other bytes.
+- Cause: pnpm cuts its folders' names at 60 signs on Windows and 120 elsewhere, which reach the scripts' names; gzip writes in a file the system that made it; SvelteKit lists files and types in the disk's order (pnpm 12.30.1, SvelteKit 3.7.0, adapter-node 6.0.8).
+- Do: keep virtualStoreDirMaxLength at 60, give adapter-node precompress: false and a builder whose mimeTypes and writeClient are put in order; compare with a build made in a Linux container, with more kinds of files than the app has.
