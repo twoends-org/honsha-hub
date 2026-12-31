@@ -24,19 +24,26 @@ beforeEach(async () => {
 async function linksOf(standings: Standing[], open: { route: string | null; project?: string } = { route: "/" }) {
   await page.viewport(1200, 700);
   const projects = standings.map((standing, at) => ({ name: `shop-${at}`, standing }));
-  await render(Frame, { ...props, followed: { projects, home: "good" }, open });
+  await render(Frame, { ...props, followed: { projects, home: "due" }, open });
   return page.getByRole("navigation", { name: "Portal" }).getByRole("link");
 }
 
 test.for<[Standing[], string[]]>([
   [
     ["good", "good"],
-    ["Overview", "shop-0", "shop-1", "The home"],
+    ["Overview", "shop-0", "shop-1", "The home Needs attention"],
   ],
-  [[], ["Overview", "The home"]],
+  [[], ["Overview", "The home Needs attention"]],
   [
     ["grave", "due", "unknown", "good"],
-    ["Overview", "shop-0 Needs attention", "shop-1 Needs attention", "shop-2 Not known", "shop-3", "The home"],
+    [
+      "Overview",
+      "shop-0 Needs attention",
+      "shop-1 Needs attention",
+      "shop-2 Not known",
+      "shop-3",
+      "The home Needs attention",
+    ],
   ],
 ])(
   "the menu names the overview, each project and how it stands, the home, and nothing else: %j",
@@ -64,16 +71,16 @@ test("a project that is not in order has a sign of its own form", async () => {
 });
 
 test.for<[{ route: string | null; project?: string }, string[]]>([
-  [{ route: "/" }, ["Overview"]],
-  [{ route: "/projects/[name]", project: "shop-1" }, ["shop-1"]],
-  [{ route: "/home" }, ["The home"]],
+  [{ route: "/" }, ["/"]],
+  [{ route: "/projects/[name]", project: "shop-1" }, ["/projects/shop-1"]],
+  [{ route: "/home" }, ["/home"]],
   [{ route: "/projects/[name]", project: "another" }, []],
   [{ route: null }, []],
-])("the entry of the open page is marked, and no other: %j", async ([open, marked]) => {
+])("the entry that leads to the open page is marked, and no other: %j", async ([open, marked]) => {
   const links = await linksOf(["good", "good"], open);
   await expect.element(links).toHaveLength(4);
   const current = links.elements().filter((link) => link.getAttribute("aria-current") === "page");
-  expect(current.map((link) => link.querySelector(":scope > span:last-child")?.textContent)).toEqual(marked);
+  expect(current.map((link) => link.getAttribute("href"))).toEqual(marked);
 });
 
 test("a narrow window has the menu behind a button, which has the focus again once it is closed", async () => {
