@@ -14,21 +14,53 @@ import { takePnpm, wantedPnpm } from "./pnpm.ts";
 
 const read = (path: string): string => textOf(join(PLUGIN_ROOT, path));
 
-// The file holds these lines and no other: a setting that weakens the rule, or an exception to it, is written here too.
+// The file holds these lines and, below them, exceptions of the form of `EXCEPTIONS` alone: a setting that weakens the rule is written
+// here too.
 const SETTINGS = "minimumReleaseAge: 10080\nminimumReleaseAgeStrict: true\nminimumReleaseAgeIgnoreMissingTime: false\n";
 
-const settingsIn = (path: string): string => read(path).replace(/^(?:# [ -~]*\n)+/, "");
+/** Each is one exact version that corrects a known vulnerability, below a line that names it and the day on which the exception goes. */
+const EXCEPTIONS =
+  /^# [ -~]*\nminimumReleaseAgeExclude:\n(?: {2}# GHSA(?:-[0-9a-z]{4}){3}\b[ -~]*; until 20\d\d-\d\d-\d\d\.\n {2}- (?:[a-z][\w.-]*|"@[a-z][\w.-]*\/[a-z][\w.-]*)@\d+\.\d+\.\d+"?\n)+$/;
 
-test("pnpm refuses a version younger than seven days, with no exception, and no script changes its settings", () => {
-  assert.equal(settingsIn("pnpm-workspace.yaml"), SETTINGS);
+/** What is left of the settings, without what opens the file and the exceptions that may be there. */
+const settingsOf = (text: string): string => {
+  const settings = text.replace(/^(?:# [ -~]*\n)+/, "");
+  const below = settings.slice(SETTINGS.length);
+  return EXCEPTIONS.test(below) ? settings.slice(0, SETTINGS.length) : settings;
+};
+
+test("pnpm refuses a version younger than seven days, and no script changes its settings", () => {
+  assert.equal(settingsOf(read("pnpm-workspace.yaml")), SETTINGS);
   assert.deepEqual(
     readdirSync(PLUGIN_ROOT).filter((name) => name.toLowerCase().startsWith(".pnpmfile")),
     [],
   );
 });
 
+test("an exception is of one exact version, with the vulnerability that it corrects and the day on which it goes", () => {
+  const why = "  # GHSA-69rp-mmxg-f33g; until 2027-01-01.\n";
+  const file = (...lines: string[]): string =>
+    `# Why.\n${SETTINGS}# Why.\nminimumReleaseAgeExclude:\n${lines.join("")}`;
+  const one = `${why}  - minimatch@11.0.25\n`;
+  assert.equal(settingsOf(file(one)), SETTINGS);
+  assert.equal(settingsOf(file(one, `${why}  - "@a-scope/a-name@1.1.13"\n`)), SETTINGS);
+  for (const wrong of [
+    "  - minimatch@11.0.25\n",
+    "  # It is wanted sooner; until 2027-01-01.\n  - minimatch@11.0.25\n",
+    "  # GHSA-69rp-mmxg-f33g.\n  - minimatch@11.0.25\n",
+    `${why}  - minimatch\n`,
+    `${why}  - minimatch@^11.0.25\n`,
+    `${why}  - minimatch@11.0.25 || 11.0.26\n`,
+    `${why}  - "@a-scope/*"\n`,
+    `${one}  - eslint@10.17.0\n`,
+    `${one}minimumReleaseAgeStrict: false\n`,
+    "",
+  ])
+    assert.notEqual(settingsOf(file(wrong)), SETTINGS, wrong);
+});
+
 test("the app of the portal has the same rule, and its script changes no setting of it", async () => {
-  assert.equal(settingsIn("portal/pnpm-workspace.yaml"), SETTINGS);
+  assert.equal(settingsOf(read("portal/pnpm-workspace.yaml")), SETTINGS);
   const { hooks } = await import(pathToFileURL(join(PLUGIN_ROOT, "portal", ".pnpmfile.mjs")).href);
   assert.deepEqual(Object.keys(hooks), ["updateConfig"]);
   const given = { minimumReleaseAge: 10080, minimumReleaseAgeStrict: true, overrides: { one: "^1.0.0" } };

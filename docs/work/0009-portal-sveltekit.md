@@ -35,7 +35,8 @@ Out:
 ## Acceptance criteria
 
 1. In `portal/`, `pnpm dev` starts the app on this computer alone, and its page is empty but for its title. The app that `pnpm build` makes shows the same.
-2. The files of the baselines `typescript-7` and `sveltekit-3` stand in `portal/` as the home holds them, and those of the baselines at the root are unchanged.
+2. The files of the baselines `typescript-7` and `sveltekit-3` stand in `portal/` as the home holds them, but for the exception that the person approved in
+   `portal/pnpm-workspace.yaml`, and those of the baselines at the root are unchanged.
 3. The policy of the page lets it run the app's own scripts alone and load nothing from another address. A test in a browser finds nothing that the policy refused, and no
    fault of accessibility.
 4. The checks and the tests of the app run in `honsha verify` and in the pipeline, and a change that fails one cannot be merged.
@@ -59,10 +60,14 @@ alone: this work compares the files once, and says so.
 4. A job `portal` in the pipeline, which `check` waits for. The test of the packages holds pnpm's settings in `portal/` too.
 5. `honsha.json` (`verify`, `outdated`, `sensitivePaths`), `docs/project/architecture.md` and `CLAUDE.md`. The README says nothing of it yet, since who uses the plugin does not meet it.
 
-**Packages.** All are for development, in `portal/package.json` alone, at versions of seven days or more, with no install script: `svelte`, `@sveltejs/kit`,
+**Packages.** All are for development, in `portal/package.json` alone, at versions of seven days or more but for the two below, with no install script: `svelte`, `@sveltejs/kit`,
 `@sveltejs/adapter-node`, `@sveltejs/vite-plugin-svelte`, `vite`, `tailwindcss`, `@tailwindcss/vite`, `unplugin-icons`; to check, `svelte-check`, `@sveltejs/ts-content-mapper`, TypeScript 7 as
 `@typescript/native` and 6 as `typescript`, `@types/node`, `oxlint`, `oxlint-tsgolint`, `eslint`, `eslint-plugin-svelte`, `@typescript-eslint/parser`, `prettier` with its plugins for Svelte
 and Tailwind, `knip`; to test, `vitest`, `@playwright/test`, `@axe-core/playwright`. The icons, shadcn-svelte and what tests components come with the first component that needs them.
+
+**Two versions younger than seven days.** ESLint brings in `minimatch` and `@isaacs/nonrecursive-glob-match`, whose versions of seven days have two known vulnerabilities, of
+medium severity: GHSA-69rp-mmxg-f33g and GHSA-p9q2-3w37-w9wr. The smallest ones that correct both are 11.0.25 and 1.1.13, of 2026-12-25. They come in now, each as an exception for
+that exact version, with its reason and the day on which it goes. The rule of the project, which allowed none, allows this one kind, and the test of the packages holds its form.
 
 **What could go wrong**: the pipeline's job needs the registry, and Edge on GitHub's machines. The plugin that is installed holds the sources of an app that it does not use yet.
 
@@ -79,7 +84,7 @@ Of `honsha topics`: the cards code and security; a dependency to choose; CI.
 
 Each is designed with the person before it is planned, on a page that runs with invented data. The order is a proposal, and may change after each.
 
-1. The frame: the page's head, its colours, light and dark, and its type. It holds on a phone's width and by keyboard.
+1. The frame, which first takes the two exceptions out of `portal/pnpm-workspace.yaml`: the page's head, its colours, light and dark, and its type. It holds on a phone's width and by keyboard.
 2. The card of a project, a component at a time: how it stands, what is not known or failed and why, its last changes, the ages. It says in English all that today's card says.
 3. The list: the cards together, the home's own, a search by name and a filter, and the page with nothing to show or that cannot be read.
 4. The real data: the app behind the portal's server, which decides who is let in as today, with a test for each refusal, for the data and the scripts too; the form by which a module offers a
@@ -89,14 +94,15 @@ Each is designed with the person before it is planned, on a page that runs with 
 
 Writes: portal/, dev/, .github/workflows/check.yml, .prettierignore, knip.json, package.json, honsha.json, CLAUDE.md, docs/
 
-Approved: 2026-12-31, the plan of the skeleton alone, with the works that follow in the order that they are listed, which may change after each.
+Approved: 2026-12-31, the plan of the skeleton alone, with the works that follow in the order that they are listed, which may change after each. On the same day:
+the two corrected versions that are younger than seven days, by an exception for each, and the rule of the project that allows it.
 
 ## Outcome
 
 ### What changed
 
 `portal/` holds an app of SvelteKit that starts and shows an empty page with its title. It follows the baselines `typescript-7` and `sveltekit-3`, whose fourteen files
-stand there as the home held them on 2026-12-31 (compared byte by byte). Its checks and tests are in `honsha verify` and in a job `portal` of the pipeline, for which `check` waits.
+stand there as the home held them on 2026-12-31 (compared byte by byte), but for the exceptions at the end of `portal/pnpm-workspace.yaml`. Its checks and tests are in `honsha verify` and in a job `portal` of the pipeline, for which `check` waits.
 `honsha-hub portal` opens the page that it opened before: no file of `modules/portal/` is touched.
 
 Tried by the session on 2026-12-31, on Windows:
@@ -112,6 +118,7 @@ Tried by the session on 2026-12-31, on Windows:
 
 ### Left over
 
+- The two exceptions of `portal/pnpm-workspace.yaml` are of no use from 2027-01-01 on: the next work takes them out, and the file is then the baseline's again.
 - `honsha-hub baseline` looks at the root of a project alone: nothing says where `portal/` leaves its baselines.
 - The app has no icon, so the browser asks for `/favicon.ico` and is told that it is not there. It comes with the frame, and the test in the browser then stops passing it over.
 
