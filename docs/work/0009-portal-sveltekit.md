@@ -1,10 +1,12 @@
 # 0009 Begin the portal's app of SvelteKit with an empty one that starts
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0009-portal-sveltekit
 - Reference: entry 0024
 - Opened: 2026-12-31T17:51+01:00
+- Closed: 2026-12-31T19:33+01:00
+- Development: 1h 42m
 
 ## Intent
 
@@ -131,8 +133,28 @@ Tried by the session on 2026-12-31, on Windows:
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on a6168f5: reviewer fail (3 medium, 4 low); security-reviewer pass
+- Round 2, on 5a7a81a: reviewer fail (1 medium, 4 low); security-reviewer pass
+- Round 3, on e6da639: reviewer pass, 3 criteria not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0009-portal-sveltekit/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- osv-scanner: no dependency with a known vulnerability
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `pnpm --dir portal check`: passed
+- `pnpm --dir portal test`: passed
+- `verify` is `pnpm check`, `node dev/tests.ts`, `pnpm --dir portal check`, `pnpm --dir portal test` in this commit's profile, and `pnpm check`, `node dev/tests.ts` in the merged one
+- `verify` took 2m 5s, on the machine that ran it
+- coverage: the tests run 100% of the 19 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/packages.test.ts`, `dev/pipeline.test.ts`, `dev/tests.windows.test.ts`, `portal/oxlint.config.ts`, `portal/playwright.config.ts`, `portal/src/hooks.server.test.ts`, `portal/src/hooks.server.ts`, `portal/sveltekit.base.ts`, `portal/tests/page.e2e.ts`, `portal/vite.config.ts`
+- changed since the plan was approved, in commit fcc00df: Acceptance criteria, Plan
+- criterion 1, not verified by the review: not verifiable from the code — That `pnpm dev` really starts and shows the page: no check or test runs it, so its proof is a run by hand. What I read agrees with it: `portal/package.json:13` starts `vite dev --host 127.0.0.1`, and `portal/src/routes/+page.svelte:1-3` holds the title and a heading of the same word alone. The built app is covered, since `portal/package.json:21` builds before Playwright and `portal/tests/page.e2e.ts:20-24` finds that title and that text.
+- criterion 2, not verified by the review: not verifiable from the code — That the files are as the home holds them: the home is outside the repository, and the proof would be the comparison that the plan says is made once. `portal/tsconfig.base.json` and `portal/.oxlintrc.json` equal the root's, which the change does not touch, and `portal/pnpm-workspace.yaml` has the root's settings with the two approved exceptions and their comments alone. For the files of `sveltekit-3` I had nothing to hold them against.
+- criterion 4, not verified by the review: not verifiable from the code — That a change that fails cannot be merged rests on the host's rule on `main`, which asks for the job `check`; `docs/project/conventions.md:31-35` says that no command tells whether it is still there. The rest is there: `honsha.json:6` has both commands in `verify`, `.github/workflows/check.yml:36-55` runs them, and `check` (lines 78-88) passes only where `portal` ended in success, which `dev/pipeline.test.ts:30-48` holds.
+
+Verified on commit 30daa84 by `honsha work check`, and closed on 2026-12-31 by `honsha work close`.
