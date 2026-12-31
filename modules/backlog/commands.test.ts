@@ -285,7 +285,9 @@ test("an open entry of no project of the home is one to sort, one whose line can
   const sort = [
     "to sort  0001 A thing typed by hand: nothing names one project for it. " +
       "`honsha-hub backlog change 1 --project <project>` gives it one, with the sign that `honsha-hub backlog show 1` prints",
-    "to sort  0002 Of a project that left\\u001b[2J: it is of books, which the home does not manage",
+    "to sort  0002 Of a project that left\\u001b[2J: it is of books, which the home does not manage. " +
+      "`honsha-hub projects add` takes that in, or `honsha-hub backlog change 2 --project <project>` gives it another, " +
+      "with the sign that `honsha-hub backlog show 2` prints",
   ];
   const wrong =
     'wrong    0004 Sell the first book: its line `Depends on:` holds "soon\\u0007", and not the numbers of entries, ' +
@@ -445,7 +447,7 @@ test("a change of an entry that is started says that its session read it as it w
   const tracker = memoryTracker([{ number: 1, title: "Paint the door", project: "blog", started: true }]);
   assert.equal(
     change(tracker, 1, { title: "Paint the wall" }).split("\n")[2],
-    "started  a session was started for it and read it as it was: it is to be told what changed",
+    "started  a session was started for it and read it as it was: it is to be told that the entry changed, and to read it again",
   );
   assert.equal(tracker.items[0]?.started, true);
 });
@@ -521,10 +523,10 @@ test("an entry that a hand typed is put right by a change: its project, and a li
     {
       number: 1,
       title: "Typed by hand",
-      text: "Before the fair.\r\nDepends on: soon\u001b[2J\r\n\r\nIn the square.\r\n",
+      text: `Before the fair.\r\nDepends on: soon\u001b[2J ${"x".repeat(80)}\r\n\r\nIn the square.\r\n`,
     },
     { number: 2, title: "Another", project: "shop" },
-    { number: 3, title: "With a sign\uFE0F", project: "A Shop", text: "One\uFE0F" },
+    { number: 3, title: "With a sign\uFE0F", project: "A Shop", marks: ["project:A Shop"], text: "One\uFE0F" },
   ]);
   assert.equal(
     refusal(() => change(tracker, 1, { intent: "After it." })),
@@ -534,8 +536,7 @@ test("an entry that a hand typed is put right by a change: its project, and a li
   assert.deepEqual(lines.slice(3), [
     "was      project: none",
     "now      project: shop",
-    'was      waits for: nothing that can be read: its line `Depends on:` holds "soon\\u001b[2J", and not the numbers of ' +
-      "entries, as `#12, #15`, or `none`",
+    "was      waits for: what cannot be read, Depends on: soon\\u001b[2J " + "x".repeat(80),
     "now      waits for: 0002",
   ]);
   assert.equal(tracker.items[0]?.text, "Depends on: #2\n\nBefore the fair.\n\nIn the square.\n");
@@ -544,7 +545,10 @@ test("an entry that a hand typed is put right by a change: its project, and a li
     refusal(() => change(tracker, 3, { after: [2] })),
     /^0003 keeps its words where --intent gives no others, and the entry's words hold U\+FE0F, /,
   );
-  assert.match(change(tracker, 3, { project: "blog" }), /^was {6}project: none$/m);
+  assert.match(
+    change(tracker, 3, { project: "blog" }),
+    /^was {6}project: no one project, by the marks project:A Shop$/m,
+  );
   assert.match(change(tracker, 3, { title: "With none" }), /^was {6}title: With a sign\\ufe0f$/m);
 });
 

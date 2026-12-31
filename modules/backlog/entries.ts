@@ -112,7 +112,7 @@ export function textOf(dependsOn: number[], words: string): string {
   return `${DEPENDS} ${waits}\n${said === "" ? "" : `\n${said}\n`}`;
 }
 
-/** The line is the first that begins `Depends on:`; an entry that a hand opened may have none. */
+/** An entry that a hand opened may have no such line. */
 function partsOf(text: string): { depends: string | undefined; words: string } {
   const lines = text.split(/\r?\n/);
   const at = lines.findIndex((each) => each.startsWith(DEPENDS));
@@ -126,6 +126,9 @@ function partsOf(text: string): { depends: string | undefined; words: string } {
 }
 
 export const wordsIn = (text: string): string => partsOf(text).words;
+
+/** Whole, where `wrong` cuts it: what is written over is said to its end. */
+export const dependsIn = (text: string): string => partsOf(text).depends ?? "";
 
 /** The words of an entry as `backlog show` prints them come with that line: it is no part of them. */
 export const beginsWithDepends = (words: string): boolean => words.trimStart().startsWith(DEPENDS);
@@ -155,8 +158,8 @@ export function entryOf(kept: Kept): Entry {
 }
 
 /**
- * The digest of what `backlog change` writes over: whoever gives it read the entry as it stands. The priority and the
- * mark of a start are not in it. It is whole, since whoever writes on the host could look for two that share a part.
+ * Whoever gives it read the entry as it stands. The digest is whole, since whoever writes on the host could look for two
+ * that share a part.
  */
 export const signOf = ({ title, text, project }: Entry): string =>
   createHash("sha256")
@@ -191,15 +194,17 @@ export function readKept(tracker: Tracker, number: number): Kept {
 
 export const readEntry = (tracker: Tracker, number: number): Entry => entryOf(readKept(tracker, number));
 
-/** How a message names the command that puts an entry right: `does` says what for. */
-const changedBy = (number: number, option: string, does: string): string =>
-  `\`honsha-hub backlog change ${number} ${option}\` ${does}, with the sign that \`honsha-hub backlog show ${number}\` prints`;
+const changedBy = (number: number, option: string, whatItDoes: string): string =>
+  `\`honsha-hub backlog change ${number} ${option}\` ${whatItDoes}, with the sign that \`honsha-hub backlog show ${number}\` prints`;
 
 export const waitsAnew = (number: number): string =>
   changedBy(number, "--after <number>", "says anew what it waits for, or `none`");
 
 export const unsorted = (number: number): string =>
   `nothing names one project for it. ${changedBy(number, "--project <project>", "gives it one")}`;
+
+export const unmanaged = (number: number): string =>
+  `\`honsha-hub projects add\` takes that in, or ${changedBy(number, "--project <project>", "gives it another")}`;
 
 export const unreadable = (number: number): string => changedBy(number, "--after <number>", "writes it again");
 
@@ -249,15 +254,16 @@ export function stillWaitsFor(tracker: Tracker, { number, dependsOn }: Entry): n
  */
 export function wayBack(number: number, after: Entry[], entries: Entry[]): number[] | null {
   const known = new Map([...entries, ...after].map((each) => [each.number, each]));
-  const seen = new Set<number>();
-  const ways = after.map((each) => [each.number]);
-  for (const way of ways) {
-    const last = way.at(-1) as number;
-    if (seen.has(last)) continue;
-    seen.add(last);
-    const dependsOn = known.get(last)?.dependsOn ?? [];
-    if (dependsOn.includes(number)) return way;
-    ways.push(...dependsOn.map((each) => [...way, each]));
+  /** Each entry that was reached, and the one that named it first: the loop goes on to those that it adds. */
+  const reachedBy = new Map<number, number | null>(after.map((each) => [each.number, null]));
+  for (const reached of reachedBy.keys()) {
+    const dependsOn = known.get(reached)?.dependsOn ?? [];
+    if (dependsOn.includes(number)) {
+      const way: number[] = [];
+      for (let at: number | null = reached; at !== null; at = reachedBy.get(at) ?? null) way.push(at);
+      return way.toReversed();
+    }
+    for (const each of dependsOn) if (!reachedBy.has(each)) reachedBy.set(each, reached);
   }
   return null;
 }

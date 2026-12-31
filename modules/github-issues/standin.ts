@@ -11,6 +11,12 @@ const answers = JSON.parse(readFileSync(file, "utf8")) as GhAnswers;
 const issues = answers.issues ?? [];
 const labels = answers.labels ?? [];
 
+/** GitHub holds one label for names that differ in capitals alone, by the name that it was made with. */
+const known = (name: string): string | undefined =>
+  [...labels, ...issues.flatMap((each) => (each.labels as { name: string }[]).map((label) => label.name))].find(
+    (each) => each.toLowerCase() === name.toLowerCase(),
+  );
+
 const given = (option: string): string[] => args.flatMap((arg, at) => (arg === option ? [args[at + 1] ?? ""] : []));
 
 const path = args.find((arg) => arg.startsWith("repos/")) ?? "";
@@ -33,11 +39,14 @@ function ofIssues(kind: string, input: string): GhAnswer | undefined {
     return [issues.filter((each) => state === "all" || each.state === state)];
   }
   if (kind === "label create") {
-    if (!labels.includes(args[2] ?? "")) labels.push(args[2] ?? "");
+    const name = args[2] ?? "";
+    if (!labels.includes(name)) labels.push(known(name) ?? name);
     return "";
   }
   // GitHub gives an issue no label that its repository does not hold.
-  const unknown = [...given("--label"), ...given("--add-label")].find((label) => !labels.includes(label));
+  const unknown = [...given("--label"), ...given("--add-label")].find(
+    (label) => !labels.some((each) => each === known(label)),
+  );
   if (unknown !== undefined) return refused(`could not add label: '${unknown}' not found`);
   if (kind === "issue create") {
     const number = Math.max(0, ...issues.map((each) => Number(each.number))) + 1;
@@ -60,9 +69,10 @@ function ofIssues(kind: string, input: string): GhAnswer | undefined {
   if (found === undefined) return refused("gh: Not Found (HTTP 404)");
   if (kind === "issue") return found;
   if (kind === "issue edit") {
-    const changed = new Set([...given("--add-label"), ...given("--remove-label").map(unquoted)]);
+    const add = given("--add-label").map((name) => known(name) ?? name);
+    const changed = new Set([...add, ...given("--remove-label").map(unquoted)]);
     const kept = (found.labels as { name: string }[]).filter(({ name }) => !changed.has(name));
-    found.labels = [...kept, ...given("--add-label").map((name) => ({ name }))];
+    found.labels = [...kept, ...add.map((name) => ({ name }))];
     const [title = found.title] = given("--title");
     Object.assign(found, { title, body: args.includes("--body-file") ? input : found.body });
   } else if (kind === "issue close") {

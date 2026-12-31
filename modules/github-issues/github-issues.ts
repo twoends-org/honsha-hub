@@ -37,17 +37,23 @@ function priorityLabels(priority: Priority): Label[] {
   return [{ name: `${PRIORITY_LABEL}${priority}`, colour: priority === "high" ? "b60205" : "c5def5" }];
 }
 
+/** GitHub holds one label for names that differ in capitals alone, and no project's name holds one. */
+const projectIn = (label: string): string | null => {
+  const name = label.toLowerCase();
+  return name.startsWith(PROJECT_LABEL) ? name.slice(PROJECT_LABEL.length) : null;
+};
+
 /**
  * Of the labels of two priorities the sooner one counts, and an issue closed otherwise than as completed was given up.
  * The day of its close is the one at Greenwich, so that it is the same on every machine.
  */
 export function keptOf({ number, title, body, labels, open, reason, closed, author }: Issue): Kept {
-  const [project, ...others] = labels.filter((label) => label.startsWith(PROJECT_LABEL));
+  const [project = null, ...others] = labels.map(projectIn).filter((each) => each !== null);
   return {
     number,
     title,
     text: body,
-    project: project === undefined || others.length > 0 ? null : project.slice(PROJECT_LABEL.length),
+    project: others.length > 0 ? null : project,
     priority: PRIORITIES.find((each) => priorityLabels(each).some(({ name }) => labels.includes(name))) ?? "normal",
     started: labels.includes(STARTED.name),
     closed:
@@ -126,9 +132,8 @@ export function githubIssues(root: string, gh?: Gh): Tracker {
       const now = issue(root, repository, item.number, gh);
       refuseChanged(now === null ? null : keptOf(now), item);
       const labels = now?.labels ?? [];
-      const add = wanted.filter((name) => !labels.includes(name));
-      const remove =
-        project === undefined ? [] : labels.filter((name) => name.startsWith(PROJECT_LABEL) && !wanted.includes(name));
+      const add = labels.some((label) => projectIn(label) === project) ? [] : wanted;
+      const remove = project === undefined ? [] : labels.filter((label) => ![null, project].includes(projectIn(label)));
       rewriteIssue(root, repository, item.number, { title, body: text, add, remove }, gh);
       return readers;
     },

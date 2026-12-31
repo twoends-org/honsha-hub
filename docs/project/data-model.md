@@ -142,7 +142,8 @@ As an issue on GitHub, by `github-issues`:
 | text         | the issue's body                                                                     |
 | opened by    | the account that opened the issue; nobody where GitHub names none                    |
 
-- Every issue of the home's repository that is no pull request is read as an entry. A label counts by its exact name;
+- Every issue of the home's repository that is no pull request is read as an entry. A label counts by its exact name,
+  but for the capitals in `project:<name>`, since GitHub holds one label for names that differ in these alone;
   any other is shown by `backlog show`, and nothing reads it.
 - A label that a command gives is made where the repository lacks it, each kind in a colour of its own.
 

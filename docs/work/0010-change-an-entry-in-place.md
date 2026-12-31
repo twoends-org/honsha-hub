@@ -137,7 +137,9 @@ comma or a quote in it is taken away was tried on the stand-in of gh alone.
 
 ### Deviations
 
-none
+- A label `project:<name>` counts whatever its capitals, where before it counted by its exact name alone. GitHub holds one
+  label for names that differ in these alone, so an entry with `project:Shop` could not have been given to `shop`. The
+  labels of the priority and of the start are read as before.
 
 ### Left over
 

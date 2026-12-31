@@ -14,6 +14,7 @@ import {
   statusOf,
   textOf,
   waitsFor,
+  wayBack,
 } from "./entries.ts";
 import type { Kept } from "../../base/module.ts";
 import { kept, memoryTracker } from "../../base/tracker-testing.ts";
@@ -176,6 +177,23 @@ test("an entry's project gives the folder of its session, where the home manages
     message:
       "0008 is to sort: nothing names one project for it. `honsha-hub backlog change 8 --project <project>` gives it one, with the sign that `honsha-hub backlog show 8` prints",
   });
+});
+
+test("the way back from an entry is found along a long chain whose entries name many others, and is null where none is", () => {
+  const LONG = 1000;
+  const others = Array.from({ length: LONG }, (_, at) => at + 10_000);
+  const chain = Array.from({ length: LONG }, (_, at) =>
+    entry(at + 2, { dependsOn: at === LONG - 1 ? [1] : [at + 3, ...others] }),
+  );
+  const [first, second] = chain as [Entry, Entry];
+  assert.deepEqual(
+    wayBack(1, [first], chain),
+    chain.map(({ number }) => number),
+  );
+  assert.equal(wayBack(9999, [first], chain), null);
+  // Of two that lead there, the shorter way is said; two that name each other end the search.
+  assert.equal(wayBack(1, [first, second], chain)?.[0], 3);
+  assert.equal(wayBack(1, [entry(2, { dependsOn: [3] })], [entry(3, { dependsOn: [2] })]), null);
 });
 
 test("the entries are read from the tracker by their numbers, and a number of something else is no entry", () => {

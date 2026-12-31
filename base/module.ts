@@ -82,12 +82,11 @@ export interface Tracker {
   change(item: Kept, changes: Partial<Pick<Kept, "priority" | "started">>): void;
   /**
    * Writes over the title, the text or the project of an open thing, and gives back who can read it, as `open` does.
-   * Writes nothing where anyone can, or where the thing is no longer as `item` holds it, which `refuseChanged` says of
+   * Leaves the thing as it is where anyone can, or where it is no longer as `item` holds it, which `refuseChanged` says of
    * what the host answers right before the write.
    */
   rewrite(item: Kept, changes: Rewritten): string;
   close(item: Kept, done: boolean): void;
-  /** Opens a closed thing again. */
   reopen(item: Kept): void;
 }
 

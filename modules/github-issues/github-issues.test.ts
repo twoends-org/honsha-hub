@@ -41,8 +41,10 @@ test("a thing to do takes its project, its priority and its start from the label
   };
   assert.deepEqual(read(["project:shop"]), ["shop", "normal", false]);
   assert.deepEqual(read(["priority:low", "project:shop", "priority:high"]), ["shop", "high", false]);
+  // GitHub holds one label for names that differ in capitals alone.
+  assert.deepEqual(read(["Project:Shop"]), ["shop", "normal", false]);
   // A label in another form is none of the home's.
-  assert.deepEqual(read(["Project:shop", "priority:urgent", "Started", "priority: high"]), [null, "normal", false]);
+  assert.deepEqual(read(["a project:shop", "priority:urgent", "Started", "priority: high"]), [null, "normal", false]);
   assert.deepEqual(read(["project:shop", "project:blog"]), [null, "normal", false]);
 });
 
@@ -230,6 +232,21 @@ test("a rewriting asks who reads the repository, looks at the issue again, and i
   assert.deepEqual(gh.issues()[0]?.labels, [{ name: "bug" }, { name: "project:blog" }]);
   tracker.rewrite(tracker.one(1) as Kept, { title: "Paint the wall" });
   assert.deepEqual(gh.calls().at(-1), [...edit, "--title", "Paint the wall"]);
+});
+
+test("a project's label that differs in capitals alone is the same one, and stays where the thing is of that project", () => {
+  const issues = [anIssue(1, "Paint the door", ["project:Shop", "project:blog"])];
+  const gh = ghThat({ issues });
+  const tracker = githubIssues(hub, gh.command);
+  assert.equal(tracker.one(1)?.project, null);
+  tracker.rewrite(tracker.one(1) as Kept, { project: "shop" });
+  assert.equal(tracker.one(1)?.project, "shop");
+  // One that the repository holds, and the issue does not, goes on the issue by the name that it has.
+  const other = ghThat({ issues, labels: ["project:Books"] });
+  const books = githubIssues(hub, other.command);
+  books.rewrite(books.one(1) as Kept, { project: "books" });
+  assert.deepEqual(other.issues()[0]?.labels, [{ name: "project:Books" }]);
+  assert.equal(books.one(1)?.project, "books");
 });
 
 test("a rewriting that fails says that the issue may be changed all the same, and one in a public repository asks for no more", () => {

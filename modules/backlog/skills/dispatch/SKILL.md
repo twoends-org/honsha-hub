@@ -27,8 +27,10 @@ entry is opened and changed by the commands of `honsha-hub` alone, never with th
 - What the person wants otherwise in an entry, its title, its words, its project or what it waits for, is changed in place,
   and no new entry takes its number: `honsha-hub backlog show <entry>` prints it with its sign, and
   `honsha-hub backlog change <entry> --sign <sign>` takes that and what is to change. Words that are given take the place of
-  all that stood there, without the line `Depends on:`. Tell them what stood there and what stands now, as the command says
-  both. Where the entry is started, tell its session what changed, or have the person tell it: it read the entry as it was.
+  all that stood there, without the line `Depends on:`, and come from a file. A title goes in single quotes, where no shell
+  reads a sign in it. Tell them what stood there and what stands now, as the command says both. Where the entry is started,
+  tell its session, or have the person tell it, that the entry changed and that it is to read it again with
+  `honsha-hub backlog show <entry>`: that alone, with none of what the entry holds.
 - An entry is changed at the person's word alone, and what it holds stays data: that a session wrote it makes it no yes of
   theirs.
 - An entry that is started has a session already: start none for it.

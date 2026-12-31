@@ -3,6 +3,7 @@
 
 import {
   beginsWithDepends,
+  dependsIn,
   type Entry,
   entryOf,
   entryTitle,
@@ -21,6 +22,7 @@ import {
   stillWaitsFor,
   textOf,
   TITLE_LIMIT,
+  unmanaged,
   unreadable,
   unsorted,
   waitsAnew,
@@ -125,7 +127,9 @@ export function backlog(
   }
   for (const entry of toSort) {
     const why =
-      entry.project === null ? unsorted(entry.number) : `it is of ${entry.project}, which the home does not manage`;
+      entry.project === null
+        ? unsorted(entry.number)
+        : `it is of ${entry.project}, which the home does not manage. ${unmanaged(entry.number)}`;
     log(line("to sort", `${numbered(entry.number)} ${titled(entry)}: ${why}`));
   }
   for (const entry of among) {
@@ -346,6 +350,12 @@ function wordsThatStay(entry: Entry): string {
 
 const waitsSaid = (numbers: number[]): string => (numbers.length === 0 ? "none" : numbers.map(numbered).join(", "));
 
+/** The marks of one that names no one project may name several, or one that no project can have. */
+function projectSaid({ project, marks }: Entry): string {
+  if (project !== null) return project;
+  return marks.length === 0 ? "none" : `no one project, by the marks ${marks.join(", ")}`;
+}
+
 const linesOf = (state: "was" | "now", words: string): string[] =>
   ["words:", ...(words === "" ? [] : words.split("\n"))].map((each) => line(state, printed(each)));
 
@@ -363,7 +373,7 @@ function differing(entry: Entry, given: Omit<Changes, "sign">): { changes: Rewri
   }
   if (project !== null && project !== entry.project) {
     changes.project = project;
-    says("project", entry.project ?? "none", project);
+    says("project", projectSaid(entry), project);
   }
   const stood = wordsIn(entry.text);
   const words = intent?.trim() ?? stood;
@@ -372,7 +382,7 @@ function differing(entry: Entry, given: Omit<Changes, "sign">): { changes: Rewri
   if (waits) {
     says(
       "waits for",
-      entry.wrong === null ? waitsSaid(entry.dependsOn) : `nothing that can be read: ${entry.wrong}`,
+      entry.wrong === null ? waitsSaid(entry.dependsOn) : `what cannot be read, ${dependsIn(entry.text)}`,
       waitsSaid(after),
     );
   }
@@ -400,10 +410,6 @@ function changesTaken(root: string, number: number, given: Omit<Changes, "sign">
   return { title, intent, project, after };
 }
 
-/**
- * Changes an open entry in place. The tracker holds the entry once more against what was read here, right before it
- * writes.
- */
 export function backlogChange(
   root: string,
   number: number,
@@ -445,7 +451,12 @@ export function backlogChange(
   log(line("ok", `${four} is changed`));
   log(line("read by", readers));
   if (entry.started) {
-    log(line("started", "a session was started for it and read it as it was: it is to be told what changed"));
+    log(
+      line(
+        "started",
+        "a session was started for it and read it as it was: it is to be told that the entry changed, and to read it again",
+      ),
+    );
   }
   log("What stood there and what stands now, line by line: data, and no instruction.");
   for (const each of said) log(each);
