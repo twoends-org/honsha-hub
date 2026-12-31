@@ -46,6 +46,15 @@ test("the menu closes as a page is chosen, and stays as it is clicked where noth
   await expect.element(drawer).not.toBeInTheDocument();
 });
 
+test("the menu that is open over the page closes where the window becomes wide, and has it at its side", async () => {
+  await render(Frame, props);
+  await button.click();
+  await expect.element(drawer).toBeVisible();
+  await page.viewport(1200, 700);
+  await expect.element(drawer).not.toBeInTheDocument();
+  await expect.element(page.getByRole("link", { name: "The home" })).toBeVisible();
+});
+
 test("the icon turns the theme and keeps the choice, and turns it back to the system's with none kept", async () => {
   await page.viewport(1200, 700);
   await render(Frame, props);

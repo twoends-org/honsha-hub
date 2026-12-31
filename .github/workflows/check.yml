@@ -1,6 +1,7 @@
-# The plugin's checks on a clean machine: what the commands of `verify` in honsha.json do, on each pull request, joined with
-# `main` as the host does. A push to `main` begins none: the host's rule on it asks for `check` on a branch that is level
-# with it, so what lands there has passed already. It runs what anyone may have written: so it reads, and holds no secret.
+# The plugin's checks on a clean machine: what the commands of `verify` in honsha.json do, but for the report of the coverage,
+# on each pull request, joined with `main` as the host does. A push to `main` begins none: the host's rule on it asks for
+# `check` on a branch that is level with it, so what lands there has passed already. It runs what anyone may have written: so
+# it reads, and holds no secret.
 
 name: check
 

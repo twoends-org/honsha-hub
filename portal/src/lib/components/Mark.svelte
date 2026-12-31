@@ -14,7 +14,7 @@
 
 <span
   class={[
-    "grid flex-none place-items-center font-semibold",
+    "grid flex-none place-items-center bg-mark font-semibold text-on-mark",
     large ? "size-10 rounded-[10px]" : "size-4.5 rounded-[5px]",
   ]}
   style:--hue={hue}
@@ -26,10 +26,3 @@
     <span class={large ? "text-lg" : "text-[10px]"}>{[...name][0]?.toUpperCase()}</span>
   {/if}
 </span>
-
-<style>
-  span[style] {
-    color: light-dark(hsl(var(--hue) 50% 32%), hsl(var(--hue) 44% 72%));
-    background: light-dark(hsl(var(--hue) 50% 36% / 0.1), hsl(var(--hue) 44% 70% / 0.15));
-  }
-</style>

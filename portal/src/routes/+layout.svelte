@@ -10,4 +10,4 @@
 
 <svelte:head><link rel="icon" type="image/svg+xml" href={asset("favicon.svg")} /></svelte:head>
 
-<Frame followed={data.followed} open={{ route: page.route.id, name: page.params.name }}>{@render children()}</Frame>
+<Frame followed={data.followed} open={{ route: page.route.id, project: page.params.name }}>{@render children()}</Frame>

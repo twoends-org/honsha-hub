@@ -35,7 +35,7 @@ test("a report that is not there, or that names no file of the app, stops it, an
       "coverage/lcov.info": ROOTS,
       ...(app === undefined ? {} : { "portal/coverage/lcov.info": app }),
     });
-    assert.throws(() => joinReports(root), /portal.coverage.lcov\.info/);
+    assert.throws(() => joinReports(root), app?.includes("SF:") ? /it names src\/hooks/ : /portal.coverage.lcov\.info/);
     assert.equal(readFileSync(join(root, "coverage/lcov.info"), "utf8"), ROOTS);
   }
   const alone = folderWith({ "portal/coverage/lcov.info": "TN:\nSF:portal/src/a.ts\nend_of_record\n" });

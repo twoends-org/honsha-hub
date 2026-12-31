@@ -10,6 +10,7 @@ const PAGES = [
   { path: "/projects/Cinder", heading: "Cinder", status: 200 },
   { path: "/home", heading: "The home", status: 200 },
   { path: "/projects/Another", heading: "There is no such page", status: 404 },
+  { path: `/projects/${"a".repeat(60)}`, heading: "There is no such page", status: 404 },
   { path: "/another", heading: "There is no such page", status: 404 },
 ];
 const PHONE = { width: 360, height: 700 };
@@ -84,6 +85,33 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(page).toHaveURL("/projects/Fjord");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
   });
+
+test("the menu is at the side from 900 pixels on, and behind its button below them", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Menu" });
+  const menu = page.getByRole("navigation", { name: "Portal" });
+  await expect(menu).toBeVisible();
+  await expect(button).toBeHidden();
+  await page.setViewportSize({ width: 899, height: 700 });
+  await expect(menu).toBeHidden();
+  await expect(button).toBeVisible();
+});
+
+test("the menu, a project's page and the one of no address lead back to the overview", async ({ page }) => {
+  const overview = page.getByRole("heading", { level: 1, name: "Overview" });
+  await page.goto("/projects/Atlas");
+  await page.getByRole("navigation", { name: "Where this page is" }).getByRole("link", { name: "Overview" }).click();
+  await expect(overview).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await page.goto("/another");
+  await page.getByRole("link", { name: "Go to the overview" }).click();
+  await expect(overview).toBeVisible();
+  await page.goto("/home");
+  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Overview" }).click();
+  await expect(overview).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
 
 test("by keyboard the first stop leads past the menu, and the menu to a page, with a focus that is seen", async ({
   page,

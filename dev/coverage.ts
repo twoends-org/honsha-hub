@@ -17,9 +17,11 @@ export function joinReports(root: string): void {
   if (!existsSync(ofTheApp)) throw new Error(`${ofTheApp} is not there: \`pnpm --dir portal test\` writes it`);
   // On Windows it writes the paths in the system's own way.
   const app = textOf(ofTheApp).replace(/^SF:.*$/gm, (line) => line.replaceAll("\\", "/"));
-  const files = app.match(/^SF:.*$/gm) ?? [];
-  if (files.length === 0 || files.some((line) => !line.startsWith("SF:portal/src/")))
-    throw new Error(`${ofTheApp} is to name files of portal/src/ alone, from the root, and it names ${files.length}`);
+  const files = [...app.matchAll(/^SF:(.*)$/gm)].map(([, file = ""]) => file);
+  if (files.length === 0) throw new Error(`${ofTheApp} names no file`);
+  const other = files.find((file) => !file.startsWith("portal/src/"));
+  if (other !== undefined)
+    throw new Error(`${ofTheApp} is to name files of portal/src/ alone, from the root, and it names ${other}`);
   appendFileSync(report, app);
 }
 

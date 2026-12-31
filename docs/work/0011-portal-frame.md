@@ -132,15 +132,16 @@ The coverage counts the app's own code too: `dev/coverage.ts`, the last command 
 
 Tried by the session on 2026-12-31, on Windows:
 
-- Criteria 1 to 7: by the tests, which run in Edge on the built app too, and by looking at the pages in light, in dark and at a phone's width. Eight parts of the frame were taken out or changed one at a time, and each
-  time a test failed.
+- Criteria 1 to 7: by the tests, which run in Edge on the built app too, and by looking at the pages in light, in dark and at a phone's width. Each part of the frame that behaves in some way was taken out or changed, and a
+  test failed.
 - Criterion 3: no test starts the app at another port. A cookie is kept by the address and not by the port, and has a year.
 - Criterion 8: the files were compared with the home's at its commit 2de05ab, the last one that changes the two baselines. `portal/pnpm-workspace.yaml` alone differs, by the two exceptions.
 
 ### Deviations
 
 - The whole page scrolls, with the menu held at its side, where on the draft the panel alone did: so the browser finds again the point of a page to which somebody goes back.
-- `dev/pipeline.test.ts` lets the pipeline pass over `dev/coverage.ts`, since the pipeline measures no coverage.
+- `dev/pipeline.test.ts` lets the pipeline pass over `dev/coverage.ts`, since nobody reads a coverage there. The comment that opens `.github/workflows/check.yml`, which the plan
+  does not name, says so; nothing that the pipeline runs is changed.
 
 ### Left over
 

@@ -52,9 +52,9 @@ test("each job has ten minutes at most, where the host would give it six hours",
 });
 
 test("the pipeline does what the commands of `verify` do, the tests in parts that together are all of them", () => {
-  // A command that is added there goes in the pipeline too, and then here.
+  // Another command that is added there goes in the pipeline too, and then here.
   const ofPortal = ["pnpm --dir portal check", "pnpm --dir portal test"];
-  // The last one joins the reports of the coverage, which the review of the change alone measures.
+  // The last one joins the reports of the coverage, which the review of the change alone reads: the pipeline leaves it out.
   assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts", ...ofPortal, "node dev/coverage.ts"]);
   for (const command of ofPortal)
     assert.ok(`${linesOfJob.get("portal")}\n`.includes(`\n      - run: ${command}\n`), command);

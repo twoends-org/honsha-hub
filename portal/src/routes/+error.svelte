@@ -9,7 +9,7 @@
 
 <div class="px-4 pt-6 wide:px-7 wide:pt-10">
   <h1 class="text-[1.5625rem] leading-tight font-semibold tracking-tight text-strong">{title}</h1>
-  <p class="mt-2">{page.error?.message}</p>
+  <p class="mt-2 wrap-anywhere">{page.error?.message}</p>
   <p class="mt-4">
     <a href={resolve("/")} class="text-strong underline underline-offset-4">Go to the overview</a>
   </p>

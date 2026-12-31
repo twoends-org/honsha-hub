@@ -10,6 +10,7 @@
   }
   const { followed, open, children }: Props = $props();
 
+  let button: HTMLButtonElement;
   let drawer: HTMLDialogElement;
   let shown = $state(false);
 
@@ -17,7 +18,14 @@
     shown = true;
     drawer.showModal();
   }
+
+  /** On a window that became wide the menu is at its side. */
+  function closeWhereWide(): void {
+    if (!button.checkVisibility()) drawer.close();
+  }
 </script>
+
+<svelte:window onresize={closeWhereWide} />
 
 <a
   href="#content"
@@ -28,6 +36,7 @@
 <div class="wide:grid wide:grid-cols-[14.75rem_minmax(0,1fr)]">
   <header class="flex h-13 items-center gap-2.5 px-3.5 wide:hidden">
     <button
+      bind:this={button}
       type="button"
       class="grid size-9 place-items-center rounded-full bg-control shadow-control hover:text-strong"
       aria-label="Menu"

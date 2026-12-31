@@ -10,8 +10,7 @@
 
   interface Props {
     followed: Followed;
-    /** The page that is open: its route, and the project where it is one's. */
-    open: { route: string | null; name?: string | undefined };
+    open: { route: string | null; project?: string | undefined };
     /** A page was chosen, the open one too. */
     onchoose?: () => void;
   }
@@ -31,7 +30,7 @@
       <Entry
         href={resolve("/projects/[name]", { name })}
         label={name}
-        open={open.route === "/projects/[name]" && open.name === name}
+        open={open.route === "/projects/[name]" && open.project === name}
         {standing}
         {onchoose}
       >

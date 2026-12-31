@@ -8,7 +8,7 @@ import Frame from "./Frame.svelte";
 
 const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
 
-function written(open: { route: string | null; name?: string }, standings: Standing[] = ["good"]): string {
+function written(open: { route: string | null; project?: string }, standings: Standing[] = ["good"]): string {
   const projects = standings.map((standing, at) => ({ name: `shop-${at}`, standing }));
   return render(Frame, { props: { followed: { projects, home: "good" }, open, children } }).body;
 }
@@ -48,10 +48,10 @@ test("a project that is not in order has a sign of its own form, with its words"
 test("the entry of the open page is marked, and no other", () => {
   const two: Standing[] = ["good", "good"];
   expect(marked(written({ route: "/" }, two))).toHaveLength(1);
-  expect(marked(written({ route: "/projects/[name]", name: "shop-1" }, two))).toEqual([
+  expect(marked(written({ route: "/projects/[name]", project: "shop-1" }, two))).toEqual([
     expect.stringMatching(/projects\/shop-1$/),
   ]);
   expect(marked(written({ route: "/home" }, two))).toEqual([expect.stringMatching(/home$/)]);
-  expect(marked(written({ route: "/projects/[name]", name: "another" }, two))).toEqual([]);
+  expect(marked(written({ route: "/projects/[name]", project: "another" }, two))).toEqual([]);
   expect(marked(written({ route: null }, two))).toEqual([]);
 });

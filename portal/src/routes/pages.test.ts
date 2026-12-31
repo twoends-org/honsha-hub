@@ -27,7 +27,6 @@ const data = { followed: INVENTED };
 const [first] = INVENTED.projects;
 if (first === undefined) throw new Error("no project is invented");
 
-/** Its title, and its heading of the first level. */
 const named = ({ head, body }: { head: string; body: string }): (string | undefined)[] => [
   /<title>(.*?)<\/title>/.exec(head)?.[1],
   /<h1[^>]*>\s*(.*?)\s*<\/h1>/s.exec(body)?.[1],

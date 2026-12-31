@@ -1,4 +1,4 @@
-// The tests in the browser, on the app as it is built. The proxy, at which nothing listens, closes the internet to it.
+// The tests of the app as it is built, in a browser. The proxy, at which nothing listens, closes the internet to it.
 
 import { defineConfig } from "@playwright/test";
 
