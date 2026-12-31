@@ -13,16 +13,16 @@ const PAGES = [
   { path: "/another", heading: "There is no such page", status: 404 },
 ];
 const PHONE = { width: 360, height: 700 };
+const LOOKS = (["light", "dark"] as const).flatMap((colorScheme) =>
+  [{ width: 1280, height: 800 }, PHONE].map((viewport) => ({ colorScheme, viewport })),
+);
 const groundOf = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 /** SvelteKit adds it once the script of the page has started. */
 const started = (page: Page): Promise<void> => expect(page.locator("#svelte-announcer")).toBeAttached();
 
 for (const { path, heading, status } of PAGES) {
-  test(`${path} opens in the frame, with nothing refused, asked of another address or hard to reach`, async ({
-    baseURL,
-    page,
-  }) => {
+  test(`${path} opens in the frame, with nothing refused or asked of another address`, async ({ baseURL, page }) => {
     const troubles: string[] = [];
     const asked = new Set<string>();
     page.on("console", (said) => {
@@ -49,34 +49,41 @@ for (const { path, heading, status } of PAGES) {
     expect(policy).toMatch(/script-src 'self' 'nonce-[^']+'; /);
     expect(policy).toContain("frame-ancestors 'none'");
 
-    for (const colorScheme of ["light", "dark"] as const)
-      for (const viewport of [{ width: 1280, height: 800 }, PHONE]) {
-        await page.emulateMedia({ colorScheme });
-        await page.setViewportSize(viewport);
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        expect(violations).toEqual([]);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-      }
     expect([...asked]).toEqual([baseURL]);
     expect(troubles).toEqual([]);
   });
 }
 
-test("on a phone the menu opens over the page, has no fault, and leads to a page", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await page.goto("/");
-  await started(page);
-  await page.getByRole("button", { name: "Menu" }).click();
-  const drawer = page.getByRole("dialog", { name: "Menu" });
-  for (const colorScheme of ["light", "dark"] as const) {
+for (const { colorScheme, viewport } of LOOKS) {
+  test.describe(`${colorScheme}, ${viewport.width} pixels wide`, () => {
+    test.use({ colorScheme, viewport });
+    for (const { path } of PAGES)
+      test(`${path} has no fault that axe finds, and does not scroll sideways`, async ({ page }) => {
+        await page.goto(path);
+        await started(page);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`on a phone the menu opens over the page, has no fault, and leads to a page: ${colorScheme}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme });
+    await page.setViewportSize(PHONE);
+    await page.goto("/");
+    await started(page);
+    await page.getByRole("button", { name: "Menu" }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  }
-  await drawer.getByRole("link", { name: "Fjord" }).click();
-  await expect(drawer).toBeHidden();
-  await expect(page).toHaveURL("/projects/Fjord");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
-});
+    await drawer.getByRole("link", { name: "Fjord" }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page).toHaveURL("/projects/Fjord");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+  });
 
 test("by keyboard the first stop leads past the menu, and the menu to a page, with a focus that is seen", async ({
   page,
@@ -93,7 +100,9 @@ test("by keyboard the first stop leads past the menu, and the menu to a page, wi
   await page.goto("/");
   await started(page);
   // The one that leads past the menu, the overview, and the first project.
-  for (const _ of [1, 2, 3]) await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   const project = page.getByRole("link", { name: "Atlas" });
   await expect(project).toBeFocused();
   await expect(project).toHaveCSS("outline-style", "solid");

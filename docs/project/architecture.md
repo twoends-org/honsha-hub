@@ -29,10 +29,15 @@
   its competences, its commands, what it keeps in the home, what it says of the machine, and the runs that it offers for a
   schedule. The [README](../../README.md) says what each one does.
 - `dev/`: the tests of the whole, and `tests.ts`, which runs all the tests, in a container where the machine is not Linux.
-- `portal/`: an app of SvelteKit, empty for now, that is to take the place of the page that the module `portal` makes. It is a package of its own, with its own
+- `portal/`: an app of SvelteKit that is to take the place of the page that the module `portal` makes. For now it has its frame alone, with projects that nobody has. It is a package of its own, with its own
   lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it. The checks and
   the tests of the root pass it over, but for `dev/packages.test.ts`, which holds pnpm's settings and version there. Its pages run the app's own scripts and no other, and
   load nothing from outside, by the policy in `sveltekit.base.ts`; every other answer of its routes has a closed one, by `src/hooks.server.ts`.
+  - Every page stands in one frame (`src/lib/components/Frame.svelte`), whose menu names the overview, each project and the home, and nothing that is to come. Each of
+    these has an address of its own. What the menu names has one form (`src/lib/project.ts`), which `src/lib/server/invented.ts` fills until the real data do.
+  - The colours are named in `src/app.css` by what they are for, each with its light and its dark value: Tailwind's own are taken away there, so a component can name no other.
+  - The theme follows the system until the person chooses. The choice is a cookie with one of two words (`src/lib/theme.ts`), since the portal has another port at each start and a browser
+    keeps anything else by port; the server writes it on the page, so that the page never shows in the other theme first.
 
 Two rules, which `dev/shape.test.ts` holds: the base imports no module and has no file that one module alone uses; a
 module imports the base and its own files alone. What two modules need of each other goes through the base: `backlog` asks

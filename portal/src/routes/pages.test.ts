@@ -12,13 +12,14 @@ import Home from "./home/+page.svelte";
 import Project from "./projects/[name]/+page.svelte";
 import { load } from "./projects/[name]/+page.ts";
 
-const open = vi.hoisted(() => ({
-  page: {
-    route: { id: "/" },
-    params: {} as Record<string, string>,
-    status: 200,
-    error: null as { message: string } | null,
-  },
+interface Open {
+  route: { id: string };
+  params: Record<string, string>;
+  status: number;
+  error: { message: string } | null;
+}
+const open = vi.hoisted((): { page: Open } => ({
+  page: { route: { id: "/" }, params: {}, status: 200, error: null },
 }));
 vi.mock("$app/state", () => open);
 
@@ -43,12 +44,13 @@ test("each page has a title and a heading of its own", () => {
   expect(named(render(Overview))).toEqual(["Overview · Honsha", "Overview"]);
   expect(named(render(Home))).toEqual(["The home · Honsha", "The home"]);
   const page = render(Project, {
-    props: { data: { ...data, project: first }, params: { name: first.name }, form: null },
+    props: { data: { ...data, project: first }, params: { name: first.name } },
   });
   expect(named(page)).toEqual([`${first.name} · Honsha`, first.name]);
 });
 
 test("a page stands in the frame, whose menu marks it, and has the icon of the app", async () => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it reads nothing of what it is given
   expect(await loadLayout({} as Parameters<typeof loadLayout>[0])).toEqual(data);
   open.page.route.id = "/projects/[name]";
   open.page.params = { name: first.name };

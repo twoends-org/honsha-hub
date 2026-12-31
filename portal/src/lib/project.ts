@@ -3,7 +3,7 @@
 /** How one stands: something grave to answer, something due, what is not known, or nothing of these. */
 export type Standing = "grave" | "due" | "unknown" | "good";
 
-export interface Project {
+interface Project {
   name: string;
   standing: Standing;
 }

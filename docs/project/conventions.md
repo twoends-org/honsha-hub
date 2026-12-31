@@ -42,8 +42,9 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
 ## Tests
 
 - The app in `portal/` has tests of its own, by Vitest and, on the built app in the Edge of the machine, by Playwright. They run on the
-  person's machine and in a job of the pipeline, never in the container, which has neither its packages nor a browser. The coverage counts nothing of its
-  `src/` yet. What is below is of the others.
+  person's machine and in a job of the pipeline, never in the container, which has neither its packages nor a browser. Vitest runs a file `*.svelte.test.ts` in Edge too, and any other
+  in Node.js, and measures the coverage of `portal/src/`, which `dev/coverage.ts` adds to the report of the root as the last command of `verify`. What Playwright alone runs is not in it.
+  What is below is of the others.
 - All the tests run in Linux: in the pipeline, in parts of their files on machines that run side by side, and in the round
   of a change by `node dev/tests.ts`, which starts a container where the machine is not Linux. On Windows only the files
   `*.windows.test.ts` run beside it, in about a minute.
