@@ -9,6 +9,6 @@ export default [
   { files: ["**/*.svelte", "**/*.svelte.ts"], languageOptions: { parserOptions: { parser } } },
   { rules: { "svelte/button-has-type": "error", "svelte/no-target-blank": "error" } },
   // A copied component hands on the address that it was given, which this rule refuses. Where the component is used nothing
-  // looks at that address, since the rule sees <a> alone.
+  // looks at that address, since of the tags the rule sees <a> alone.
   { files: ["src/lib/components/ui/**"], rules: { "svelte/no-navigation-without-resolve": "off" } },
 ];
