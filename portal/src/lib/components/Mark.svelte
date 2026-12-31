@@ -1,15 +1,12 @@
-<!-- The mark of a project: its initial, tinted by its name. The home has a house. -->
+<!-- The mark of a project: its initial, tinted by its name. -->
 <script lang="ts">
-  import House from "~icons/lucide/house";
-
   interface Props {
-    /** Null is the home. */
-    name: string | null;
+    name: string;
     large?: boolean;
   }
   const { name, large = false }: Props = $props();
 
-  const hue = $derived([...(name ?? "home")].reduce((sum, sign) => (sum * 31 + (sign.codePointAt(0) ?? 0)) % 360, 7));
+  const hue = $derived([...name].reduce((sum, sign) => (sum * 31 + (sign.codePointAt(0) ?? 0)) % 360, 7));
 </script>
 
 <span
@@ -20,9 +17,5 @@
   style:--hue={hue}
   aria-hidden="true"
 >
-  {#if name === null}
-    <House class="size-[58%]" />
-  {:else}
-    <span class={large ? "text-lg" : "text-[10px]"}>{[...name][0]?.toUpperCase()}</span>
-  {/if}
+  <span class={large ? "text-lg" : "text-[10px]"}>{[...name][0]?.toUpperCase()}</span>
 </span>

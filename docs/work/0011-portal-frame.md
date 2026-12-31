@@ -90,6 +90,7 @@ brings Inter up to date.
    structure, a behaviour or words for a screen reader, as the round button; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
 10. **The entry of the menu and the sign**: an entry leads to a project, which has its mark, or to a page with an icon of the library, and the types refuse anything between; how it stands is always
    said, by `null` where there is nothing to say. The frame closes its menu by itself, with nothing handed down for it. The signs are Lucide's, with words of their own each. No linter is turned off where there is another way.
+   The home goes by the name of its folder, with the icon of a folder of git, beside the overview and not among the projects: the word alone, with a house, reads as the first page of a site.
 11. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:

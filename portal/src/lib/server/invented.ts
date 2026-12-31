@@ -12,5 +12,5 @@ export const INVENTED: Followed = {
     { name: "Fjord", standing: "good" },
     { name: "Grove", standing: "unknown" },
   ],
-  home: "good",
+  home: { name: "my-home", standing: "good" },
 };

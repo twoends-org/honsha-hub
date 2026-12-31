@@ -9,7 +9,11 @@ import type { Standing } from "#lib/project.ts";
 import Frame from "./Frame.svelte";
 
 const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
-const props = { followed: { projects: [], home: "good" as const }, open: { route: "/" }, children };
+const props = {
+  followed: { projects: [], home: { name: "my-home", standing: "good" as const } },
+  open: { route: "/" },
+  children,
+};
 const drawer = page.getByRole("dialog", { name: "Menu" });
 const button = page.getByRole("button", { name: "Menu" });
 const theme = page.getByRole("button", { name: "Change between light and dark" });
@@ -24,29 +28,29 @@ beforeEach(async () => {
 async function linksOf(standings: Standing[], open: { route: string | null; project?: string } = { route: "/" }) {
   await page.viewport(1200, 700);
   const projects = standings.map((standing, at) => ({ name: `shop-${at}`, standing }));
-  await render(Frame, { ...props, followed: { projects, home: "due" }, open });
+  await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing: "due" } }, open });
   return page.getByRole("navigation", { name: "Portal" }).getByRole("link");
 }
 
 test.for<[Standing[], string[]]>([
   [
     ["good", "good"],
-    ["Overview", "shop-0", "shop-1", "The home Something is due"],
+    ["Overview", "my-home Something is due", "shop-0", "shop-1"],
   ],
-  [[], ["Overview", "The home Something is due"]],
+  [[], ["Overview", "my-home Something is due"]],
   [
     ["grave", "due", "unknown", "good"],
     [
       "Overview",
+      "my-home Something is due",
       "shop-0 Needs attention",
       "shop-1 Something is due",
       "shop-2 Not known",
       "shop-3",
-      "The home Something is due",
     ],
   ],
 ])(
-  "the menu names the overview, each project and how it stands, the home, and nothing else: %j",
+  "the menu names the overview, the home, each project and how it stands, and nothing else: %j",
   async ([standings, names]) => {
     const links = await linksOf(standings);
     await expect.element(links).toHaveLength(names.length);
@@ -60,7 +64,7 @@ test("a project that is not in order has a sign of its own form", async () => {
   // The shapes without their classes, which hold the colours.
   const forms = links
     .elements()
-    .slice(1, 5)
+    .slice(2, 6)
     .map((link) =>
       [...link.querySelectorAll("svg *")]
         .map((shape) => ["d", "r", "stroke-dasharray"].map((name) => shape.getAttribute(name)).join())
@@ -87,7 +91,7 @@ test("a narrow window has the menu behind a button, which has the focus again on
   await render(Frame, props);
   await expect.element(drawer).not.toBeInTheDocument();
   await button.click();
-  await expect.element(drawer.getByRole("link", { name: "The home" })).toBeVisible();
+  await expect.element(drawer.getByRole("link", { name: "my-home" })).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(drawer).not.toBeInTheDocument();
   await expect.element(button).toHaveFocus();
@@ -106,7 +110,7 @@ test("the menu closes as a page is chosen, and stays as it is clicked where noth
   await expect.element(drawer).toBeVisible();
   // What the choice leads to is SvelteKit's, which is not here.
   document.addEventListener("click", (event) => event.preventDefault(), { once: true });
-  await drawer.getByRole("link", { name: "The home" }).click();
+  await drawer.getByRole("link", { name: "my-home" }).click();
   await expect.element(drawer).not.toBeInTheDocument();
 });
 
@@ -116,7 +120,7 @@ test("the menu that is open over the page closes where the window becomes wide, 
   await expect.element(drawer).toBeVisible();
   await page.viewport(1200, 700);
   await expect.element(drawer).not.toBeInTheDocument();
-  await expect.element(page.getByRole("link", { name: "The home" })).toBeVisible();
+  await expect.element(page.getByRole("link", { name: "my-home" })).toBeVisible();
 });
 
 test("the icon turns the theme and keeps the choice, and turns it back to the system's with none kept", async () => {

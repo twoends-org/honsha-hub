@@ -40,7 +40,7 @@ beforeEach(() => {
 
 test("each page has a title and a heading of its own", () => {
   expect(named(render(Overview))).toEqual(["Overview · Honsha", "Overview"]);
-  expect(named(render(Home))).toEqual(["The home · Honsha", "The home"]);
+  expect(named(render(Home, { props: { data, params: {} } }))).toEqual(["my-home · Honsha", "my-home"]);
   const page = render(Project, {
     props: { data: { ...data, project: first }, params: { name: first.name } },
   });

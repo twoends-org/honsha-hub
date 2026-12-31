@@ -8,7 +8,7 @@ import { expect, type Page, test } from "@playwright/test";
 const PAGES = [
   { path: "/", heading: "Overview", status: 200 },
   { path: "/projects/Cinder", heading: "Cinder", status: 200 },
-  { path: "/home", heading: "The home", status: 200 },
+  { path: "/home", heading: "my-home", status: 200 },
   { path: "/projects/Another", heading: "There is no such page", status: 404 },
   { path: `/projects/${"a".repeat(60)}`, heading: "There is no such page", status: 404 },
   { path: "/another", heading: "There is no such page", status: 404 },
@@ -127,7 +127,8 @@ test("by keyboard the first stop leads past the menu, and the menu to a page, wi
 
   await page.goto("/");
   await started(page);
-  // The one that leads past the menu, the overview, and the first project.
+  // The one that leads past the menu, the overview, the home, and the first project.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");

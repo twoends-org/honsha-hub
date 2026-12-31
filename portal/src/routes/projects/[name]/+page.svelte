@@ -5,4 +5,4 @@
   const { data }: PageProps = $props();
 </script>
 
-<ProjectHead name={data.project.name} />
+<ProjectHead project={data.project.name} />
