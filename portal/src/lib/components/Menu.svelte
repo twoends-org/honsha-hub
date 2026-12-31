@@ -9,8 +9,8 @@
   import FolderGit from "~icons/lucide/folder-git-2";
   import Triangle from "~icons/lucide/triangle-exclamation-point";
   import type { Followed, Standing } from "#lib/project.ts";
+  import Brand from "./Brand.svelte";
   import Mark from "./Mark.svelte";
-  import Seal from "./Seal.svelte";
   import ThemeButton from "./ThemeButton.svelte";
 
   interface Props {
@@ -56,7 +56,7 @@
 {/snippet}
 
 <nav aria-label="Portal" class="flex min-h-full flex-col px-2.5 pt-3.5 pb-3">
-  <p class="flex items-center gap-2 px-2 pb-4 text-sm font-semibold text-strong"><Seal />Honsha</p>
+  <div class="px-2 pb-4"><Brand /></div>
   <ul>
     {#snippet box()}<Box class="mx-px size-4 flex-none" />{/snippet}
     {@render entry({ to: "", label: "Overview", picked: open.route === "/", standing: null, icon: box })}

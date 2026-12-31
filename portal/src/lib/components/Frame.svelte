@@ -2,9 +2,9 @@
 <script lang="ts">
   import type { ComponentProps, Snippet } from "svelte";
   import MenuIcon from "~icons/lucide/menu";
+  import Brand from "./Brand.svelte";
   import Menu from "./Menu.svelte";
   import RoundButton from "./RoundButton.svelte";
-  import Seal from "./Seal.svelte";
 
   interface Props extends Pick<ComponentProps<typeof Menu>, "followed" | "open"> {
     children: Snippet;
@@ -44,7 +44,7 @@
     <RoundButton label="Menu" large aria-haspopup="dialog" onclick={show}>
       <MenuIcon class="size-4" />
     </RoundButton>
-    <p class="flex items-center gap-2 text-sm font-semibold text-strong"><Seal />Honsha</p>
+    <Brand />
   </header>
   <div class="sticky top-0 hidden h-dvh overflow-y-auto wide:block"><Menu {followed} {open} /></div>
   <div class="px-2 pb-2 wide:py-2 wide:pl-0">
