@@ -142,6 +142,7 @@ Tried by the session on 2026-12-31, on Windows:
 - The whole page scrolls, with the menu held at its side, where on the draft the panel alone did: so the browser finds again the point of a page to which somebody goes back.
 - `dev/pipeline.test.ts` lets the pipeline pass over `dev/coverage.ts`, since nobody reads a coverage there. The comment that opens `.github/workflows/check.yml`, which the plan
   does not name, says so; nothing that the pipeline runs is changed.
+- By how much the pipeline's job `portal` became longer shows on the pull request alone: it took 41 seconds on the one of the work 0009. On the machine of this session the app's tests take 22.
 
 ### Left over
 
