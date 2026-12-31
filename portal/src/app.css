@@ -53,6 +53,28 @@
   --color-on-mark: light-dark(hsl(var(--hue) 50% 32%), hsl(var(--hue) 44% 72%));
 }
 
+/* A link in a text. */
+@utility link {
+  color: var(--color-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* What leads from page to page, as an entry of the menu. */
+@utility quiet {
+  border-radius: var(--radius-lg);
+  padding-inline: calc(var(--spacing) * 2);
+  @variant hover {
+    background: var(--color-hover);
+    color: var(--color-strong);
+  }
+  &[aria-current="page"] {
+    background: var(--color-picked);
+    color: var(--color-strong);
+    font-weight: 500;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
@@ -77,12 +99,6 @@
     line-height: 1.25;
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
-  }
-  /* A link in a text. One that has a form of its own, as an entry of the menu, takes the line away. */
-  a {
-    color: var(--color-strong);
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
   :focus-visible {
     outline: 2px solid var(--color-focus);

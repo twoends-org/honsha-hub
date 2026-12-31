@@ -20,10 +20,7 @@
 <li>
   <a
     {href}
-    class={[
-      "flex h-10 items-center gap-2.5 rounded-lg px-2 no-underline hover:text-strong wide:h-7.5",
-      open ? "bg-picked font-medium text-strong" : "text-text hover:bg-hover",
-    ]}
+    class="flex h-10 items-center gap-2.5 quiet wide:h-7.5"
     aria-current={open ? "page" : undefined}
     onclick={onchoose}
   >

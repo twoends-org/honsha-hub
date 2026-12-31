@@ -30,7 +30,7 @@
 
 <a
   href="#content"
-  class="fixed top-2 left-2 z-10 -translate-y-14 rounded-lg bg-control px-3 py-2 no-underline shadow-control focus:translate-y-0"
+  class="fixed top-2 left-2 z-10 -translate-y-14 rounded-lg bg-control px-3 py-2 text-strong shadow-control focus:translate-y-0"
 >
   Go to the content
 </a>

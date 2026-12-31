@@ -15,12 +15,7 @@
 <nav aria-label="Where this page is" class="border-b border-line-soft px-4 wide:px-5">
   <ol class="flex h-12 items-center gap-2">
     <li>
-      <a
-        href={resolve("/")}
-        class="-ml-2 rounded-md px-2 py-1 text-muted no-underline hover:bg-hover hover:text-strong"
-      >
-        Overview
-      </a>
+      <a href={resolve("/")} class="-ml-2 quiet py-1 text-muted">Overview</a>
     </li>
     <li class="flex min-w-0 items-center gap-2" aria-current="page">
       <ChevronRight class="size-3.5 flex-none text-muted" />

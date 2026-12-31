@@ -11,6 +11,6 @@
   <h1>{title}</h1>
   <p class="mt-2 wrap-anywhere">{page.error?.message}</p>
   <p class="mt-4">
-    <a href={resolve("/")}>Go to the overview</a>
+    <a href={resolve("/")} class="link">Go to the overview</a>
   </p>
 </div>

@@ -86,8 +86,8 @@ brings Inter up to date.
    the criteria 2 to 7. Each is seen to fail first.
 8. **Inter.** The build then holds the Latin letters (73 KB) and those with the signs of other European languages (133 KB), which the browser asks
    for only where a text needs them.
-9. **Where a look is written**: that of a plain element, as a link in a text or the title of a page, once, in the base layer of `src/app.css`; a component for what has a structure or a
-   behaviour of its own, or is used in two places at least, as the round button; the classes of what is used once stay there. No page looks otherwise for it.
+9. **Where a look is written**: one that comes back with the same meaning, once and with a name, in `src/app.css`, as `link` and `quiet` for the links; a component only for what brings a
+   structure, a behaviour or words for a screen reader, as the round button; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
 10. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
