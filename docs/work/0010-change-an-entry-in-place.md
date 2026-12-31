@@ -123,7 +123,17 @@ Approved: the whole plan, with the trial on the home's backlog, 2026-12-31.
 
 ### What changed
 
-<what is true now, in a few lines>
+`honsha-hub backlog change <number> --sign <sign>` changes the title, the words, the project and what an open entry waits
+for, each alone or together, and its number stays; `honsha-hub backlog reopen <number>` opens a closed one again. `backlog
+show` prints the sign, a digest of the title, the text and the project: where the entry is another by now, nothing is
+written. A tracker has two calls more, `rewrite` and `reopen`, and `byHand` no longer. The messages of `backlog` and of
+`backlog start`, the skill `dispatch` and the documents name the commands where they named the host.
+
+The trial on the home's backlog, with gh and GitHub themselves: an entry opened for it had its title, words, project and
+what it waits for changed in one call, with quotes, `&`, `$HOME` and letters outside ASCII kept as they were given; a second
+change with the sign of before was refused; a wait was taken away; a wait for itself was refused; it was closed, opened
+again, and closed as dropped. `backlog` and `backlog show` said the new state each time. That a label typed by hand with a
+comma or a quote in it is taken away was tried on the stand-in of gh alone.
 
 ### Deviations
 
