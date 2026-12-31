@@ -101,7 +101,7 @@ stand there as the home held them on 2026-12-31 (compared byte by byte). Its che
 
 Tried by the session on 2026-12-31, on Windows:
 
-- Criterion 1: `pnpm dev` and the built app, each looked at in a browser.
+- Criterion 1: the app that `pnpm dev` starts was looked at in a browser, and Playwright opened the one that `pnpm build` makes, which is the same page.
 - Criterion 3: with each line of `hooks.server.ts` taken out in turn a test failed.
 - Criterion 5: the checks of the root passed with the packages of `portal/` installed, and its tests in the container, which has none.
 
