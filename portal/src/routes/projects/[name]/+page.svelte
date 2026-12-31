@@ -1,8 +1,11 @@
 <script lang="ts">
-  import ProjectHead from "#lib/components/ProjectHead.svelte";
+  import Mark from "#lib/components/Mark.svelte";
+  import PageHead from "#lib/components/PageHead.svelte";
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
 </script>
 
-<ProjectHead project={data.project.name} />
+{#snippet icon(large: boolean)}<Mark name={data.project.name} {large} />{/snippet}
+
+<PageHead title={data.project.name} underOverview {icon} />
