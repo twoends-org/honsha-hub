@@ -58,7 +58,7 @@ async function on(
       return Promise.resolve((clock.ms += ms));
     },
     run(program, args, more = {}) {
-      const here = args.at(-1) === "**/*.windows.test.ts" ? "of Windows" : "all";
+      const here = args.at(-1)?.endsWith("/*.windows.test.ts") === true ? "of Windows" : "all";
       const what = program === "docker" ? args.slice(0, args[0] === "desktop" ? 2 : 1).join(" ") : here;
       const inTurn = [answers[what] ?? []].flat();
       const answer = inTurn[ran.filter((each) => each.what === what).length] ?? inTurn.at(-1) ?? ended(1);
@@ -95,6 +95,8 @@ test("all the tests run in the container, which reads git's folder alone, and th
   );
   const inside = args.at(-3) ?? "";
   assert.match(inside, /^timeout --kill-after=10 600 node --test /m);
+  // The app of the portal is a package of its own, whose packages are not in the container.
+  assert.ok(inside.includes(" '{base,dev,modules}/**/*.test.ts' || status=$?"), inside);
   // A test that runs in neither place fails, and so do tests that end with docker's own status.
   assert.ok(inside.includes(" --test-reporter=./dev/skipped.ts ") && !inside.includes("=dot"), inside);
   assert.match(inside, /\n\[ "\$status" != 125 \] \|\| exit 1\nexit "\$status"$/);

@@ -32,6 +32,28 @@ jobs:
         run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  # The app of the portal, with packages of its own. The browser of its tests is the Edge that GitHub's machine holds.
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Take pnpm, at the version that package.json names and held to the digest that pnpm-lock.yaml keeps of it
+        run: |
+          mkdir "$RUNNER_TEMP/pnpm"
+          node dev/pnpm.ts "$RUNNER_TEMP/pnpm/pnpm.tgz"
+          tar --extract --gzip --file "$RUNNER_TEMP/pnpm/pnpm.tgz" --directory "$RUNNER_TEMP/pnpm" --strip-components 1 package/pnpm
+          echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
+      - name: Install the packages, from the lockfile as it is
+        run: pnpm --dir portal install --frozen-lockfile
+      - run: pnpm --dir portal check
+      - run: pnpm --dir portal test
+
   # The tests wait for the programs that they start, so each part of their files runs on a machine of its own. More parts
   # would take as long, since one file alone takes most of the time of its part. The coverage is not measured here: the
   # review of the change measures it, and holds the change to it.
@@ -50,16 +72,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }}
+      - run: node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }} "{base,dev,modules}/**/*.test.ts"
 
   # GitHub takes a required job that was skipped for one that passed, so this one runs however the others ended.
   check:
-    needs: [scripts, tests]
+    needs: [scripts, portal, tests]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - run: test "$SCRIPTS" = success && test "$TESTS" = success
+      - run: test "$SCRIPTS" = success && test "$PORTAL" = success && test "$TESTS" = success
         env:
           SCRIPTS: ${{ needs.scripts.result }}
+          PORTAL: ${{ needs.portal.result }}
           TESTS: ${{ needs.tests.result }}

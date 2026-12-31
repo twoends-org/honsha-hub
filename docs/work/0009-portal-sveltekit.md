@@ -87,7 +87,7 @@ Each is designed with the person before it is planned, on a page that runs with 
 5. The change of place: the build in the repository, which the pipeline makes again and compares, with the licences of what it holds; `honsha-hub portal` opens the new page with nothing to
    install; the old page, the Italian words and the choice of the language go. With it the entry 0024 is done.
 
-Writes: portal/, dev/, .github/workflows/check.yml, .prettierignore, package.json, honsha.json, CLAUDE.md, docs/
+Writes: portal/, dev/, .github/workflows/check.yml, .prettierignore, knip.json, package.json, honsha.json, CLAUDE.md, docs/
 
 Approved: 2026-12-31, the plan of the skeleton alone, with the works that follow in the order that they are listed, which may change after each.
 
@@ -95,15 +95,25 @@ Approved: 2026-12-31, the plan of the skeleton alone, with the works that follow
 
 ### What changed
 
-<what is true now, in a few lines>
+`portal/` holds an app of SvelteKit that starts and shows an empty page with its title. It follows the baselines `typescript-7` and `sveltekit-3`, whose fourteen files
+stand there as the home held them on 2026-12-31 (compared byte by byte). Its checks and tests are in `honsha verify` and in a job `portal` of the pipeline, for which `check` waits.
+`honsha-hub portal` opens the page that it opened before: no file of `modules/portal/` is touched.
+
+Tried by the session on 2026-12-31, on Windows:
+
+- Criterion 1: `pnpm dev` and the built app, each looked at in a browser.
+- Criterion 3: with each line of `hooks.server.ts` taken out in turn a test failed.
+- Criterion 5: the checks of the root passed with the packages of `portal/` installed, and its tests in the container, which has none.
 
 ### Deviations
 
-none
+- `knip.json` is written too: knip takes each test that it finds for one of the root's, those of `portal/` among them.
+- The alias `#lib` is not in `portal/package.json` yet: knip refuses it until a module stands in `src/lib/`.
 
 ### Left over
 
-nothing
+- `honsha-hub baseline` looks at the root of a project alone: nothing says where `portal/` leaves its baselines.
+- The app has no icon, so the browser asks for `/favicon.ico` and is told that it is not there. It comes with the frame, and the test in the browser then stops passing it over.
 
 ### Review
 

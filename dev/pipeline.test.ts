@@ -53,12 +53,15 @@ test("each job has ten minutes at most, where the host would give it six hours",
 
 test("the pipeline does what the commands of `verify` do, the tests in parts that together are all of them", () => {
   // A command that is added there goes in the pipeline too, and then here.
-  assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts"]);
+  const ofPortal = ["pnpm --dir portal check", "pnpm --dir portal test"];
+  assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts", ...ofPortal]);
+  for (const command of ofPortal)
+    assert.ok(`${linesOfJob.get("portal")}\n`.includes(`\n      - run: ${command}\n`), command);
   assert.match(linesOfJob.get("scripts") ?? "", /^ {6}- run: pnpm check$/m);
   const tests = linesOfJob.get("tests") ?? "";
   assert.match(
     tests,
-    /^ {6}- run: node --test --test-shard=\$\{\{ matrix\.part \}\}\/\$\{\{ strategy\.job-total \}\}$/m,
+    /^ {6}- run: node --test --test-shard=\$\{\{ matrix\.part \}\}\/\$\{\{ strategy\.job-total \}\} "\{base,dev,modules\}\/\*\*\/\*\.test\.ts"$/m,
   );
   // Another key would make more jobs, by whose number the files are divided, and no more parts.
   const [, listed = ""] = /^ {6}matrix:\n {8}part: \[(.+)\]\n {4}\w/m.exec(tests) ?? [];

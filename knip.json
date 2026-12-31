@@ -12,5 +12,6 @@
     "{base,modules,dev}/**/*.test.ts"
   ],
   "ignoreBinaries": ["script"],
+  "ignore": ["portal/**"],
   "project": ["{base,modules,dev}/**/*.{ts,mjs}"]
 }

@@ -5,7 +5,7 @@
 - **Kind**: a plugin of Claude Code: a command line, four skills and two hooks. It has no agent.
 - **Stack**: TypeScript that Node.js 26 runs as it is, with no build and no package at run time. pnpm installs what
   only checks the scripts: TypeScript 7, oxlint, knip and Prettier. The tests run with `node --test`, all of them in
-  Linux and some on Windows too.
+  Linux and some on Windows too. The app in `portal/`, which no command uses yet, has packages, checks and tests of its own.
 - **Entry points**: `honsha-hub <command>`, by the launchers of `bin/`, which start `base/start.mjs`; the skills `start`,
   `dispatch`, `cross-review` and `due`; the two hooks of `hooks/hooks.json`; and the script of the portal in a user's home directory,
   which starts `base/start.mjs` of the version that is installed: where that file moves, each one already written fails. One of the hooks runs at the start of a session,
@@ -29,6 +29,10 @@
   its competences, its commands, what it keeps in the home, what it says of the machine, and the runs that it offers for a
   schedule. The [README](../../README.md) says what each one does.
 - `dev/`: the tests of the whole, and `tests.ts`, which runs all the tests, in a container where the machine is not Linux.
+- `portal/`: an app of SvelteKit, empty for now, that is to take the place of the page that the module `portal` makes. It is a package of its own, with its own
+  lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it, and the checks and the
+  tests of the root do not read it. Its pages run the app's own scripts and no other, and load nothing from outside, by the policy in `sveltekit.base.ts`; every other
+  answer has a closed one, by `src/hooks.server.ts`.
 
 Two rules, which `dev/shape.test.ts` holds: the base imports no module and has no file that one module alone uses; a
 module imports the base and its own files alone. What two modules need of each other goes through the base: `backlog` asks
