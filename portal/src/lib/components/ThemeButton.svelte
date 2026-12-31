@@ -19,5 +19,5 @@
   title="Light or dark"
   onclick={turn}
 >
-  <Contrast class="size-4 [&>path]:fill-current" />
+  <Contrast class="size-4 [&_path]:fill-current" />
 </button>
