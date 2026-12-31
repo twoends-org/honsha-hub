@@ -110,7 +110,9 @@ stand there as the home held them on 2026-12-31 (compared byte by byte), but for
 Tried by the session on 2026-12-31, on Windows:
 
 - Criterion 1: the app that `pnpm dev` starts was looked at in a browser, and Playwright opened the one that `pnpm build` makes, which is the same page.
+- Criterion 2: the files were compared with the home's again after the last correction. All are the same but `portal/pnpm-workspace.yaml`, and the change touches none of the root's.
 - Criterion 3: with each line of `hooks.server.ts` taken out in turn a test failed.
+- Criterion 4: the host's rules on `main`, read on that day, ask for the job `check`, and for a branch that is up to date.
 - Criterion 5: the checks of the root passed with the packages of `portal/` installed, and its tests in the container, which has none.
 
 ### Deviations
