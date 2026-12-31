@@ -1,10 +1,12 @@
 # 0010 Change an entry of the backlog in place, and open a closed one again
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0010-change-an-entry-in-place
 - Reference: entry 0034
 - Opened: 2026-12-31T19:46+01:00
+- Closed: 2026-12-31T20:16+01:00
+- Development: 0h 30m
 
 ## Intent
 
@@ -152,8 +154,32 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on 53c4b35: reviewer fail (5 medium, 2 low); security-reviewer pass (1 low)
+- Round 2, on 708e6f7: reviewer fail (2 medium); security-reviewer pass
+- Round 3, on 3edc3a7: reviewer pass (1 medium, 2 low), 2 criteria not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [medium, pre-existing] modules/github-issues/github-issues.ts:57 — the labels of the priority and `started` (line 58) are read by their exact letters, while the one of a project no longer is. This rests on what I know of GitHub. Where the repository holds a label `Started` that a hand made, `backlog start 1` says that the entry is started, GitHub puts `Started` on the issue, and the list names the entry as the next one again. The scope leaves the priority and this mark out.
+> 2. [low, pre-existing] modules/backlog/words.ts:24 — `--intent - < <file>` cannot be typed in PowerShell, which keeps the sign `<` for itself and stops with an error, and a pipe is refused at line 22. So a session whose only shell is PowerShell has no way to give words from a file, though `modules/backlog/skills/dispatch/SKILL.md:29-30` now asks for that in a change, beside a line that names PowerShell. It fails loudly and writes nothing. `backlog add` had the same limit before.
+> 3. [low] modules/backlog/dispatch.test.ts:1 — the comment that opens the file lists what its tests hold of the skill, and the new test on how a title is quoted (line 49) is not in it. That test also does not hold the words "a curved one too" of `modules/backlog/skills/dispatch/SKILL.md:31`, which PowerShell needs for a title with a curved apostrophe.
+
+**reviewer**: what it saw of the security goes in no commit. Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0010-change-an-entry-in-place/reviewer-report.md`.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0010-change-an-entry-in-place/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `pnpm --dir portal check`: passed
+- `pnpm --dir portal test`: passed
+- `verify` took 2m 0s, on the machine that ran it
+- coverage: the tests run 100% of the 486 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `base/cli.test.ts`, `base/cli.windows.test.ts`, `dev/trackers.test.ts`, `modules/backlog/commands.test.ts`, `modules/backlog/dispatch.test.ts`, `modules/backlog/entries.test.ts`, `modules/github-issues/github-issues.test.ts`
+- criterion 1, not verified by the review: not verifiable from the code — all but one part is met. `modules/backlog/module.ts:120-139` takes the options and the sign, and `differing` (`modules/backlog/commands.ts:363-394`) writes only what differs. Tests hold each part alone, all together and `--after none` (`modules/backlog/commands.test.ts:365`, `:405`, `base/cli.test.ts:302`), and words from a file (`base/cli.windows.test.ts:169-173`). What I could not see is that the real gh takes the old project's label away when its name comes in quotes (`modules/github-issues/gh.ts:299`, `:313`): only the stand-in shows it (`modules/github-issues/standin.ts:31`). I expect it from what I know of gh. The proof would be the trial on the home's backlog that the plan names.
+- criterion 5, not verified by the review: not verifiable from the code — the unreadable line, no project and several projects are put right in the tests (`modules/backlog/commands.test.ts:521`, `modules/github-issues/github-issues.test.ts:201`, `:237`). Two parts rest on the stand-in alone: that gh takes away the labels named in quotes, as in 1, and that it finds `project:Shop` where `project:shop` is added. The second matters for an entry of no project in a repository that already holds such a label. The proof would be a trial on a repository of GitHub that holds one.
+
+Verified on commit 9e50e17 by `honsha work check`, and closed on 2026-12-31 by `honsha work close`.
