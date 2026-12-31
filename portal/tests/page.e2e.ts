@@ -110,6 +110,29 @@ test("by keyboard the first stop leads past the menu, and the menu to a page, wi
   await expect(page).toHaveURL("/projects/Atlas");
 });
 
+test("Latin letters are in the app's own Inter, and those that it lacks in a font of the system", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("DOM.enable");
+  await devtools.send("CSS.enable");
+  const fontsOf = async (text: string): Promise<{ inter: boolean; own: boolean }[]> => {
+    await page.getByRole("heading", { level: 1 }).evaluate(async (heading, words) => {
+      heading.textContent = words;
+      await document.fonts.load("600 25px 'Inter Variable'", words);
+      // The browser says which fonts it drew with once it laid the words out.
+      heading.getBoundingClientRect();
+    }, text);
+    const { root } = await devtools.send("DOM.getDocument");
+    const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector: "h1" });
+    const { fonts } = await devtools.send("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts.map(({ familyName, isCustomFont }) => ({ inter: familyName.startsWith("Inter"), own: isCustomFont }));
+  };
+  expect(await fontsOf("Overview")).toEqual([{ inter: true, own: true }]);
+  expect(await fontsOf("Łódź, Čeština")).toEqual([{ inter: true, own: true }]);
+  expect(await fontsOf("Обзор")).toEqual([{ inter: false, own: false }]);
+});
+
 test("the theme that was chosen is on the page as the server writes it, and holds on the others", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
