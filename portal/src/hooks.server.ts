@@ -1,6 +1,6 @@
 // What the answers of the app's routes say to the browser beside their content. SvelteKit gives the pages the policy of
 // `sveltekit.base.ts`, and every other answer that a route gives has a closed one here. The files of the build, and what
-// SvelteKit answers before it looks for a route, do not pass through here.
+// SvelteKit answers before it calls `handle`, do not pass through here.
 
 import type { Handle } from "@sveltejs/kit/hooks";
 

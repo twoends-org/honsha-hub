@@ -56,7 +56,7 @@ it goes and comes back as it was given.
    words, a whole organization too: `backlog add` says it to the person. Where a call to open one failed after it was
    started, say that the thing may be there all the same.
 7. Add tests of your own for how you read the host's answers, as `modules/github-issues/gh.test.ts`.
-8. Add the module to the table of `README.md`, and run `node --test` and
+8. Add the module to the table of `README.md`, and run `pnpm test` and
    `pnpm check`.
 
 The tests reach no host: they prove that the module keeps the contract, and not that the host answers as you expect. Try it

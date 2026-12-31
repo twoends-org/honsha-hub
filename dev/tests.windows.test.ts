@@ -27,17 +27,17 @@ const WELL = ended(0, "linux 33 1000\n");
 const OFF = ended(1, " 0 0\n", "no such pipe\n");
 const STARTING = ended(0, " 0 0\n", "the engine is starting\n");
 
-/**
- * `docker` gives how each program ends, by docker's first word, or its first two for Docker Desktop, or by `all` and
- * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
- * Desktop unless it says so, and the clock moves by the pauses alone. `meanwhile` is what happens in the first of them.
- */
 /** Which tests run on this machine, by the last word that node is given: none of the app of the portal, which has its own. */
 const HERE: Record<string, string> = {
   "{base,dev,modules}/**/*.test.ts": "all",
   "{base,dev,modules}/**/*.windows.test.ts": "of Windows",
 };
 
+/**
+ * `docker` gives how each program ends, by docker's first word, or its first two for Docker Desktop, or by `all` and
+ * `of Windows` for the tests that run here: with a list, one after the other, and then as the last. There is no Docker
+ * Desktop unless it says so, and the clock moves by the pauses alone. `meanwhile` is what happens in the first of them.
+ */
 async function on(
   platform: NodeJS.Platform,
   docker: Record<string, Ended | Ended[]> = {},
