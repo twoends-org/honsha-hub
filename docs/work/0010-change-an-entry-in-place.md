@@ -132,8 +132,9 @@ written. A tracker has two calls more, `rewrite` and `reopen`, and `byHand` no l
 The trial on the home's backlog, with gh and GitHub themselves: an entry opened for it had its title, words, project and
 what it waits for changed in one call, with quotes, `&`, `$HOME` and letters outside ASCII kept as they were given; a second
 change with the sign of before was refused; a wait was taken away; a wait for itself was refused; it was closed, opened
-again, and closed as dropped. `backlog` and `backlog show` said the new state each time. That a label typed by hand with a
-comma or a quote in it is taken away was tried on the stand-in of gh alone.
+again, and closed as dropped. `backlog` and `backlog show` said the new state each time. Tried on the stand-in of gh alone,
+with no proof on GitHub: that a label typed by hand with a comma or a quote in it is taken away, and, of the fifth
+criterion, that an entry is given to `shop` where the repository holds `project:Shop`.
 
 ### Deviations
 

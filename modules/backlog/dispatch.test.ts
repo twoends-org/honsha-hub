@@ -45,3 +45,8 @@ test("a folder is looked at by the command alone, and no command of git is typed
   assert.match(skill, /`honsha-hub backlog look <folder>`/);
   assert.doesNotMatch(skill, /`git /);
 });
+
+test("a title is quoted as each shell takes an apostrophe, and the words of an entry come from a file", () => {
+  assert.match(skill, /A title goes in single quotes, .+ `'\\''` in Bash, and doubled in PowerShell/s);
+  assert.match(skill, /Words that are given .+ come from a file\./s);
+});
