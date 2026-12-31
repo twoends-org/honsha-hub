@@ -21,8 +21,7 @@ on 2026-12-31, on three drafts with invented data, and decided:
 - The mark of Honsha is a placeholder, a small torii, until an entry of its own gives the real one.
 - Which information a page shows is decided one step at a time, in the works that follow.
 
-It also takes the two exceptions out of `portal/pnpm-workspace.yaml`, as the work 0009 left it to do, and brings
-the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
+It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
 
 ## Scope
 
@@ -40,6 +39,7 @@ Out:
 - Real data. The projects in the menu are invented, in one file that the work of the real data takes away.
 - The portal that `honsha-hub portal` opens stays as it is, and so do its words.
 - The build in the repository.
+- The two exceptions of `portal/pnpm-workspace.yaml`, which cannot go before 2027-01-01 at 22:29, and a newer version of Inter.
 
 ## Acceptance criteria
 
@@ -54,16 +54,16 @@ Out:
 5. All of it can be done by keyboard, with a focus that is seen, and the first stop of the Tab leads past the menu to the content.
 6. The text is in Inter, from a file of the app, for Latin letters; the letters that this file lacks are of the system. Nothing is asked of another address.
 7. On every kind of page, in light and in dark, at a phone's width too, axe finds no fault and the policy refuses nothing.
-8. `portal/pnpm-workspace.yaml` holds no exception, and each file of the baselines `typescript-7` and `sveltekit-3` in `portal/` is as the home holds it. The home is outside the repository: the
-   Outcome says when they were compared, and with which commit of it.
+8. Each file of the baselines `typescript-7` and `sveltekit-3` in `portal/` is as the home holds it, but for the two exceptions at the end of `portal/pnpm-workspace.yaml`, which
+   stay until the next change of the packages. The home is outside the repository: the Outcome says when they were compared, and with which commit of it.
 9. The coverage report that `honsha.json` names holds the lines of `portal/src/` too.
 
 ## Plan
 
 Lane planned: new dependencies, and a design with more than one way.
 
-**When.** The two exceptions can go from 2027-01-01 at 22:29, Italian time, and the version of Inter below can be installed from 16:15 of that day. All else can be built before, so
-those two are the last steps.
+**When.** All of it on 2026-12-31, with the version of Inter that is seven days old on that day. The first change of the packages after 2027-01-01 takes the two exceptions out and
+brings Inter up to date.
 
 **Steps**
 
@@ -82,7 +82,7 @@ those two are the last steps.
 6. **The icon of the page**, an SVG of the placeholder; the test in the browser no longer passes over `/favicon.ico`.
 7. **The tests**: the theme and the pages as the server makes them, by Vitest in Node.js; the menu on a narrow window and the change of the theme, by Vitest in the browser; and by Playwright, on the build,
    the criteria 2 to 7. Each is seen to fail first.
-8. **Inter, and the exceptions out**, on the day above. The build then holds the Latin letters (75 KB) and those with the signs of other European languages (131 KB), which the browser asks
+8. **Inter.** The build then holds the Latin letters (73 KB) and those with the signs of other European languages (133 KB), which the browser asks
    for only where a text needs them.
 9. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
@@ -90,7 +90,7 @@ those two are the last steps.
 
 | Package                                             | Version         | Of         | Licence | For                                   |
 | --------------------------------------------------- | --------------- | ---------- | ------- | ------------------------------------- |
-| `@fontsource-variable/inter`                        | 6.0.0           | 2026-12-25 | OFL-1.1 | The type                              |
+| `@fontsource-variable/inter`                        | 5.3.2           | 2026-12-12 | OFL-1.1 | The type                              |
 | `@iconify-json/lucide`                              | 1.2.169         | 2026-12-22 | ISC     | The icons, as the baseline says       |
 | `@vitest/coverage-v8`, `@vitest/browser-playwright` | 5.1.2, as Vitest | 2026-11-25 | MIT     | The coverage, the tests in a browser |
 | `vitest-browser-svelte`                             | 3.1.0           | 2026-09-04 | MIT     | The same                              |
@@ -117,21 +117,37 @@ They take the place of the list of the work 0009. Each is designed with the pers
 
 Writes: portal/, dev/, honsha.json, docs/
 
-Approved: the whole plan, with the files of the baseline brought level, 2026-12-31.
+Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
+brought up to date once it can be; so the two exceptions stay for the change that does it.
 
 ## Outcome
 
 ### What changed
 
-<what is true now, in a few lines>
+The app in `portal/` has its frame: a menu at the side, or behind a button on a narrow window; the overview, a page for each project and one for the home, each with its head alone; a page for an
+address that there is none of; light and dark; and Inter, from its own files. The projects are invented (`src/lib/server/invented.ts`). `honsha-hub portal` opens the page that it opened before: no file
+of `modules/portal/` is touched.
+
+The coverage counts the app's own code too: `dev/coverage.ts`, the last command of `verify`, adds the app's report to the root's.
+
+Tried by the session on 2026-12-31, on Windows:
+
+- Criteria 1 to 7: by the tests, which run in Edge on the built app too, and by looking at the pages in light, in dark and at a phone's width. Eight parts of the frame were taken out or changed one at a time, and each
+  time a test failed.
+- Criterion 3: no test starts the app at another port. A cookie is kept by the address and not by the port, and has a year.
+- Criterion 8: the files were compared with the home's at its commit 2de05ab, the last one that changes the two baselines. `portal/pnpm-workspace.yaml` alone differs, by the two exceptions.
 
 ### Deviations
 
-none
+- The whole page scrolls, with the menu held at its side, where on the draft the panel alone did: so the browser finds again the point of a page to which somebody goes back.
+- `dev/pipeline.test.ts` lets the pipeline pass over `dev/coverage.ts`, since the pipeline measures no coverage.
 
 ### Left over
 
-nothing
+- The first change of the packages after 2027-01-01 takes the two exceptions out of `portal/pnpm-workspace.yaml`, and brings Inter up to date.
+- The tests in the browser take the port 4173: two sessions that run them at once on one machine have the second one fail, and pass once run again.
+- `honsha-hub baseline` looks at the root of a project alone: nothing says where `portal/` leaves its baselines.
+- The real icon of a project is read from a file of the project, which `docs/project/vision.md` leaves out today: the work on the page of a project puts it to the person.
 
 ### Review
 
