@@ -40,7 +40,8 @@ Out:
 3. The policy of the page lets it run the app's own scripts alone and load nothing from another address. A test in a browser finds nothing that the policy refused, and no
    fault of accessibility.
 4. The checks and the tests of the app run in `honsha verify` and in the pipeline, and a change that fails one cannot be merged.
-5. The checks and the tests of the root read nothing of `portal/`, and pass with its packages installed and without.
+5. The checks and the tests of the root read nothing of `portal/`, but for the test of the packages, which holds the settings and the version of pnpm there, and pass with its
+   packages installed and without.
 6. `honsha-hub portal` opens the same page as before.
 
 ## Plan
@@ -96,6 +97,7 @@ Writes: portal/, dev/, .github/workflows/check.yml, .prettierignore, knip.json, 
 
 Approved: 2026-12-31, the plan of the skeleton alone, with the works that follow in the order that they are listed, which may change after each. On the same day:
 the two corrected versions that are younger than seven days, by an exception for each, and the rule of the project that allows it.
+And that the criterion 5 leaves out the test of the packages, as the step 4 asks.
 
 ## Outcome
 
