@@ -1,1 +1,54 @@
 @import "tailwindcss" source("./");
+
+/* What each colour is for, as it is in the light and in the dark. Tailwind's own go, so that no component names one by its value. */
+@theme {
+  --color-*: initial;
+  --color-ground: light-dark(#f3f3f4, #08090a);
+  --color-panel: light-dark(#fdfdfd, #0f1011);
+  --color-control: light-dark(#fff, #1b1c1e);
+  --color-line: light-dark(rgb(12 14 20 / 0.1), rgb(255 255 255 / 0.08));
+  --color-line-soft: light-dark(rgb(12 14 20 / 0.06), rgb(255 255 255 / 0.05));
+  --color-hover: light-dark(rgb(12 14 20 / 0.028), rgb(255 255 255 / 0.035));
+  --color-picked: light-dark(rgb(12 14 20 / 0.055), rgb(255 255 255 / 0.06));
+  --color-veil: rgb(0 0 0 / 0.45);
+  --color-strong: light-dark(#141517, #f7f8f8);
+  --color-text: light-dark(#383b42, #d0d6e0);
+  --color-muted: light-dark(#62666f, #8a8f98);
+  --color-focus: light-dark(#4f5bd5, #8f9bff);
+  --color-grave: light-dark(#c4353c, #f2777a);
+  --color-due: light-dark(#94650a, #e6b450);
+  --color-unknown: light-dark(#62666f, #8a8f98);
+  --color-seal: light-dark(#1a1b1e, #e6e7e9);
+  --color-on-seal: light-dark(#fff, #101112);
+  --shadow-control:
+    0 0 0 1px light-dark(rgb(12 14 20 / 0.11), rgb(255 255 255 / 0.11)),
+    0 1px 1px light-dark(rgb(12 14 20 / 0.07), rgb(0 0 0 / 0.35));
+  --font-sans: system-ui, sans-serif;
+  --breakpoint-wide: 56.25rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-text);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+}

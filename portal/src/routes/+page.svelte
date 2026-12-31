@@ -1,3 +1,5 @@
-<svelte:head><title>Honsha</title></svelte:head>
+<svelte:head><title>Overview · Honsha</title></svelte:head>
 
-<main><h1>Honsha</h1></main>
+<h1 class="px-4 pt-6 text-[1.5625rem] leading-tight font-semibold tracking-tight text-strong wide:px-7 wide:pt-10">
+  Overview
+</h1>

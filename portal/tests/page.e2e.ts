@@ -1,36 +1,120 @@
-// The built app in a browser: its page opens and starts, asks nobody but its own server, and has no fault that axe finds.
+// The built app in a browser: its pages open and start, ask nobody but its own server, have no fault that axe finds, and
+// can be used on a phone and by keyboard.
 
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test("the empty portal starts, with nothing refused by its policy, asked of another address or hard to reach", async ({
-  baseURL,
+/** One of each kind, and an address of none. */
+const PAGES = [
+  { path: "/", heading: "Overview", status: 200 },
+  { path: "/projects/Cinder", heading: "Cinder", status: 200 },
+  { path: "/home", heading: "The home", status: 200 },
+  { path: "/projects/Another", heading: "There is no such page", status: 404 },
+  { path: "/another", heading: "There is no such page", status: 404 },
+];
+const PHONE = { width: 360, height: 700 };
+const groundOf = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+/** SvelteKit adds it once the script of the page has started. */
+const started = (page: Page): Promise<void> => expect(page.locator("#svelte-announcer")).toBeAttached();
+
+for (const { path, heading, status } of PAGES) {
+  test(`${path} opens in the frame, with nothing refused, asked of another address or hard to reach`, async ({
+    baseURL,
+    page,
+  }) => {
+    const troubles: string[] = [];
+    const asked = new Set<string>();
+    page.on("console", (said) => {
+      // The browser says so of the page itself, whose status is looked at below.
+      const isPage = status === 404 && said.location().url === `${baseURL}${path}`;
+      if (["error", "warning"].includes(said.type()) && !isPage) troubles.push(said.text());
+    });
+    page.on("pageerror", (error) => troubles.push(error.message));
+    page.on("request", (request) => asked.add(new URL(request.url()).origin));
+
+    const answer = await page.goto(path);
+    await started(page);
+    expect(answer?.status()).toBe(status);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page).toHaveTitle(`${heading} · Honsha`);
+    const menu = page.getByRole("navigation", { name: "Portal" });
+    await expect(menu.getByRole("link")).toHaveCount(9);
+    await expect(menu.locator("[aria-current=page]")).toHaveText(
+      status === 200 ? [new RegExp(`^\\W*\\w?\\W*${heading}`)] : [],
+    );
+
+    const policy = answer?.headers()["content-security-policy"] ?? "";
+    expect(policy).toMatch(/^default-src 'none'; /);
+    expect(policy).toMatch(/script-src 'self' 'nonce-[^']+'; /);
+    expect(policy).toContain("frame-ancestors 'none'");
+
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const viewport of [{ width: 1280, height: 800 }, PHONE]) {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize(viewport);
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }
+    expect([...asked]).toEqual([baseURL]);
+    expect(troubles).toEqual([]);
+  });
+}
+
+test("on a phone the menu opens over the page, has no fault, and leads to a page", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+  await drawer.getByRole("link", { name: "Fjord" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL("/projects/Fjord");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+});
+
+test("by keyboard the first stop leads past the menu, and the menu to a page, with a focus that is seen", async ({
   page,
 }) => {
-  const troubles: string[] = [];
-  const asked = new Set<string>();
-  page.on("console", (said) => {
-    // The browser asks for it by itself: the portal has no icon yet.
-    const isIcon = said.location().url === `${baseURL}/favicon.ico`;
-    if (["error", "warning"].includes(said.type()) && !isIcon) troubles.push(said.text());
-  });
-  page.on("pageerror", (error) => troubles.push(error.message));
-  page.on("request", (request) => asked.add(new URL(request.url()).origin));
+  await page.goto("/");
+  await started(page);
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Go to the content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
 
-  const answer = await page.goto("/");
-  // SvelteKit adds it once the script of the page has started.
-  await expect(page.locator("#svelte-announcer")).toBeAttached();
-  await expect(page).toHaveTitle("Honsha");
-  await expect(page.locator("main")).toHaveText("Honsha");
+  await page.goto("/");
+  await started(page);
+  // The one that leads past the menu, the overview, and the first project.
+  for (const _ of [1, 2, 3]) await page.keyboard.press("Tab");
+  const project = page.getByRole("link", { name: "Atlas" });
+  await expect(project).toBeFocused();
+  await expect(project).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/projects/Atlas");
+});
 
-  const policy = answer?.headers()["content-security-policy"] ?? "";
-  expect(policy).toMatch(/^default-src 'none'; /);
-  expect(policy).toMatch(/script-src 'self' 'nonce-[^']+'; /);
-  expect(policy).toContain("frame-ancestors 'none'");
-  expect([...asked]).toEqual([baseURL]);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-  expect(troubles).toEqual([]);
+test("the theme that was chosen is on the page as the server writes it, and holds on the others", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await started(page);
+  const light = await groundOf(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const dark = await groundOf(page);
+  expect(dark).not.toBe(light);
+  await page.getByRole("button", { name: "Change between light and dark" }).click();
+  expect(await groundOf(page)).toBe(light);
+
+  const answer = await page.goto("/home");
+  expect(await answer?.text()).toContain('<html lang="en" data-theme="light">');
+  expect(await groundOf(page)).toBe(light);
 });
 
 test("the browser refuses a script and an image that are not the portal's own", async ({ page }) => {
@@ -52,5 +136,5 @@ test("the browser refuses a script and an image that are not the portal's own", 
     return found.toSorted();
   });
   expect(refused).toEqual(["img-src", "script-src-elem"]);
-  await expect(page).toHaveTitle("Honsha");
+  await expect(page).toHaveTitle("Overview · Honsha");
 });
