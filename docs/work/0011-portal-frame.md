@@ -86,9 +86,9 @@ brings Inter up to date.
    the criteria 2 to 7. Each is seen to fail first.
 8. **Inter.** The build then holds the Latin letters (73 KB) and those with the signs of other European languages (133 KB), which the browser asks
    for only where a text needs them.
-9. **Where a look is written**: one that comes back with the same meaning, once and with a name, in `src/app.css`, as `link` and `quiet` for the links; a component only for what brings a
-   structure, a behaviour or words for a screen reader, as the round button; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
-10. **The entry of the menu and the sign**: an entry leads to a project, which has its mark, or to a page with an icon of the library, and the types refuse anything between; how it stands is always
+9. **Where a look is written**: one that comes back with the same meaning, once and with a name, in `src/app.css`, as `link` and `quiet` for the links; a
+   piece that is used in one place is a snippet there, and a component once a second place needs it or where it has a behaviour of its own; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
+10. **The entry of the menu and the sign**: both are snippets of the menu, the one place that uses them; how an entry stands is always
    said, by `null` where there is nothing to say. The frame closes its menu by itself, with nothing handed down for it. The signs are Lucide's, with words of their own each. No linter is turned off where there is another way.
    The home goes by the name of its folder, with the icon of a folder of git, beside the overview and not among the projects: the word alone, with a house, reads as the first page of a site.
 11. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.

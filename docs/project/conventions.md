@@ -28,9 +28,10 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
   they lack of a new command, or of a path that `init` does not make.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - In the app in `portal/`, a look that comes back with the same meaning has a name, and is written once in `src/app.css`: a colour in the theme, more than that in
-  an `@utility`, as `link` and `quiet` for the links. The title of a page has its look on `h1`, in the base layer. A component is made only for what brings a structure, a behaviour
-  or words for a screen reader that would be written again, as the round button: never for a link, a title or a paragraph. All else is classes where it is used. What decides is whether
-  a change of the one has to change the other too.
+  an `@utility`, as `link` and `quiet` for the links. The title of a page has its look on `h1`, in the base layer. What decides is whether
+  a change of the one has to change the other too. All else is classes where it is used.
+- In the app in `portal/`, a piece that is used in one place is a snippet in the file that uses it, as an entry of the menu. Once a second place needs it, it is weighed whether it becomes a
+  component. One that has a behaviour of its own, and not a structure alone, is a component from the start, as the button of the theme. A link, a title or a paragraph is never one.
 - In the app in `portal/`, no comment turns a rule of a linter or of the types off where the code can be written so that the rule holds. One that stays says beside it why there is no other way.
 - `docs/` is left out of Prettier.
 - Whoever installs the plugin receives `main`, so it moves only by a pull request that the pipeline passed: the host's rule on
