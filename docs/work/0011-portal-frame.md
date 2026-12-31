@@ -1,10 +1,12 @@
 # 0011 Build the frame of the portal, with its menu
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0011-portal-frame
 - Reference: entry 0024
 - Opened: 2026-12-31T20:45+01:00
+- Closed: 2026-12-31T21:47+01:00
+- Development: 1h 03m
 
 ## Intent
 
@@ -153,8 +155,30 @@ Tried by the session on 2026-12-31, on Windows:
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on 0e5096a: reviewer fail (5 medium, 5 low); security-reviewer pass
+- Round 2, on 67b4ced: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] portal/tests/page.e2e.ts:7 — The comment says "One of each kind, and an address of none", but the list now has three addresses of none. Nothing says why the one of sixty letters is there: it is the only row that holds the correction of the sideways scroll at 360 pixels. Beside `/projects/Another` it looks like a repetition, and whoever takes it out loses that guard with every test passing. A few words with the reason would do.
+
+**security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0011-portal-frame/security-reviewer-report.md`.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- osv-scanner: no dependency with a known vulnerability
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `pnpm --dir portal check`: passed
+- `pnpm --dir portal test`: passed
+- `node dev/coverage.ts`: passed
+- `verify` is `pnpm check`, `node dev/tests.ts`, `pnpm --dir portal check`, `pnpm --dir portal test`, `node dev/coverage.ts` in this commit's profile, and `pnpm check`, `node dev/tests.ts`, `pnpm --dir portal check`, `pnpm --dir portal test` in the merged one
+- `verify` took 2m 26s, on the machine that ran it
+- coverage: the tests run 94% of the 130 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/coverage.test.ts`, `dev/pipeline.test.ts`, `portal/playwright.config.ts`, `portal/src/hooks.server.test.ts`, `portal/src/lib/components/frame.svelte.test.ts`, `portal/src/lib/components/frame.test.ts`, `portal/src/lib/theme.test.ts`, `portal/src/routes/pages.test.ts`, `portal/tests/page.e2e.ts`, `portal/vite.config.ts`
+- changed since the plan was approved, in commit b9e08be: Intent, Scope, Acceptance criteria, Plan
+- criterion 8, not verified by the review: not verifiable from the code — The home is outside the repository, so whether each file of the two baselines is as the home holds it cannot be seen here. The proof would be the comparison, with its commit, in the Outcome of the work. The two exceptions do stand at the end of `portal/pnpm-workspace.yaml`, as the criterion allows.
+
+Verified on commit 3121308 by `honsha work check`, and closed on 2026-12-31 by `honsha work close`.
