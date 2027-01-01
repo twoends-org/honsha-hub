@@ -131,8 +131,55 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
   // The panel begins 8 pixels from the left and from the top; the middle of the pill is 38 from the bottom.
   await expect.poll(() => cut(page)).toMatch(/at 172px 654px\)$/);
-  expect(await page.evaluate(() => document.documentElement.dataset.over)).toBe("2");
+  expect(await page.evaluate(() => document.documentElement.dataset.over)).toBe("3");
   await expect.poll(isInPill).toBe(true);
+});
+
+test("the edge of a wave and the page that it uncovers go by one number, and of the menu nothing is drawn again", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  await expect.poll(() => moving(page)).toBe(0);
+  // All that moves, from the first frame of the wave to its last.
+  const seen = page.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const moves = new Set<string>();
+        let isPassing = false;
+        const look = (): void => {
+          const all = document.getAnimations();
+          const now = all.some(
+            ({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === "::view-transition-new(panel)",
+          );
+          if (isPassing && !now) {
+            done([...moves].toSorted());
+            return;
+          }
+          isPassing = now;
+          for (const move of now ? all : []) {
+            const { effect } = move;
+            if (!(effect instanceof KeyframeEffect)) continue;
+            const isOfMenu = effect.target?.closest(".dock, .veil") ?? null;
+            const where = effect.pseudoElement ?? (isOfMenu === null ? effect.target?.localName : "the menu");
+            const what = move instanceof CSSAnimation ? move.animationName.replace(/^svelte-\w+-/, "") : "transition";
+            moves.add(`${where}: ${what}`);
+          }
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await page.getByRole("dialog").getByRole("link", { name: "Fjord" }).click();
+  expect(await seen).toEqual([
+    "::view-transition-new(panel): spread",
+    "::view-transition-old(dock): shrinks",
+    "::view-transition-old(veil): goes",
+    "span: fade",
+    "span: spread",
+  ]);
 });
 
 test("the menu of a phone scrolls where the window is too low for it", async ({ page }) => {

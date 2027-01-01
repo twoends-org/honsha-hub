@@ -62,8 +62,8 @@
   <span class={["badge", standing]}><Icon /><span class="sr-only">Among all of them: {words}</span></span>
 {/snippet}
 
+<div class="veil wide:hidden"></div>
 <div class="dock wide:hidden" style:--pill="{wide}px">
-  <div class="veil"></div>
   <button
     bind:this={pill}
     bind:offsetWidth={wide}
@@ -97,25 +97,65 @@
     inset: 0;
     pointer-events: none;
   }
-  :global(:root:active-view-transition-type(page)) .dock {
-    view-transition-name: dock;
-  }
-  :global(::view-transition-group(dock)) {
-    z-index: 2;
-  }
-  :global(::view-transition-old(dock)) {
-    display: none;
-  }
-
+  /* Hidden, and not only clear, while the menu is closed: a clear one would be drawn all the same, and hold the page up. */
   .veil {
-    position: absolute;
+    position: fixed;
+    z-index: 2;
     inset: 0;
     background: var(--color-veil);
     opacity: 0;
-    transition: opacity 0.2s;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
   }
-  .dock:has(dialog[open]) .veil {
+  .veil:has(+ .dock dialog[open]) {
     opacity: 1;
+    visibility: visible;
+  }
+
+  /*
+   * As a page opens by a wave, the browser has a picture of the menu as it was, and lets it go into the pill by the graphics
+   * card alone. The menu itself is closed at once: drawn again at each frame, it would hold the wave up on a phone.
+   */
+  :global(:root:active-view-transition-type(page)) {
+    & .dock {
+      view-transition-name: dock;
+    }
+    & .veil {
+      view-transition-name: veil;
+    }
+  }
+  :global(:root[data-uncovers="page"]) :is(.veil, .dock, .dock :global(*)) {
+    transition: none;
+  }
+  :global(::view-transition-group(veil)) {
+    z-index: 2;
+  }
+  :global(::view-transition-group(dock)) {
+    z-index: 3;
+  }
+  :global(::view-transition-new(veil)) {
+    display: none;
+  }
+  :global(::view-transition-old(veil)) {
+    animation: goes 0.2s both;
+  }
+  :global(::view-transition-old(dock)) {
+    animation: shrinks 0.18s var(--ease-out) both;
+    transform-origin: 50% calc(100% - 38px);
+  }
+  @keyframes goes {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes shrinks {
+    to {
+      opacity: 0;
+      transform: scale(0.5);
+    }
   }
 
   .pill,
@@ -279,8 +319,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .veil,
     .dock,
-    .dock *,
+    .dock :global(*),
     .lifted::before {
       transition: none !important;
     }

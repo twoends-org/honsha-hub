@@ -113,17 +113,10 @@
   .edge .spreads {
     left: calc(var(--wave-x) - 320px);
     top: calc(var(--wave-y) - 320px);
+    transform: scale(calc(var(--spread) * var(--wave-reach) / 320));
     animation:
       spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both,
       fade 0.62s both;
-  }
-  @keyframes spread {
-    from {
-      transform: scale(0);
-    }
-    to {
-      transform: scale(calc(var(--wave-reach) / 320));
-    }
   }
   /* It is half way across after a third of its time. From there on it goes as it slows down, and is gone before it stops. */
   @keyframes fade {

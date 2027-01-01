@@ -16,10 +16,14 @@ interface Uncovered {
   change: () => Promise<void> | void;
 }
 
+let last: ViewTransition | null = null;
+
 /** Ends once nothing of what was there is left. */
 export async function uncover({ what, from, over, change }: Uncovered): Promise<void> {
+  const { dataset } = document.documentElement;
   const update = async (): Promise<void> => {
     await change();
+    dataset.uncovers = what;
     const { x, y, reach } = waveIn(over(), from);
     const { style } = document.documentElement;
     style.setProperty("--wave-x", `${x}px`);
@@ -27,8 +31,14 @@ export async function uncover({ what, from, over, change }: Uncovered): Promise<
     style.setProperty("--wave-reach", String(reach));
   };
   const passing = document.startViewTransition({ types: [what], update });
+  last = passing;
   // The browser may give the circle up, as where the window turns meanwhile, and shows what is new at once: no fault of ours.
   // Where the change itself fails, `finished` says so.
   passing.ready.catch(() => null);
-  await passing.finished;
+  try {
+    await passing.finished;
+  } finally {
+    // Another may pass already, and has it still.
+    if (last === passing) delete dataset.uncovers;
+  }
 }

@@ -294,10 +294,25 @@
   mix-blend-mode: normal;
 }
 ::view-transition-new(panel) {
-  animation: uncover 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  clip-path: circle(calc(var(--spread) * var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
+  animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
 }
 ::view-transition-new(root) {
   animation: uncover 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+/*
+ * How far a wave has come, from 0 to 1. The cut of the page and the coloured edge both go by it: by a clip and a transform of
+ * their own, a browser would move the one on the processor and the other on the graphics card, and a slow phone show two waves.
+ */
+@property --spread {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes spread {
+  to {
+    --spread: 1;
+  }
 }
 @keyframes uncover {
   from {
