@@ -35,3 +35,9 @@
 - Symptom: The first time that a page with a few small gradients was opened, one frame took 228 ms; it takes 50 since they are blended in sRGB, and 28 without them.
 - Cause: Colours in `oklch()` are blended in oklab, for which Edge 159 makes a new program of the graphics card at the first painting of each kind of gradient; its size does not matter, and only the first change of page in a browser just started shows it.
 - Do: Write `in srgb` in the gradient and keep its colours. Measure the longest frame of the first change of page, each time in a browser just started, with and without the part that is new.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: a test that compares pictures of a view transition passes in one run and fails in the next, or a film shows an empty panel, in Playwright 1.66.1's Firefox with no window and in its WebKit 27.2 on Windows.
+- Cause: that Firefox leaves the transition out of its pictures, and draws it right with a window. That WebKit does not draw the new picture of a named element, of the plainest page too, though it does of the whole page.
+- Do: compare pictures of it in Edge alone, take a third one to see that nothing else moves, and say that Safari is not proved: only a Mac or an iPhone tells.

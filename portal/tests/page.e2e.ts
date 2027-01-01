@@ -322,6 +322,7 @@ test.describe("a page that is chosen", () => {
 
   for (const colorScheme of ["light", "dark"] as const)
     test(`has a wave that is seen as it passes, and leaves nothing on the page at rest: ${colorScheme}`, async ({
+      browserName,
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
@@ -338,19 +339,25 @@ test.describe("a page that is chosen", () => {
         await page.evaluate(() => {
           document.adoptedStyleSheets = [];
         });
+        // Nothing else may have changed meanwhile, or the two would tell nothing of the edge.
+        expect((await page.screenshot()).equals(withIt)).toBe(true);
         return !withIt.equals(withoutIt);
       };
       await expect(edge).toBeAttached();
       await expect.poll(() => moving(page)).toBe(0);
-      expect(await isSeen()).toBe(false);
+      await expect(async () => expect(await isSeen()).toBe(false)).toPass();
 
+      test.skip(
+        browserName !== "chromium",
+        "Playwright's Firefox with no window, and its WebKit on Windows, do not draw such a change of page",
+      );
       await page.evaluate(() => {
         const hold = (): void => {
-          // Of the wave, and not of the entry that is pointed at.
+          // The three of the wave, which do not begin in one frame, and not that of the entry that is pointed at.
           const moves = document
             .getAnimations()
             .filter((move) => move instanceof CSSAnimation && /(?:uncover|spread|fade)$/.test(move.animationName));
-          if (moves.length === 0) requestAnimationFrame(hold);
+          if (moves.length < 3) requestAnimationFrame(hold);
           for (const move of moves) {
             move.pause();
             move.currentTime = 150;
