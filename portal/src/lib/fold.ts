@@ -7,9 +7,10 @@ export const MENU_COOKIE = "honsha-menu";
 
 export const foldIn = (held: string | undefined): "folded" | "" => (held === "folded" ? held : "");
 
-/** On a narrow window, where the menu is not at the side, it is whole. The width is `wide`'s, of `app.css`. */
-export const isFolded = (): boolean =>
-  document.documentElement.dataset.menu === "folded" && matchMedia("(width >= 56.25rem)").matches;
+/** Where the menu is at the side. The width is `wide`'s, of `app.css`. */
+export const isWide = (): boolean => matchMedia("(width >= 56.25rem)").matches;
+
+export const isFolded = (): boolean => document.documentElement.dataset.menu === "folded" && isWide();
 
 export function fold(): void {
   const word = isFolded() ? "" : "folded";

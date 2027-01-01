@@ -15,7 +15,7 @@ const props = {
   children,
 };
 const drawer = page.getByRole("dialog", { name: "Menu" });
-const button = page.getByRole("button", { name: "Menu", exact: true });
+const button = page.getByRole("button", { name: /^Menu/ });
 const folds = page.getByRole("button", { name: "Fold or open the menu" });
 const theme = page.getByRole("button", { name: "Change between light and dark" });
 
@@ -89,7 +89,7 @@ test.for<[{ route: string | null; project?: string }, string[]]>([
   expect(current.map((link) => link.getAttribute("href"))).toEqual(marked);
 });
 
-test("a narrow window has the menu behind a button, which has the focus again once it is closed", async () => {
+test("a narrow window has the menu in a pill, which has the focus again once it is closed", async () => {
   await render(Frame, props);
   await expect.element(drawer).not.toBeInTheDocument();
   await button.click();
@@ -97,13 +97,40 @@ test("a narrow window has the menu behind a button, which has the focus again on
   await userEvent.keyboard("{Escape}");
   await expect.element(drawer).not.toBeInTheDocument();
   await expect.element(button).toHaveFocus();
-  // Beside it: the drawer leaves the last pixels of the window free.
+  // Over it: the menu leaves the first pixels of the window free.
   await button.click();
   await expect.element(drawer).toBeVisible();
-  await userEvent.click(document.documentElement, { position: { x: 350, y: 300 }, force: true });
+  await userEvent.click(document.documentElement, { position: { x: 180, y: 10 }, force: true });
   await expect.element(drawer).not.toBeInTheDocument();
   await expect.element(button).toHaveFocus();
 });
+
+test.for<[{ route: string | null; project?: string }, Standing[], Standing, string]>([
+  [{ route: "/" }, ["good"], "good", "Menu, Overview"],
+  [{ route: "/home" }, ["good", "due"], "good", "Menu, my-home Among all of them: Something is due"],
+  [
+    { route: "/projects/[name]", project: "shop-0" },
+    ["due", "grave"],
+    "due",
+    "Menu, shop-0 Among all of them: Needs attention",
+  ],
+  [
+    { route: "/projects/[name]", project: "shop-0" },
+    ["unknown"],
+    "grave",
+    "Menu, shop-0 Among all of them: Needs attention",
+  ],
+  // What is not known asks for nobody: the menu says it.
+  [{ route: "/" }, ["unknown"], "good", "Menu, Overview"],
+  [{ route: null }, ["good"], "good", "Menu"],
+])(
+  "the pill says which page is open, and the gravest of what asks for the person: %j",
+  async ([open, all, standing, name]) => {
+    const projects = withColours(all.map((one, at) => ({ name: `shop-${at}`, standing: one })));
+    await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing } }, open });
+    await expect.element(button).toHaveAccessibleName(name);
+  },
+);
 
 test("the menu closes as a page is chosen, and stays as it is clicked where nothing is", async () => {
   await render(Frame, props);

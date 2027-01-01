@@ -3,6 +3,7 @@
 
 import type { Attachment } from "svelte/attachments";
 import { on } from "svelte/events";
+import { isWide } from "./fold.ts";
 
 export interface Said {
   words: string;
@@ -30,7 +31,8 @@ export class Tips {
     return (thing) => {
       const come = (): void => {
         const said = says();
-        if (said === null) return;
+        // In the menu of a phone every word stands there.
+        if (said === null || !isWide()) return;
         this.#after(this.shown === null ? COMES[said.side] : 0, () => {
           const { left, right, top, bottom } = thing.getBoundingClientRect();
           const place = said.side === "right" ? { x: right + 11, y: (top + bottom) / 2 } : { x: left, y: top - 9 };

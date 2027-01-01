@@ -1,58 +1,26 @@
 <!-- The menu of the portal. It names what is there, and nothing that is to come. -->
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import type { PathnameWithSearchOrHash } from "$app/types";
-  import Box from "~icons/lucide/box";
-  import CircleQuestionMark from "~icons/lucide/circle-question-mark";
-  import Clock from "~icons/lucide/clock";
-  import FolderGit from "~icons/lucide/folder-git-2";
-  import Triangle from "~icons/lucide/triangle-exclamation-point";
+  import { entriesOf, type Entry, type Open, pathOf, SIGNS } from "#lib/entries.ts";
   import { isFolded } from "#lib/fold.ts";
-  import type { Followed, Project, Standing } from "#lib/project.ts";
+  import type { Followed, Standing } from "#lib/project.ts";
   import { Tips } from "#lib/tips.svelte.ts";
   import Brand from "./Brand.svelte";
+  import EntryIcon from "./EntryIcon.svelte";
   import FoldButton from "./FoldButton.svelte";
-  import Mark from "./Mark.svelte";
   import ThemeButton from "./ThemeButton.svelte";
   import Tip from "./Tip.svelte";
 
   interface Props {
     followed: Followed;
-    open: { route: string | null; project?: string | undefined };
+    open: Open;
   }
   const { followed, open }: Props = $props();
 
-  interface Entry {
-    to: PathnameWithSearchOrHash;
-    label: string;
-    standing: Standing;
-    icon: typeof Box | Project;
-  }
-
-  /** What is no project's stands above them. */
-  const own = $derived<Entry[]>([
-    { to: "", label: "Overview", standing: "good", icon: Box },
-    { to: "home", label: followed.home.name, standing: followed.home.standing, icon: FolderGit },
-  ]);
-  const projects = $derived<Entry[]>(
-    followed.projects.map((project) => ({
-      to: `projects/${project.name}`,
-      label: project.name,
-      standing: project.standing,
-      icon: project,
-    })),
-  );
-
-  const path = $derived(open.route === "/projects/[name]" ? `projects/${open.project}` : open.route?.slice(1));
+  const { own, projects } = $derived(entriesOf(followed));
+  const path = $derived(pathOf(open));
   /** Its place among all of them, and -1 where the page is none of these. */
   const chosen = $derived([...own, ...projects].findIndex(({ to }) => to === path));
-
-  /** In order a project has none. */
-  const SIGNS = {
-    grave: { Icon: Triangle, words: "Needs attention" },
-    due: { Icon: Clock, words: "Something is due" },
-    unknown: { Icon: CircleQuestionMark, words: "Not known" },
-  };
 
   const tips = new Tips();
   const wordsOf = ({ label, standing }: Entry): string =>
@@ -63,10 +31,8 @@
   <span class={["sign", standing]}><Icon class="size-3" /><span class="sr-only">{words}</span></span>
 {/snippet}
 
-{#snippet inside({ label, standing, icon: Icon }: Entry)}
-  <span class="grid size-5 flex-none place-items-center">
-    {#if "colour" in Icon}<Mark {...Icon} />{:else}<Icon class="size-4" />{/if}
-  </span>
+{#snippet inside({ label, standing, icon }: Entry)}
+  <EntryIcon {icon} />
   <span class="word min-w-0 flex-1 truncate">{label}</span>
   {#if standing !== "good"}{@render sign(standing, SIGNS[standing])}{/if}
 {/snippet}
@@ -94,12 +60,15 @@
   </div>
 {/snippet}
 
-<nav aria-label="Portal" class="relative flex min-h-full flex-col overflow-x-clip px-2.5 pt-3.5 pb-3">
-  <div class="mb-2.5"><Brand {tips} /></div>
+<nav
+  aria-label="Portal"
+  class="relative flex flex-col overflow-x-clip p-2 wide:min-h-full wide:px-2.5 wide:pt-3.5 wide:pb-3"
+>
+  <div class="mb-2 wide:mb-2.5"><Brand {tips} /></div>
   {@render list(own)}
   <h2><span class="word">Projects</span></h2>
   {@render list(projects)}
-  <div class="mt-auto flex gap-2 px-px pt-4 folded:flex-col">
+  <div class="absolute top-2 right-2 gap-2 wide:static wide:mt-auto wide:flex wide:px-px wide:pt-4 folded:flex-col">
     <ThemeButton {tips} />
     <span class="hidden wide:block"><FoldButton {tips} /></span>
   </div>
@@ -121,13 +90,18 @@
 <Tip {tips} />
 
 <style>
+  /* On a phone an entry is as tall as a finger needs, and its corners are those of the menu less the room around it. */
   nav {
-    --tall: 40px;
+    --tall: 44px;
+    --room: 8px;
+    --round: 20px;
     --heading: 42px;
     /* Where the first entry begins: under the name of the portal. */
     --first: 56px;
     @media (width >= 56.25rem) {
       --tall: 32px;
+      --room: 10px;
+      --round: 12px;
     }
   }
 
@@ -138,8 +112,8 @@
     align-items: center;
     gap: 10px;
     height: var(--tall);
-    padding: 0 6px;
-    border-radius: 12px;
+    padding: 0 calc((var(--tall) - 20px) / 2);
+    border-radius: var(--round);
     touch-action: manipulation;
   }
   @media (hover: hover) {
@@ -165,12 +139,12 @@
     --top: calc(var(--first) + var(--row) * (var(--tall) + 4px) + var(--below) * (var(--heading) - 4px));
     position: absolute;
     inset: 0;
-    padding: var(--first) 10px 0;
+    padding: var(--first) var(--room) 0;
     background: var(--color-ink);
     color: var(--color-on-ink);
     font-weight: 500;
     pointer-events: none;
-    clip-path: inset(var(--top) 10px calc(100% - var(--top) - var(--tall)) 10px round 12px);
+    clip-path: inset(var(--top) var(--room) calc(100% - var(--top) - var(--tall)) var(--room) round var(--round));
     transition: clip-path 0.28s cubic-bezier(0.3, 0.1, 0.1, 1);
   }
 
@@ -180,7 +154,7 @@
     height: var(--heading);
   }
   h2 {
-    padding: 18px 6px 0;
+    padding: 18px calc((var(--tall) - 20px) / 2) 0;
     color: var(--color-muted);
     font-size: 12px;
     font-weight: 500;

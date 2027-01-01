@@ -12,12 +12,22 @@ export const middleOf = ({ left, top, right, bottom }: Box): Point => ({
   y: (top + bottom) / 2,
 });
 
+/** How tall the pill is, in pixels: `Dock.svelte` draws it. */
+const PILL = 48;
 /** Past the last corner, where the coloured edge of the wave goes out of sight. */
 const EDGE = 60;
 
-/** The point of the click, or the middle of the link where no pointer chose it: by keyboard a click has no place. */
+/**
+ * The point of the click, or the middle of the link where no pointer chose it: by keyboard a click has no place. The menu of
+ * a phone goes back into its pill, at the bottom of it, and the wave comes from behind that.
+ */
 export function chosenAt(event: MouseEvent): Point {
   const { clientX, clientY, target } = event;
+  const over = target instanceof Element ? target.closest("dialog") : null;
+  if (over !== null) {
+    const { left, right, bottom } = over.getBoundingClientRect();
+    return { x: (left + right) / 2, y: bottom - PILL / 2 };
+  }
   const pointed = event instanceof PointerEvent && event.pointerType !== "";
   const link = !pointed && target instanceof Element ? target.closest("a") : null;
   return link === null ? { x: clientX, y: clientY } : middleOf(link.getBoundingClientRect());

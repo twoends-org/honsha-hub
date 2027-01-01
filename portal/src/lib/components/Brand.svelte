@@ -4,13 +4,13 @@
   import type { Tips } from "#lib/tips.svelte.ts";
   import { isFolded } from "#lib/fold.ts";
 
-  const { tips }: { tips?: Tips } = $props();
+  const { tips }: { tips: Tips } = $props();
 </script>
 
 <a
   href={resolve("/")}
-  class="group flex h-8 items-center gap-2.25 rounded-[11px] px-1.25 text-sm font-semibold text-strong"
-  {@attach tips?.of(() => (isFolded() ? { words: "Honsha", side: "right" } : null))}
+  class="group flex h-10 items-center gap-2.25 rounded-[20px] px-2.75 text-[15px] font-semibold text-strong wide:h-8 wide:rounded-[11px] wide:px-1.25 wide:text-sm"
+  {@attach tips.of(() => (isFolded() ? { words: "Honsha", side: "right" } : null))}
 >
   <span
     class={[

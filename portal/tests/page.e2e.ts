@@ -79,7 +79,7 @@ for (const colorScheme of ["light", "dark"] as const)
     await page.setViewportSize(PHONE);
     await page.goto("/");
     await started(page);
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("button", { name: /^Menu/ }).click();
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -89,10 +89,70 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
   });
 
-test("the menu is at the side from 900 pixels on, and behind its button below them", async ({ page }) => {
+test("on a phone the menu comes from the pill and goes back there, as the page opens by a wave from behind it", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  const pill = page.getByRole("button", { name: /^Menu/ });
+  const sheet = page.locator("dialog .sheet");
+  /** It is cut to the pill: to its height, and to half its width at each side of the middle. */
+  const isInPill = async (): Promise<boolean> => {
+    const half = ((await pill.evaluate((part) => (part instanceof HTMLElement ? part.offsetWidth : 0))) / 2).toString();
+    const clip = await sheet.evaluate((part) => getComputedStyle(part).clipPath);
+    return clip.startsWith(`inset(calc(100% - 48px) calc(50% - ${half}px)`);
+  };
+  await expect.poll(isInPill).toBe(true);
+
+  await pill.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect.poll(() => moving(page)).toBe(0);
+  await expect(sheet).toHaveCSS("clip-path", /^inset\(0px round 28px\)$/);
+  const box = await menu.boundingBox();
+  expect([box?.x, box?.width, (box?.y ?? 0) + (box?.height ?? 0)]).toEqual([10, 340, 686]);
+  // It has the focus, so that a screen reader says it, and shows none: nothing in it was chosen yet.
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveCSS("outline-style", "none");
+
+  await page.evaluate(() => {
+    const look = (): void => {
+      const root = document.documentElement;
+      const { clipPath } = getComputedStyle(root, "::view-transition-new(panel)");
+      if (clipPath.startsWith("circle")) {
+        root.dataset.cut = clipPath;
+        root.dataset.over = getComputedStyle(root, "::view-transition-group(dock)").zIndex;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await menu.getByRole("link", { name: "Fjord" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+  // The panel begins 8 pixels from the left and from the top; the middle of the pill is 38 from the bottom.
+  await expect.poll(() => cut(page)).toMatch(/at 172px 654px\)$/);
+  expect(await page.evaluate(() => document.documentElement.dataset.over)).toBe("2");
+  await expect.poll(isInPill).toBe(true);
+});
+
+test("the menu of a phone scrolls where the window is too low for it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 300 });
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect.poll(() => moving(page)).toBe(0);
+  const box = await menu.boundingBox();
+  expect([box?.y, box?.height]).toEqual([14, 272]);
+  const last = menu.getByRole("link", { name: "Grove" });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test("the menu is at the side from 900 pixels on, and in its pill below them", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto("/");
-  const button = page.getByRole("button", { name: "Menu", exact: true });
+  const button = page.getByRole("button", { name: /^Menu/ });
   const menu = page.getByRole("navigation", { name: "Portal" });
   await expect(menu).toBeVisible();
   await expect(button).toBeHidden();
@@ -447,6 +507,29 @@ test("the theme turns by a circle from its button, and at once where less moveme
   await expect
     .poll(() => cut(page))
     .toMatch(new RegExp(`at ${box.x + box.width / 2}px ${box.y + box.height / 2}px\\)$`));
+});
+
+test("what is new is there at once where the browser gives the circle up, as for a window that turns, and nothing fails", async ({
+  page,
+}) => {
+  const troubles: string[] = [];
+  page.on("pageerror", (error) => troubles.push(error.message));
+  await page.goto("/");
+  await started(page);
+  const before = await groundOf(page);
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (change) => {
+      const passing = start(change);
+      passing.skipTransition();
+      return passing;
+    };
+  });
+  await page.getByRole("button", { name: "Change between light and dark" }).click();
+  await expect.poll(() => groundOf(page)).not.toBe(before);
+  await page.getByRole("link", { name: "Fjord" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+  expect(troubles).toEqual([]);
 });
 
 test("a light follows the pointer on the page, in the colour of the project", async ({ page }) => {

@@ -26,5 +26,9 @@ export async function uncover({ what, from, over, change }: Uncovered): Promise<
     style.setProperty("--wave-y", `${y}px`);
     style.setProperty("--wave-reach", String(reach));
   };
-  await document.startViewTransition({ types: [what], update }).finished;
+  const passing = document.startViewTransition({ types: [what], update });
+  // The browser may give the circle up, as where the window turns meanwhile, and shows what is new at once: no fault of ours.
+  // Where the change itself fails, `finished` says so.
+  passing.ready.catch(() => null);
+  await passing.finished;
 }

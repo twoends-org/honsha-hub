@@ -1,0 +1,53 @@
+// What the menu leads to, and the sign of each that is not in order. The pill of a phone names the one that is open.
+
+import type { Component } from "svelte";
+import type { SvelteHTMLElements } from "svelte/elements";
+import type { PathnameWithSearchOrHash } from "$app/types";
+import Box from "~icons/lucide/box";
+import CircleQuestionMark from "~icons/lucide/circle-question-mark";
+import Clock from "~icons/lucide/clock";
+import FolderGit from "~icons/lucide/folder-git-2";
+import Triangle from "~icons/lucide/triangle-exclamation-point";
+import type { Followed, Project, Standing } from "./project.ts";
+
+type Icon = Component<SvelteHTMLElements["svg"]>;
+
+export interface Entry {
+  to: PathnameWithSearchOrHash;
+  label: string;
+  standing: Standing;
+  icon: Icon | Project;
+}
+
+/** What is no project's stands above them. */
+export function entriesOf({ home, projects }: Followed): { own: Entry[]; projects: Entry[] } {
+  return {
+    own: [
+      { to: "", label: "Overview", standing: "good", icon: Box },
+      { to: "home", label: home.name, standing: home.standing, icon: FolderGit },
+    ],
+    projects: projects.map((project) => ({
+      to: `projects/${project.name}`,
+      label: project.name,
+      standing: project.standing,
+      icon: project,
+    })),
+  };
+}
+
+/** The route of the page that is open, and the project that it is of. */
+export interface Open {
+  route: string | null;
+  project?: string | undefined;
+}
+
+/** As an entry leads to it, where one does. */
+export const pathOf = ({ route, project }: Open): string | undefined =>
+  route === "/projects/[name]" ? `projects/${project}` : route?.slice(1);
+
+/** In order a project has none. */
+export const SIGNS = {
+  grave: { Icon: Triangle, words: "Needs attention" },
+  due: { Icon: Clock, words: "Something is due" },
+  unknown: { Icon: CircleQuestionMark, words: "Not known" },
+};

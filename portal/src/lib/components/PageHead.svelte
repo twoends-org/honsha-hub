@@ -32,7 +32,7 @@
     </li>
   </ol>
 </nav>
-<div class="mx-auto max-w-270 px-4 pt-6 pb-8 wide:px-10 wide:pt-11 wide:pb-14">
+<div class="mx-auto max-w-270 px-4 pt-6 pb-24 wide:px-10 wide:pt-11 wide:pb-14">
   {@render icon(true)}
   <h1 class="mt-4">{title}</h1>
   {#if about}<p class="mt-2 wrap-anywhere text-muted">{about}</p>{/if}
