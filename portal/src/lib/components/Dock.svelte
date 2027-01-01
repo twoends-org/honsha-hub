@@ -282,11 +282,15 @@
     clip-path: inset(0 0 0 round 28px);
     transition: clip-path 0.62s var(--ease-spring);
   }
-  /* Past its edges, where the spring goes for a moment. */
+  /*
+   * Past its edges, where the spring goes for a moment. Round, though the cut hides its corners: of a full rectangle Safari
+   * takes it that nothing shows through, and draws black what is cut away, as soon as something in the menu moves.
+   */
   .sheet::before {
     content: "";
     position: absolute;
     inset: -24px;
+    border-radius: 52px;
     background: var(--color-control);
   }
 

@@ -182,6 +182,39 @@ test("the edge of a wave and the page that it uncovers go by one number, and of 
   ]);
 });
 
+test("nothing of the menu of a phone that reaches past its edges is a full rectangle, which Safari draws black there", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  const radius = await page
+    .getByRole("dialog")
+    .locator(".sheet")
+    .evaluate((sheet) => getComputedStyle(sheet, "::before").borderTopLeftRadius);
+  expect(radius).toBe("52px");
+});
+
+test("at both edges of the window there is the colour of the ground, for Safari to give its bars, in light and in dark", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  const colours = async (): Promise<string[]> =>
+    await page.evaluate(() =>
+      [document.body, ...document.querySelectorAll("[data-tints]")].map((one) => getComputedStyle(one).backgroundColor),
+    );
+  const LIGHT = "rgb(243, 243, 244)";
+  const DARK = "rgb(8, 9, 10)";
+  await expect.poll(colours).toEqual([LIGHT, LIGHT, LIGHT]);
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  await page.getByRole("button", { name: "Change between light and dark" }).click();
+  await expect.poll(colours).toEqual([DARK, DARK, DARK]);
+});
+
 test("the menu of a phone scrolls where the window is too low for it", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 300 });
   await page.goto("/");
