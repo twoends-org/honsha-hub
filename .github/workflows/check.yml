@@ -33,29 +33,41 @@ jobs:
         run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # The app of the portal, with packages of its own. Of the browsers of its tests, Edge is the one that
-  # GitHub's machine holds, and Playwright brings the other two at the versions that go with its own.
+  # The app of the portal, with packages of its own. A change that touches nothing of it does nothing here, and the job passes:
+  # it is not skipped whole, since `check` could not tell that from a job that never ran. What the app comes to read of the rest
+  # of the plugin is then named here too. Of the browsers of its tests, Edge is the one that GitHub's machine holds, and
+  # Playwright brings the other two at the versions that go with its own.
   portal:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - name: See whether the change touches the app, or the pipeline. Where git cannot tell, the app is tested too
+        id: app
+        run: git diff --quiet HEAD^1 HEAD -- portal .github/workflows/check.yml || echo "changed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+        if: steps.app.outputs.changed == 'true'
       - name: Take pnpm, at the version that package.json names and held to the digest that pnpm-lock.yaml keeps of it
         run: |
           mkdir "$RUNNER_TEMP/pnpm"
           node dev/pnpm.ts "$RUNNER_TEMP/pnpm/pnpm.tgz"
           tar --extract --gzip --file "$RUNNER_TEMP/pnpm/pnpm.tgz" --directory "$RUNNER_TEMP/pnpm" --strip-components 1 package/pnpm
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
+        if: steps.app.outputs.changed == 'true'
       - name: Install the packages, from the lockfile as it is
         run: pnpm --dir portal install --frozen-lockfile
+        if: steps.app.outputs.changed == 'true'
       - run: pnpm --dir portal run browsers --with-deps
+        if: steps.app.outputs.changed == 'true'
       - run: pnpm --dir portal check
+        if: steps.app.outputs.changed == 'true'
       - run: pnpm --dir portal test
+        if: steps.app.outputs.changed == 'true'
 
   # The tests wait for the programs that they start, so each part of their files runs on a machine of its own. More parts
   # would take as long, since one file alone takes most of the time of its part. The coverage is not measured here: the

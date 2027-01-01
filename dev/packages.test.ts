@@ -73,9 +73,11 @@ test("the app of the portal has the same rule, and its script changes no setting
 
 test("the pipeline holds each action to a commit, and runs no pnpm but the one that the script holds to its digest", () => {
   assert.deepEqual(readdirSync(join(PLUGIN_ROOT, ".github", "workflows")), ["check.yml"]);
+  // Without the conditions, which `pipeline.test.ts` holds.
   const lines = read(".github/workflows/check.yml")
     .split("\n")
-    .map((line) => line.trim());
+    .map((line) => line.trim())
+    .filter((line) => !line.startsWith("if: "));
   assert.deepEqual(
     lines.flatMap((line) => /\buses: (.*)$/.exec(line)?.[1]?.replace(/@[0-9a-f]{40} # v[\d.]+$/, " at a commit") ?? []),
     ["scripts", "portal", "tests"].flatMap(() => ["actions/checkout at a commit", "actions/setup-node at a commit"]),
@@ -100,6 +102,7 @@ test("the pipeline holds each action to a commit, and runs no pnpm but the one t
       "|",
       "pnpm install --frozen-lockfile",
       "pnpm check",
+      `git diff --quiet HEAD^1 HEAD -- portal .github/workflows/check.yml || echo "changed=true" >> "$GITHUB_OUTPUT"`,
       "|",
       "pnpm --dir portal install --frozen-lockfile",
       "pnpm --dir portal run browsers --with-deps",

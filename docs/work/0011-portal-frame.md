@@ -131,7 +131,8 @@ jumps when the scripts start; and a style that CSS can hold has no script.
     that is written. It is looked at too why the first change of page since the browser started takes about two tenths of a second on the trial.
     **In which browsers it is tested.** Playwright runs the tests in Edge, in Firefox and in WebKit, the engine of Safari; those that find the same in each, as axe does, in Edge alone, and six at once at most, for the time that they take. The first try found that in Firefox the wave of a page that is chosen by keyboard began at the corner. It brings the last two itself, at
     the versions that go with its own: about 200 MB once on a machine, and 240 MB at each run of the pipeline, which has a line more for it, with the libraries of the system that WebKit asks for. They come from Playwright's own address, and nothing holds them to a
-    digest, as the script holds pnpm: that job can read the repository alone, and is given no secret. WebKit is close to Safari and is not the same, nor is it a phone.
+    digest, as the script holds pnpm: that job can read the repository alone, and is given no secret. The job does nothing where the change touches neither `portal/` nor the pipeline, and everything where git cannot tell; it is never skipped whole, since the host takes a
+    skipped job for one that passed. WebKit is close to Safari and is not the same, nor is it a phone.
 13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
     The theme turns by a circle from its button, and its icon is Lucide's sun or moon.
 14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
@@ -178,7 +179,7 @@ They take the place of the list of the work 0009. Each is designed with the pers
 
 1. The page of a project: how it stands, what it asks, what is not known or failed and why, its last changes, when each was read, and its real icon, from which the wave may take its colour.
 2. The overview, which sums up everything, the projects among it, and is no list to choose one from: what it shows is decided then, with the search, and the page with nothing to show or that cannot be read.
-3. The real data behind the portal's server, and the form by which a module offers a section.
+3. The real data behind the portal's server, and the form by which a module offers a section. What the app then reads of the rest of the plugin is named in its job of the pipeline too, which looks at `portal/` alone today.
 4. The change of place, with which the entry 0024 is done.
 
 Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
@@ -186,7 +187,7 @@ Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed.
 
 ## Outcome
 
