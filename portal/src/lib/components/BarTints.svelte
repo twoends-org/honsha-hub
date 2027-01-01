@@ -20,11 +20,11 @@
     background: var(--color-ground);
     mask-image: linear-gradient(transparent, transparent);
     pointer-events: none;
-    transition: background-color 0.4s ease-in-out;
+    transition: background-color 0.28s ease-in-out;
   }
   /* Safari looks at them again only once the circle of the theme has passed: begun before, the fade would be seen as a jump. */
   :global(:root:active-view-transition-type(theme)) .tint {
-    transition-delay: 0.6s;
+    transition-delay: 0.45s;
   }
   @media (prefers-reduced-motion: reduce) {
     .tint {

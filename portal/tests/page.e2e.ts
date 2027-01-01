@@ -258,8 +258,10 @@ test("what Safari colours its bars by fades once the circle of the theme has pas
   const { circle, fades } = await times;
   expect(fades).toHaveLength(2);
   for (const { from, lasts } of fades) {
-    expect(from).toBeGreaterThanOrEqual(circle);
-    expect(lasts).toBe(400);
+    // No longer after it than a few frames: what is at the edges would be seen to come late.
+    expect(from - circle).toBeGreaterThanOrEqual(0);
+    expect(from - circle).toBeLessThanOrEqual(50);
+    expect(from + lasts).toBeLessThanOrEqual(750);
   }
 });
 

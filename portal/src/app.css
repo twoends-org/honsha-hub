@@ -297,7 +297,8 @@
   animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
 }
 ::view-transition-new(root) {
-  animation: uncover 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
+  /* With no slow end: the bars of Safari wait for it, as `BarTints.svelte` says. */
+  animation: uncover 0.42s cubic-bezier(0.4, 0, 0.5, 1) both;
 }
 /*
  * How far a wave has come, from 0 to 1. The cut of the page and the coloured edge both go by it: by a clip and a transform of
