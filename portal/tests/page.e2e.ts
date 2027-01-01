@@ -397,3 +397,18 @@ test("a page that nobody touches does no work, also after a wave", async ({ page
   await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
   expect([await asked(), await animated()]).toEqual([before, 0]);
 });
+
+test("a button goes in as it is pressed", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const button = page.getByRole("button", { name: "Change between light and dark" });
+  const widthOf = async (): Promise<number> => (await button.boundingBox())?.width ?? 0;
+  const atRest = await widthOf();
+  await button.hover();
+  expect(await widthOf()).toBe(atRest);
+  await page.mouse.down();
+  await expect.poll(widthOf).toBeCloseTo(atRest * 0.9);
+  await page.mouse.move(600, 300);
+  await page.mouse.up();
+  await expect.poll(widthOf).toBe(atRest);
+});

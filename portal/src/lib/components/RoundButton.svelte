@@ -13,8 +13,11 @@
 <button
   type="button"
   class={[
-    "grid place-items-center rounded-full bg-control shadow-control hover:text-strong",
-    large ? "size-9" : "size-7",
+    "grid touch-manipulation place-items-center rounded-full bg-control shadow-control",
+    "transition-[scale,color,background-color,box-shadow] duration-220 ease-out motion-reduce:transition-none",
+    "hover:bg-control-over hover:text-strong hover:shadow-control-over",
+    "active:scale-90 active:bg-control-pressed active:shadow-control-pressed active:duration-50",
+    large ? "size-9" : "size-7.5",
   ]}
   aria-label={label}
   {...rest}

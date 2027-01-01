@@ -25,7 +25,9 @@
   --color-*: initial;
   --color-ground: light-dark(#f3f3f4, #08090a);
   --color-panel: light-dark(#fdfdfd, #0f1011);
-  --color-control: light-dark(#fff, #1b1c1e);
+  --color-control: light-dark(#fff, #1d1e20);
+  --color-control-over: light-dark(#fff, #26272a);
+  --color-control-pressed: light-dark(#ececee, #141517);
   --color-line: light-dark(rgb(12 14 20 / 0.1), rgb(255 255 255 / 0.08));
   --color-line-soft: light-dark(rgb(12 14 20 / 0.06), rgb(255 255 255 / 0.05));
   --color-hover: light-dark(rgb(12 14 20 / 0.028), rgb(255 255 255 / 0.035));
@@ -42,7 +44,12 @@
   --color-on-seal: light-dark(#fff, #101112);
   --shadow-control:
     0 0 0 1px light-dark(rgb(12 14 20 / 0.11), rgb(255 255 255 / 0.11)),
-    0 1px 1px light-dark(rgb(12 14 20 / 0.07), rgb(0 0 0 / 0.35));
+    0 1.5px 2px light-dark(rgb(12 14 20 / 0.1), rgb(0 0 0 / 0.5));
+  --shadow-control-over:
+    0 0 0 1px light-dark(rgb(12 14 20 / 0.17), rgb(255 255 255 / 0.17)),
+    0 2px 5px -1px light-dark(rgb(12 14 20 / 0.18), rgb(0 0 0 / 0.6));
+  --shadow-control-pressed: 0 0 0 1px light-dark(rgb(12 14 20 / 0.17), rgb(255 255 255 / 0.1)), 0 0 0 transparent;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --breakpoint-wide: 56.25rem;
 }
