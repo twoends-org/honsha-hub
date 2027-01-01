@@ -52,7 +52,6 @@
   --shadow-panel:
     0 0 0 1px var(--color-line), 0 1px 2px light-dark(rgb(12 14 20 / 0.06), rgb(0 0 0 / 0.5)),
     0 18px 40px -24px light-dark(rgb(12 14 20 / 0.28), rgb(0 0 0 / 0.9));
-  --inset-shadow-panel: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / 0.09));
   --background-image-grain: url("./grain.svg");
   --radius-panel: 0.875rem;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

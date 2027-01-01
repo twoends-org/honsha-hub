@@ -65,7 +65,7 @@
     bind:this={panel}
     id="content"
     tabindex="-1"
-    class="relative isolate min-h-[calc(100dvh-3.75rem)] rounded-panel bg-panel bg-grain inset-shadow-panel wide:min-h-[calc(100dvh-1rem)]"
+    class="relative isolate min-h-[calc(100dvh-3.75rem)] rounded-panel bg-panel bg-grain wide:min-h-[calc(100dvh-1rem)]"
   >
     {#if isOnScreen}<Light />{/if}
     {@render children()}
