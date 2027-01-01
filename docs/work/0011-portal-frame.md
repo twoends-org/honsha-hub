@@ -23,6 +23,18 @@ on 2026-12-31, on three drafts with invented data, and decided:
 - The mark of Honsha is a placeholder, a small torii, until an entry of its own gives the real one.
 - Which information a page shows is decided one step at a time, in the works that follow.
 
+On 2027-01-01, on seven trials outside the repository, the person designed the frame again, and decided:
+
+- The portal is to be quick and useful first, and then a pleasure to use: surfaces with some depth, and an answer that is felt to what somebody does. What moves answers to the person alone,
+  nothing makes them wait, and one strong movement at a time is enough.
+- The app has components of its own, made for what it needs and tested, with ideas taken from any library and site. A package comes in only for a behaviour that is hard to get right.
+- A page opens by a wave from the point of the click. In the menu the box of the chosen entry slides whole to the next one.
+- The menu can be folded to its icons, where how a project stands is a badge on its mark. On a phone there is no bar: a pill at the bottom says which page is open, and stretches into the menu.
+- The name of the portal leads to the overview. The overview is to sum up everything, and not to hold the projects: no page stands under it, and its own stays empty for now.
+- The mark of a project is a solid in its colour, and that of the home a folder with the sign of git, of the same size. They lean towards the pointer only where it is near.
+- The colours of the projects are chosen by hand, apart from each other, and the pill has a badge where something asks for the person.
+- It is built as the guides of SvelteKit and Svelte say, and how fast it is counts as much as how it looks.
+
 It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
 
 ## Scope
@@ -30,7 +42,8 @@ It also brings the files of the baseline `sveltekit-3` in `portal/` level with t
 In:
 
 - The colours, light and dark, the type, the menu, the frame of a page, and the pages that the menu leads to, each with its head alone.
-- A phone's width, and the keyboard.
+- A phone's width, the keyboard, and whoever asks the system for less movement.
+- How a page opens, how the theme turns, and the marks of the projects and of the home.
 - The icon of the page in the browser.
 - The coverage of the app's own code, which counts from its first component on.
 - The files of the two baselines in `portal/`, level with the home's.
@@ -41,7 +54,8 @@ Out:
 - Real data. The projects in the menu are invented, in one file that the work of the real data takes away.
 - The portal that `honsha-hub portal` opens stays as it is, and so do its words.
 - The build in the repository.
-- The two exceptions of `portal/pnpm-workspace.yaml`, which cannot go before 2027-01-01 at 22:29, and a newer version of Inter.
+- The rule on the components in the baseline `sveltekit-3`, which the home holds: `docs/project/conventions.md` says where this app differs.
+- Any change of the packages. The two exceptions of `portal/pnpm-workspace.yaml`, which cannot go before 2027-01-01 at 22:29, and a newer version of Inter wait for the next one.
 
 ## Acceptance criteria
 
@@ -51,14 +65,25 @@ Out:
    no such page, with the status 404.
 3. The portal follows the light or dark of the system until the person changes it by the icon in the menu. The choice then holds on the next pages and after a restart
    at another port, and the page comes from the server in the chosen theme already.
-4. On a window narrower than 900 pixels the menu is behind a button; it opens over the page, and closes by Esc, by a click beside it and by a choice, and the focus goes back to
-   the button where no page was chosen. No page scrolls sideways at 360 pixels.
+4. On a window narrower than 900 pixels a pill at the bottom says which page is open, and stretches into the menu. This closes by Esc, by a click beside it and by a choice, and the focus goes back to
+   the pill where no page was chosen. It stays inside the window, and scrolls where this is too low. No page scrolls sideways at 360 pixels. The pill has a sign, with its words, where a project or the home
+   needs attention or has something due.
 5. All of it can be done by keyboard, with a focus that is seen, and the first stop of the Tab leads past the menu to the content.
 6. The text is in Inter, from a file of the app, for Latin letters; the letters that this file lacks are of the system. Nothing is asked of another address.
 7. On every kind of page, in light and in dark, at a phone's width too, axe finds no fault and the policy refuses nothing.
 8. Each file of the baselines `typescript-7` and `sveltekit-3` in `portal/` is as the home holds it, but for the two exceptions at the end of `portal/pnpm-workspace.yaml`, which
    stay until the next change of the packages. The home is outside the repository: the Outcome says when they were compared, and with which commit of it.
 9. The coverage report that `honsha.json` names holds the lines of `portal/src/` too.
+10. From 900 pixels on, the menu folds to its icons and opens again, by its button and by Ctrl+B, or Cmd+B on a Mac. The choice holds as the one of the theme does, and the page comes from the server folded already. Folded, each
+    entry says its name, and how it stands, in a tooltip, for the pointer and for the focus of the keyboard; the buttons of the theme and of the fold have one in both states. Esc takes a tooltip away.
+11. A page that is chosen opens by a wave from the point of the click, or from the entry where it was chosen by keyboard; back and forward show it at once, with no wave. A choice made while a wave runs is not lost: the page
+    chosen last is the one that stays. On a phone the menu starts to close at the touch, and the wave is not covered by it.
+12. Where the system asks for less movement, the page, the menu and the theme change at once, and nothing leans.
+13. Among the first twelve projects no two have the same colour, and one that is added at the end of the list changes no other's. The initial has a contrast of at least 4.5 to 1 on every part of its mark.
+14. The name of the portal leads to the overview. What says where a page is names that page alone.
+15. With nobody touching it the page does no work: nothing is animated and no frame is asked for. What moves changes only where a thing is, how large, how clear or how it is cut, and never the size or the place of what is around it, but for the
+    menu as it folds. Nothing shifts as a page loads.
+16. A page's code and data are asked for as its link is pointed at or touched, before the click. The file of the Latin letters is asked for with the page, and not after its styles.
 
 ## Plan
 
@@ -78,8 +103,8 @@ brings Inter up to date.
    each start and what a browser keeps otherwise is kept by port; `hooks.server.ts` reads it, passes over any other value, and writes the theme on `<html>`, so that nothing flashes. Choosing what the system has takes
    the choice away again.
 4. **The frame**, in `src/lib/components/`: the menu, an entry of it, the mark of a project, the sign of its state, the placeholder of Honsha. `+layout.svelte` holds the menu and the panel; on a narrow
-   window the same menu is in the browser's own `<dialog>`, which keeps the focus, closes by Esc and needs no library.
-5. **The pages**: `/`, `/projects/[name]`, `/home`, and `+error.svelte`. Each has its title and its head, with the way back to the overview, and nothing that says that something is to come.
+   window the same menu is in the browser's own `<dialog>`, which keeps the focus, closes by Esc and needs no library. Step 16 changes how this one looks and opens.
+5. **The pages**: `/`, `/projects/[name]`, `/home`, and `+error.svelte`. Each has its title and its head, and nothing that says that something is to come.
    What the menu names comes from `src/lib/server/invented.ts`, through one type that the real data will fill.
 6. **The icon of the page**, an SVG of the placeholder; the test in the browser no longer passes over `/favicon.ico`.
 7. **The tests**: the theme and the pages as the server makes them, by Vitest in Node.js; the menu on a narrow window and the change of the theme, by Vitest in the browser; and by Playwright, on the build,
@@ -93,6 +118,27 @@ brings Inter up to date.
    The home goes by the name of its folder, with the icon of a folder of git, beside the overview and not among the projects: the word alone, with a house, reads as the first page of a site.
 11. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
+What was decided on 2027-01-01 is done by the steps from here on. Each ends with its tests, seen to fail first, and with the person, who looks at that part in the app before the next one begins.
+
+How each is written: what follows from something is a `$derived`; an `$effect` only where no event, `{@attach}` or `<svelte:window>` does; what lets an element lean, or gives it a tooltip, is an attachment; what the server can know, as a folded menu, it writes, so that nothing
+jumps when the scripts start; and a style that CSS can hold has no script.
+
+12. **What the guides ask and the app lacks**: `data-sveltekit-preload-data="hover"` on `<body>`, and in `hooks.server.ts` the `preload` of the file of the Latin letters. Then what the app weighs and takes is measured, on the build, for the steps that follow to be held against: on
+    2027-01-01 a page brings 48 KB of scripts and 4 KB of styles, compressed.
+    **How a page opens.** SvelteKit's `onNavigate` and the browser's own view transitions: the new page is uncovered by a circle that grows from the click, with a ring in its colour before it. First of all it is proved on the built
+    app that the menu goes on moving and can be clicked meanwhile, that the pill stays above, and that the policy refuses nothing. Where one of these fails, the two pages are held one over the other as on the trial, and the person hears it before
+    that is written. It is looked at too why the first change of page since the browser started takes about two tenths of a second on the trial.
+13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
+    The theme turns by a circle from its button, and its icon is Lucide's sun or moon.
+14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
+    again. Small, the mark leans in the menu as its entry is pointed at; large, over the title, it is a solid with a depth. The home has its folder, with Lucide's `git-branch`. One attachment lets either lean while the pointer is within 170 pixels, and listens to it only there and where the page has such a mark.
+15. **The menu at the side.** The name leads to the overview. Each icon has the same room above, below and at its left, and the entries stand 4 pixels apart. The chosen entry has its colours from the server already; as another is chosen, its box slides there, and the words that it
+    passes turn to its colours. It folds, by its button and by the keyboard, with a badge on a mark for how a project stands; a cookie that holds one word keeps it folded, for the reason that the theme has one. The tooltip is one for the whole menu:
+    it holds a line of words and nothing to press, so it needs no package.
+16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the gravest state there is.
+17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. Behind the words of a page that is not there stands a grid that bends under the pointer, drawn past the edges.
+18. **The documents again**, with the rule on the components: of its own, made when the first use is there, each one that behaves in some way with its tests, the keyboard and a screen reader among them; ideas from anywhere, and code only where its licence allows it and with its source named.
+
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
 | Package                                             | Version         | Of         | Licence | For                                   |
@@ -103,22 +149,31 @@ brings Inter up to date.
 | `vitest-browser-svelte`                             | 3.1.0           | 2026-09-04 | MIT     | The same                              |
 | `playwright`                                        | 1.66.1         | there already | Apache-2.0 | `@vitest/browser-playwright` asks for it |
 
+Steps 12 to 18 change no package.
+
+**How fast it is** is measured at the end of each step on the built app, and not in development: the scripts and styles that a page brings, the longest task and the slowest frame at a change of page, of theme and of the menu, also with a processor slowed four times, as a phone's may be. What a step makes worse is
+put right in that step, or the person hears by how much and why. The Outcome gives the figures before and after.
+
+**Where the ideas are from**, with no code taken: the wave from the click and the circle of the theme, the page transitions of Motion and of the browsers; the pill that stretches, a video that the person brought, and its badge, Aceternity UI; the solids and how they
+lean, Atropos and Spell UI; the colours, Hypercolor and Coolors; the quiet look, Linear.
+
 **What it assumes**: that `honsha verify` runs its commands one after the other, which the first step proves before anything rests on it.
 
 **What could go wrong**: the cookie goes to every server on 127.0.0.1, which is why it holds one of two words and nothing of the person's. The tests in the browser
-make the pipeline's job longer: the Outcome says by how much.
+make the pipeline's job longer: the Outcome says by how much. The change has grown well past its first plan, so its review may take more rounds; the steps stay apart, each in commits of its own. No real phone has shown the trials yet: the person
+tries the app on one before the merge, or the Outcome says that nobody did.
 
-**Set aside**: shadcn-svelte now, since the browser's own `<dialog>` does all that the frame needs, and it comes with the first component that needs more; the choice of the theme in the
+**Set aside**: shadcn-svelte, whose copies would be kept up to date by hand, for components of the app's own; Bits UI until a behaviour needs it, as a list to search in would; a chosen entry that flows as a liquid, sounds, and marks of glass or metal, which were tried and were too much; the choice of the theme in the
 browser's storage, which would be lost at each start; Inter for the other alphabets; a search in the menu that finds nothing yet; the sections to come shown as closed.
 
-Of `honsha topics`: the cards code and security; dependencies to choose; accessibility.
+Of `honsha topics`: the cards code and security; accessibility.
 
 ### Works that follow
 
 They take the place of the list of the work 0009. Each is designed with the person before it is planned.
 
-1. The page of a project: how it stands, what it asks, what is not known or failed and why, its last changes, when each was read, and its real icon.
-2. The overview: the rows, those that need attention first, the filter, the search in the menu, and the page with nothing to show or that cannot be read.
+1. The page of a project: how it stands, what it asks, what is not known or failed and why, its last changes, when each was read, and its real icon, from which the wave may take its colour.
+2. The overview, which sums up everything, the projects among it, and is no list to choose one from: what it shows is decided then, with the search, and the page with nothing to show or that cannot be read.
 3. The real data behind the portal's server, and the form by which a module offers a section.
 4. The change of place, with which the entry 0024 is done.
 
@@ -126,7 +181,8 @@ Writes: portal/, dev/, honsha.json, docs/
 
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
-first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there.
+first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
+Intent, the Scope and the criteria as they now are: 2027-01-01.
 
 ## Outcome
 
