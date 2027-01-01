@@ -213,15 +213,12 @@
     box-shadow: 0 0 0 2px var(--color-panel);
   }
   .badge :global(svg) {
-    width: 11px;
-    height: 11px;
+    width: 12px;
+    height: 12px;
     stroke-width: 2.6;
   }
   .grave {
     background: var(--color-grave);
-  }
-  .grave :global(svg) {
-    translate: 0 -1px;
   }
   .due {
     background: var(--color-due);

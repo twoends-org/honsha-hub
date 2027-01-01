@@ -2,7 +2,7 @@
 // can be used on a phone and by keyboard.
 
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /** One of each kind, and addresses of none: the long name has no place to break, and its line would pass a phone's width. */
 const PAGES = [
@@ -220,6 +220,53 @@ test("at both edges of the window there is the colour of the ground, for Safari 
   await expect.poll(colours).toEqual(DARK);
   await page.keyboard.press("Escape");
   await expect.poll(colours).toEqual(DARK);
+});
+
+/** What each sign says, and how far the middle of what is drawn in it is from the middle of its disc, across and down. */
+const offCentre = async (signs: Locator): Promise<[words: string, across: number, down: number][]> => {
+  const all = await signs.evaluateAll((discs) =>
+    discs.map((disc) => {
+      const icon = disc.querySelector("svg");
+      const matrix = icon?.getScreenCTM();
+      if (!icon || !matrix) throw new Error("A sign with no icon");
+      const { x, y, width, height } = icon.getBBox();
+      const drawn = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix);
+      const box = disc.getBoundingClientRect();
+      const words = disc.textContent.trim();
+      return { words, across: drawn.x - box.x - box.width / 2, down: drawn.y - box.y - box.height / 2 };
+    }),
+  );
+  return all.map(({ words, across, down }) => [words, tenths(across), tenths(down)]);
+};
+/** Never -0, which is not 0 for a test. */
+const tenths = (one: number): number => Math.round(one * 10) / 10 + 0;
+
+for (const [name, words] of [
+  ["Cinder", "Needs attention"],
+  ["Atlas", "Something is due"],
+  ["Grove", "Not known"],
+] as const) {
+  test(`the sign on the pill of a phone is in the middle of its disc: ${words}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto(`/projects/${name}`);
+    expect(await offCentre(page.locator(".pill .badge"))).toEqual([[words, 0, 0]]);
+  });
+}
+
+test("each sign of the menu is in the middle of its disc, also where the menu is folded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await started(page);
+  const signs = page.locator("a .sign").filter({ visible: true });
+  const all = [
+    ["Something is due", 0, 0],
+    ["Needs attention", 0, 0],
+    ["Not known", 0, 0],
+  ];
+  expect(await offCentre(signs)).toEqual(all);
+  await page.keyboard.press("Control+b");
+  await expect(page.locator("html")).toHaveAttribute("data-menu", "folded");
+  await expect.poll(async () => await offCentre(signs)).toEqual(all);
 });
 
 test("the menu of a phone scrolls where the window is too low for it", async ({ page }) => {

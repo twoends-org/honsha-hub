@@ -232,10 +232,6 @@
         scale: 0.84;
         stroke-width: 2.8;
       }
-      /* The eye sees the middle of a triangle lower than it is. */
-      & a .grave :global(svg) {
-        translate: 0 -1px;
-      }
     }
   }
 
