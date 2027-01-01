@@ -32,7 +32,7 @@ On 2027-01-01, on seven trials outside the repository, the person designed the f
 - The menu can be folded to its icons, where how a project stands is a badge on its mark. On a phone there is no bar: a pill at the bottom says which page is open, and stretches into the menu.
 - The name of the portal leads to the overview. The overview is to sum up everything, and not to hold the projects: no page stands under it, and its own stays empty for now.
 - The mark of a project is a solid in its colour, and that of the home a folder with the sign of git, of the same size. They lean towards the pointer only where it is near, and follow a finger that is put on them (decided on 2027-01-01, after a look on an iPhone).
-- The colours of the projects are chosen by hand, apart from each other, and the pill has a badge where something asks for the person.
+- The colours of the projects are chosen by hand, apart from each other, and the pill has a badge where the page that is open is not in order. How the others stand the menu says (decided on 2027-01-01, after a look on an iPhone: a badge for all of them was there on every page, and read as a fault of the one that was open).
 - It is built as the guides of SvelteKit and Svelte say, and how fast it is counts as much as how it looks.
 
 It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
@@ -140,7 +140,7 @@ jumps when the scripts start; and a style that CSS can hold has no script.
 15. **The menu at the side.** The name leads to the overview. Each icon has the same room above, below and at its left, and the entries stand 4 pixels apart. The chosen entry has its colours from the server already; as another is chosen, its box slides there, and the words that it
     passes turn to its colours. It folds, by its button and by the keyboard, with a badge on a mark for how a project stands; a cookie that holds one word keeps it folded, for the reason that the theme has one. The tooltip is one for the whole menu:
     it holds a line of words and nothing to press, so it needs no package.
-16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the gravest state there is.
+16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the page that is open, the same sign that its entry has in the menu.
 17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. Behind the words of a page that is not there stands a grid that bends under the pointer, drawn past the edges.
 18. **The documents again**, with the rule on the components: of its own, made when the first use is there, each one that behaves in some way with its tests, the keyboard and a screen reader among them; ideas from anywhere, and code only where its licence allows it and with its source named.
 

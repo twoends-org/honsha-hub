@@ -14,15 +14,10 @@
 
   const { followed, open }: ComponentProps<typeof Menu> = $props();
 
-  const here = $derived.by<Pick<Entry, "label" | "icon">>(() => {
+  const here = $derived.by<Pick<Entry, "label" | "icon" | "standing">>(() => {
     const { own, projects } = entriesOf(followed);
     const path = pathOf(open);
-    return [...own, ...projects].find(({ to }) => to === path) ?? { label: "Menu", icon: MenuIcon };
-  });
-  /** The gravest of what asks for the person. */
-  const asks = $derived.by(() => {
-    const standings = new Set([followed.home, ...followed.projects].map(({ standing }) => standing));
-    return (["grave", "due"] as const).find((standing) => standings.has(standing));
+    return [...own, ...projects].find(({ to }) => to === path) ?? { label: "Menu", icon: MenuIcon, standing: "good" };
   });
 
   let pill: HTMLButtonElement;
@@ -59,7 +54,7 @@
 {/snippet}
 
 {#snippet badge(standing: Standing, { Icon, words }: (typeof SIGNS)[keyof typeof SIGNS])}
-  <span class={["badge", standing]}><Icon /><span class="sr-only">Among all of them: {words}</span></span>
+  <span class={["badge", standing]}><Icon /><span class="sr-only">{words}</span></span>
 {/snippet}
 
 <div class="veil wide:hidden"></div>
@@ -75,7 +70,7 @@
   >
     {#if here.icon !== MenuIcon}<span class="sr-only">Menu, </span>{/if}
     {@render name()}
-    {#if asks}{@render badge(asks, SIGNS[asks])}{/if}
+    {#if here.standing !== "good"}{@render badge(here.standing, SIGNS[here.standing])}{/if}
   </button>
   <dialog bind:this={menu} aria-label="Menu" tabindex="-1" onclick={closeWhereChosen}>
     <div class="shade"></div>
@@ -228,6 +223,9 @@
   }
   .due {
     background: var(--color-due);
+  }
+  .unknown {
+    background: var(--color-unknown);
   }
 
   /* It is there also as it is closed, and not seen: so it goes back into the pill in every browser. */

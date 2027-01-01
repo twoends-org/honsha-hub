@@ -106,25 +106,16 @@ test("a narrow window has the menu in a pill, which has the focus again once it 
 });
 
 test.for<[{ route: string | null; project?: string }, Standing[], Standing, string]>([
-  [{ route: "/" }, ["good"], "good", "Menu, Overview"],
-  [{ route: "/home" }, ["good", "due"], "good", "Menu, my-home Among all of them: Something is due"],
-  [
-    { route: "/projects/[name]", project: "shop-0" },
-    ["due", "grave"],
-    "due",
-    "Menu, shop-0 Among all of them: Needs attention",
-  ],
-  [
-    { route: "/projects/[name]", project: "shop-0" },
-    ["unknown"],
-    "grave",
-    "Menu, shop-0 Among all of them: Needs attention",
-  ],
-  // What is not known asks for nobody: the menu says it.
-  [{ route: "/" }, ["unknown"], "good", "Menu, Overview"],
-  [{ route: null }, ["good"], "good", "Menu"],
+  // What is not in order elsewhere is the menu's to say, and not the pill's.
+  [{ route: "/" }, ["grave", "due"], "due", "Menu, Overview"],
+  [{ route: "/projects/[name]", project: "shop-0" }, ["good", "grave"], "due", "Menu, shop-0"],
+  [{ route: "/projects/[name]", project: "shop-0" }, ["grave", "good"], "good", "Menu, shop-0 Needs attention"],
+  [{ route: "/projects/[name]", project: "shop-0" }, ["due", "good"], "good", "Menu, shop-0 Something is due"],
+  [{ route: "/projects/[name]", project: "shop-0" }, ["unknown", "good"], "good", "Menu, shop-0 Not known"],
+  [{ route: "/home" }, ["grave"], "due", "Menu, my-home Something is due"],
+  [{ route: null }, ["grave"], "due", "Menu"],
 ])(
-  "the pill says which page is open, and the gravest of what asks for the person: %j",
+  "the pill says which page is open and how this one stands, and nothing of the others: %j",
   async ([open, all, standing, name]) => {
     const projects = withColours(all.map((one, at) => ({ name: `shop-${at}`, standing: one })));
     await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing } }, open });
