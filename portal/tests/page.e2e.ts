@@ -199,3 +199,17 @@ test("the browser refuses a script and an image that are not the portal's own", 
   expect(refused).toEqual(["img-src", "script-src-elem"]);
   await expect(page).toHaveTitle("Overview · Honsha");
 });
+
+test("the font is asked for with the page, and the code of another page as its link is pointed at", async ({
+  page,
+}) => {
+  const answer = await page.goto("/");
+  await started(page);
+  const asked = [...((await answer?.text()) ?? "").matchAll(/<link [^>]*href="([^"]*)"[^>]*as="font"/g)];
+  expect(asked.map(([, address]) => address)).toEqual([expect.stringMatching(/inter-latin-opsz-normal/)]);
+
+  const code = page.waitForRequest(/\/_app\/immutable\/nodes\//);
+  await page.getByRole("link", { name: "Fjord" }).hover();
+  await code;
+  await expect(page).toHaveURL("/");
+});

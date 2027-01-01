@@ -1,6 +1,7 @@
 // Tests of what the answers of the app's routes say to the browser beside their content, and of the theme of a page.
 
 import type { RequestEvent } from "@sveltejs/kit";
+import type { ResolveOptions } from "@sveltejs/kit/hooks";
 import { expect, test } from "vitest";
 import { handle } from "./hooks.server.ts";
 
@@ -48,4 +49,24 @@ test("a page is written in the theme that was chosen, and in none where the cook
   expect(await written("dark")).toBe('<html data-theme="dark">');
   expect(await written(undefined)).toBe('<html data-theme="">');
   expect(await written('"><script>')).toBe('<html data-theme="">');
+});
+
+test("a page asks at once for its scripts, its styles and the Latin letters of its font, and for no other font", async () => {
+  const given: ResolveOptions["preload"][] = [];
+  await handle({
+    event: eventWith(),
+    resolve: (_event, options) => {
+      given.push(options?.preload);
+      return Promise.resolve(new Response());
+    },
+  });
+  const [preload] = given;
+  const fonts = "node_modules/@fontsource-variable/inter/files";
+  const files = [
+    { type: "js", path: "a.js" },
+    { type: "css", path: "a.css" },
+    { type: "font", path: "a.woff2", filename: `${fonts}/inter-latin-opsz-normal.woff2` },
+    { type: "font", path: "b.woff2", filename: `${fonts}/inter-latin-ext-opsz-normal.woff2` },
+  ] as const;
+  expect(files.map((file) => preload?.(file))).toEqual([true, true, true, false]);
 });
