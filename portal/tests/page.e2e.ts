@@ -275,8 +275,27 @@ test.describe("a page that is chosen", () => {
     await page.getByRole("link", { name: "Ember" }).click();
     await expect(page).toHaveURL("/projects/Ember");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ember");
-    // And nothing of the wave stays over it.
-    await expect(page.locator("main + [aria-hidden=true]")).toHaveCount(0);
     expect(troubles).toEqual([]);
   });
+});
+
+test("a page that nobody touches does no work, also after a wave", async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = globalThis.requestAnimationFrame.bind(globalThis);
+    globalThis.requestAnimationFrame = (callback) => {
+      const { dataset } = document.documentElement;
+      dataset.asked = String(Number(dataset.asked ?? 0) + 1);
+      return own(callback);
+    };
+  });
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("link", { name: "Fjord" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+  const animated = (): Promise<number> => page.evaluate(() => document.getAnimations().length);
+  await expect.poll(animated).toBe(0);
+  const asked = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.asked);
+  const before = await asked();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  expect([await asked(), await animated()]).toEqual([before, 0]);
 });

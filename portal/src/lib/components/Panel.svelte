@@ -1,6 +1,6 @@
 <!-- The panel that each page stands in. A page that is chosen by a link is uncovered by a wave from where it was chosen. -->
 <script lang="ts">
-  import { type Snippet, tick } from "svelte";
+  import { onMount, type Snippet, tick } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { onNavigate } from "$app/navigation";
   import { hueOf } from "#lib/project.ts";
@@ -16,6 +16,14 @@
 
   let panel: HTMLElement;
   let wave = $state.raw<{ hue: number } | null>(null);
+  let edgeIsThere = $state(false);
+
+  // The browser takes a tenth of a second to paint the edge the first time. So it does that once the page is on the screen,
+  // where nobody waits for it: with the page it would come that much later, and at the first wave it would stop that one.
+  onMount(() => {
+    const later = setTimeout(() => (edgeIsThere = true), 200);
+    return () => clearTimeout(later);
+  });
 
   /** Another page may have been chosen meanwhile, and its wave stays. */
   async function takeAway(ended: typeof wave, finished: Promise<unknown>): Promise<void> {
@@ -59,11 +67,11 @@
   >
     {@render children()}
   </main>
-  {#if wave !== null}
-    <div class="edge pointer-events-none absolute inset-0 overflow-clip rounded-xl" aria-hidden="true">
-      <span style:--hue={wave.hue}></span>
-    </div>
-  {/if}
+  <div class="edge pointer-events-none absolute inset-0 overflow-clip rounded-xl" aria-hidden="true">
+    {#if edgeIsThere || wave !== null}
+      {#key wave}<span class={{ spreads: wave !== null }} style:--hue={wave?.hue ?? PLAIN_HUE}></span>{/key}
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -76,6 +84,9 @@
   }
   .edge {
     view-transition-name: edge;
+  }
+  :global(::view-transition-old(edge)) {
+    display: none;
   }
   :global(::view-transition) {
     pointer-events: none;
@@ -102,11 +113,11 @@
     }
   }
 
-  /* Painted once, 320 pixels from its middle to its end, and then only made larger. */
+  /* Painted once, 320 pixels from its middle to its end, and then only made larger. At rest it is too faint to be seen. */
   .edge span {
     position: absolute;
-    left: calc(var(--wave-x) - 320px);
-    top: calc(var(--wave-y) - 320px);
+    left: calc(var(--wave-x, 320px) - 320px);
+    top: calc(var(--wave-y, 320px) - 320px);
     width: 640px;
     height: 640px;
     border-radius: 50%;
@@ -118,12 +129,16 @@
       oklch(0.7 0.2 var(--hue))
     );
     mask: radial-gradient(closest-side, transparent 86%, #000 96%, transparent);
+    opacity: 0.004;
     will-change: transform, opacity;
+  }
+  .edge .spreads {
     animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
   }
   @keyframes spread {
     from {
       transform: scale(0);
+      opacity: 1;
     }
     55% {
       opacity: 0.85;
