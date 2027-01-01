@@ -35,6 +35,9 @@ On 2027-01-01, on seven trials outside the repository, the person designed the f
 - The colours of the projects are chosen by hand, apart from each other, and the pill has a badge where the page that is open is not in order. How the others stand the menu says (decided on 2027-01-01, after a look on an iPhone: a badge for all of them was there on every page, and read as a fault of the one that was open).
 - It is built as the guides of SvelteKit and Svelte say, and how fast it is counts as much as how it looks.
 
+On 2027-01-02, after more looks on an iPhone: the bars of Safari take the colour of the theme as soon as the circle has passed; the grain is fainter on a phone; and a solid does not follow the way in which the phone is held, for which Safari asks
+for a page that comes by HTTPS and for a permission, while the portal answers on 127.0.0.1 alone.
+
 It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
 
 ## Scope
@@ -133,7 +136,7 @@ jumps when the scripts start; and a style that CSS can hold has no script.
     digest, as the script holds pnpm: that job can read the repository alone, and is given no secret. The job does nothing where the change touches neither `portal/` nor the pipeline, and everything where git cannot tell; it is never skipped whole, since the host takes a
     skipped job for one that passed. WebKit is close to Safari and is not the same, nor is it a phone.
 13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, fainter on a phone (the person's decision of 2027-01-02), in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
-    The theme turns by a circle from its button, and its icon is Lucide's sun or moon.
+    The theme turns by a circle from its button, which ends sooner on a phone, and the bars of Safari begin to change as it ends. Its icon is Lucide's sun or moon.
 14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
     again. Small, in the menu, the mark stands still also as its entry is pointed at (the person's decision of 2027-01-01, once they had it in the app); large, over the title, it is a solid with a depth. The home has its folder, with Lucide's `git-branch`. One attachment lets either lean while the pointer is within 170 pixels, and listens to it only there and where the page has such a mark.
 15. **The menu at the side.** The name leads to the overview. Each icon has the same room above, below and at its left, and the entries stand 4 pixels apart. The chosen entry has its colours from the server already; as another is chosen, its box slides there, and the words that it
@@ -192,25 +195,47 @@ Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day,
 
 ### What changed
 
-The app in `portal/` has its frame: a menu at the side, or behind a button on a narrow window; the overview, a page for each project and one for the home, each with its head alone; a page for an
-address that there is none of; light and dark; and Inter, from its own files. The projects are invented (`src/lib/server/invented.ts`). `honsha-hub portal` opens the page that it opened before: no file
-of `modules/portal/` is touched.
+The app in `portal/` has its frame: a menu at the side that folds to its icons, or a pill at the bottom of a narrow window that stretches into it; the overview, with its title alone; a page for each project and one for the home, each with its
+head alone; a page for an address that there is none of, with a grid that bends under the pointer; light and dark; and Inter, from its own files. A page that is chosen opens by a wave from where it was chosen. The projects are invented (`src/lib/server/invented.ts`).
+`honsha-hub portal` opens the page that it opened before: no file of `modules/portal/` is touched.
+
+The components are all the app's own. No package came in for what was decided on 2027-01-01, and `portal/package.json` gains one script, `browsers`, which brings Firefox and WebKit.
 
 The coverage counts the app's own code too: `dev/coverage.ts`, the last command of `verify`, adds the app's report to the root's.
 
-Tried by the session on 2026-12-31, on Windows:
+**How fast it is**, on the built app, before step 12 and now, on 2027-01-02, in Edge on Windows with a window of 1280 by 800. The times are the middle one of four:
 
-- Criteria 1 to 7: by the tests, which run in Edge on the built app too, and by looking at the pages in light, in dark and at a phone's width. Each part of the frame that behaves in some way was taken out or changed, and a
-  test failed.
+| What                                                         | Before  | Now     |
+| ------------------------------------------------------------ | ------- | ------- |
+| Scripts that a page brings, compressed                       | 46.7 KB | 54.2 KB |
+| Styles, compressed                                           | 4.0 KB  | 8.6 KB  |
+| First paint                                                  | 348 ms  | 360 ms  |
+| Slowest frame as the first page is chosen                    | 6 ms    | 50 ms   |
+| Slowest frame as the next one is                             | 6 ms    | 11 ms   |
+| Slowest frame as the theme turns                             | 6 ms    | 45 ms   |
+| First page, with a processor slowed four times               | 28 ms   | 89 ms   |
+| Next page, with a processor slowed four times                | 11 ms   | 56 ms   |
+| The theme, with a processor slowed four times                | 6 ms    | 45 ms   |
+| Longest task of the page, with a processor slowed four times | none    | 78 ms   |
+
+The first paint is the same within what one run differs from the next. The slow frame of a wave is its first, in which the browser takes the two pictures of the page; those that follow are not late. Nothing shifts, and at rest no frame is asked for.
+
+Tried by the session on 2027-01-02, on Windows:
+
+- All the criteria but 8 and 9: by the tests, those on the built app in Edge, Firefox and WebKit, and by looking at the pages in light, in dark and at a phone's width. The tests were seen to fail without what they hold.
 - Criterion 3: no test starts the app at another port. A cookie is kept by the address and not by the port, and has a year.
 - Criterion 8: the files were compared with the home's at its commit 2de05ab, the last one that changes the two baselines. `portal/pnpm-workspace.yaml` alone differs, by the two exceptions.
+- Criterion 9: by `dev/coverage.test.ts`, and by the report that the last command of `verify` writes.
+
+The person tried it on an iPhone, and what they saw there was put right: the wave, the menu that stretches, the solids under a finger, and the bars of Safari. No test holds the bars themselves, but only what they are coloured by and when.
 
 ### Deviations
 
 - The whole page scrolls, with the menu held at its side, where on the draft the panel alone did: so the browser finds again the point of a page to which somebody goes back.
 - `dev/pipeline.test.ts` lets the pipeline pass over `dev/coverage.ts`, since nobody reads a coverage there. The comment that opens `.github/workflows/check.yml`, which the plan
-  does not name, says so; nothing that the pipeline runs is changed.
-- The pipeline's job `portal` took 82 seconds on this pull request, and 41 on the one of the work 0009.
+  does not name, says so.
+- The bars of Safari change after the page and not with it: Safari does not look at the page while a view transition runs.
+- The pipeline's job `portal` took 82 seconds on this pull request before it ran Firefox and WebKit too, and 41 on the one of the work 0009. What it takes with them is seen once this is pushed.
 
 ### Left over
 

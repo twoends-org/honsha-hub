@@ -30,6 +30,10 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
 - In the app in `portal/`, a look that comes back with the same meaning has a name, and is written once in `src/app.css`: a colour in the theme, more than that in
   an `@utility`, as `link` and `quiet` for the links. The title of a page has its look on `h1`, in the base layer. What decides is whether
   a change of the one has to change the other too. All else is classes where it is used.
+- In the app in `portal/`, the components are its own, in `src/lib/components/`, and made when their first use is there (decided on 2027-01-01). One that behaves in some way has its tests, the keyboard and what a screen reader is told among them. Ideas
+  come from any library or site, and code only where its licence allows it, with its source named beside it. A package comes in for a behaviour that is hard to get right, as a list to search in, and Bits UI is the first to look at.
+  Here the app differs from the baseline `sveltekit-3`, whose rule is to copy those of shadcn-svelte in `src/lib/components/ui/`, until that rule is changed where the baseline is kept.
+- In the app in `portal/`, what follows a pointer is moved by `Spring` of `svelte/motion`, and what moves changes only where a thing is, how large, how clear or how it is cut. With nobody touching it the page asks for no frame, and where less movement is asked for it stands still.
 - In the app in `portal/`, a piece that is used in one place is a snippet in the file that uses it, as an entry of the menu. Once a second place needs it, it is weighed whether it becomes a
   component. One that has a behaviour of its own, and not a structure alone, is a component from the start, as the button of the theme. A link, a title or a paragraph is never one.
 - In the app in `portal/`, no comment turns a rule of a linter or of the types off where the code can be written so that the rule holds. One that stays says beside it why there is no other way.
