@@ -251,6 +251,10 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* On the small dots of a phone each one of the grain is drawn on several, and is seen more. */
+    @media (width < 56.25rem) {
+      --background-image-grain: url("./grain-faint.svg");
+    }
   }
   :root[data-theme="light"] {
     color-scheme: light;

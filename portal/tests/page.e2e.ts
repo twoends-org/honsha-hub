@@ -763,14 +763,26 @@ test("the light stays where it is under a finger, and where less movement is ask
   expect(await placeAfter("mouse")).not.toBe("0px");
 });
 
-test("the grain of the ground is a file of the app", async ({ page }) => {
-  const grain = page.waitForResponse(/\/grain\.[^/]+\.svg$/);
-  await page.goto("/");
-  expect((await grain).ok()).toBe(true);
-  const isGrain = /\/grain\.[^/]+\.svg"\)$/;
-  await expect(page.locator("body")).toHaveCSS("background-image", isGrain);
-  await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
-});
+for (const { name, width } of [
+  { name: "grain", width: 1280 },
+  // Fainter on a phone, whose dots are so small that each of the grain is drawn on several.
+  { name: "grain-faint", width: PHONE.width },
+])
+  test(`the grain of the ground is a file of the app, and the only one that is asked for: ${name}`, async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("response", (answer) => {
+      const [, file] = /\/(grain[^./]*)\.[^/]+\.svg$/.exec(answer.url()) ?? [];
+      if (file !== undefined) asked.push(`${file} ${answer.status()}`);
+    });
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    expect(asked).toEqual([`${name} 200`]);
+    const isGrain = new RegExp(`/${name}\\.[^/]+\\.svg"\\)$`);
+    await expect(page.locator("body")).toHaveCSS("background-image", isGrain);
+    await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
+  });
 
 /** Whether what stands over the title is not turned at all. */
 const isFlat = (page: Page): Promise<boolean> =>
