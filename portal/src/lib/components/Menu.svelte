@@ -9,7 +9,6 @@
   import Triangle from "~icons/lucide/triangle-exclamation-point";
   import { isFolded } from "#lib/fold.ts";
   import type { Followed, Project, Standing } from "#lib/project.ts";
-  import { settled } from "#lib/settled.svelte.ts";
   import { Tips } from "#lib/tips.svelte.ts";
   import Brand from "./Brand.svelte";
   import FoldButton from "./FoldButton.svelte";
@@ -58,8 +57,6 @@
   const tips = new Tips();
   const wordsOf = ({ label, standing }: Entry): string =>
     standing === "good" ? label : `${label} · ${SIGNS[standing].words}`;
-
-  const page = settled();
 </script>
 
 {#snippet sign(standing: Standing, { Icon, words }: (typeof SIGNS)[keyof typeof SIGNS])}
@@ -67,7 +64,7 @@
 {/snippet}
 
 {#snippet inside({ label, standing, icon: Icon }: Entry)}
-  <span class="icon grid size-5 flex-none place-items-center">
+  <span class="grid size-5 flex-none place-items-center">
     {#if "colour" in Icon}<Mark {...Icon} />{:else}<Icon class="size-4" />{/if}
   </span>
   <span class="word min-w-0 flex-1 truncate">{label}</span>
@@ -80,7 +77,7 @@
       <li>
         <a
           href={resolve(entry.to)}
-          class="entry group"
+          class="entry"
           aria-current={entry.to === path ? "page" : undefined}
           {@attach tips.of(() => (isFolded() ? { words: wordsOf(entry), side: "right" } : null))}
         >
@@ -97,10 +94,7 @@
   </div>
 {/snippet}
 
-<nav
-  aria-label="Portal"
-  class={["relative flex min-h-full flex-col overflow-x-clip px-2.5 pt-3.5 pb-3", { ready: page.current }]}
->
+<nav aria-label="Portal" class="relative flex min-h-full flex-col overflow-x-clip px-2.5 pt-3.5 pb-3">
   <div class="mb-2.5"><Brand {tips} /></div>
   {@render list(own)}
   <h2><span class="word">Projects</span></h2>
@@ -271,23 +265,6 @@
     }
   }
 
-  .icon {
-    transition: transform 0.32s cubic-bezier(0.3, 0, 0.1, 1);
-  }
-  /*
-   * Each in a layer of its own from before it leans, or its letter would be drawn in another way as it begins to; and not
-   * with the page, whose first painting they would hold up.
-   */
-  .ready .icon {
-    will-change: transform;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .ready a:hover .icon,
-    .ready:has(a[aria-current]:hover) .ink .icon {
-      transform: perspective(70px) rotateY(-22deg) rotateX(14deg);
-      transition-duration: 0.2s;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .ink,
     .word,

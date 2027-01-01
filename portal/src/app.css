@@ -95,7 +95,6 @@
 /* Of a project, in the colour that stands on the mark itself: hence `inline`. */
 @theme inline {
   --color-on-mark: #fff;
-  --shadow-glow: 0 2px 9px var(--mark);
 }
 
 /* Each from two tones and a deep one, as light as white can still be read on them, and the hue of the light and of the wave. */

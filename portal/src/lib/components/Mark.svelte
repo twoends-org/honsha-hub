@@ -6,11 +6,7 @@
 </script>
 
 <span
-  class={[
-    "relative grid size-5 flex-none place-items-center rounded-md text-[10.5px] leading-none font-semibold text-on-mark bg-mark",
-    "after:absolute after:inset-0 after:rounded-md after:opacity-0 after:shadow-glow after:transition-opacity after:duration-220",
-    "group-hover:after:opacity-100",
-  ]}
+  class="grid size-5 flex-none place-items-center rounded-md text-[10.5px] leading-none font-semibold text-on-mark bg-mark"
   data-colour={colour}
   aria-hidden="true"
 >

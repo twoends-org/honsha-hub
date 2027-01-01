@@ -573,19 +573,16 @@ test("the folder of the home opens as the pointer comes to it, and closes as it 
   await expect.poll(topOf).toBeCloseTo(closed, 0);
 });
 
-test("the icon of an entry leans as the entry is pointed at", async ({ page }) => {
+test("the icon of an entry stands still as the entry is pointed at", async ({ page }) => {
   await page.goto("/");
   await started(page);
+  await expect.poll(() => moving(page)).toBe(0);
   const entry = page.getByRole("link", { name: "Dune" });
-  const icon = entry.locator(".icon");
-  const turn = (): Promise<string> => icon.evaluate((part) => getComputedStyle(part).transform);
-  // It gets its layer a moment after the page is there.
-  await expect(icon).toHaveCSS("will-change", "transform");
-  const atRest = await turn();
+  const before = await entry.evaluate((link) => getComputedStyle(link).backgroundColor);
   await entry.hover();
-  await expect.poll(turn).not.toBe(atRest);
-  await page.mouse.move(900, 600);
-  await expect.poll(turn).toBe(atRest);
+  await expect(entry).not.toHaveCSS("background-color", before);
+  const moves = await entry.evaluate((link) => link.getAnimations({ subtree: true }).length);
+  expect(moves).toBe(0);
 });
 
 test("the menu that was folded is so as the server writes the page, and says its entries beside them", async ({
