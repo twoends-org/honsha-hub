@@ -222,6 +222,47 @@ test("at both edges of the window there is the colour of the ground, for Safari 
   await expect.poll(colours).toEqual(DARK);
 });
 
+test("what Safari colours its bars by fades once the circle of the theme has passed, which it waits for", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  await expect(page.locator("dialog [data-tints]")).toHaveCount(2);
+  await expect.poll(() => moving(page)).toBe(0);
+  const times = page.evaluate(
+    () =>
+      new Promise<{ circle: number; fades: { from: number; lasts: number }[] }>((done) => {
+        const look = (): void => {
+          const all = document
+            .getAnimations()
+            .flatMap(({ effect }) => (effect instanceof KeyframeEffect ? [effect] : []));
+          const circle = all.find(({ pseudoElement }) => pseudoElement === "::view-transition-new(root)");
+          if (!circle) {
+            requestAnimationFrame(look);
+            return;
+          }
+          done({
+            circle: Number(circle.getComputedTiming().endTime),
+            fades: all
+              .filter(({ target }) => target?.matches("dialog [data-tints]"))
+              .map((effect) => effect.getComputedTiming())
+              .map(({ delay, duration }) => ({ from: Number(delay), lasts: Number(duration) })),
+          });
+        };
+        look();
+      }),
+  );
+  await page.getByRole("button", { name: "Change between light and dark" }).click();
+  const { circle, fades } = await times;
+  expect(fades).toHaveLength(2);
+  for (const { from, lasts } of fades) {
+    expect(from).toBeGreaterThanOrEqual(circle);
+    expect(lasts).toBe(400);
+  }
+});
+
 /** What each sign says, and how far the middle of what is drawn in it is from the middle of its disc, across and down. */
 const offCentre = async (signs: Locator): Promise<[words: string, across: number, down: number][]> => {
   const all = await signs.evaluateAll((discs) =>

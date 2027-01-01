@@ -9,8 +9,7 @@
   /*
    * Safari gives its bars the colour of what is fixed at the edge of the window, and reads no `theme-color`. With nothing there
    * it takes the ground's as the page loads, and keeps it though light turns into dark. So there are these two, which are seen
-   * by it alone: the mask hides them. The colour still moves a moment after the circle of the theme, since Safari looks for
-   * it at what changes. Their place and size are those that it is known to take.
+   * by it alone: the mask hides them. Their place and size are those that it is known to take.
    */
   .tint {
     position: fixed;
@@ -21,7 +20,11 @@
     background: var(--color-ground);
     mask-image: linear-gradient(transparent, transparent);
     pointer-events: none;
-    transition: background-color 0.7s;
+    transition: background-color 0.4s ease-in-out;
+  }
+  /* Safari looks at them again only once the circle of the theme has passed: begun before, the fade would be seen as a jump. */
+  :global(:root:active-view-transition-type(theme)) .tint {
+    transition-delay: 0.6s;
   }
   @media (prefers-reduced-motion: reduce) {
     .tint {
