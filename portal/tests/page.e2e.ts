@@ -267,6 +267,41 @@ test.describe("a page that is chosen", () => {
     expect(await cut(page)).toBe("");
   });
 
+  test("has a wave whose edge fades well before it ends", async ({ page }) => {
+    const edge = page.locator("main + [aria-hidden=true] > span");
+    await expect(edge).toBeAttached();
+    // Held at three moments of its time, as soon as it is there.
+    const clear = page.evaluate(
+      () =>
+        new Promise<number[]>((done) => {
+          const look = (): void => {
+            const span = document.querySelector("main + [aria-hidden=true] > span");
+            const moves = span?.getAnimations() ?? [];
+            if (span === null || moves.length === 0) {
+              requestAnimationFrame(look);
+              return;
+            }
+            const at = (part: number): number => {
+              for (const move of moves) {
+                move.pause();
+                move.currentTime = Number(move.effect?.getComputedTiming().duration) * part;
+              }
+              return Number(getComputedStyle(span).opacity);
+            };
+            const seen = [at(0.3), at(0.5), at(0.7)];
+            for (const move of moves) move.finish();
+            done(seen);
+          };
+          look();
+        }),
+    );
+    await page.getByRole("link", { name: "Fjord" }).click();
+    const [early = 0, half = 1, late = 1] = await clear;
+    expect(early).toBeGreaterThan(0.8);
+    expect(half).toBeLessThan(0.45);
+    expect(late).toBeLessThan(0.15);
+  });
+
   test("is the last one, where others were chosen while it opened", async ({ page }) => {
     const troubles: string[] = [];
     page.on("pageerror", (error) => troubles.push(error.message));

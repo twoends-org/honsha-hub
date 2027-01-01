@@ -133,18 +133,28 @@
     will-change: transform, opacity;
   }
   .edge .spreads {
-    animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+    animation:
+      spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both,
+      fade 0.62s both;
   }
   @keyframes spread {
     from {
       transform: scale(0);
-      opacity: 1;
-    }
-    55% {
-      opacity: 0.85;
     }
     to {
       transform: scale(calc(var(--wave-reach) / 320));
+    }
+  }
+  /* It is half way across after a third of its time. From there on it goes as it slows down, and is gone before it stops. */
+  @keyframes fade {
+    from {
+      opacity: 1;
+    }
+    32% {
+      opacity: 0.85;
+      animation-timing-function: cubic-bezier(0.17, 0.52, 0.42, 1);
+    }
+    to {
       opacity: 0;
     }
   }
