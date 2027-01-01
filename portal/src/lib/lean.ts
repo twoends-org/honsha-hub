@@ -9,7 +9,7 @@ const NEAR = 170;
 const OPENS = 84;
 const EDGE = 46;
 /** In degrees, at its edge. */
-const MOST = 17;
+const MOST = 24;
 
 /** In degrees, to the right and up, for a pointer that is this far from the middle. */
 function leanAt(right: number, down: number): { x: number; y: number } {

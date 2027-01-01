@@ -23,7 +23,7 @@
 
   /* One behind the other, 2 pixels apart, darker the further back: together they are its side. */
   .layer {
-    background: color-mix(in oklab, var(--mark-deep), black calc(28% - var(--at) * 3%));
+    background: color-mix(in oklab, var(--mark-deep), black calc(14% - var(--at) * 2%));
     transform: translateZ(calc(var(--at) * 2px - 16px));
   }
   .layer:first-child {
@@ -39,6 +39,6 @@
     /* A line around it, and a light at its upper edge, that leaves the initial readable. */
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.26),
-      inset 0 6px 6px -6px rgb(255 255 255 / 0.4);
+      inset 0 4px 4px -4px rgb(255 255 255 / 0.45);
   }
 </style>

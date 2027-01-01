@@ -54,7 +54,7 @@ test.for(COLOURS.flatMap((colour) => [false, true].map((large) => ({ colour, lar
     expect(getComputedStyle(drawn).color).toBe("rgb(255, 255, 255)");
     expect(Math.min(...(await dotsOf(drawn)).map(contrastWithWhite))).toBeGreaterThanOrEqual(4.5);
     // Where the light over it came the furthest down.
-    drawn.closest<HTMLElement>(".solid")?.style.setProperty("--lean-y", "-17");
+    drawn.closest<HTMLElement>(".solid")?.style.setProperty("--lean-y", "-24");
     await Promise.all(document.getAnimations().map(({ finished }) => finished));
     expect(Math.min(...(await dotsOf(drawn)).map(contrastWithWhite))).toBeGreaterThanOrEqual(4.5);
   },
@@ -90,11 +90,11 @@ test("a solid leans towards the pointer, the most at its edge, and no more the f
     return ["--lean-x", "--lean-y", "--open"].map((name) => Number(getComputedStyle(solid).getPropertyValue(name)));
   };
   expect(leanAt(0, 0)).toEqual([0, 0, 1]);
-  expect(leanAt(46, 0)).toEqual([17, 0, 1]);
-  expect(leanAt(0, 46)).toEqual([0, -17, 1]);
-  expect(leanAt(-46, 0)).toEqual([-17, 0, 1]);
+  expect(leanAt(46, 0)).toEqual([24, 0, 1]);
+  expect(leanAt(0, 46)).toEqual([0, -24, 1]);
+  expect(leanAt(-46, 0)).toEqual([-24, 0, 1]);
   const [further = 0, , open] = leanAt(108, 0);
-  expect(further).toBeCloseTo(8.5);
+  expect(further).toBeCloseTo(12);
   expect(open).toBe(0);
   expect(leanAt(170, 0)).toEqual([0, 0, 0]);
   leanAt(46, 0);
