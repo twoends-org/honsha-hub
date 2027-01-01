@@ -45,10 +45,10 @@
   <li>
     <a
       href={resolve(to)}
-      class="flex h-10 items-center gap-2.5 quiet wide:h-7.5"
+      class="group flex h-10 items-center gap-2.5 quiet wide:h-7.5"
       aria-current={picked ? "page" : undefined}
     >
-      {@render icon()}
+      <span class="icon grid size-5 flex-none place-items-center">{@render icon()}</span>
       <span class="min-w-0 flex-1 truncate">{label}</span>
       {#if standing !== null && standing !== "good"}{@render sign(SIGNS[standing])}{/if}
     </a>
@@ -58,9 +58,9 @@
 <nav aria-label="Portal" class="flex min-h-full flex-col px-2.5 pt-3.5 pb-3">
   <div class="px-2 pb-4"><Brand /></div>
   <ul>
-    {#snippet box()}<Box class="mx-px size-4 flex-none" />{/snippet}
+    {#snippet box()}<Box class="size-4" />{/snippet}
     {@render entry({ to: "", label: "Overview", picked: open.route === "/", standing: null, icon: box })}
-    {#snippet folder()}<FolderGit class="mx-px size-4 flex-none" />{/snippet}
+    {#snippet folder()}<FolderGit class="size-4" />{/snippet}
     {@render entry({
       to: "home",
       label: followed.home.name,
@@ -71,8 +71,8 @@
   </ul>
   <h2 class="px-2 pt-5 pb-2 text-xs font-medium text-muted">Projects</h2>
   <ul>
-    {#each followed.projects as { name, standing } (name)}
-      {#snippet mark()}<Mark {name} />{/snippet}
+    {#each followed.projects as { name, colour, standing } (name)}
+      {#snippet mark()}<Mark {name} {colour} />{/snippet}
       {@render entry({
         to: `projects/${name}`,
         label: name,
@@ -84,3 +84,17 @@
   </ul>
   <div class="mt-auto px-1 pt-4"><ThemeButton /></div>
 </nav>
+
+<style>
+  .icon {
+    transform: perspective(70px) rotateY(0deg) rotateX(0deg);
+    transition: transform 0.32s cubic-bezier(0.3, 0, 0.1, 1);
+    will-change: transform;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    a:hover .icon {
+      transform: perspective(70px) rotateY(-22deg) rotateX(14deg);
+      transition-duration: 0.2s;
+    }
+  }
+</style>

@@ -346,7 +346,10 @@ test.describe("a page that is chosen", () => {
 
       await page.evaluate(() => {
         const hold = (): void => {
-          const moves = document.getAnimations();
+          // Of the wave, and not of the entry that is pointed at.
+          const moves = document
+            .getAnimations()
+            .filter((move) => move instanceof CSSAnimation && /(?:uncover|spread|fade)$/.test(move.animationName));
           if (moves.length === 0) requestAnimationFrame(hold);
           for (const move of moves) {
             move.pause();
@@ -495,4 +498,78 @@ test("the grain of the ground is a file of the app", async ({ page }) => {
   const isGrain = /\/grain\.[^/]+\.svg"\)$/;
   await expect(page.locator("body")).toHaveCSS("background-image", isGrain);
   await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
+});
+
+/** Whether what stands over the title is not turned at all. */
+const isFlat = (page: Page): Promise<boolean> =>
+  page
+    .getByRole("main")
+    .locator(".solid > *")
+    .evaluate((solid) => new DOMMatrix(getComputedStyle(solid).transform).isIdentity);
+
+for (const path of ["/projects/Fjord", "/home"])
+  test(`${path} has a solid that leans where the pointer is near, and lies flat where it is not`, async ({ page }) => {
+    await page.goto(path);
+    await started(page);
+    const { x, y, width, height } = (await page.locator(".solid").boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    expect([width, height]).toEqual([92, 92]);
+    const beside = (by: number): Promise<void> => page.mouse.move(x + width / 2 + by, y + height / 2);
+    await beside(175);
+    await page.mouse.move(x + width / 2 + 180, y + height / 2 + 20);
+    expect(await isFlat(page)).toBe(true);
+    await beside(60);
+    await expect.poll(() => isFlat(page)).toBe(false);
+    await beside(300);
+    await expect.poll(() => isFlat(page)).toBe(true);
+  });
+
+test("a solid lies flat under a finger, and where less movement is asked for", async ({ page }) => {
+  const pointWith = (pointerType: string): Promise<void> =>
+    page.locator(".solid").evaluate((solid, type) => {
+      const { x, y } = solid.getBoundingClientRect();
+      dispatchEvent(new PointerEvent("pointermove", { pointerType: type, clientX: x + 80, clientY: y + 20 }));
+    }, pointerType);
+  /** What it is to do it does at once: a style says how far it is to lean. */
+  const isAskedToLean = async (): Promise<boolean> =>
+    (await page.locator(".solid").getAttribute("style"))?.includes("--lean-x") ?? false;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/Fjord");
+  await started(page);
+  await pointWith("mouse");
+  expect(await isAskedToLean()).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/projects/Fjord");
+  await started(page);
+  await pointWith("touch");
+  expect(await isAskedToLean()).toBe(false);
+  await pointWith("mouse");
+  expect(await isAskedToLean()).toBe(true);
+});
+
+test("the folder of the home opens as the pointer comes to it, and closes as it goes", async ({ page }) => {
+  await page.goto("/home");
+  await started(page);
+  const folder = page.locator(".solid");
+  await expect(folder).toBeAttached();
+  const sheet = folder.locator(".sheet").first();
+  const topOf = (): Promise<number> => sheet.evaluate((paper) => paper.getBoundingClientRect().top);
+  const closed = await topOf();
+  await folder.hover();
+  await expect.poll(topOf).toBeLessThan(closed - 8);
+  await page.mouse.move(900, 600);
+  await expect.poll(topOf).toBeCloseTo(closed, 0);
+});
+
+test("the icon of an entry leans as the entry is pointed at", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const entry = page.getByRole("link", { name: "Dune" });
+  const icon = entry.locator(".icon");
+  const turn = (): Promise<string> => icon.evaluate((part) => getComputedStyle(part).transform);
+  const atRest = await turn();
+  await entry.hover();
+  await expect.poll(turn).not.toBe(atRest);
+  await page.mouse.move(900, 600);
+  await expect.poll(turn).toBe(atRest);
 });

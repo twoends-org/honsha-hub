@@ -5,7 +5,7 @@ import { beforeEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../app.css";
-import type { Standing } from "#lib/project.ts";
+import { type Standing, withColours } from "#lib/project.ts";
 import Frame from "./Frame.svelte";
 
 const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
@@ -27,7 +27,7 @@ beforeEach(async () => {
 /** The links of the menu, on a window that has it at its side. */
 async function linksOf(standings: Standing[], open: { route: string | null; project?: string } = { route: "/" }) {
   await page.viewport(1200, 700);
-  const projects = standings.map((standing, at) => ({ name: `shop-${at}`, standing }));
+  const projects = withColours(standings.map((standing, at) => ({ name: `shop-${at}`, standing })));
   await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing: "due" } }, open });
   return page.getByRole("navigation", { name: "Portal" }).getByRole("link");
 }

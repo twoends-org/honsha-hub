@@ -1,21 +1,18 @@
-<!-- The mark of a project: its initial, tinted by its name. -->
+<!-- The mark of a project: its initial, in its colour. `Slab.svelte` is the large one. -->
 <script lang="ts">
-  import { hueOf } from "#lib/project.ts";
+  import { initialOf, type Project } from "#lib/project.ts";
 
-  interface Props {
-    name: string;
-    large?: boolean;
-  }
-  const { name, large = false }: Props = $props();
+  const { name, colour }: Pick<Project, "name" | "colour"> = $props();
 </script>
 
 <span
   class={[
-    "grid flex-none place-items-center bg-mark font-semibold text-on-mark",
-    large ? "size-10 rounded-[10px]" : "size-4.5 rounded-[5px]",
+    "relative grid size-5 flex-none place-items-center rounded-md text-[10.5px] leading-none font-semibold text-on-mark bg-mark",
+    "after:absolute after:inset-0 after:rounded-md after:opacity-0 after:shadow-glow after:transition-opacity after:duration-220",
+    "group-hover:after:opacity-100",
   ]}
-  style:--hue={hueOf(name)}
+  data-colour={colour}
   aria-hidden="true"
 >
-  <span class={large ? "text-lg" : "text-[10px]"}>{[...name][0]?.toUpperCase()}</span>
+  {initialOf(name)}
 </span>

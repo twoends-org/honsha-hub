@@ -2,16 +2,17 @@
 <script lang="ts">
   import { onMount, type Snippet, tick } from "svelte";
   import { onNavigate } from "$app/navigation";
+  import type { Colour } from "#lib/project.ts";
   import { canUncover, uncover } from "#lib/uncover.ts";
   import { chosenAt } from "#lib/wave.ts";
   import Light from "./Light.svelte";
 
   interface Props {
-    /** Of the page, in degrees. */
-    hue: number;
+    /** Of the project that the page is of. */
+    colour: Colour | undefined;
     children: Snippet;
   }
-  const { hue, children }: Props = $props();
+  const { colour, children }: Props = $props();
 
   let panel: HTMLElement;
   /** The wave that is passing: each is another one. */
@@ -60,7 +61,7 @@
   }
 </script>
 
-<div class="relative isolate rounded-panel shadow-panel" style:--hue={hue}>
+<div class="relative isolate rounded-panel shadow-panel" data-colour={colour}>
   <main
     bind:this={panel}
     id="content"

@@ -29,3 +29,9 @@
 - Symptom: A light drawn by a gradient was seen in the app and never in the page that it was tried on, though both held the same text.
 - Cause: `light-dark()` takes colours alone. With percentages in it a browser drops the whole declaration and says nothing, while the build of the app, with Vite 8.4.6 and Tailwind 4.3.5, rewrites the function into variables, and so makes it valid.
 - Do: Give `light-dark()` two whole colours. Ask a browser with `CSS.supports()` of a style that is tried outside the build, and look at what it draws before it is shown to anyone.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: The first time that a page with a few small gradients was opened, one frame took 228 ms; it takes 50 since they are blended in sRGB, and 28 without them.
+- Cause: Colours in `oklch()` are blended in oklab, for which Edge 159 makes a new program of the graphics card at the first painting of each kind of gradient; its size does not matter, and only the first change of page in a browser just started shows it.
+- Do: Write `in srgb` in the gradient and keep its colours. Measure the longest frame of the first change of page, each time in a browser just started, with and without the part that is new.

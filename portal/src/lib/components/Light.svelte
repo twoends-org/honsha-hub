@@ -29,7 +29,7 @@
     top: -420px;
     width: 840px;
     height: 840px;
-    background: radial-gradient(closest-side, oklch(0.7 0.16 var(--hue)), transparent);
+    background: radial-gradient(closest-side in srgb, oklch(0.7 0.16 var(--hue)), transparent);
     opacity: 0.07;
     will-change: translate;
     transition: opacity 0.5s;
