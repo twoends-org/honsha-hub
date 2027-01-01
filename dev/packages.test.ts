@@ -102,6 +102,7 @@ test("the pipeline holds each action to a commit, and runs no pnpm but the one t
       "pnpm check",
       "|",
       "pnpm --dir portal install --frozen-lockfile",
+      "pnpm --dir portal run browsers --with-deps",
       "pnpm --dir portal check",
       "pnpm --dir portal test",
       'node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }} "{base,dev,modules}/**/*.test.ts"',

@@ -33,7 +33,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # The app of the portal, with packages of its own. The browser of its tests is the Edge that GitHub's machine holds.
+  # The app of the portal, with packages of its own. Of the browsers of its tests, Edge is the one that
+  # GitHub's machine holds, and Playwright brings the other two at the versions that go with its own.
   portal:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -52,6 +53,7 @@ jobs:
           echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
       - name: Install the packages, from the lockfile as it is
         run: pnpm --dir portal install --frozen-lockfile
+      - run: pnpm --dir portal run browsers --with-deps
       - run: pnpm --dir portal check
       - run: pnpm --dir portal test
 

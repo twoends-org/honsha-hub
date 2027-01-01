@@ -15,6 +15,7 @@
     "prepare": "svelte-kit sync",
     "dev": "vite dev --host 127.0.0.1",
     "build": "vite build",
+    "browsers": "playwright install firefox webkit",
     "check": "pnpm check:types && pnpm check:lint && pnpm check:svelte && pnpm check:unused && pnpm check:format",
     "check:types": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
     "check:lint": "oxlint -c oxlint.config.ts --type-aware --deny-warnings --report-unused-disable-directives .",

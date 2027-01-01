@@ -44,6 +44,7 @@ In:
 - The colours, light and dark, the type, the menu, the frame of a page, and the pages that the menu leads to, each with its head alone.
 - A phone's width, the keyboard, and whoever asks the system for less movement.
 - How a page opens, how the theme turns, and the marks of the projects and of the home.
+- The tests on the built app in Firefox and in WebKit too, on a developer's machine and in the pipeline.
 - The icon of the page in the browser.
 - The coverage of the app's own code, which counts from its first component on.
 - The files of the two baselines in `portal/`, level with the home's.
@@ -128,6 +129,9 @@ jumps when the scripts start; and a style that CSS can hold has no script.
     **How a page opens.** SvelteKit's `onNavigate` and the browser's own view transitions: the new page is uncovered by a circle that grows from the click, with a ring in its colour before it. First of all it is proved on the built
     app that the menu goes on moving and can be clicked meanwhile, that the pill stays above, and that the policy refuses nothing. Where one of these fails, the two pages are held one over the other as on the trial, and the person hears it before
     that is written. It is looked at too why the first change of page since the browser started takes about two tenths of a second on the trial.
+    **In which browsers it is tested.** Playwright runs the tests in Edge, in Firefox and in WebKit, the engine of Safari; those that find the same in each, as axe does, in Edge alone, and six at once at most, for the time that they take. The first try found that in Firefox the wave of a page that is chosen by keyboard began at the corner. It brings the last two itself, at
+    the versions that go with its own: about 200 MB once on a machine, and 240 MB at each run of the pipeline, which has a line more for it, with the libraries of the system that WebKit asks for. They come from Playwright's own address, and nothing holds them to a
+    digest, as the script holds pnpm: that job can read the repository alone, and is given no secret. WebKit is close to Safari and is not the same, nor is it a phone.
 13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
     The theme turns by a circle from its button, and its icon is Lucide's sun or moon.
 14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
@@ -177,12 +181,12 @@ They take the place of the list of the work 0009. Each is designed with the pers
 3. The real data behind the portal's server, and the form by which a module offers a section.
 4. The change of place, with which the entry 0024 is done.
 
-Writes: portal/, dev/, honsha.json, docs/
+Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too.
 
 ## Outcome
 

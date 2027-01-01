@@ -8,6 +8,7 @@ run `node --test dev/packages.test.ts` at the root too.
 | To                                                 | Run                              |
 | -------------------------------------------------- | -------------------------------- |
 | Install its packages                               | `pnpm install --frozen-lockfile` |
+| Bring the browsers of its tests, but for Edge      | `pnpm browsers`                  |
 | Start it, and see each change as it is saved       | `pnpm dev --open`                |
 | Check types, lint, templates, unused code, format  | `pnpm check`                     |
 | Run its tests, and those on the build in a browser | `pnpm test`                      |
