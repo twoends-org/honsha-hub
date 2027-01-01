@@ -1,6 +1,6 @@
 <!-- The mark of a project over its title: a solid in its colour, which leans towards a pointer that is near. -->
 <script lang="ts">
-  import { leans } from "#lib/lean.ts";
+  import { leans } from "#lib/lean.svelte.ts";
   import { initialOf, type Project } from "#lib/project.ts";
 
   const { name, colour }: Pick<Project, "name" | "colour"> = $props();

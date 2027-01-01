@@ -1,7 +1,7 @@
 <!-- The folder of the home over its title. It leans towards a pointer that is near, and opens as it comes to it. -->
 <script lang="ts">
   import GitBranch from "~icons/lucide/git-branch";
-  import { leans } from "#lib/lean.ts";
+  import { leans } from "#lib/lean.svelte.ts";
 </script>
 
 <div class="solid" aria-hidden="true" {@attach leans}>

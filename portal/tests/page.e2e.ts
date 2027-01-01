@@ -762,7 +762,7 @@ test("a solid lies flat where a finger touches the page elsewhere, and where les
     }, pointerType);
   /** What it is to do it does at once: a style says how far it is to lean. */
   const isAskedToLean = async (): Promise<boolean> =>
-    (await page.locator(".solid").getAttribute("style"))?.includes("--lean-x") ?? false;
+    (await page.locator(".solid").getAttribute("style"))?.includes("--open: 1") ?? false;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/projects/Fjord");
   await started(page);
@@ -805,33 +805,49 @@ test("a solid follows the finger that is put on it, and lies flat again as this 
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
 });
 
-test("a solid that a finger lets go of swings back slowly, and follows the next one as fast as before", async ({
+test("a solid leans under a finger that trembles, never from the beginning again, and swings back slowly", async ({
   page,
 }) => {
   await page.goto("/projects/Fjord");
   await started(page);
-  const body = page.locator(".solid > *");
-  /** In milliseconds, what it takes to turn as it was told to last. */
-  const touch = (type: string, right: number): Promise<number | undefined> =>
-    body.evaluate(
-      async (on, [kind, x]) => {
+  const seen = await page.locator(".solid > *").evaluate(
+    (on) =>
+      new Promise<{ transitions: number; held: number; soon: number }>((done) => {
         const { left, top } = on.getBoundingClientRect();
-        const at = { clientX: left + 46 + x, clientY: top + 46 };
-        on.dispatchEvent(new PointerEvent(kind, { pointerType: "touch", bubbles: true, ...at }));
-        await new Promise(requestAnimationFrame);
-        const turns = on
-          .getAnimations()
-          .find((one) => one instanceof CSSTransition && one.transitionProperty === "transform");
-        return Number(turns?.effect?.getComputedTiming().duration);
-      },
-      [type, right] as const,
-    );
-  expect(await touch("pointerdown", 46)).toBe(300);
-  await expect.poll(() => moving(page)).toBe(0);
-  expect(await touch("pointerup", 46)).toBe(900);
-  expect(await touch("pointerdown", -46)).toBe(300);
-  await expect.poll(() => moving(page)).toBe(0);
-  expect(await touch("pointercancel", -46)).toBe(900);
+        const touch = (type: string, right: number): boolean =>
+          on.dispatchEvent(
+            new PointerEvent(type, { pointerType: "touch", bubbles: true, clientX: left + right, clientY: top + 46 }),
+          );
+        const lean = (): number => (Math.asin(-new DOMMatrix(getComputedStyle(on).transform).m13) * 180) / Math.PI;
+        const from = performance.now();
+        let [count, transitions, held, release] = [0, 0, 0, 0];
+        const step = (): void => {
+          const now = performance.now();
+          if (release === 0) {
+            // A transition would begin again at each move, and Safari show none of it until the finger is still.
+            touch("pointermove", 76 + (count % 2) * 0.6);
+            transitions += on.getAnimations().length;
+            // By the frames too, which are few where the machine has much to do.
+            if (++count > 60 && now - from > 600) {
+              held = lean();
+              touch("pointerup", 76);
+              release = now;
+            }
+          } else if (now - release > 80) {
+            done({ transitions, held, soon: lean() });
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        touch("pointerdown", 76);
+        requestAnimationFrame(step);
+      }),
+  );
+  expect(seen.transitions).toBe(0);
+  expect(seen.held).toBeGreaterThan(15);
+  // All at once it would be nearly flat by then.
+  expect(seen.soon).toBeGreaterThan(8);
+  await expect.poll(() => isFlat(page), { timeout: 15_000 }).toBe(true);
 });
 
 test("the folder of the home opens as the pointer comes to it, and closes as it goes", async ({ page }) => {

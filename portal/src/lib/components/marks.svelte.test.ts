@@ -83,23 +83,30 @@ test("a solid leans towards the pointer, the most at its edge, and no more the f
   const solid = container.querySelector<HTMLElement>(".solid");
   if (solid === null) throw new Error("the solid is not there");
   const { left, top, width, height } = solid.getBoundingClientRect();
-  const leanAt = (right: number, down: number): number[] => {
+  const values = (): number[] =>
+    ["--lean-x", "--lean-y", "--open"].map((name) => Number(getComputedStyle(solid).getPropertyValue(name)));
+  const pointAt = (right: number, down: number): void => {
     dispatchEvent(
       new PointerEvent("pointermove", { clientX: left + width / 2 + right, clientY: top + height / 2 + down }),
     );
-    return ["--lean-x", "--lean-y", "--open"].map((name) => Number(getComputedStyle(solid).getPropertyValue(name)));
   };
-  expect(leanAt(0, 0)).toEqual([0, 0, 1]);
-  expect(leanAt(46, 0)).toEqual([24, 0, 1]);
-  expect(leanAt(0, 46)).toEqual([0, -24, 1]);
-  expect(leanAt(-46, 0)).toEqual([-24, 0, 1]);
-  const [further = 0, , open] = leanAt(108, 0);
-  expect(further).toBeCloseTo(12);
-  expect(open).toBe(0);
-  expect(leanAt(170, 0)).toEqual([0, 0, 0]);
-  leanAt(46, 0);
+  // It takes a moment to come there.
+  pointAt(0, 0);
+  await expect.poll(values).toEqual([0, 0, 1]);
+  pointAt(46, 0);
+  await expect.poll(values).toEqual([24, 0, 1]);
+  pointAt(0, 46);
+  await expect.poll(values).toEqual([0, -24, 1]);
+  pointAt(-46, 0);
+  await expect.poll(values).toEqual([-24, 0, 1]);
+  pointAt(108, 0);
+  await expect.poll(values).toEqual([12, 0, 0]);
+  pointAt(170, 0);
+  await expect.poll(values).toEqual([0, 0, 0]);
+  pointAt(46, 0);
+  await expect.poll(values).toEqual([24, 0, 1]);
   document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
-  expect(Number(solid.style.getPropertyValue("--lean-x"))).toBe(0);
+  await expect.poll(values).toEqual([0, 0, 0]);
 });
 
 test("the folder of the home is whole: its back, three sheets and its front, with the sign of git", async () => {
