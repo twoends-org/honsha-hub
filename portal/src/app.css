@@ -30,7 +30,8 @@
   --color-control-pressed: light-dark(#ececee, #141517);
   --color-line: light-dark(rgb(12 14 20 / 0.1), rgb(255 255 255 / 0.08));
   --color-line-soft: light-dark(rgb(12 14 20 / 0.06), rgb(255 255 255 / 0.05));
-  --color-hover: light-dark(rgb(12 14 20 / 0.028), rgb(255 255 255 / 0.035));
+  --color-hover: light-dark(rgb(12 14 20 / 0.045), rgb(255 255 255 / 0.05));
+  --color-pressed: light-dark(rgb(12 14 20 / 0.1), rgb(255 255 255 / 0.11));
   --color-picked: light-dark(rgb(12 14 20 / 0.055), rgb(255 255 255 / 0.06));
   --color-veil: rgb(0 0 0 / 0.45);
   --color-strong: light-dark(#141517, #f7f8f8);
@@ -40,8 +41,8 @@
   --color-grave: light-dark(#c4353c, #f2777a);
   --color-due: light-dark(#94650a, #e6b450);
   --color-unknown: light-dark(#62666f, #8a8f98);
-  --color-seal: light-dark(#1a1b1e, #e6e7e9);
-  --color-on-seal: light-dark(#fff, #101112);
+  --color-ink: light-dark(#1a1b1e, #e6e7e9);
+  --color-on-ink: light-dark(#fff, #101112);
   --shadow-control:
     0 0 0 1px light-dark(rgb(12 14 20 / 0.11), rgb(255 255 255 / 0.11)),
     0 1.5px 2px light-dark(rgb(12 14 20 / 0.1), rgb(0 0 0 / 0.5));
@@ -57,6 +58,38 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --breakpoint-wide: 56.25rem;
+}
+
+/* What the styles of a component alone name: hence `static`, without which Tailwind would leave it out. */
+@theme static {
+  /* It goes a little past its end, and comes back. */
+  --ease-spring: linear(
+    0,
+    0.225,
+    0.427,
+    0.597,
+    0.736,
+    0.843,
+    0.922,
+    0.978,
+    1.015,
+    1.037,
+    1.048,
+    1.051,
+    1.049,
+    1.044,
+    1.037,
+    1.03,
+    1.023,
+    1.017,
+    1.012,
+    1.008,
+    1.005,
+    1.002,
+    1.001,
+    1,
+    1
+  );
 }
 
 /* Of a project, in the colour that stands on the mark itself: hence `inline`. */
@@ -184,6 +217,15 @@
   }
 }
 
+/* The menu at the side is folded to its icons. */
+@custom-variant folded {
+  @media (width >= 56.25rem) {
+    :root[data-menu="folded"] & {
+      @slot;
+    }
+  }
+}
+
 /* A link in a text. */
 @utility link {
   color: var(--color-strong);
@@ -191,18 +233,17 @@
   text-underline-offset: 4px;
 }
 
-/* What leads from page to page, as an entry of the menu. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* What leads to another page, where it is no link of a text. */
 @utility quiet {
   border-radius: var(--radius-lg);
   padding-inline: calc(var(--spacing) * 2);
   @variant hover {
     background: var(--color-hover);
     color: var(--color-strong);
-  }
-  &[aria-current="page"] {
-    background: var(--color-picked);
-    color: var(--color-strong);
-    font-weight: 500;
   }
 }
 

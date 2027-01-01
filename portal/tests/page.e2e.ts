@@ -43,7 +43,7 @@ for (const { path, heading, status } of PAGES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await expect(page).toHaveTitle(`${heading} · Honsha`);
     const menu = page.getByRole("navigation", { name: "Portal" });
-    await expect(menu.getByRole("link")).toHaveCount(9);
+    await expect(menu.getByRole("link")).toHaveCount(10);
     await expect(menu.locator("[aria-current=page]")).toHaveText(
       status === 200 ? [new RegExp(`^\\W*\\w?\\W*${heading}`)] : [],
     );
@@ -79,7 +79,7 @@ for (const colorScheme of ["light", "dark"] as const)
     await page.setViewportSize(PHONE);
     await page.goto("/");
     await started(page);
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -92,7 +92,7 @@ for (const colorScheme of ["light", "dark"] as const)
 test("the menu is at the side from 900 pixels on, and behind its button below them", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto("/");
-  const button = page.getByRole("button", { name: "Menu" });
+  const button = page.getByRole("button", { name: "Menu", exact: true });
   const menu = page.getByRole("navigation", { name: "Portal" });
   await expect(menu).toBeVisible();
   await expect(button).toBeHidden();
@@ -135,7 +135,8 @@ test("by keyboard the first stop leads past the menu, and the menu to a page, wi
 
   await page.goto("/");
   await started(page);
-  // The one that leads past the menu, the overview, the home, and the first project.
+  // The one that leads past the menu, the name of the portal, the overview, the home, and the first project.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
@@ -192,7 +193,7 @@ test("the theme that was chosen is on the page as the server writes it, and hold
   await expect.poll(() => groundOf(page)).toBe(light);
 
   const answer = await page.goto("/home");
-  expect(await answer?.text()).toContain('<html lang="en" data-theme="light">');
+  expect(await answer?.text()).toContain('data-theme="light"');
   expect(await groundOf(page)).toBe(light);
 });
 
@@ -380,11 +381,15 @@ test.describe("a page that is chosen", () => {
   test("is the last one, where others were chosen while it opened", async ({ page }) => {
     const troubles: string[] = [];
     page.on("pageerror", (error) => troubles.push(error.message));
+    // Each as the one before is there, its wave still passing: until then the browser gives a click to nothing.
+    const title = page.getByRole("heading", { level: 1 });
     await page.getByRole("link", { name: "Fjord" }).click();
+    await expect(title).toHaveText("Fjord");
     await page.getByRole("link", { name: "Atlas" }).click();
+    await expect(title).toHaveText("Atlas");
     await page.getByRole("link", { name: "Ember" }).click();
     await expect(page).toHaveURL("/projects/Ember");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ember");
+    await expect(title).toHaveText("Ember");
     expect(troubles).toEqual([]);
   });
 });
@@ -580,3 +585,114 @@ test("the icon of an entry leans as the entry is pointed at", async ({ page }) =
   await page.mouse.move(900, 600);
   await expect.poll(turn).toBe(atRest);
 });
+
+test("the menu that was folded is so as the server writes the page, and says its entries beside them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await started(page);
+  const side = page.getByRole("navigation", { name: "Portal" });
+  const widthOf = async (): Promise<number> => Math.round((await side.boundingBox())?.width ?? 0);
+  const tip = page.locator(".tip");
+  expect(await widthOf()).toBe(236);
+  await side.getByRole("link", { name: "Cinder" }).hover();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+  await expect(tip).toBeHidden();
+
+  await page.getByRole("button", { name: "Fold or open the menu" }).click();
+  await expect.poll(widthOf).toBe(52);
+  const answer = await page.goto("/projects/Fjord");
+  expect(await answer?.text()).toContain('data-menu="folded"');
+  await started(page);
+  expect(await widthOf()).toBe(52);
+  // Each entry is as wide as it is tall, with the badge of how it stands at the corner of it.
+  const places = await side.evaluate((menu) =>
+    [...menu.querySelectorAll("a .sign")].map((sign) => {
+      const entry = sign.closest("a")?.getBoundingClientRect();
+      const { right, top, width } = sign.getBoundingClientRect();
+      return [entry?.width, entry?.height, right - (entry?.right ?? 0), top - (entry?.top ?? 0), width];
+    }),
+  );
+  expect(places).toEqual([1, 2, 3].map(() => [32, 32, 5, -5, 16]));
+
+  await side.getByRole("link", { name: "Cinder" }).hover();
+  await expect(tip).toHaveText("Cinder · Needs attention");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await side.getByRole("link", { name: "Dune" }).hover();
+  await expect(tip).toHaveText("Dune");
+  await page.mouse.move(900, 600);
+  await expect(tip).toBeHidden();
+});
+
+test("a tooltip is there for the focus of the keyboard too, and stays as the pointer goes to it", async ({
+  browserName,
+  page,
+}) => {
+  await page.goto("/");
+  await started(page);
+  const button = page.getByRole("button", { name: "Fold or open the menu" });
+  const tip = page.locator(".tip");
+  await button.hover();
+  await expect(tip).toHaveText(/^Fold the menu ?(?:Ctrl\+B|⌘B)$/);
+  await tip.hover();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  await expect(tip).toBeVisible();
+  await button.click();
+  await page.mouse.move(900, 600);
+  await expect(tip).toBeHidden();
+  test.skip(browserName === "webkit", "Tab passes over links in WebKit");
+  await button.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(tip).toHaveText(/^Switch to (?:light|dark)$/);
+  await page.keyboard.press("Shift+Tab");
+  await expect(tip).toHaveText("Grove · Not known");
+});
+
+test("the box of the chosen entry slides to the next one, and is there at once where less movement is asked for", async ({
+  page,
+}) => {
+  await page.goto("/projects/Atlas");
+  await started(page);
+  const ink = page.locator(".ink");
+  /** The tops that it had, one a frame, until it stands still. */
+  const topsAs = async (name: string): Promise<number[]> => {
+    const tops = ink.evaluate(
+      (box) =>
+        new Promise<number[]>((done) => {
+          const seen: number[] = [];
+          const began = performance.now();
+          const look = (): void => {
+            seen.push(Number.parseFloat(getComputedStyle(box).clipPath.slice("inset(".length)));
+            if (performance.now() - began > 1200) done([...new Set(seen)]);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    await page.getByRole("link", { name }).click();
+    return tops;
+  };
+  // The first change has the browser make ready, and may take some of its frames.
+  await topsAs("Birch");
+  const slid = await topsAs("Grove");
+  // More than where it was and where it goes.
+  expect(slid.length).toBeGreaterThan(2);
+  expect(slid).toEqual(slid.toSorted((one, other) => one - other));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/Atlas");
+  await started(page);
+  expect(await topsAs("Ember")).toHaveLength(2);
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`the folded menu has no fault that axe finds: ${colorScheme}`, { tag: "@edge" }, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/projects/Cinder");
+    await started(page);
+    await page.getByRole("button", { name: "Fold or open the menu" }).click();
+    await page.getByRole("link", { name: "Atlas" }).hover();
+    await expect(page.locator(".tip")).toBeVisible();
+    await expect.poll(() => moving(page)).toBe(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });

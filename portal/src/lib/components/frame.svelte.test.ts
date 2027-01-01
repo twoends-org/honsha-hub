@@ -15,12 +15,13 @@ const props = {
   children,
 };
 const drawer = page.getByRole("dialog", { name: "Menu" });
-const button = page.getByRole("button", { name: "Menu" });
+const button = page.getByRole("button", { name: "Menu", exact: true });
+const folds = page.getByRole("button", { name: "Fold or open the menu" });
 const theme = page.getByRole("button", { name: "Change between light and dark" });
 
 beforeEach(async () => {
-  document.cookie = "honsha-theme=; Max-Age=0; Path=/";
-  document.documentElement.dataset.theme = "";
+  for (const name of ["honsha-theme", "honsha-menu"]) document.cookie = `${name}=; Max-Age=0; Path=/`;
+  Object.assign(document.documentElement.dataset, { theme: "", menu: "" });
   await page.viewport(360, 700);
 });
 
@@ -35,12 +36,13 @@ async function linksOf(standings: Standing[], open: { route: string | null; proj
 test.for<[Standing[], string[]]>([
   [
     ["good", "good"],
-    ["Overview", "my-home Something is due", "shop-0", "shop-1"],
+    ["Honsha", "Overview", "my-home Something is due", "shop-0", "shop-1"],
   ],
-  [[], ["Overview", "my-home Something is due"]],
+  [[], ["Honsha", "Overview", "my-home Something is due"]],
   [
     ["grave", "due", "unknown", "good"],
     [
+      "Honsha",
       "Overview",
       "my-home Something is due",
       "shop-0 Needs attention",
@@ -60,11 +62,11 @@ test.for<[Standing[], string[]]>([
 
 test("a project that is not in order has a sign of its own form", async () => {
   const links = await linksOf(["grave", "due", "unknown", "good"]);
-  await expect.element(links).toHaveLength(6);
+  await expect.element(links).toHaveLength(7);
   // The shapes without their classes, which hold the colours.
   const forms = links
     .elements()
-    .slice(2, 6)
+    .slice(3, 7)
     .map((link) =>
       [...link.querySelectorAll("svg *")]
         .map((shape) => ["d", "r", "stroke-dasharray"].map((name) => shape.getAttribute(name)).join())
@@ -82,7 +84,7 @@ test.for<[{ route: string | null; project?: string }, string[]]>([
   [{ route: null }, []],
 ])("the entry that leads to the open page is marked, and no other: %j", async ([open, marked]) => {
   const links = await linksOf(["good", "good"], open);
-  await expect.element(links).toHaveLength(4);
+  await expect.element(links).toHaveLength(5);
   const current = links.elements().filter((link) => link.getAttribute("aria-current") === "page");
   expect(current.map((link) => link.getAttribute("href"))).toEqual(marked);
 });
@@ -138,4 +140,55 @@ test("the icon turns the theme and keeps the choice, and turns it back to the sy
   await theme.click();
   await expect.poll(kept).toEqual(["", ""]);
   expect(getComputedStyle(document.body).backgroundColor).toBe(before);
+});
+
+/** The part of the menu that the box of the chosen entry shows, from its top, or null where there is no box. */
+function boxOf(menu: Element): { top: number; bottom: number } | null {
+  const ink = menu.querySelector(".ink");
+  if (ink === null) return null;
+  const [, top, rest] = /^inset\((\d+)px \d+px calc\(100% - (\d+)px\) /.exec(getComputedStyle(ink).clipPath) ?? [];
+  return { top: Number(top), bottom: Number(rest) };
+}
+
+test.for(["", "folded"])("the box stands on the entry of the open page, whichever this is: menu %j", async (menu) => {
+  document.documentElement.dataset.menu = menu;
+  await page.viewport(1200, 700);
+  const projects = withColours(["shop-0", "shop-1", "shop-2"].map((name) => ({ name, standing: "good" })));
+  const followed = { projects, home: { name: "my-home", standing: "due" as const } };
+  const { rerender } = await render(Frame, { ...props, followed });
+  const nav = page.getByRole("navigation", { name: "Portal" }).element();
+  const open = [
+    { route: "/" },
+    { route: "/home" },
+    ...projects.map(({ name }) => ({ route: "/projects/[name]", project: name })),
+  ];
+  for (const at of open) {
+    // oxlint-disable-next-line no-await-in-loop -- one page is open at a time
+    await rerender({ ...props, followed, open: at });
+    for (const move of document.getAnimations()) move.finish();
+    const entry = nav.querySelector("[aria-current]")?.getBoundingClientRect();
+    const { top } = nav.getBoundingClientRect();
+    expect(entry).toBeDefined();
+    expect(boxOf(nav)).toEqual({ top: (entry?.top ?? 0) - top, bottom: (entry?.bottom ?? 0) - top });
+  }
+  await rerender({ ...props, followed, open: { route: null } });
+  expect(boxOf(nav)).toBeNull();
+});
+
+const keptOfMenu = (): unknown => [document.documentElement.dataset.menu, document.cookie];
+
+test("the menu folds by its button and by the keyboard, and the choice is kept", async () => {
+  await page.viewport(1200, 700);
+  await render(Frame, props);
+  await folds.click();
+  expect(keptOfMenu()).toEqual(["folded", "honsha-menu=folded"]);
+  await userEvent.keyboard("{Control>}b{/Control}");
+  expect(keptOfMenu()).toEqual(["", ""]);
+  // Another key, and the same with one more.
+  await userEvent.keyboard("{Control>}{Shift>}b{/Shift}{/Control}b");
+  expect(keptOfMenu()).toEqual(["", ""]);
+  // Where the menu is not at the side there is nothing to fold.
+  await page.viewport(360, 700);
+  await userEvent.keyboard("{Control>}b{/Control}");
+  expect(keptOfMenu()).toEqual(["", ""]);
 });

@@ -1,13 +1,55 @@
 <!-- The name of the portal with its sign, a placeholder until it has a mark of its own. `static/favicon.svg` holds the same sign. -->
-<p class="flex items-center gap-2 text-sm font-semibold text-strong">
-  <svg class="size-5 flex-none" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-    <rect width="20" height="20" rx="6" class="fill-seal" />
-    <path
-      d="M4.5 6.2h11M6 9.6h8M7.2 6.2v8.3M12.8 6.2v8.3"
-      class="stroke-on-seal"
-      stroke-width="1.6"
-      stroke-linecap="round"
-    />
-  </svg>
-  Honsha
-</p>
+<script lang="ts">
+  import { resolve } from "$app/paths";
+  import type { Tips } from "#lib/tips.svelte.ts";
+  import { isFolded } from "#lib/fold.ts";
+
+  const { tips }: { tips?: Tips } = $props();
+</script>
+
+<a
+  href={resolve("/")}
+  class="group flex h-8 items-center gap-2.25 rounded-[11px] px-1.25 text-sm font-semibold text-strong"
+  {@attach tips?.of(() => (isFolded() ? { words: "Honsha", side: "right" } : null))}
+>
+  <span
+    class={[
+      "seal relative grid size-5.5 flex-none place-items-center overflow-clip rounded-[7px] bg-ink text-on-ink",
+      "transition-[scale] duration-200 ease-out group-active:scale-90 motion-reduce:transition-none",
+    ]}
+  >
+    <svg class="size-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 6.2h11M6 9.6h8M7.2 6.2v8.3M12.8 6.2v8.3"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+      />
+    </svg>
+  </span>
+  <span class="whitespace-nowrap transition-opacity duration-150 motion-reduce:transition-none folded:opacity-0">
+    Honsha
+  </span>
+</a>
+
+<style>
+  /* A shine passes over the sign as it is pointed at. */
+  .seal::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.35)) 50%,
+      transparent 58%
+    );
+    transform: translateX(-70%);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    a:hover .seal::after {
+      transform: translateX(70%);
+      transition: transform 0.7s var(--ease-out);
+    }
+  }
+</style>

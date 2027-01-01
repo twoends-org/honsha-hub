@@ -1,8 +1,9 @@
 <!-- The panel that each page stands in. A page that is chosen by a link is uncovered by a wave from where it was chosen. -->
 <script lang="ts">
-  import { onMount, type Snippet, tick } from "svelte";
+  import { type Snippet, tick } from "svelte";
   import { onNavigate } from "$app/navigation";
   import type { Colour } from "#lib/project.ts";
+  import { settled } from "#lib/settled.svelte.ts";
   import { canUncover, uncover } from "#lib/uncover.ts";
   import { chosenAt } from "#lib/wave.ts";
   import Light from "./Light.svelte";
@@ -17,15 +18,7 @@
   let panel: HTMLElement;
   /** The wave that is passing: each is another one. */
   let wave = $state.raw<symbol | null>(null);
-  let isOnScreen = $state(false);
-
-  // The browser takes up to a tenth of a second to paint the light and the edge of the wave the first time. So they come once
-  // the page is on the screen, where nobody waits for them: with the page it would come that much later, and with the first
-  // wave this would stop.
-  onMount(() => {
-    const later = setTimeout(() => (isOnScreen = true), 200);
-    return () => clearTimeout(later);
-  });
+  const page = settled();
 
   onNavigate((navigation) => {
     const { from, to, type } = navigation;
@@ -68,11 +61,11 @@
     tabindex="-1"
     class="relative isolate min-h-[calc(100dvh-3.75rem)] rounded-panel bg-panel bg-grain wide:min-h-[calc(100dvh-1rem)]"
   >
-    {#if isOnScreen}<Light />{/if}
+    {#if page.current}<Light />{/if}
     {@render children()}
   </main>
   <div class="edge absolute inset-0 -z-1 overflow-clip rounded-panel" aria-hidden="true">
-    {#if isOnScreen || wave !== null}
+    {#if page.current || wave !== null}
       {#key wave}<span class={{ spreads: wave !== null }}></span>{/key}
     {/if}
   </div>

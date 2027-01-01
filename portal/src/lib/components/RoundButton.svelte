@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { HTMLButtonAttributes } from "svelte/elements";
 
-  interface Props extends Pick<HTMLButtonAttributes, "aria-haspopup" | "children" | "onclick" | "title"> {
+  interface Props extends Pick<HTMLButtonAttributes, "aria-haspopup" | "children" | "onclick"> {
     /** For a screen reader. */
     label: string;
     large?: boolean;
