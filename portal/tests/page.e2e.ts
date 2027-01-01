@@ -19,6 +19,9 @@ const LOOKS = (["light", "dark"] as const).flatMap((colorScheme) =>
 );
 const groundOf = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
+/** How many things the page is moving. */
+const moving = (page: Page): Promise<number> => page.evaluate(() => document.getAnimations().length);
+
 /** SvelteKit adds it once the script of the page has started. */
 const started = (page: Page): Promise<void> => expect(page.locator("#svelte-announcer")).toBeAttached();
 
@@ -186,7 +189,7 @@ test("the theme that was chosen is on the page as the server writes it, and hold
   const dark = await groundOf(page);
   expect(dark).not.toBe(light);
   await page.getByRole("button", { name: "Change between light and dark" }).click();
-  expect(await groundOf(page)).toBe(light);
+  await expect.poll(() => groundOf(page)).toBe(light);
 
   const answer = await page.goto("/home");
   expect(await answer?.text()).toContain('<html lang="en" data-theme="light">');
@@ -323,14 +326,12 @@ test.describe("a page that is chosen", () => {
     }) => {
       await page.emulateMedia({ colorScheme });
       const edge = page.locator("main + [aria-hidden=true] > span");
-      /** Whether the page looks another with the edge than without it. */
+      /** Whether the page looks another with the colours of the edge than without them. */
       const isSeen = async (): Promise<boolean> => {
         const withIt = await page.screenshot();
         await page.evaluate(() => {
           const without = new CSSStyleSheet();
-          without.replaceSync(
-            "main + [aria-hidden=true], ::view-transition-group(edge) { visibility: hidden !important }",
-          );
+          without.replaceSync("main + [aria-hidden=true] > span { background: none !important }");
           document.adoptedStyleSheets = [without];
         });
         const withoutIt = await page.screenshot();
@@ -340,6 +341,7 @@ test.describe("a page that is chosen", () => {
         return !withIt.equals(withoutIt);
       };
       await expect(edge).toBeAttached();
+      await expect.poll(() => moving(page)).toBe(0);
       expect(await isSeen()).toBe(false);
 
       await page.evaluate(() => {
@@ -361,7 +363,7 @@ test.describe("a page that is chosen", () => {
       await page.evaluate(() => {
         for (const move of document.getAnimations()) move.finish();
       });
-      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await expect.poll(() => moving(page)).toBe(0);
       await expect(async () => expect(await isSeen()).toBe(false)).toPass();
     });
 
@@ -390,12 +392,66 @@ test("a page that nobody touches does no work, also after a wave", async ({ page
   await started(page);
   await page.getByRole("link", { name: "Fjord" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
-  const animated = (): Promise<number> => page.evaluate(() => document.getAnimations().length);
-  await expect.poll(animated).toBe(0);
+  await expect.poll(() => moving(page)).toBe(0);
   const asked = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.asked);
   const before = await asked();
   await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
-  expect([await asked(), await animated()]).toEqual([before, 0]);
+  expect([await asked(), await moving(page)]).toEqual([before, 0]);
+});
+
+/** Writes down in the page, at each frame, how what the browser draws by this name is cut: it is over before a test asks. */
+const watchCut = (page: Page, drawn: string): Promise<void> =>
+  page.evaluate((name) => {
+    const look = (): void => {
+      const root = document.documentElement;
+      const { clipPath } = getComputedStyle(root, `::view-transition-new(${name})`);
+      if (clipPath.startsWith("circle")) root.dataset.cut = clipPath;
+      requestAnimationFrame(look);
+    };
+    look();
+  }, drawn);
+
+test("the theme turns by a circle from its button, and at once where less movement is asked for", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  await started(page);
+  await watchCut(page, "root");
+  const button = page.getByRole("button", { name: "Change between light and dark" });
+  const light = await groundOf(page);
+  await button.click();
+  const dark = await groundOf(page);
+  expect(dark).not.toBe(light);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+  expect(await cut(page)).toBe("");
+
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  const box = await button.boundingBox();
+  if (box === null) throw new Error("the button is not there");
+  await button.click();
+  await expect.poll(() => groundOf(page)).toBe(light);
+  await expect
+    .poll(() => cut(page))
+    .toMatch(new RegExp(`at ${box.x + box.width / 2}px ${box.y + box.height / 2}px\\)$`));
+});
+
+test("a light follows the pointer on the page, in the colour of the project", async ({ page }) => {
+  await page.goto("/projects/Fjord");
+  await started(page);
+  const light = page.getByRole("main").locator(".light");
+  const middle = async (): Promise<{ x: number; y: number }> => {
+    const { x, y, width, height } = (await light.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+  };
+  await expect(light).toBeAttached();
+  await page.mouse.move(600, 300);
+  await expect.poll(middle).toEqual({ x: 600, y: 300 });
+  await page.mouse.move(900, 500);
+  await expect.poll(middle).toEqual({ x: 900, y: 500 });
+  const colour = (): Promise<string> => light.evaluate((disc) => getComputedStyle(disc).backgroundImage);
+  const ofFjord = await colour();
+  await page.getByRole("link", { name: "Cinder" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinder");
+  expect(await colour()).not.toBe(ofFjord);
 });
 
 test("a button goes in as it is pressed", async ({ page }) => {
@@ -411,4 +467,32 @@ test("a button goes in as it is pressed", async ({ page }) => {
   await page.mouse.move(600, 300);
   await page.mouse.up();
   await expect.poll(widthOf).toBe(atRest);
+});
+
+test("the light stays where it is under a finger, and where less movement is asked for", async ({ page }) => {
+  const light = page.getByRole("main").locator(".light");
+  const placeAfter = (pointerType: string): Promise<string> =>
+    light.evaluate(async (disc, type) => {
+      dispatchEvent(new PointerEvent("pointermove", { pointerType: type, clientX: 600, clientY: 300 }));
+      await new Promise(requestAnimationFrame);
+      return getComputedStyle(disc).translate;
+    }, pointerType);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  expect(await placeAfter("mouse")).toBe("0px");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  expect(await placeAfter("touch")).toBe("0px");
+  expect(await placeAfter("mouse")).not.toBe("0px");
+});
+
+test("the grain of the ground is a file of the app", async ({ page }) => {
+  const grain = page.waitForResponse(/\/grain\.[^/]+\.svg$/);
+  await page.goto("/");
+  expect((await grain).ok()).toBe(true);
+  const isGrain = /\/grain\.[^/]+\.svg"\)$/;
+  await expect(page.locator("body")).toHaveCSS("background-image", isGrain);
+  await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
 });

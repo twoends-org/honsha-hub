@@ -131,10 +131,11 @@ test("the icon turns the theme and keeps the choice, and turns it back to the sy
   const other = system === "dark" ? "light" : "dark";
   await expect.element(button).not.toBeInTheDocument();
   const before = getComputedStyle(document.body).backgroundColor;
+  const kept = (): unknown => [root.dataset.theme, document.cookie];
   await theme.click();
-  expect([root.dataset.theme, document.cookie]).toEqual([other, `honsha-theme=${other}`]);
+  await expect.poll(kept).toEqual([other, `honsha-theme=${other}`]);
   expect(getComputedStyle(document.body).backgroundColor).not.toBe(before);
   await theme.click();
-  expect([root.dataset.theme, document.cookie]).toEqual(["", ""]);
+  await expect.poll(kept).toEqual(["", ""]);
   expect(getComputedStyle(document.body).backgroundColor).toBe(before);
 });

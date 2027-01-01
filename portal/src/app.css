@@ -49,6 +49,12 @@
     0 0 0 1px light-dark(rgb(12 14 20 / 0.17), rgb(255 255 255 / 0.17)),
     0 2px 5px -1px light-dark(rgb(12 14 20 / 0.18), rgb(0 0 0 / 0.6));
   --shadow-control-pressed: 0 0 0 1px light-dark(rgb(12 14 20 / 0.17), rgb(255 255 255 / 0.1)), 0 0 0 transparent;
+  --shadow-panel:
+    0 0 0 1px var(--color-line), 0 1px 2px light-dark(rgb(12 14 20 / 0.06), rgb(0 0 0 / 0.5)),
+    0 18px 40px -24px light-dark(rgb(12 14 20 / 0.28), rgb(0 0 0 / 0.9));
+  --inset-shadow-panel: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / 0.09));
+  --background-image-grain: url("./grain.svg");
+  --radius-panel: 0.875rem;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --breakpoint-wide: 56.25rem;
@@ -58,6 +64,18 @@
 @theme inline {
   --color-mark: light-dark(hsl(var(--hue) 50% 36% / 0.1), hsl(var(--hue) 44% 70% / 0.15));
   --color-on-mark: light-dark(hsl(var(--hue) 50% 32%), hsl(var(--hue) 44% 72%));
+}
+
+/* The person's choice, or the system's where there is none. */
+@custom-variant dark {
+  :root[data-theme="dark"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      @slot;
+    }
+  }
 }
 
 /* A link in a text. */
@@ -93,7 +111,7 @@
     color-scheme: dark;
   }
   body {
-    background: var(--color-ground);
+    background: var(--color-ground) var(--background-image-grain);
     color: var(--color-text);
     font-size: 0.8125rem;
     line-height: 1.45;
@@ -113,5 +131,30 @@
   }
   button {
     cursor: pointer;
+  }
+}
+
+/* What is new lies over what was there, and a circle uncovers it, from where `uncover.ts` says. Both can be clicked through. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(panel) {
+  animation: uncover 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+::view-transition-new(root) {
+  animation: uncover 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes uncover {
+  from {
+    clip-path: circle(0 at var(--wave-x) var(--wave-y));
+  }
+  to {
+    clip-path: circle(calc(var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
   }
 }

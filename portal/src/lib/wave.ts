@@ -1,9 +1,16 @@
-// Where the wave that opens a page begins, and how far it goes.
+// Where the wave that opens a page begins, and how far it goes. The circle that turns the theme is one too.
 
 export interface Point {
   x: number;
   y: number;
 }
+
+export type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+
+export const middleOf = ({ left, top, right, bottom }: Box): Point => ({
+  x: (left + right) / 2,
+  y: (top + bottom) / 2,
+});
 
 /** Past the last corner, where the coloured edge of the wave goes out of sight. */
 const EDGE = 60;
@@ -13,16 +20,11 @@ export function chosenAt(event: MouseEvent): Point {
   const { clientX, clientY, target } = event;
   const pointed = event instanceof PointerEvent && event.pointerType !== "";
   const link = !pointed && target instanceof Element ? target.closest("a") : null;
-  if (link === null) return { x: clientX, y: clientY };
-  const { x, y, width, height } = link.getBoundingClientRect();
-  return { x: x + width / 2, y: y + height / 2 };
+  return link === null ? { x: clientX, y: clientY } : middleOf(link.getBoundingClientRect());
 }
 
 /** From the point of the box that is the nearest to where the page was chosen, as the box counts it. */
-export function waveIn(
-  { left, top, right, bottom }: Pick<DOMRect, "left" | "top" | "right" | "bottom">,
-  chosen: Point,
-): Point & { reach: number } {
+export function waveIn({ left, top, right, bottom }: Box, chosen: Point): Point & { reach: number } {
   const width = right - left;
   const height = bottom - top;
   const x = Math.min(Math.max(chosen.x - left, 0), width);

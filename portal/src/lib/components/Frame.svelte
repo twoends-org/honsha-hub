@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { ComponentProps, Snippet } from "svelte";
   import MenuIcon from "~icons/lucide/menu";
+  import { hueOf, PLAIN_HUE } from "#lib/project.ts";
   import Brand from "./Brand.svelte";
   import Menu from "./Menu.svelte";
   import Panel from "./Panel.svelte";
@@ -11,6 +12,8 @@
     children: Snippet;
   }
   const { followed, open, children }: Props = $props();
+
+  const hue = $derived(open.project === undefined ? PLAIN_HUE : hueOf(open.project));
 
   let bar: HTMLElement;
   let drawer: HTMLDialogElement;
@@ -49,7 +52,7 @@
   </header>
   <div class="sticky top-0 hidden h-dvh overflow-y-auto wide:block"><Menu {followed} {open} /></div>
   <div class="px-2 pb-2 wide:py-2 wide:pl-0">
-    <Panel {children} />
+    <Panel {hue} {children} />
   </div>
 </div>
 

@@ -23,3 +23,9 @@
 - Symptom: two builds of the portal's app from the same files, one on Windows and one on Linux, held scripts of other names and files of other bytes.
 - Cause: pnpm cuts its folders' names at 60 signs on Windows and 120 elsewhere, which reach the scripts' names; gzip writes in a file the system that made it; SvelteKit lists the types of the files in the disk's order (pnpm 12.30.1, SvelteKit 3.7.0, adapter-node 6.0.8).
 - Do: keep virtualStoreDirMaxLength at 60, give adapter-node precompress: false and a builder whose mimeTypes are put in order; compare with a build made in a Linux container, with more kinds of files than the app has.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: A light drawn by a gradient was seen in the app and never in the page that it was tried on, though both held the same text.
+- Cause: `light-dark()` takes colours alone. With percentages in it a browser drops the whole declaration and says nothing, while the build of the app, with Vite 8.4.6 and Tailwind 4.3.5, rewrites the function into variables, and so makes it valid.
+- Do: Give `light-dark()` two whole colours. Ask a browser with `CSS.supports()` of a style that is tried outside the build, and look at what it draws before it is shown to anyone.

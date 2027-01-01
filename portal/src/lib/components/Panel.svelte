@@ -1,119 +1,98 @@
 <!-- The panel that each page stands in. A page that is chosen by a link is uncovered by a wave from where it was chosen. -->
 <script lang="ts">
   import { onMount, type Snippet, tick } from "svelte";
-  import { prefersReducedMotion } from "svelte/motion";
   import { onNavigate } from "$app/navigation";
-  import { hueOf } from "#lib/project.ts";
-  import { chosenAt, waveIn } from "#lib/wave.ts";
+  import { canUncover, uncover } from "#lib/uncover.ts";
+  import { chosenAt } from "#lib/wave.ts";
+  import Light from "./Light.svelte";
 
   interface Props {
+    /** Of the page, in degrees. */
+    hue: number;
     children: Snippet;
   }
-  const { children }: Props = $props();
-
-  /** Of a page that is no project's. */
-  const PLAIN_HUE = 265;
+  const { hue, children }: Props = $props();
 
   let panel: HTMLElement;
-  let wave = $state.raw<{ hue: number } | null>(null);
-  let edgeIsThere = $state(false);
+  /** The wave that is passing: each is another one. */
+  let wave = $state.raw<symbol | null>(null);
+  let isOnScreen = $state(false);
 
-  // The browser takes a tenth of a second to paint the edge the first time. So it does that once the page is on the screen,
-  // where nobody waits for it: with the page it would come that much later, and at the first wave it would stop that one.
+  // The browser takes up to a tenth of a second to paint the light and the edge of the wave the first time. So they come once
+  // the page is on the screen, where nobody waits for them: with the page it would come that much later, and with the first
+  // wave this would stop.
   onMount(() => {
-    const later = setTimeout(() => (edgeIsThere = true), 200);
+    const later = setTimeout(() => (isOnScreen = true), 200);
     return () => clearTimeout(later);
   });
 
-  /** Another page may have been chosen meanwhile, and its wave stays. */
-  async function takeAway(ended: typeof wave, finished: Promise<unknown>): Promise<void> {
-    await finished;
-    if (wave === ended) wave = null;
-  }
-
   onNavigate((navigation) => {
     const { from, to, type } = navigation;
-    if (type !== "link" || from?.url.pathname === to?.url.pathname) return;
-    if (prefersReducedMotion.current || !("startViewTransition" in document)) return;
+    if (type !== "link" || from?.url.pathname === to?.url.pathname || !canUncover()) return;
     const chosen = chosenAt(navigation.event);
-    const name = to?.params?.name;
-    const opening = { hue: name === undefined ? PLAIN_HUE : hueOf(name) };
 
     return new Promise((resolve) => {
-      const { finished } = document.startViewTransition(async () => {
+      void open(chosen, async () => {
         resolve();
         // One that another choice cut short fails, and that choice opens a wave of its own.
         await Promise.allSettled([navigation.complete]);
-        const { left, top, right, bottom } = panel.getBoundingClientRect();
-        const { x, y, reach } = waveIn({ left, top, right, bottom: Math.min(bottom, innerHeight) }, chosen);
-        const { style } = document.documentElement;
-        style.setProperty("--wave-x", `${x}px`);
-        style.setProperty("--wave-y", `${y}px`);
-        style.setProperty("--wave-reach", String(reach));
-        wave = opening;
-        await tick();
       });
-      void takeAway(opening, finished);
     });
   });
+
+  async function open(chosen: ReturnType<typeof chosenAt>, arrived: () => Promise<void>): Promise<void> {
+    const passing = Symbol("wave");
+    await uncover({
+      what: "page",
+      from: chosen,
+      over: () => {
+        const { left, top, right, bottom } = panel.getBoundingClientRect();
+        return { left, top, right, bottom: Math.min(bottom, innerHeight) };
+      },
+      change: async () => {
+        await arrived();
+        wave = passing;
+        await tick();
+      },
+    });
+    // Another page may have been chosen meanwhile, and its wave stays.
+    if (wave === passing) wave = null;
+  }
 </script>
 
-<div class="relative isolate">
+<div class="relative isolate rounded-panel shadow-panel" style:--hue={hue}>
   <main
     bind:this={panel}
     id="content"
     tabindex="-1"
-    class="min-h-[calc(100dvh-3.75rem)] rounded-xl border border-line bg-panel wide:min-h-[calc(100dvh-1rem)]"
+    class="relative isolate min-h-[calc(100dvh-3.75rem)] rounded-panel bg-panel bg-grain inset-shadow-panel wide:min-h-[calc(100dvh-1rem)]"
   >
+    {#if isOnScreen}<Light />{/if}
     {@render children()}
   </main>
-  <div class="edge absolute inset-0 -z-1 overflow-clip rounded-xl" aria-hidden="true">
-    {#if edgeIsThere || wave !== null}
-      {#key wave}<span class={{ spreads: wave !== null }} style:--hue={wave?.hue ?? PLAIN_HUE}></span>{/key}
+  <div class="edge absolute inset-0 -z-1 overflow-clip rounded-panel" aria-hidden="true">
+    {#if isOnScreen || wave !== null}
+      {#key wave}<span class={{ spreads: wave !== null }}></span>{/key}
     {/if}
   </div>
 </div>
 
 <style>
   /* The browser draws the panel alone twice, as it was and as it is, and the edge of the wave over it: all else stays alive. */
-  :global(:root) {
+  :global(:root:active-view-transition-type(page)) {
     view-transition-name: none;
-  }
-  main {
-    view-transition-name: panel;
-  }
-  .edge {
-    view-transition-name: edge;
+    & main {
+      view-transition-name: panel;
+    }
+    & .edge {
+      view-transition-name: edge;
+    }
   }
   :global(::view-transition-group(edge)) {
     z-index: 1;
   }
   :global(::view-transition-old(edge)) {
     display: none;
-  }
-  :global(::view-transition) {
-    pointer-events: none;
-  }
-  :global(::view-transition-group(panel)),
-  :global(::view-transition-group(edge)),
-  :global(::view-transition-old(panel)),
-  :global(::view-transition-new(edge)) {
-    animation: none;
-  }
-  :global(::view-transition-old(panel)),
-  :global(::view-transition-new(panel)) {
-    mix-blend-mode: normal;
-  }
-  :global(::view-transition-new(panel)) {
-    animation: uncover 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
-  }
-  @keyframes -global-uncover {
-    from {
-      clip-path: circle(0 at var(--wave-x) var(--wave-y));
-    }
-    to {
-      clip-path: circle(calc(var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
-    }
   }
 
   /*
