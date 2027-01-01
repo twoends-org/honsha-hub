@@ -535,7 +535,9 @@ for (const path of ["/projects/Fjord", "/home"])
     await expect.poll(() => isFlat(page)).toBe(true);
   });
 
-test("a solid lies flat under a finger, and where less movement is asked for", async ({ page }) => {
+test("a solid lies flat where a finger touches the page elsewhere, and where less movement is asked for", async ({
+  page,
+}) => {
   const pointWith = (pointerType: string): Promise<void> =>
     page.locator(".solid").evaluate((solid, type) => {
       const { x, y } = solid.getBoundingClientRect();
@@ -557,6 +559,33 @@ test("a solid lies flat under a finger, and where less movement is asked for", a
   expect(await isAskedToLean()).toBe(false);
   await pointWith("mouse");
   expect(await isAskedToLean()).toBe(true);
+});
+
+test("a solid follows the finger that is put on it, and lies flat again as this goes", async ({ page }) => {
+  await page.goto("/projects/Fjord");
+  await started(page);
+  const solid = page.locator(".solid");
+  const touch = (type: string, right: number, down: number): Promise<void> =>
+    solid.evaluate(
+      (on, [kind, x, y]) => {
+        const box = on.getBoundingClientRect();
+        const at = { clientX: box.left + 46 + x, clientY: box.top + 46 + y };
+        on.firstElementChild?.dispatchEvent(new PointerEvent(kind, { pointerType: "touch", bubbles: true, ...at }));
+      },
+      [type, right, down] as const,
+    );
+  // The page does not scroll under a finger that turns it.
+  await expect(solid).toHaveCSS("touch-action", "none");
+  await touch("pointerdown", 46, 0);
+  await expect(solid).toHaveAttribute("style", /--lean-x: 24\.00; --lean-y: 0\.00/);
+  // It holds the finger also where this goes past its edge.
+  await touch("pointermove", 0, 300);
+  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: -24\.00/);
+  await touch("pointerup", 0, 300);
+  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
+  await touch("pointerdown", -46, 0);
+  await touch("pointercancel", -46, 0);
+  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
 });
 
 test("the folder of the home opens as the pointer comes to it, and closes as it goes", async ({ page }) => {

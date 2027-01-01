@@ -1,4 +1,5 @@
-// What stands over the title of a page leans towards a pointer that is near. `solid`, of `app.css`, draws it.
+// What stands over the title of a page leans towards a pointer that is near, and follows the finger that is put on it.
+// `solid`, of `app.css`, draws it.
 
 import type { Attachment } from "svelte/attachments";
 import { on } from "svelte/events";
@@ -12,9 +13,9 @@ const EDGE = 46;
 const MOST = 24;
 
 /** In degrees, to the right and up, for a pointer that is this far from the middle. */
-function leanAt(right: number, down: number): { x: number; y: number } {
+function leanAt(right: number, down: number, isHeld: boolean): { x: number; y: number } {
   const far = Math.hypot(right, down);
-  const near = Math.min(1, Math.max(0, (NEAR - far) / (NEAR - EDGE)));
+  const near = isHeld ? 1 : Math.min(1, Math.max(0, (NEAR - far) / (NEAR - EDGE)));
   const most = (MOST * near * near * (3 - 2 * near)) / Math.max(EDGE, far);
   return { x: right * most, y: -down * most };
 }
@@ -32,17 +33,28 @@ export const leans: Attachment<HTMLElement> = (solid) => {
     solid.style.setProperty("--open", String(open));
   }
 
-  const offMove = on(window, "pointermove", ({ pointerType, clientX, clientY }) => {
-    if (pointerType === "touch" || prefersReducedMotion.current) return;
+  function follow({ pointerType, clientX, clientY, target }: PointerEvent): void {
+    // A finger goes on moving what it was put on, wherever it goes.
+    const isHeld = pointerType === "touch";
+    if (prefersReducedMotion.current || (isHeld && !(target instanceof Node && solid.contains(target)))) return;
     const { left, top, width, height } = solid.getBoundingClientRect();
     const right = clientX - left - width / 2;
     const down = clientY - top - height / 2;
-    const { x, y } = leanAt(right, down);
-    lean(x, y, Math.hypot(right, down) < OPENS ? 1 : 0);
-  });
-  const offLeave = on(document.documentElement, "pointerleave", () => lean(0, 0, 0));
+    const { x, y } = leanAt(right, down, isHeld);
+    lean(x, y, isHeld || Math.hypot(right, down) < OPENS ? 1 : 0);
+  }
+  function letGo({ pointerType }: PointerEvent): void {
+    if (pointerType === "touch") lean(0, 0, 0);
+  }
+
+  const offs = [
+    on(window, "pointermove", follow),
+    on(solid, "pointerdown", follow),
+    on(solid, "pointerup", letGo),
+    on(solid, "pointercancel", letGo),
+    on(document.documentElement, "pointerleave", () => lean(0, 0, 0)),
+  ];
   return () => {
-    offMove();
-    offLeave();
+    for (const off of offs) off();
   };
 };

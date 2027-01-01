@@ -194,6 +194,9 @@
   height: 5.75rem;
   margin-block: 0.25rem 1.875rem;
   perspective: 620px;
+  /* A finger on it turns it, and neither scrolls the page nor picks its letter. */
+  touch-action: none;
+  user-select: none;
   & > * {
     position: absolute;
     inset: 0;

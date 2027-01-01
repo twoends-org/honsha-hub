@@ -31,7 +31,7 @@ On 2027-01-01, on seven trials outside the repository, the person designed the f
 - A page opens by a wave from the point of the click. In the menu the box of the chosen entry slides whole to the next one.
 - The menu can be folded to its icons, where how a project stands is a badge on its mark. On a phone there is no bar: a pill at the bottom says which page is open, and stretches into the menu.
 - The name of the portal leads to the overview. The overview is to sum up everything, and not to hold the projects: no page stands under it, and its own stays empty for now.
-- The mark of a project is a solid in its colour, and that of the home a folder with the sign of git, of the same size. They lean towards the pointer only where it is near.
+- The mark of a project is a solid in its colour, and that of the home a folder with the sign of git, of the same size. They lean towards the pointer only where it is near, and follow a finger that is put on them (decided on 2027-01-01, after a look on an iPhone).
 - The colours of the projects are chosen by hand, apart from each other, and the pill has a badge where something asks for the person.
 - It is built as the guides of SvelteKit and Svelte say, and how fast it is counts as much as how it looks.
 
