@@ -8,9 +8,11 @@ export interface Point {
 /** Past the last corner, where the coloured edge of the wave goes out of sight. */
 const EDGE = 60;
 
-/** The point of the click, or the middle of the link where it was chosen by keyboard, whose click has no place. */
-export function chosenAt({ detail, clientX, clientY, target }: MouseEvent): Point {
-  const link = detail === 0 && target instanceof Element ? target.closest("a") : null;
+/** The point of the click, or the middle of the link where no pointer chose it: by keyboard a click has no place. */
+export function chosenAt(event: MouseEvent): Point {
+  const { clientX, clientY, target } = event;
+  const pointed = event instanceof PointerEvent && event.pointerType !== "";
+  const link = !pointed && target instanceof Element ? target.closest("a") : null;
   if (link === null) return { x: clientX, y: clientY };
   const { x, y, width, height } = link.getBoundingClientRect();
   return { x: x + width / 2, y: y + height / 2 };
