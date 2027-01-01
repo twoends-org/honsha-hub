@@ -41,3 +41,15 @@
 - Symptom: a test that compares pictures of a view transition passes in one run and fails in the next, or a film shows an empty panel, in Playwright 1.66.1's Firefox with no window and in its WebKit 27.2 on Windows.
 - Cause: that Firefox leaves the transition out of its pictures, and draws it right with a window. That WebKit does not draw the new picture of a named element, of the plainest page too, though it does of the whole page.
 - Do: compare pictures of it in Edge alone, take a third one to see that nothing else moves, and say that Safari is not proved: only a Mac or an iPhone tells.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: on an iPhone with iOS 26 the bars of Safari kept the colour of the theme before; then they changed only as the menu was closed; then in one jump, half a second after the page.
+- Cause: Safari 26 reads no `theme-color`. It takes the colour of what is fixed at the edges of the window, passes over what an open dialog makes inert, and does not look again while a view transition runs.
+- Do: keep the two strips of `BarTints.svelte` in the page and in each modal dialog, and begin their change of colour where the transition ends. Only an iPhone shows it: ask for a recording of its screen, and read the colours of the bars frame by frame.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: on an iPhone a solid that leans towards the finger stopped after a tenth of a second, and went on half a second later, though the finger was still. No browser on Windows shows it, Playwright 1.66.1's WebKit included.
+- Cause: taken from a recording and not proved: a finger that is held still trembles, each move gave the CSS transition a new end, and so began it again.
+- Do: move what follows a pointer by `Spring` of `svelte/motion` and never by a transition. In a test let the finger tremble inside the edge, where each move changes the value.

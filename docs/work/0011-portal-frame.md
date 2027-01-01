@@ -67,8 +67,7 @@ Out:
 3. The portal follows the light or dark of the system until the person changes it by the icon in the menu. The choice then holds on the next pages and after a restart
    at another port, and the page comes from the server in the chosen theme already.
 4. On a window narrower than 900 pixels a pill at the bottom says which page is open, and stretches into the menu. This closes by Esc, by a click beside it and by a choice, and the focus goes back to
-   the pill where no page was chosen. It stays inside the window, and scrolls where this is too low. No page scrolls sideways at 360 pixels. The pill has a sign, with its words, where a project or the home
-   needs attention or has something due.
+   the pill where no page was chosen. It stays inside the window, and scrolls where this is too low. No page scrolls sideways at 360 pixels. The pill has the sign, with its words, that the entry of the open page has in the menu (the person's decision of 2027-01-01).
 5. All of it can be done by keyboard, with a focus that is seen, and the first stop of the Tab leads past the menu to the content.
 6. The text is in Inter, from a file of the app, for Latin letters; the letters that this file lacks are of the system. Nothing is asked of another address.
 7. On every kind of page, in light and in dark, at a phone's width too, axe finds no fault and the policy refuses nothing.
@@ -133,7 +132,7 @@ jumps when the scripts start; and a style that CSS can hold has no script.
     the versions that go with its own: about 200 MB once on a machine, and 240 MB at each run of the pipeline, which has a line more for it, with the libraries of the system that WebKit asks for. They come from Playwright's own address, and nothing holds them to a
     digest, as the script holds pnpm: that job can read the repository alone, and is given no secret. The job does nothing where the change touches neither `portal/` nor the pipeline, and everything where git cannot tell; it is never skipped whole, since the host takes a
     skipped job for one that passed. WebKit is close to Safari and is not the same, nor is it a phone.
-13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
+13. **The ground and the buttons.** A light that follows the pointer on the panel, painted once and then only moved; and a grain that is hardly seen, fainter on a phone (the person's decision of 2027-01-02), in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
     The theme turns by a circle from its button, and its icon is Lucide's sun or moon.
 14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
     again. Small, in the menu, the mark stands still also as its entry is pointed at (the person's decision of 2027-01-01, once they had it in the app); large, over the title, it is a solid with a depth. The home has its folder, with Lucide's `git-branch`. One attachment lets either lean while the pointer is within 170 pixels, and listens to it only there and where the page has such a mark.
@@ -141,7 +140,7 @@ jumps when the scripts start; and a style that CSS can hold has no script.
     passes turn to its colours. It folds, by its button and by the keyboard, with a badge on a mark for how a project stands; a cookie that holds one word keeps it folded, for the reason that the theme has one. The tooltip is one for the whole menu:
     it holds a line of words and nothing to press, so it needs no package.
 16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the page that is open, the same sign that its entry has in the menu.
-17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. Behind the words of a page that is not there stands a grid that bends under the pointer, drawn past the edges.
+17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. The line that says where a page is names that page, and a phone has it in its pill alone. Over the title of a page that is not there stands its number, and behind its words a grid that bends under the pointer or a finger, drawn past the edges, and again only as it moves.
 18. **The documents again**, with the rule on the components: of its own, made when the first use is there, each one that behaves in some way with its tests, the keyboard and a screen reader among them; ideas from anywhere, and code only where its licence allows it and with its source named.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
