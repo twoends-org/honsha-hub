@@ -203,16 +203,23 @@ test("at both edges of the window there is the colour of the ground, for Safari 
   await page.setViewportSize(PHONE);
   await page.goto("/");
   await started(page);
+  // Those alone that can be met: what lies under an open dialog is inert, and Safari passes over it.
   const colours = async (): Promise<string[]> =>
-    await page.evaluate(() =>
-      [document.body, ...document.querySelectorAll("[data-tints]")].map((one) => getComputedStyle(one).backgroundColor),
-    );
-  const LIGHT = "rgb(243, 243, 244)";
-  const DARK = "rgb(8, 9, 10)";
-  await expect.poll(colours).toEqual([LIGHT, LIGHT, LIGHT]);
+    await page.evaluate(() => {
+      const within = document.querySelector("dialog:modal") ?? document.body;
+      return [...within.querySelectorAll("[data-tints]")]
+        .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+        .map((one) => `${one.getAttribute("data-tints")} ${getComputedStyle(one).backgroundColor}`);
+    });
+  const LIGHT = ["top rgb(243, 243, 244)", "bottom rgb(243, 243, 244)"];
+  const DARK = ["top rgb(8, 9, 10)", "bottom rgb(8, 9, 10)"];
+  await expect.poll(colours).toEqual(LIGHT);
   await page.getByRole("button", { name: /^Menu/ }).click();
+  await expect.poll(colours).toEqual(LIGHT);
   await page.getByRole("button", { name: "Change between light and dark" }).click();
-  await expect.poll(colours).toEqual([DARK, DARK, DARK]);
+  await expect.poll(colours).toEqual(DARK);
+  await page.keyboard.press("Escape");
+  await expect.poll(colours).toEqual(DARK);
 });
 
 test("the menu of a phone scrolls where the window is too low for it", async ({ page }) => {

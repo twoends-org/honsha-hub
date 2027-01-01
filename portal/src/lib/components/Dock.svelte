@@ -9,6 +9,7 @@
   import { type Entry, entriesOf, pathOf, SIGNS } from "#lib/entries.ts";
   import type { Standing } from "#lib/project.ts";
   import { settled } from "#lib/settled.svelte.ts";
+  import BarTints from "./BarTints.svelte";
   import EntryIcon from "./EntryIcon.svelte";
   import Menu from "./Menu.svelte";
 
@@ -73,6 +74,7 @@
     {#if here.standing !== "good"}{@render badge(here.standing, SIGNS[here.standing])}{/if}
   </button>
   <dialog bind:this={menu} aria-label="Menu" tabindex="-1" onclick={closeWhereChosen}>
+    {#if isNeeded}<BarTints />{/if}
     <div class="shade"></div>
     <div class="sheet">
       <div class="menu">
