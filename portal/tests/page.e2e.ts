@@ -805,6 +805,35 @@ test("a solid follows the finger that is put on it, and lies flat again as this 
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
 });
 
+test("a solid that a finger lets go of swings back slowly, and follows the next one as fast as before", async ({
+  page,
+}) => {
+  await page.goto("/projects/Fjord");
+  await started(page);
+  const body = page.locator(".solid > *");
+  /** In milliseconds, what it takes to turn as it was told to last. */
+  const touch = (type: string, right: number): Promise<number | undefined> =>
+    body.evaluate(
+      async (on, [kind, x]) => {
+        const { left, top } = on.getBoundingClientRect();
+        const at = { clientX: left + 46 + x, clientY: top + 46 };
+        on.dispatchEvent(new PointerEvent(kind, { pointerType: "touch", bubbles: true, ...at }));
+        await new Promise(requestAnimationFrame);
+        const turns = on
+          .getAnimations()
+          .find((one) => one instanceof CSSTransition && one.transitionProperty === "transform");
+        return Number(turns?.effect?.getComputedTiming().duration);
+      },
+      [type, right] as const,
+    );
+  expect(await touch("pointerdown", 46)).toBe(300);
+  await expect.poll(() => moving(page)).toBe(0);
+  expect(await touch("pointerup", 46)).toBe(900);
+  expect(await touch("pointerdown", -46)).toBe(300);
+  await expect.poll(() => moving(page)).toBe(0);
+  expect(await touch("pointercancel", -46)).toBe(900);
+});
+
 test("the folder of the home opens as the pointer comes to it, and closes as it goes", async ({ page }) => {
   await page.goto("/home");
   await started(page);

@@ -11,6 +11,7 @@ const OPENS = 84;
 const EDGE = 46;
 /** In degrees, at its edge. */
 const MOST = 24;
+const SWINGS_BACK = "0.9s cubic-bezier(0.35, 0, 0.15, 1)";
 
 /** In degrees, to the right and up, for a pointer that is this far from the middle. */
 function leanAt(right: number, down: number, isHeld: boolean): { x: number; y: number } {
@@ -37,14 +38,18 @@ export const leans: Attachment<HTMLElement> = (solid) => {
     // A finger goes on moving what it was put on, wherever it goes.
     const isHeld = pointerType === "touch";
     if (prefersReducedMotion.current || (isHeld && !(target instanceof Node && solid.contains(target)))) return;
+    solid.style.removeProperty("--turning");
     const { left, top, width, height } = solid.getBoundingClientRect();
     const right = clientX - left - width / 2;
     const down = clientY - top - height / 2;
     const { x, y } = leanAt(right, down, isHeld);
     lean(x, y, isHeld || Math.hypot(right, down) < OPENS ? 1 : 0);
   }
+  /** A pointer goes away little by little, and a finger all at once from where it leans most: so it takes its time. */
   function letGo({ pointerType }: PointerEvent): void {
-    if (pointerType === "touch") lean(0, 0, 0);
+    if (pointerType !== "touch") return;
+    solid.style.setProperty("--turning", SWINGS_BACK);
+    lean(0, 0, 0);
   }
 
   const offs = [
