@@ -1,3 +1,9 @@
-<svelte:head><title>Overview · Honsha</title></svelte:head>
+<script lang="ts">
+  import Box from "~icons/lucide/box";
+  import PageHead from "#lib/components/PageHead.svelte";
+  import PageIcon from "#lib/components/PageIcon.svelte";
+</script>
 
-<h1 class="px-4 pt-6 wide:px-7 wide:pt-10">Overview</h1>
+{#snippet icon(large: boolean)}<PageIcon icon={Box} {large} />{/snippet}
+
+<PageHead title="Overview" underOverview={false} {icon} />

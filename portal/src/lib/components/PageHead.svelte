@@ -10,9 +10,10 @@
     underOverview: boolean;
     /** Large over the title, and small where the page says where it is. */
     icon: Snippet<[large: boolean]>;
-    about?: string;
+    about?: string | undefined;
+    children?: Snippet;
   }
-  const { title, underOverview, icon, about }: Props = $props();
+  const { title, underOverview, icon, about, children }: Props = $props();
 </script>
 
 <svelte:head><title>{title} · Honsha</title></svelte:head>
@@ -34,5 +35,6 @@
 <div class="mx-auto max-w-270 px-4 pt-6 pb-8 wide:px-10 wide:pt-11 wide:pb-14">
   {@render icon(true)}
   <h1 class="mt-4">{title}</h1>
-  {#if about}<p class="mt-2 text-muted">{about}</p>{/if}
+  {#if about}<p class="mt-2 wrap-anywhere text-muted">{about}</p>{/if}
+  {@render children?.()}
 </div>
