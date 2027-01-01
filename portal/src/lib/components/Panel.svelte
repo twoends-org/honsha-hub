@@ -58,7 +58,7 @@
   });
 </script>
 
-<div class="relative">
+<div class="relative isolate">
   <main
     bind:this={panel}
     id="content"
@@ -67,7 +67,7 @@
   >
     {@render children()}
   </main>
-  <div class="edge pointer-events-none absolute inset-0 overflow-clip rounded-xl" aria-hidden="true">
+  <div class="edge absolute inset-0 -z-1 overflow-clip rounded-xl" aria-hidden="true">
     {#if edgeIsThere || wave !== null}
       {#key wave}<span class={{ spreads: wave !== null }} style:--hue={wave?.hue ?? PLAIN_HUE}></span>{/key}
     {/if}
@@ -84,6 +84,9 @@
   }
   .edge {
     view-transition-name: edge;
+  }
+  :global(::view-transition-group(edge)) {
+    z-index: 1;
   }
   :global(::view-transition-old(edge)) {
     display: none;
@@ -113,11 +116,14 @@
     }
   }
 
-  /* Painted once, 320 pixels from its middle to its end, and then only made larger. At rest it is too faint to be seen. */
+  /*
+   * Painted once, 320 pixels from its middle to its end, and then only made larger. It stands behind the panel, which hides it
+   * at rest, away from its round corners: the browser draws it over the panel while the wave passes.
+   */
   .edge span {
     position: absolute;
-    left: calc(var(--wave-x, 320px) - 320px);
-    top: calc(var(--wave-y, 320px) - 320px);
+    left: 0;
+    top: 0;
     width: 640px;
     height: 640px;
     border-radius: 50%;
@@ -129,10 +135,11 @@
       oklch(0.7 0.2 var(--hue))
     );
     mask: radial-gradient(closest-side, transparent 86%, #000 96%, transparent);
-    opacity: 0.004;
     will-change: transform, opacity;
   }
   .edge .spreads {
+    left: calc(var(--wave-x) - 320px);
+    top: calc(var(--wave-y) - 320px);
     animation:
       spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both,
       fade 0.62s both;

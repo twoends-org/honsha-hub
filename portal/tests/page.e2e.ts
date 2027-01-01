@@ -302,6 +302,54 @@ test.describe("a page that is chosen", () => {
     expect(late).toBeLessThan(0.15);
   });
 
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`has a wave that is seen as it passes, and leaves nothing on the page at rest: ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      const edge = page.locator("main + [aria-hidden=true] > span");
+      /** Whether the page looks another with the edge than without it. */
+      const isSeen = async (): Promise<boolean> => {
+        const withIt = await page.screenshot();
+        await page.evaluate(() => {
+          const without = new CSSStyleSheet();
+          without.replaceSync(
+            "main + [aria-hidden=true], ::view-transition-group(edge) { visibility: hidden !important }",
+          );
+          document.adoptedStyleSheets = [without];
+        });
+        const withoutIt = await page.screenshot();
+        await page.evaluate(() => {
+          document.adoptedStyleSheets = [];
+        });
+        return !withIt.equals(withoutIt);
+      };
+      await expect(edge).toBeAttached();
+      expect(await isSeen()).toBe(false);
+
+      await page.evaluate(() => {
+        const hold = (): void => {
+          const moves = document.getAnimations();
+          if (moves.length === 0) requestAnimationFrame(hold);
+          for (const move of moves) {
+            move.pause();
+            move.currentTime = 150;
+          }
+        };
+        hold();
+      });
+      await page.getByRole("link", { name: "Fjord" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+      // The browser refuses a picture while it takes those of the two pages.
+      await expect(async () => expect(await isSeen()).toBe(true)).toPass();
+
+      await page.evaluate(() => {
+        for (const move of document.getAnimations()) move.finish();
+      });
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await expect(async () => expect(await isSeen()).toBe(false)).toPass();
+    });
+
   test("is the last one, where others were chosen while it opened", async ({ page }) => {
     const troubles: string[] = [];
     page.on("pageerror", (error) => troubles.push(error.message));
