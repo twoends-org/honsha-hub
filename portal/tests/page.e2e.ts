@@ -22,6 +22,19 @@ const groundOf = (page: Page): Promise<string> => page.evaluate(() => getCompute
 /** How many things the page is moving. */
 const moving = (page: Page): Promise<number> => page.evaluate(() => document.getAnimations().length);
 
+/** Until two pictures of the grid in a row are the same. */
+const standsStill = async (page: Page): Promise<void> => {
+  let before = "";
+  await expect
+    .poll(async () => {
+      const now = await drawn(page);
+      const isSame = now === before;
+      before = now;
+      return isSame;
+    })
+    .toBe(true);
+};
+
 /** SvelteKit adds it once the script of the page has started. */
 const started = (page: Page): Promise<void> => expect(page.locator("#svelte-announcer")).toBeAttached();
 
@@ -338,10 +351,21 @@ test("the menu is at the side from 900 pixels on, and in its pill below them", a
   await expect(button).toBeVisible();
 });
 
-test("the menu, a project's page and the one of no address lead back to the overview", async ({ page }) => {
+test("the head of a page says where it is, on a phone only by its title and the pill", async ({ page }) => {
+  await page.goto("/projects/Atlas");
+  // The words of the heading again, which a screen reader is not to say twice.
+  const where = page.getByRole("main").locator(".where");
+  await expect(where).toHaveText(/Atlas$/);
+  await expect(where).toHaveAttribute("aria-hidden", "true");
+  await page.setViewportSize(PHONE);
+  await expect(where).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeVisible();
+});
+
+test("the menu and the page of no address lead back to the overview", async ({ page }) => {
   const overview = page.getByRole("heading", { level: 1, name: "Overview" });
   await page.goto("/projects/Atlas");
-  await page.getByRole("navigation", { name: "Where this page is" }).getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Overview", exact: true }).click();
   await expect(overview).toBeVisible();
   await expect(page).toHaveURL("/");
   await page.goto("/another");
@@ -783,6 +807,80 @@ for (const { name, width } of [
     await expect(page.locator("body")).toHaveCSS("background-image", isGrain);
     await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
   });
+
+/** Where the lines from above pass, 20 pixels over the pointer of the tests: no picture, whose edges a browser may soften anew. */
+const drawn = (page: Page): Promise<string> =>
+  page.locator("canvas").evaluate((canvas) => {
+    const context = canvas instanceof HTMLCanvasElement ? canvas.getContext("2d") : null;
+    if (!context) throw new Error("There is no grid");
+    const { data } = context.getImageData(0, 275, context.canvas.width, 1);
+    return Array.from({ length: context.canvas.width }, (_, at) => at)
+      .filter((at) => (data[at * 4 + 3] ?? 0) > 20)
+      .join();
+  });
+/** How many dots of a line there are in the first column of the grid, 100 pixels up and down from here. */
+const linesAtTheEdge = (page: Page, middle: number): Promise<number> =>
+  page.locator("canvas").evaluate((canvas, y) => {
+    const context = canvas instanceof HTMLCanvasElement ? canvas.getContext("2d") : null;
+    if (!context) throw new Error("There is no grid");
+    const { data } = context.getImageData(2, y - 100, 1, 200);
+    return data.filter((part, at) => at % 4 === 3 && part > 20).length;
+  }, middle);
+
+test("behind a page that is not there a grid bends towards the pointer, up to its edges, and lies straight again", async ({
+  page,
+}) => {
+  await page.goto("/another");
+  await started(page);
+  const { x, y } = (await page.locator("canvas").boundingBox()) ?? { x: 0, y: 0 };
+  await expect.poll(() => linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
+  const straight = await drawn(page);
+  await page.mouse.move(x + 90, y + 300);
+  await expect.poll(() => drawn(page)).not.toBe(straight);
+  await standsStill(page);
+  expect(await linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
+  // Over a word of the page it goes on.
+  await page.getByRole("link", { name: "Go to the overview" }).hover();
+  await standsStill(page);
+  expect(await drawn(page)).not.toBe(straight);
+  // Over the menu it does not.
+  await page.mouse.move(40, 400);
+  await expect.poll(() => drawn(page)).toBe(straight);
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, viewport: PHONE });
+
+  test("the grid bends, and lies straight as it goes and where less movement is asked for", async ({ page }) => {
+    await page.goto("/another");
+    await started(page);
+    await expect.poll(() => linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
+    // Or the browser would take the finger for itself as it moves, to scroll.
+    await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "none");
+    const straight = await drawn(page);
+    const putOn = (): Promise<boolean> =>
+      page
+        .locator("canvas")
+        .evaluate((canvas) =>
+          canvas.dispatchEvent(
+            new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true, clientX: 150, clientY: 330 }),
+          ),
+        );
+    await putOn();
+    await expect.poll(() => drawn(page)).not.toBe(straight);
+    // One of the browser's own, which comes and goes.
+    await page.touchscreen.tap(150, 330);
+    await expect.poll(() => drawn(page)).toBe(straight);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/another");
+    await started(page);
+    await expect.poll(() => drawn(page)).toBe(straight);
+    await putOn();
+    await standsStill(page);
+    expect(await drawn(page)).toBe(straight);
+  });
+});
 
 /** Whether what stands over the title is not turned at all. */
 const isFlat = (page: Page): Promise<boolean> =>

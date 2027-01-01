@@ -47,14 +47,15 @@ test("each page has a title and a heading of its own", () => {
   expect(named(page)).toEqual([`${first.name} · Honsha`, first.name]);
 });
 
-test("the page of a project alone stands under the overview", () => {
-  const overview = /<a [^>]*href="[^"]*"[^>]*>Overview<\/a>/;
-  const page = render(Project, { props: { data: { ...data, project: first }, params: { name: first.name } } });
-  expect(page.body).toMatch(overview);
-  expect(render(Home, { props: { data, params: {} } }).body).not.toMatch(overview);
-  expect(render(Overview).body).not.toMatch(overview);
-  // It may come at any address.
-  expect(render(Failed).body).not.toMatch(overview);
+test("what says where a page is names that page alone, and the overview has its title and nothing over it", () => {
+  const bodies = [
+    render(Overview).body,
+    render(Home, { props: { data, params: {} } }).body,
+    render(Project, { props: { data: { ...data, project: first }, params: { name: first.name } } }).body,
+  ];
+  const [overview = ""] = bodies;
+  for (const body of bodies) expect(body).not.toMatch(/<a /);
+  expect(overview.match(/<svg/g)).toHaveLength(1);
 });
 
 test("a page stands in the frame, whose menu marks it, and has the icon of the app", async () => {
@@ -82,6 +83,11 @@ test("a page that is not there is told from one that failed, each with why", () 
   const missing = render(Failed);
   expect(named(missing)).toEqual(["There is no such page · Honsha", "There is no such page"]);
   expect(missing.body).toContain("Not Found");
+  // The number is for the eye: the heading says it in words.
+  expect(missing.body).toMatch(/<p [^>]*aria-hidden="true"[^>]*>404<\/p>/);
+  expect(missing.body).toContain("<canvas");
   open.page.status = 500;
-  expect(named(render(Failed))).toEqual(["This page cannot be shown · Honsha", "This page cannot be shown"]);
+  const failed = render(Failed);
+  expect(named(failed)).toEqual(["This page cannot be shown · Honsha", "This page cannot be shown"]);
+  expect(failed.body).not.toContain("<canvas");
 });
