@@ -251,9 +251,12 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* How long the circle of the theme takes. Less on a phone: it has less to go over, and the bars of Safari wait for its end. */
+    --theme-takes: 0.42s;
     /* On the small dots of a phone each one of the grain is drawn on several, and is seen more. */
     @media (width < 56.25rem) {
       --background-image-grain: url("./grain-faint.svg");
+      --theme-takes: 0.3s;
     }
   }
   :root[data-theme="light"] {
@@ -301,8 +304,8 @@
   animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
 }
 ::view-transition-new(root) {
-  /* With no slow end: the bars of Safari wait for it, as `BarTints.svelte` says. */
-  animation: uncover 0.42s cubic-bezier(0.4, 0, 0.5, 1) both;
+  /* With no slow end, for which the bars of Safari would wait, as `BarTints.svelte` says. */
+  animation: uncover var(--theme-takes) cubic-bezier(0.4, 0, 0.5, 1) both;
 }
 /*
  * How far a wave has come, from 0 to 1. The cut of the page and the coloured edge both go by it: by a clip and a transform of
