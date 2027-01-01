@@ -4,6 +4,7 @@
   import MenuIcon from "~icons/lucide/menu";
   import Brand from "./Brand.svelte";
   import Menu from "./Menu.svelte";
+  import Panel from "./Panel.svelte";
   import RoundButton from "./RoundButton.svelte";
 
   interface Props extends Pick<ComponentProps<typeof Menu>, "followed" | "open"> {
@@ -48,13 +49,7 @@
   </header>
   <div class="sticky top-0 hidden h-dvh overflow-y-auto wide:block"><Menu {followed} {open} /></div>
   <div class="px-2 pb-2 wide:py-2 wide:pl-0">
-    <main
-      id="content"
-      tabindex="-1"
-      class="min-h-[calc(100dvh-3.75rem)] rounded-xl border border-line bg-panel wide:min-h-[calc(100dvh-1rem)]"
-    >
-      {@render children()}
-    </main>
+    <Panel {children} />
   </div>
 </div>
 

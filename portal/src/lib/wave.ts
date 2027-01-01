@@ -1,0 +1,29 @@
+// Where the wave that opens a page begins, and how far it goes.
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Past the last corner, where the coloured edge of the wave goes out of sight. */
+const EDGE = 60;
+
+/** The point of the click, or the middle of the link where it was chosen by keyboard, whose click has no place. */
+export function chosenAt({ detail, clientX, clientY, target }: MouseEvent): Point {
+  const link = detail === 0 && target instanceof Element ? target.closest("a") : null;
+  if (link === null) return { x: clientX, y: clientY };
+  const { x, y, width, height } = link.getBoundingClientRect();
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** From the point of the box that is the nearest to where the page was chosen, as the box counts it. */
+export function waveIn(
+  { left, top, right, bottom }: Pick<DOMRect, "left" | "top" | "right" | "bottom">,
+  chosen: Point,
+): Point & { reach: number } {
+  const width = right - left;
+  const height = bottom - top;
+  const x = Math.min(Math.max(chosen.x - left, 0), width);
+  const y = Math.min(Math.max(chosen.y - top, 0), height);
+  return { x, y, reach: Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + EDGE };
+}

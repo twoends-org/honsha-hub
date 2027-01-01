@@ -213,3 +213,70 @@ test("the font is asked for with the page, and the code of another page as its l
   await code;
   await expect(page).toHaveURL("/");
 });
+
+/** How the page that opens is cut, the last time that it was. Empty where none opened by a wave since the page came. */
+const cut = (page: Page): Promise<string> => page.evaluate(() => document.documentElement.dataset.cut ?? "");
+
+test.describe("a page that is chosen", () => {
+  test.beforeEach(async ({ page }) => {
+    // Written down at each frame, since the wave is over before a test could ask.
+    await page.addInitScript(() => {
+      const look = (): void => {
+        const root = document.documentElement;
+        const { clipPath } = getComputedStyle(root, "::view-transition-new(panel)");
+        if (clipPath.startsWith("circle")) root.dataset.cut = clipPath;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/");
+    await started(page);
+  });
+
+  test("opens by a wave from the point of the click", async ({ page }) => {
+    const main = await page.getByRole("main").boundingBox();
+    const link = await page.getByRole("link", { name: "Fjord" }).boundingBox();
+    if (main === null || link === null) throw new Error("the page has no panel, or no link");
+    const y = link.y + 4;
+    await page.mouse.click(link.x + 30, y);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+    await expect.poll(() => cut(page)).toMatch(new RegExp(`at 0px ${y - main.y}px\\)$`));
+  });
+
+  test("opens from the middle of its entry where it is chosen by keyboard", async ({ page }) => {
+    const main = await page.getByRole("main").boundingBox();
+    const fjord = page.getByRole("link", { name: "Fjord" });
+    const link = await fjord.boundingBox();
+    if (main === null || link === null) throw new Error("the page has no panel, or no link");
+    await fjord.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+    await expect.poll(() => cut(page)).toMatch(new RegExp(`at 0px ${link.y + link.height / 2 - main.y}px\\)$`));
+  });
+
+  test("is there at once by back and forward, and where less movement is asked for", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.getByRole("link", { name: "Fjord" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
+    await page.goForward();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    expect(await cut(page)).toBe("");
+  });
+
+  test("is the last one, where others were chosen while it opened", async ({ page }) => {
+    const troubles: string[] = [];
+    page.on("pageerror", (error) => troubles.push(error.message));
+    await page.getByRole("link", { name: "Fjord" }).click();
+    await page.getByRole("link", { name: "Atlas" }).click();
+    await page.getByRole("link", { name: "Ember" }).click();
+    await expect(page).toHaveURL("/projects/Ember");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ember");
+    // And nothing of the wave stays over it.
+    await expect(page.locator("main + [aria-hidden=true]")).toHaveCount(0);
+    expect(troubles).toEqual([]);
+  });
+});
