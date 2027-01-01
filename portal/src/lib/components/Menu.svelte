@@ -279,7 +279,6 @@
    * with the page, whose first painting they would hold up.
    */
   .ready .icon {
-    transform: perspective(70px) rotateY(0deg) rotateX(0deg);
     will-change: transform;
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
