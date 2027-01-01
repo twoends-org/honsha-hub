@@ -272,16 +272,19 @@
   }
 
   .icon {
-    transform: perspective(70px) rotateY(0deg) rotateX(0deg);
     transition: transform 0.32s cubic-bezier(0.3, 0, 0.1, 1);
   }
-  /* Each in a layer of its own, from before it leans, or its letter would be drawn in another way as it begins to. */
+  /*
+   * Each in a layer of its own from before it leans, or its letter would be drawn in another way as it begins to; and not
+   * with the page, whose first painting they would hold up.
+   */
   .ready .icon {
+    transform: perspective(70px) rotateY(0deg) rotateX(0deg);
     will-change: transform;
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    a:hover .icon,
-    nav:has(a[aria-current]:hover) .ink .icon {
+    .ready a:hover .icon,
+    .ready:has(a[aria-current]:hover) .ink .icon {
       transform: perspective(70px) rotateY(-22deg) rotateX(14deg);
       transition-duration: 0.2s;
     }

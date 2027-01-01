@@ -579,6 +579,8 @@ test("the icon of an entry leans as the entry is pointed at", async ({ page }) =
   const entry = page.getByRole("link", { name: "Dune" });
   const icon = entry.locator(".icon");
   const turn = (): Promise<string> => icon.evaluate((part) => getComputedStyle(part).transform);
+  // It gets its layer a moment after the page is there.
+  await expect(icon).toHaveCSS("will-change", "transform");
   const atRest = await turn();
   await entry.hover();
   await expect.poll(turn).not.toBe(atRest);

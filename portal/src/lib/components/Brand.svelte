@@ -33,22 +33,18 @@
 </a>
 
 <style>
-  /* A shine passes over the sign as it is pointed at. */
+  /* A shine passes over the sign as it is pointed at. It has one colour: a gradient would hold the first painting up. */
   .seal::after {
     content: "";
     position: absolute;
-    inset: -40%;
-    background: linear-gradient(
-      105deg,
-      transparent 42%,
-      light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.35)) 50%,
-      transparent 58%
-    );
-    transform: translateX(-70%);
+    inset: -6px auto -6px -12px;
+    width: 6px;
+    background: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.2));
+    transform: rotate(15deg);
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     a:hover .seal::after {
-      transform: translateX(70%);
+      transform: translateX(44px) rotate(15deg);
       transition: transform 0.7s var(--ease-out);
     }
   }
