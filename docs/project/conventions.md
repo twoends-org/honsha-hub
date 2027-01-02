@@ -30,6 +30,9 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
 - In the app in `portal/`, a look that comes back with the same meaning has a name, and is written once in `src/app.css`: a colour in the theme, more than that in
   an `@utility`, as `link` for a link in a text. The title of a page has its look on `h1`, in the base layer. What decides is whether
   a change of the one has to change the other too. All else is classes where it is used.
+- In the app in `portal/`, a look is written with the classes of Tailwind, and with its values (decided on 2027-01-02). Where none is the one that is wanted, the nearest is taken; a value of the app's own gets a name in the theme only where it is strictly needed,
+  and stays in brackets where it is the measure of one single element. A `<style>` of a component holds what Tailwind does not reach: what moves with states of its own, a view transition, a shape, a solid with a depth. It names an element by a class that it styles, and no class is there for a test alone.
+- In the app in `portal/`, the frame says where a page is, in the line over it and in the tab, from the entry of the menu that is open, and gives each page its margins. A page holds its content alone, from its `<h1>` on.
 - In the app in `portal/`, the components are its own, in `src/lib/components/`, and made when their first use is there (decided on 2027-01-01). One that behaves in some way has its tests, the keyboard and what a screen reader is told among them. Ideas
   come from any library or site, and code only where its licence allows it, with its source named beside it. A package comes in for a behaviour that is hard to get right, as a list to search in, and Bits UI is the first to look at.
   Here the app differs from the baseline `sveltekit-3`, whose rule is to copy those of shadcn-svelte in `src/lib/components/ui/`, until that rule is changed where the baseline is kept.

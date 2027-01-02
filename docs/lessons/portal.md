@@ -53,3 +53,9 @@
 - Symptom: on an iPhone a solid that leans towards the finger stopped after a tenth of a second, and went on half a second later, though the finger was still. No browser on Windows shows it, Playwright 1.66.1's WebKit included.
 - Cause: taken from a recording and not proved: a finger that is held still trembles, each move gave the CSS transition a new end, and so began it again.
 - Do: move what follows a pointer by `Spring` of `svelte/motion` and never by a transition. In a test let the finger tremble inside the edge, where each move changes the value.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: a part that only had `duration-700` of Tailwind 4.3.5 moved, also as the pointer left it and where less movement was asked for.
+- Cause: the browser's own `transition-property` is `all`, so a duration alone is a transition of everything; `motion-reduce:transition-none` on the element does not reach its `::after`.
+- Do: put `transition-*`, `duration-*` and `ease-*` under the same variants, as `motion-safe:group-hover:after:`. The test that reads every computed transition with less movement finds the rest.

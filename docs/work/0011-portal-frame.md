@@ -1,11 +1,11 @@
 # 0011 Build the frame of the portal, with its menu
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0011-portal-frame
 - Reference: entry 0024
 - Opened: 2026-12-31T20:45+01:00
-- Closed: 2027-01-02T12:14+01:00
+- Reopened: 2027-01-02T12:42+01:00
 - Development: 39h 27m
 
 ## Intent
@@ -38,6 +38,12 @@ On 2027-01-01, on seven trials outside the repository, the person designed the f
 On 2027-01-02, after more looks on an iPhone: the bars of Safari take the colour of the theme as soon as the circle has passed; the grain is fainter on a phone; and a solid does not follow the way in which the phone is held, for which Safari asks
 for a page that comes by HTTPS and for a permission, while the portal answers on 127.0.0.1 alone. And after a look on a PC: the light comes after the pointer softly, as on a spring, also as the pointer enters the page; and the edge of a wave has the colours of the project's
 mark alone, all three of them in each part that is seen. In the menu the box of the entry that is pointed at slides to the next one, as the one of the open page does, and the mark of a project has a glow in its colour meanwhile.
+
+On the same day, after a look at the code, before the merge:
+
+- The line over a page, its name in the tab and its margins are the frame's, which takes them from the open entry of the menu. A page holds its content alone. Where there is no such page the line and the tab say "Error 404".
+- Looks are written with Tailwind and its own values, the nearest one where none is the same. A name in the theme and styles by hand are for where they are strictly needed.
+- The code is made simpler wherever it can be. The icon of the page stays in the layout, where it may change one day.
 
 It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
 
@@ -84,7 +90,7 @@ Out:
     chosen last is the one that stays. On a phone the menu starts to close at the touch, and the wave is not covered by it.
 12. Where the system asks for less movement, the page, the menu and the theme change at once, and nothing leans.
 13. Among the first twelve projects no two have the same colour, and one that is added at the end of the list changes no other's. The initial has a contrast of at least 4.5 to 1 on every part of its mark.
-14. The name of the portal leads to the overview. What says where a page is names that page alone.
+14. The name of the portal leads to the overview. What says where a page is names that page alone, and is the same in the line over it and in the tab: of an address that there is no page of, "Error 404".
 15. With nobody touching it the page does no work: nothing is animated and no frame is asked for. What moves changes only where a thing is, how large, how clear or how it is cut, and never the size or the place of what is around it, but for the
     menu as it folds. Nothing shifts as a page loads.
 16. A page's code and data are asked for as its link is pointed at or touched, before the click. The file of the Latin letters is asked for with the page, and not after its styles.
@@ -146,6 +152,7 @@ jumps when the scripts start; and a style that CSS can hold has no script.
 16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the page that is open, the same sign that its entry has in the menu.
 17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. The line that says where a page is names that page, and a phone has it in its pill alone. Over the title of a page that is not there stands its number, and behind its words a grid that bends under the pointer or a finger, drawn past the edges, and again only as it moves.
 18. **The documents again**, with the rule on the components: of its own, made when the first use is there, each one that behaves in some way with its tests, the keyboard and a screen reader among them; ideas from anywhere, and code only where its licence allows it and with its source named.
+19. **The code made simpler** (the person's decision of 2027-01-02). `PageHead.svelte` goes: `Frame.svelte` writes the line over a page, its title and its margins from the open entry, which `entryOf` of `src/lib/entries.ts` finds for it and for the pill. The styles by hand that Tailwind has classes for go, and so do the values by hand that one of its own is near to. What is seen stays, but for the few sizes that take the nearest value.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
@@ -190,7 +197,7 @@ Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected. On 2027-01-02, after the work was closed and before the merge: step 19, for which it was opened again.
 
 ## Outcome
 
@@ -202,24 +209,26 @@ head alone; a page for an address that there is none of, with a grid that bends 
 
 The components are all the app's own. No package came in for what was decided on 2027-01-01, and `portal/package.json` gains one script, `browsers`, which brings Firefox and WebKit.
 
+Of the values by hand that gave way to the nearest of Tailwind's, these are seen: the initial on a small mark is 12 pixels and not 10.5, the number over a page that is not there 96 and not 88, and the name of the portal on a phone 14 and not 15. Pictures of every page, in light and dark and on both widths, were held against those of before: what else differs is the round of a corner, by a pixel or two, and how long a change takes, by a few hundredths of a second.
+
 The coverage counts the app's own code too: `dev/coverage.ts`, the last command of `verify`, adds the app's report to the root's.
 
 **How fast it is**, on the built app, before step 12 and now, on 2027-01-02, in Edge on Windows with a window of 1280 by 800. The pointer is on what is chosen a third of a second before the click, and the times are the middle one of three:
 
 | What                                                         | Before  | Now     |
 | ------------------------------------------------------------ | ------- | ------- |
-| Scripts that a page brings, compressed                       | 46.7 KB | 54.6 KB |
+| Scripts that a page brings, compressed                       | 46.7 KB | 53.8 KB |
 | Styles, compressed                                           | 4.0 KB  | 9.0 KB  |
-| First paint                                                  | 360 ms  | 304 ms  |
+| First paint                                                  | 364 ms  | 304 ms  |
 | Slowest frame as the first page is chosen                    | 6 ms    | 33 ms   |
-| Slowest frame as the next one is                             | 6 ms    | 17 ms   |
-| Slowest frame as the theme turns                             | 6 ms    | 44 ms   |
-| First page, with a processor slowed four times               | 28 ms   | 106 ms  |
-| Next page, with a processor slowed four times                | 11 ms   | 78 ms   |
-| The theme, with a processor slowed four times                | 11 ms   | 56 ms   |
-| Longest task of the page, with a processor slowed four times | 56 ms   | 79 ms   |
+| Slowest frame as the next one is                             | 7 ms    | 17 ms   |
+| Slowest frame as the theme turns                             | 7 ms    | 78 ms   |
+| First page, with a processor slowed four times               | 50 ms   | 156 ms  |
+| Next page, with a processor slowed four times                | 17 ms   | 111 ms  |
+| The theme, with a processor slowed four times                | 17 ms   | 72 ms   |
+| Longest task of the page, with a processor slowed four times | 68 ms   | 90 ms   |
 
-The first paint is the same within what one run differs from the next. The slow frame of a wave is its first, in which the browser takes the two pictures of the page; those that follow are not late. Nothing shifts, and at rest no frame is asked for.
+The first paint is the same within what one run differs from the next. The slow frame of a wave is its first, in which the browser takes the two pictures of the page; those that follow are not late. Nothing shifts, and at rest no frame is asked for. Measured in the same hour, the app before its code was made simpler takes as long as this one.
 
 Tried by the session on 2027-01-02, on Windows:
 
