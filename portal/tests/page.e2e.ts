@@ -1278,6 +1278,11 @@ for (const { name, where } of [
     await page.getByRole("link", { name }).hover();
     await expect.poll(glow).toBe("1");
     expect(await mark.boundingBox()).toEqual(before);
+    // No other: each that glows is drawn by itself, also where the box cuts it away.
+    const glowing = await page
+      .locator("nav:visible .mark")
+      .evaluateAll((marks) => marks.filter((one) => getComputedStyle(one, "::after").opacity !== "0").length);
+    expect(glowing).toBe(1);
     await page.mouse.move(900, 600);
     await expect.poll(glow).toBe("0");
   });

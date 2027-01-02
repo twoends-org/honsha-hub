@@ -68,7 +68,9 @@
 
 {#snippet copy(ofThese: Entry[])}
   <div class="grid grid-cols-1 gap-1">
-    {#each ofThese as entry (entry.to)}<div class="entry">{@render inside(entry)}</div>{/each}
+    {#each ofThese as entry (entry.to)}
+      <div class={["entry", { chosen: entry.to === path }]}>{@render inside(entry)}</div>
+    {/each}
   </div>
 {/snippet}
 
@@ -146,8 +148,9 @@
     a:hover {
       color: var(--color-strong);
     }
-    a:hover :global(.mark)::after,
-    nav:has(a[aria-current]:hover) .ink :global(.mark)::after {
+    /* One alone, and not what the box covers or cuts away: each that glows is drawn by itself. */
+    a:not([aria-current]):hover :global(.mark)::after,
+    nav:has(a[aria-current]:hover) .chosen :global(.mark)::after {
       opacity: 1;
       visibility: visible;
     }
