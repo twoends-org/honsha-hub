@@ -1,10 +1,10 @@
 # 0013 Bring the portal's app to the baseline sveltekit-3 as it is now
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0013-portal-baseline
 - Opened: 2027-01-02T18:39+01:00
-- Closed: 2027-01-02T18:52+01:00
+- Reopened: 2027-01-02T19:01+01:00
 - Development: 0h 13m
 
 ## Intent
@@ -26,6 +26,7 @@ In:
 - `portal/package.json` and `portal/pnpm-lock.yaml`, for the one new package and those that it brings.
 - The two exceptions in `portal/pnpm-workspace.yaml`.
 - The rules on the app in `docs/project/conventions.md`.
+- What `docs/project/architecture.md` says of a colour that is written by its value, which the new rules of ESLint made untrue (the person's decision of 2027-01-02).
 
 Out:
 
@@ -70,6 +71,8 @@ Lane planned: it brings in a dependency.
    - what follows a pointer is moved by `Spring`.
 
    The rules on the frame and on the comments that turn a rule off stay as they are, since the baseline does not have them.
+
+   After the first round of the review the person had three sentences of the documents corrected (2027-01-02): what the conventions say of less movement, where the app differs from the file of the rules; what they said twice of `src/app.css`; and what the architecture says of a colour that is written by its value.
 5. **`@fontsource-variable/inter` stays at 5.3.2**, as is recommended to the person. The new major version, 6.0.0 of 2026-12-25, takes out the files WOFF, which the app does not use, and cuts the letters in other sets. The two files that the app loads keep their names, and are of the same Inter, 4.001: the app would gain nothing that is seen, and its `@font-face` would have to be looked at again. Three corrections followed 6.0.0 in a week, and none of these is seven days old yet.
 
 **What was tried**, in a copy outside the repository: with the three files, the package and no exception the packages install, and types, Oxlint, ESLint, knip and Prettier pass with no change of the app's code. There ESLint refused, in a component of trial, a `<style>`, `h-[16px]`, `flex-grow` and `p-2 p-4`.
@@ -84,7 +87,7 @@ Of `honsha topics`: a dependency to choose; the cards code and security.
 
 Writes: portal/.claude/rules/sveltekit.md, portal/eslint.config.js, portal/knip.json, portal/package.json, portal/pnpm-lock.yaml, portal/pnpm-workspace.yaml, docs/
 
-Approved: the whole plan, with `@fontsource-variable/inter` kept at 5.3.2, 2027-01-02.
+Approved: the whole plan, with `@fontsource-variable/inter` kept at 5.3.2, 2027-01-02; the correction of the three sentences of the documents, 2027-01-02.
 
 ## Outcome
 
@@ -93,11 +96,12 @@ Approved: the whole plan, with `@fontsource-variable/inter` kept at 5.3.2, 2027-
 - The app in `portal/` has the files of the baseline `sveltekit-3` as it is now. ESLint refuses in a component a `<style>`, and a class of Tailwind that can be written in a simpler way, has another name now or is undone by one beside it. Neither it nor knip leaves a folder of components out any more.
 - `eslint-plugin-better-tailwindcss` 4.12.0 is there for development, with the seven packages of the plan's table, at the versions written there. In the lockfile no line of another package changed.
 - No version younger than seven days has an exception in `portal/`.
-- `docs/project/conventions.md` names the file of the baseline's rules for how the app is written, and says itself what is of this app alone. To that it adds one thing that was not written: the rule of `src/app.css` for less movement takes away the transitions alone, since a script begins each animation.
+- `docs/project/conventions.md` names the file of the baseline's rules for how the app is written, and says itself what is of this app alone. To that it adds where the app differs from the file of the rules: the rule of `src/app.css` for less movement takes away the transitions alone, since each animation that is written in styles goes with a view transition, which a script begins.
+- `docs/project/architecture.md` says which colour written by its value ESLint refuses in a component.
 
 **Proof of criterion 1.** The session compared the three files of the commit with those of the baseline, byte by byte, and each is equal.
 
-**The trial of ESLint.** In a component of trial, then taken away, `pnpm --dir portal exec eslint` refused `h-[16px]` and `flex-grow` by `enforce-canonical-classes`, `flex-grow` by `no-deprecated-classes` too, `p-2 p-4` by `no-conflicting-classes`, and the `<style>` by `no-restricted-syntax`.
+**The trial of ESLint.** In a component of trial, then taken away, `pnpm --dir portal exec eslint` refused `h-[16px]` and `flex-grow` by `enforce-canonical-classes`, `flex-grow` by `no-deprecated-classes` too, `p-2 p-4` by `no-conflicting-classes`, and the `<style>` by `no-restricted-syntax`. In another it refused `bg-[light-dark(#fdfdfd,#0f1011)]` for `bg-panel` and `bg-[rgb(0_0_0/0.45)]` for `bg-veil`, and let `bg-[#0f1011]` and `text-[#ff00aa]` pass.
 
 ### Deviations
 

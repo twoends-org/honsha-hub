@@ -35,7 +35,7 @@
   load nothing from outside, by the policy in `sveltekit.base.ts`; every other answer of its routes has a closed one, by `src/hooks.server.ts`.
   - Every page stands in one frame (`src/lib/components/frame/Frame.svelte`), whose menu names the overview, each project and the home, and nothing that is to come. Each of
     these has an address of its own. What the menu names has one form (`src/lib/project.ts`), which `src/lib/server/invented.ts` fills until the real data do.
-  - The colours are named in `src/app.css` by what they are for, each with its light and its dark value: Tailwind's own are taken away there, so a component has no other by name. Nothing refuses one that is written by its value.
+  - The colours are named in `src/app.css` by what they are for, each with its light and its dark value: Tailwind's own are taken away there, so a component has no other by name. Of a colour that a component writes by its value, ESLint refuses the one that has a name there and is written in the same way, and no other.
   - The type is Inter, from two files of the app, for the Latin letters of European languages; those of Vietnamese, and of other alphabets, are in a font of the system.
   - The theme follows the system until the person chooses. The choice is a cookie with one of two words (`src/lib/theme.ts`), since the portal has another port at each start and a browser
     keeps anything else by port; the server writes it on the page, so that the page never shows in the other theme first. That the menu at the side is folded to its icons is kept in the same way (`src/lib/fold.ts`).
