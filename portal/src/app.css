@@ -32,7 +32,6 @@
   --color-line-soft: light-dark(rgb(12 14 20 / 0.06), rgb(255 255 255 / 0.05));
   --color-hover: light-dark(rgb(12 14 20 / 0.045), rgb(255 255 255 / 0.05));
   --color-pressed: light-dark(rgb(12 14 20 / 0.1), rgb(255 255 255 / 0.11));
-  --color-picked: light-dark(rgb(12 14 20 / 0.055), rgb(255 255 255 / 0.06));
   --color-veil: rgb(0 0 0 / 0.45);
   --color-strong: light-dark(#141517, #f7f8f8);
   --color-text: light-dark(#383b42, #d0d6e0);
@@ -97,10 +96,13 @@
   --color-on-mark: #fff;
 }
 
-/* Each from two tones and a deep one, as light as white can still be read on them, and the hue of the light and of the wave. */
+/* Each from two tones and a deep one, as light as white can still be read on them, and the hue of the light. A page of no project has the folder's of the home. */
 @layer base {
   :root {
     --hue: 265;
+    --mark: oklch(0.58 0.16 272);
+    --mark-beside: oklch(0.6 0.16 300);
+    --mark-deep: oklch(0.5 0.16 280);
   }
   [data-colour="azure"] {
     --hue: 250;
@@ -236,16 +238,6 @@
 
 @utility scrollbar-none {
   scrollbar-width: none;
-}
-
-/* What leads to another page, where it is no link of a text. */
-@utility quiet {
-  border-radius: var(--radius-lg);
-  padding-inline: calc(var(--spacing) * 2);
-  @variant hover {
-    background: var(--color-hover);
-    color: var(--color-strong);
-  }
 }
 
 @layer base {

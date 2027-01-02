@@ -100,12 +100,13 @@
     width: 640px;
     height: 640px;
     border-radius: 50%;
-    background: conic-gradient(
-      oklch(0.7 0.2 var(--hue)),
-      oklch(0.74 0.17 calc(var(--hue) + 40)),
-      oklch(0.78 0.13 calc(var(--hue) + 90)),
-      oklch(0.72 0.19 calc(var(--hue) - 35)),
-      oklch(0.7 0.2 var(--hue))
+    /* The three of the mark alone, and three times around: less than half of it is on the window at once. */
+    background: repeating-conic-gradient(
+      in srgb,
+      var(--mark) 0deg 15deg,
+      var(--mark-beside) 45deg 60deg,
+      var(--mark-deep) 90deg,
+      var(--mark) 120deg
     );
     mask: radial-gradient(closest-side, transparent 86%, #000 96%, transparent);
     will-change: transform, opacity;
