@@ -204,20 +204,20 @@ The components are all the app's own. No package came in for what was decided on
 
 The coverage counts the app's own code too: `dev/coverage.ts`, the last command of `verify`, adds the app's report to the root's.
 
-**How fast it is**, on the built app, before step 12 and now, on 2027-01-02, in Edge on Windows with a window of 1280 by 800. The times are the middle one of four:
+**How fast it is**, on the built app, before step 12 and now, on 2027-01-02, in Edge on Windows with a window of 1280 by 800. The pointer is on what is chosen a third of a second before the click, and the times are the middle one of three:
 
 | What                                                         | Before  | Now     |
 | ------------------------------------------------------------ | ------- | ------- |
-| Scripts that a page brings, compressed                       | 46.7 KB | 54.2 KB |
-| Styles, compressed                                           | 4.0 KB  | 8.6 KB  |
-| First paint                                                  | 348 ms  | 360 ms  |
-| Slowest frame as the first page is chosen                    | 6 ms    | 50 ms   |
-| Slowest frame as the next one is                             | 6 ms    | 11 ms   |
-| Slowest frame as the theme turns                             | 6 ms    | 45 ms   |
-| First page, with a processor slowed four times               | 28 ms   | 89 ms   |
-| Next page, with a processor slowed four times                | 11 ms   | 56 ms   |
-| The theme, with a processor slowed four times                | 6 ms    | 45 ms   |
-| Longest task of the page, with a processor slowed four times | none    | 78 ms   |
+| Scripts that a page brings, compressed                       | 46.7 KB | 54.6 KB |
+| Styles, compressed                                           | 4.0 KB  | 9.0 KB  |
+| First paint                                                  | 360 ms  | 304 ms  |
+| Slowest frame as the first page is chosen                    | 6 ms    | 33 ms   |
+| Slowest frame as the next one is                             | 6 ms    | 17 ms   |
+| Slowest frame as the theme turns                             | 6 ms    | 44 ms   |
+| First page, with a processor slowed four times               | 28 ms   | 106 ms  |
+| Next page, with a processor slowed four times                | 11 ms   | 78 ms   |
+| The theme, with a processor slowed four times                | 11 ms   | 56 ms   |
+| Longest task of the page, with a processor slowed four times | 56 ms   | 79 ms   |
 
 The first paint is the same within what one run differs from the next. The slow frame of a wave is its first, in which the browser takes the two pictures of the page; those that follow are not late. Nothing shifts, and at rest no frame is asked for.
 
