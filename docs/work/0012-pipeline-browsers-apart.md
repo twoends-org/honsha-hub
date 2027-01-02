@@ -1,9 +1,11 @@
 # 0012 Test the portal's app in each browser on a machine of its own
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0012-pipeline-browsers-apart
 - Opened: 2027-01-02T16:46+01:00
+- Closed: 2027-01-02T16:58+01:00
+- Development: 0h 13m
 
 ## Intent
 
@@ -77,8 +79,25 @@ nothing
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on cb132f8: reviewer fail (2 medium); security-reviewer pass
+- Round 2, on 0b6495a: reviewer pass (1 low); security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] dev/pipeline.test.ts:83 — The names are counted wherever `name: "…"` stands under `projects`, and not in an entry's own place alone. Given a cookie in the `storageState` of a project, as `{ name: "theme", value: "dark" }`, or an entry that is commented out in the configuration and taken out of the matrix too, the test stops a configuration that is right. Its message, "a browser whose name is not written in its entry", then sends the reader to look for a fault that is not there. It never lets a browser through, since each name that is counted is also compared with the matrix; a message that gives the names and the entries that were found would be enough.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- osv-scanner: no dependency with a known vulnerability
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `pnpm --dir portal check`: passed
+- `pnpm --dir portal test`: passed
+- `node dev/coverage.ts`: passed
+- `verify` took 3m 24s, on the machine that ran it
+- coverage: the change adds no line that the coverage report counts; not in the coverage report, which names other files of their kind: `dev/packages.test.ts`, `dev/pipeline.test.ts`
+
+Verified on commit 0b6495a by `honsha work check`, and closed on 2027-01-02 by `honsha work close`.
