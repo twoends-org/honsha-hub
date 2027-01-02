@@ -2,9 +2,3 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
-# Each corrects a known vulnerability, and goes from here once it is seven days old.
-minimumReleaseAgeExclude:
-  # GHSA-69rp-mmxg-f33g and GHSA-p9q2-3w37-w9wr; until 2027-01-01.
-  - minimatch@11.0.25
-  # GHSA-69rp-mmxg-f33g, and minimatch 11.0.25 asks for it; until 2027-01-01.
-  - "@isaacs/nonrecursive-glob-match@1.1.13"
