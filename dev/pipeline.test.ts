@@ -52,7 +52,7 @@ test("the job `check` runs however the others ended, and passes only where each 
   assert.equal(conditions.filter((name) => name === "check").length, 1);
 });
 
-test("the job of the portal's app does all that it does, or nothing where the change touches neither the app nor the pipeline", () => {
+test("each machine of the portal's app does all that is its own, or nothing where the change touches neither the app nor the pipeline", () => {
   const [head = "", looks = "", ...steps] = (linesOfJob.get("portal") ?? "").split(/^(?= {6}- )/m).slice(1);
   // The commit before, to which git compares: with the change alone git fails, and the app would be tested each time.
   assert.match(
@@ -63,10 +63,32 @@ test("the job of the portal's app does all that it does, or nothing where the ch
     looks,
     /^ {6}- name: .*\n {8}id: app\n {8}run: git diff --quiet .* \|\| echo "changed=true" >> "\$GITHUB_OUTPUT"\n$/,
   );
-  assert.ok(steps.length > 0);
+  const isChanged = "steps.app.outputs.changed == 'true'";
+  const besides = new Map([
+    ["pnpm --dir portal run browser --with-deps ${{ matrix.browser }}", " && matrix.browser != 'edge'"],
+    ["pnpm --dir portal check", " && matrix.browser == 'edge'"],
+    ["pnpm --dir portal test:parts", " && matrix.browser == 'edge'"],
+  ]);
   for (const step of steps) {
-    assert.deepEqual(step.match(/\bif:.*$/gm), ["if: steps.app.outputs.changed == 'true'"], step);
+    const does = /\brun: (.*)$/m.exec(step)?.[1] ?? "";
+    assert.deepEqual(step.match(/\bif:.*$/gm), [`if: ${isChanged}${besides.get(does) ?? ""}`], step);
+    besides.delete(does);
   }
+  assert.deepEqual([...besides.keys()], []);
+});
+
+test("the portal's app is tested in each browser that its tests name, each on a machine of its own, whatever becomes of the others", () => {
+  const named = [...read("portal/playwright.config.ts").matchAll(/^ {4}\{ name: "(\w+)"/gm)].map(([, name]) => name);
+  assert.ok(named.includes("edge"));
+  const lines = [
+    "  portal:",
+    "    strategy:",
+    "      fail-fast: false",
+    "      matrix:",
+    `        browser: [${named.join(", ")}]`,
+    "    runs-on: ubuntu-24.04",
+  ];
+  assert.equal(linesOfJob.get("portal")?.split("\n").slice(0, lines.length).join("\n"), lines.join("\n"));
 });
 
 test("git says that the app is to be tested where the change touches it or the pipeline, and where it cannot tell", () => {
@@ -107,9 +129,14 @@ test("each job has ten minutes at most, where the host would give it six hours",
 test("the pipeline does what the commands of `verify` do, the tests in parts that together are all of them", () => {
   // Another command that is added there goes in the pipeline too, and then here.
   const ofPortal = ["pnpm --dir portal check", "pnpm --dir portal test"];
+  const { scripts } = objectIn(read("portal/package.json"), "portal/package.json");
+  assert.ok(typeof scripts === "object" && scripts !== null && "test" in scripts);
+  assert.equal(scripts.test, "pnpm test:parts && pnpm test:app");
   // The last one joins the reports of the coverage, which the review of the change alone reads: the pipeline leaves it out.
   assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts", ...ofPortal, "node dev/coverage.ts"]);
-  for (const command of ofPortal) assert.ok(linesOfJob.get("portal")?.includes(`\n      - run: ${command}\n`), command);
+  for (const command of ["check", "test:parts", "test:app --project=${{ matrix.browser }}"]) {
+    assert.ok(linesOfJob.get("portal")?.includes(`\n      - run: pnpm --dir portal ${command}\n`), command);
+  }
   assert.match(linesOfJob.get("scripts") ?? "", /^ {6}- run: pnpm check$/m);
   const tests = linesOfJob.get("tests") ?? "";
   assert.match(

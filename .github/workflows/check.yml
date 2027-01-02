@@ -35,9 +35,15 @@ jobs:
 
   # The app of the portal, with packages of its own. A change that touches nothing of it does nothing here, and the job passes:
   # it is not skipped whole, since `check` could not tell that from a job that never ran. What the app comes to read of the rest
-  # of the plugin is then named here too. Of the browsers of its tests, Edge is the one that GitHub's machine holds, and
-  # Playwright brings the other two at the versions that go with its own.
+  # of the plugin is then named here too. Each browser of its tests has a machine of its own, since they are most of the time.
+  # Edge is the one that GitHub's machine holds, so what needs no other runs beside it, and Playwright brings each of the other
+  # two at the version that goes with its own.
   portal:
+    strategy:
+      # What fails in one browser alone is told from what fails in all.
+      fail-fast: false
+      matrix:
+        browser: [edge, firefox, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -62,11 +68,13 @@ jobs:
       - name: Install the packages, from the lockfile as it is
         run: pnpm --dir portal install --frozen-lockfile
         if: steps.app.outputs.changed == 'true'
-      - run: pnpm --dir portal run browsers --with-deps
-        if: steps.app.outputs.changed == 'true'
+      - run: pnpm --dir portal run browser --with-deps ${{ matrix.browser }}
+        if: steps.app.outputs.changed == 'true' && matrix.browser != 'edge'
       - run: pnpm --dir portal check
-        if: steps.app.outputs.changed == 'true'
-      - run: pnpm --dir portal test
+        if: steps.app.outputs.changed == 'true' && matrix.browser == 'edge'
+      - run: pnpm --dir portal test:parts
+        if: steps.app.outputs.changed == 'true' && matrix.browser == 'edge'
+      - run: pnpm --dir portal test:app --project=${{ matrix.browser }}
         if: steps.app.outputs.changed == 'true'
 
   # The tests wait for the programs that they start, so each part of their files runs on a machine of its own. More parts
