@@ -955,7 +955,6 @@ test("the grid ends where the panel does, at its round corners too", async ({ pa
 });
 
 test("the menu opens and folds at once where less movement is asked for", async ({ page }) => {
-  /** What the page moves as soon as the button is clicked. */
   const movesBy = async (name: string | RegExp): Promise<number> => {
     await expect.poll(() => moving(page)).toBe(0);
     return page.getByRole("button", { name }).evaluate((button) => {
@@ -1069,7 +1068,6 @@ test("a solid follows the finger that is put on it, and lies flat again as this 
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/, { timeout: 15_000 });
   await touch("pointerdown", -46, 0);
   await touch("pointercancel", -46, 0);
-  // It takes its time, and more where the machine gives the browser few frames.
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/, { timeout: 15_000 });
 });
 
@@ -1199,7 +1197,6 @@ test("the pill has the focus once the menu is closed, and shows it to who uses t
 test("the mark of a project has the same room above, below and at its left", async ({ page }) => {
   await page.goto("/");
   await started(page);
-  /** The rooms of all of them, each once. */
   const rooms = (): Promise<number[]> =>
     page.locator("nav a.entry:has(.mark):visible").evaluateAll((entries) => [
       ...new Set(
@@ -1259,6 +1256,52 @@ test("the entry that is pointed at has a box, which comes there at once and slid
   await page.getByRole("link", { name: "Grove" }).hover();
   await expect.poll(() => boxed(page)).toBe("Grove");
   expect(await slidOf(page)).toBeUndefined();
+});
+
+test("the box goes and the glow comes at once where less movement is asked for", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const entry = page.getByRole("link", { name: "Dune" });
+  const fading = async (): Promise<{ glow: boolean; box: boolean }> => {
+    const glow = entry.evaluate(
+      (link) =>
+        new Promise<boolean>((done) => {
+          link.addEventListener("transitionrun", () => done(true), { once: true });
+          link.addEventListener("pointerenter", () => setTimeout(() => done(false), 200), { once: true });
+        }),
+    );
+    await entry.hover();
+    await expect(page.locator(".over")).toBeAttached();
+    const box = entry.evaluate(async (link) => {
+      link.closest("ul")?.dispatchEvent(new PointerEvent("pointerleave"));
+      await new Promise((done) => setTimeout(done));
+      return document.querySelector(".over") !== null;
+    });
+    const both = { glow: await glow, box: await box };
+    await page.mouse.move(900, 600);
+    await expect.poll(() => moving(page)).toBe(0);
+    return both;
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await fading()).toEqual({ glow: false, box: false });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await fading()).toEqual({ glow: true, box: true });
+});
+
+test("an entry has no box under a finger", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const comeWith = (pointerType: string): Promise<void> =>
+    page
+      .getByRole("link", { name: "Dune" })
+      .evaluate(
+        (link, type) => void link.dispatchEvent(new PointerEvent("pointerenter", { pointerType: type })),
+        pointerType,
+      );
+  await comeWith("touch");
+  expect(await boxed(page)).toBeNull();
+  await comeWith("mouse");
+  expect(await boxed(page)).toBe("Dune");
 });
 
 for (const { name, where } of [
