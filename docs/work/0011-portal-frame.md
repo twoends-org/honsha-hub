@@ -118,8 +118,8 @@ brings Inter up to date.
 9. **Where a look is written**: one that comes back with the same meaning, once and with a name, in `src/app.css`, as `link` and `quiet` for the links; a
    piece that is used in one place is a snippet there, and a component once a second place needs it or where it has a behaviour of its own; all else is classes where it is used. Of what is seen, the round of the corners behind the way back to the overview alone changes, by two pixels.
 10. **The entry of the menu and the sign**: both are snippets of the menu, the one place that uses them; how an entry stands is always
-   said, by `null` where there is nothing to say. The frame closes its menu by itself, with nothing handed down for it. The signs are Lucide's, with words of their own each. No linter is turned off where there is another way.
-   The home goes by the name of its folder, with the icon of a folder of git, beside the overview and not among the projects: the word alone, with a house, reads as the first page of a site.
+    said, by `null` where there is nothing to say. The frame closes its menu by itself, with nothing handed down for it. The signs are Lucide's, with words of their own each. No linter is turned off where there is another way.
+    The home goes by the name of its folder, with the icon of a folder of git, beside the overview and not among the projects: the word alone, with a house, reads as the first page of a site.
 11. The documents: `docs/project/architecture.md`, `docs/project/conventions.md`, and the works that follow, below.
 
 What was decided on 2027-01-01 is done by the steps from here on. Each ends with its tests, seen to fail first, and with the person, who looks at that part in the app before the next one begins.
@@ -149,13 +149,13 @@ jumps when the scripts start; and a style that CSS can hold has no script.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
-| Package                                             | Version         | Of         | Licence | For                                   |
-| --------------------------------------------------- | --------------- | ---------- | ------- | ------------------------------------- |
-| `@fontsource-variable/inter`                        | 5.3.2           | 2026-12-12 | OFL-1.1 | The type                              |
-| `@iconify-json/lucide`                              | 1.2.169         | 2026-12-22 | ISC     | The icons, as the baseline says       |
-| `@vitest/coverage-v8`, `@vitest/browser-playwright` | 5.1.2, as Vitest | 2026-11-25 | MIT     | The coverage, the tests in a browser |
-| `vitest-browser-svelte`                             | 3.1.0           | 2026-09-04 | MIT     | The same                              |
-| `playwright`                                        | 1.66.1         | there already | Apache-2.0 | `@vitest/browser-playwright` asks for it |
+| Package                                             | Version          | Of            | Licence    | For                                      |
+| --------------------------------------------------- | ---------------- | ------------- | ---------- | ---------------------------------------- |
+| `@fontsource-variable/inter`                        | 5.3.2            | 2026-12-12    | OFL-1.1    | The type                                 |
+| `@iconify-json/lucide`                              | 1.2.169          | 2026-12-22    | ISC        | The icons, as the baseline says          |
+| `@vitest/coverage-v8`, `@vitest/browser-playwright` | 5.1.2, as Vitest | 2026-11-25    | MIT        | The coverage, the tests in a browser     |
+| `vitest-browser-svelte`                             | 3.1.0            | 2026-09-04    | MIT        | The same                                 |
+| `playwright`                                        | 1.66.1           | there already | Apache-2.0 | `@vitest/browser-playwright` asks for it |
 
 Steps 12 to 18 change no package.
 
@@ -190,7 +190,7 @@ Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected.
 
 ## Outcome
 
