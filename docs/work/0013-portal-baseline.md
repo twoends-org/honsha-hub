@@ -88,7 +88,14 @@ Approved: the whole plan, with `@fontsource-variable/inter` kept at 5.3.2, 2027-
 
 ### What changed
 
-<what is true now, in a few lines>
+- The app in `portal/` has the files of the baseline `sveltekit-3` as it is now. ESLint refuses in a component a `<style>`, and a class of Tailwind that can be written in a simpler way, has another name now or is undone by one beside it. Neither it nor knip leaves a folder of components out any more.
+- `eslint-plugin-better-tailwindcss` 4.12.0 is there for development, with the seven packages of the plan's table, at the versions written there. In the lockfile no line of another package changed.
+- No version younger than seven days has an exception in `portal/`.
+- `docs/project/conventions.md` names the file of the baseline's rules for how the app is written, and says itself what is of this app alone. To that it adds one thing that was not written: the rule of `src/app.css` for less movement takes away the transitions alone, since a script begins each animation.
+
+**Proof of criterion 1.** The session compared the three files of the commit with those of the baseline, byte by byte, and each is equal.
+
+**The trial of ESLint.** In a component of trial, then taken away, `pnpm --dir portal exec eslint` refused `h-[16px]` and `flex-grow` by `enforce-canonical-classes`, `flex-grow` by `no-deprecated-classes` too, `p-2 p-4` by `no-conflicting-classes`, and the `<style>` by `no-restricted-syntax`.
 
 ### Deviations
 
@@ -96,7 +103,7 @@ none
 
 ### Left over
 
-nothing
+- `@fontsource-variable/inter` 6 is for a later review of the packages, once its corrections are seven days old. `src/app.css` copies the sets of letters of two files as 5.3.2 cuts them, in `unicode-range`, and 6 cuts them in another way, with some signs in a new set `extra`: both are compared when it comes in.
 
 ### Review
 
