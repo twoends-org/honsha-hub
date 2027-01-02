@@ -3,7 +3,13 @@
   "defaultBranch": "main",
   "provider": "github",
   "public": true,
-  "verify": ["pnpm check", "node dev/tests.ts", "pnpm --dir portal check", "pnpm --dir portal test"],
+  "verify": [
+    "pnpm check",
+    "node dev/tests.ts",
+    "pnpm --dir portal check",
+    "pnpm --dir portal test",
+    "node dev/coverage.ts"
+  ],
   "coverageReport": "coverage/lcov.info",
   "coverageMinimum": 90,
   "sensitivePaths": [

@@ -30,5 +30,6 @@ in `docs/project/architecture.md`, under "What is read of the plugin Honsha": th
 | Install what checks the scripts           | `pnpm install --frozen-lockfile`                    |
 | Check types, lint, unused code and format | `pnpm check`                                        |
 | Install what the app in `portal/` needs   | `pnpm --dir portal install --frozen-lockfile`       |
+| Bring the browsers that its tests need    | `pnpm --dir portal browsers`                        |
 | Check and test the app in `portal/`       | `pnpm --dir portal check`, `pnpm --dir portal test` |
 | Try a checkout for a session              | `claude --plugin-dir <folder>`                      |

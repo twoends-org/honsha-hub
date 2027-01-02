@@ -23,3 +23,39 @@
 - Symptom: two builds of the portal's app from the same files, one on Windows and one on Linux, held scripts of other names and files of other bytes.
 - Cause: pnpm cuts its folders' names at 60 signs on Windows and 120 elsewhere, which reach the scripts' names; gzip writes in a file the system that made it; SvelteKit lists the types of the files in the disk's order (pnpm 12.30.1, SvelteKit 3.7.0, adapter-node 6.0.8).
 - Do: keep virtualStoreDirMaxLength at 60, give adapter-node precompress: false and a builder whose mimeTypes are put in order; compare with a build made in a Linux container, with more kinds of files than the app has.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: A light drawn by a gradient was seen in the app and never in the page that it was tried on, though both held the same text.
+- Cause: `light-dark()` takes colours alone. With percentages in it a browser drops the whole declaration and says nothing, while the build of the app, with Vite 8.4.6 and Tailwind 4.3.5, rewrites the function into variables, and so makes it valid.
+- Do: Give `light-dark()` two whole colours. Ask a browser with `CSS.supports()` of a style that is tried outside the build, and look at what it draws before it is shown to anyone.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: The first time that a page with a few small gradients was opened, one frame took 228 ms; it takes 50 since they are blended in sRGB, and 28 without them.
+- Cause: Colours in `oklch()` are blended in oklab, for which Edge 159 makes a new program of the graphics card at the first painting of each kind of gradient; its size does not matter, and only the first change of page in a browser just started shows it.
+- Do: Write `in srgb` in the gradient and keep its colours. Measure the longest frame of the first change of page, each time in a browser just started, with and without the part that is new.
+
+## 2027-01-01, 0011-portal-frame
+
+- Symptom: a test that compares pictures of a view transition passes in one run and fails in the next, or a film shows an empty panel, in Playwright 1.66.1's Firefox with no window and in its WebKit 27.2 on Windows.
+- Cause: that Firefox leaves the transition out of its pictures, and draws it right with a window. That WebKit does not draw the new picture of a named element, of the plainest page too, though it does of the whole page.
+- Do: compare pictures of it in Edge alone, take a third one to see that nothing else moves, and say that Safari is not proved: only a Mac or an iPhone tells.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: on an iPhone with iOS 26 the bars of Safari kept the colour of the theme before; then they changed only as the menu was closed; then in one jump, half a second after the page.
+- Cause: Safari 26 reads no `theme-color`. It takes the colour of what is fixed at the edges of the window, passes over what an open dialog makes inert, and does not look again while a view transition runs.
+- Do: keep the two strips of `BarTints.svelte` in the page and in each modal dialog, and begin their change of colour where the transition ends. Only an iPhone shows it: ask for a recording of its screen, and read the colours of the bars frame by frame.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: on an iPhone a solid that leans towards the finger stopped after a tenth of a second, and went on half a second later, though the finger was still. No browser on Windows shows it, Playwright 1.66.1's WebKit included.
+- Cause: taken from a recording and not proved: a finger that is held still trembles, each move gave the CSS transition a new end, and so began it again.
+- Do: move what follows a pointer by `Spring` of `svelte/motion` and never by a transition. In a test let the finger tremble inside the edge, where each move changes the value.
+
+## 2027-01-02, 0011-portal-frame
+
+- Symptom: a part that only had `duration-700` of Tailwind 4.3.5 moved, also as the pointer left it and where less movement was asked for.
+- Cause: the browser's own `transition-property` is `all`, so a duration alone is a transition of everything; `motion-reduce:transition-none` on the element does not reach its `::after`.
+- Do: put `transition-*`, `duration-*` and `ease-*` under the same variants, as `group-hover:after:`. Less movement is one rule of `src/app.css`, which reaches `::before` and `::after` too. The test that reads every computed transition with less movement finds the rest.

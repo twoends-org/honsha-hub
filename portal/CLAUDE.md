@@ -5,11 +5,12 @@ commands run in this folder, and the checks of the root pass it over. One test o
 which holds `pnpm-workspace.yaml`, `.pnpmfile.mjs` and the `packageManager` of `package.json`: after a change of one of these,
 run `node --test dev/packages.test.ts` at the root too.
 
-| To                                                | Run                              |
-| ------------------------------------------------- | -------------------------------- |
-| Install its packages                              | `pnpm install --frozen-lockfile` |
-| Start it, and see each change as it is saved      | `pnpm dev --open`                |
-| Check types, lint, templates, unused code, format | `pnpm check`                     |
-| Run its tests, those in the browser on the build  | `pnpm test`                      |
+| To                                                 | Run                              |
+| -------------------------------------------------- | -------------------------------- |
+| Install its packages                               | `pnpm install --frozen-lockfile` |
+| Bring the browsers of its tests, but for Edge      | `pnpm browsers`                  |
+| Start it, and see each change as it is saved       | `pnpm dev --open`                |
+| Check types, lint, templates, unused code, format  | `pnpm check`                     |
+| Run its tests, and those on the build in a browser | `pnpm test`                      |
 
 @.claude/rules/sveltekit.md

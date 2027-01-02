@@ -2,10 +2,13 @@
 // `check`, by that name, and the pipeline does what the profile has the machine of a developer do.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { objectIn, textOf } from "../base/files.ts";
 import { PLUGIN_ROOT } from "../base/paths.ts";
+import { git, repository, temporaryFolder } from "../base/testing.ts";
 
 const read = (path: string): string => textOf(join(PLUGIN_ROOT, path));
 
@@ -44,7 +47,57 @@ test("the job `check` runs however the others ended, and passes only where each 
   assert.equal(linesOfJob.get("check"), lines.join("\n"));
   // A job passes too where what failed in it was let go on, or was passed over by a condition.
   assert.doesNotMatch(afterJobs, /continue-on-error/);
-  assert.equal([...afterJobs.matchAll(/\bif:/g)].length, 1);
+  const conditions = [...linesOfJob].flatMap(([name, job]) => [...job.matchAll(/\bif:/g)].map(() => name));
+  assert.deepEqual(new Set(conditions), new Set(["portal", "check"]));
+  assert.equal(conditions.filter((name) => name === "check").length, 1);
+});
+
+test("the job of the portal's app does all that it does, or nothing where the change touches neither the app nor the pipeline", () => {
+  const [head = "", looks = "", ...steps] = (linesOfJob.get("portal") ?? "").split(/^(?= {6}- )/m).slice(1);
+  // The commit before, to which git compares: with the change alone git fails, and the app would be tested each time.
+  assert.match(
+    head,
+    /^ {6}- uses: actions\/checkout@.*\n {8}with:\n {10}fetch-depth: 2\n {10}persist-credentials: false\n$/,
+  );
+  assert.match(
+    looks,
+    /^ {6}- name: .*\n {8}id: app\n {8}run: git diff --quiet .* \|\| echo "changed=true" >> "\$GITHUB_OUTPUT"\n$/,
+  );
+  assert.ok(steps.length > 0);
+  for (const step of steps) {
+    assert.deepEqual(step.match(/\bif:.*$/gm), ["if: steps.app.outputs.changed == 'true'"], step);
+  }
+});
+
+test("git says that the app is to be tested where the change touches it or the pipeline, and where it cannot tell", () => {
+  const looks = /run: git (diff --quiet .*) \|\| /.exec(linesOfJob.get("portal") ?? "")?.[1] ?? "";
+  const folder = temporaryFolder();
+  const isPassedOver = (): boolean => {
+    const { error, status } = spawnSync("git", looks.split(" "), { cwd: folder, windowsHide: true });
+    assert.equal(error, undefined);
+    return status === 0;
+  };
+  const change = (...path: string[]): void => {
+    mkdirSync(join(folder, ...path.slice(0, -1)), { recursive: true });
+    writeFileSync(join(folder, ...path), "changed\n");
+    git(folder, "add", ".");
+    git(folder, "commit", "--quiet", "--message", "a change");
+  };
+  repository(folder);
+  change("first");
+  for (const [passedOver, ...path] of [
+    [true, "modules", "portal", "portal.ts"],
+    [true, "docs", "portal"],
+    [false, "portal", "src", "app.css"],
+    [false, ".github", "workflows", "check.yml"],
+  ] as const) {
+    change(...path);
+    assert.equal(isPassedOver(), passedOver, path.join("/"));
+  }
+  // With no commit before, as where the checkout took the last one alone.
+  git(folder, "checkout", "--quiet", "--orphan", "alone");
+  git(folder, "commit", "--quiet", "--message", "alone");
+  assert.equal(isPassedOver(), false);
 });
 
 test("each job has ten minutes at most, where the host would give it six hours", () => {
@@ -52,11 +105,11 @@ test("each job has ten minutes at most, where the host would give it six hours",
 });
 
 test("the pipeline does what the commands of `verify` do, the tests in parts that together are all of them", () => {
-  // A command that is added there goes in the pipeline too, and then here.
+  // Another command that is added there goes in the pipeline too, and then here.
   const ofPortal = ["pnpm --dir portal check", "pnpm --dir portal test"];
-  assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts", ...ofPortal]);
-  for (const command of ofPortal)
-    assert.ok(`${linesOfJob.get("portal")}\n`.includes(`\n      - run: ${command}\n`), command);
+  // The last one joins the reports of the coverage, which the review of the change alone reads: the pipeline leaves it out.
+  assert.deepEqual(verify, ["pnpm check", "node dev/tests.ts", ...ofPortal, "node dev/coverage.ts"]);
+  for (const command of ofPortal) assert.ok(linesOfJob.get("portal")?.includes(`\n      - run: ${command}\n`), command);
   assert.match(linesOfJob.get("scripts") ?? "", /^ {6}- run: pnpm check$/m);
   const tests = linesOfJob.get("tests") ?? "";
   assert.match(

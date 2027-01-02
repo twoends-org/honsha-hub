@@ -29,10 +29,20 @@
   its competences, its commands, what it keeps in the home, what it says of the machine, and the runs that it offers for a
   schedule. The [README](../../README.md) says what each one does.
 - `dev/`: the tests of the whole, and `tests.ts`, which runs all the tests, in a container where the machine is not Linux.
-- `portal/`: an app of SvelteKit, empty for now, that is to take the place of the page that the module `portal` makes. It is a package of its own, with its own
+- `portal/`: an app of SvelteKit that is to take the place of the page that the module `portal` makes. For now it has its frame alone, with projects that nobody has. It is a package of its own, with its own
   lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it. The checks and
   the tests of the root pass it over, but for `dev/packages.test.ts`, which holds pnpm's settings and version there. Its pages run the app's own scripts and no other, and
   load nothing from outside, by the policy in `sveltekit.base.ts`; every other answer of its routes has a closed one, by `src/hooks.server.ts`.
+  - Every page stands in one frame (`src/lib/components/frame/Frame.svelte`), whose menu names the overview, each project and the home, and nothing that is to come. Each of
+    these has an address of its own. What the menu names has one form (`src/lib/project.ts`), which `src/lib/server/invented.ts` fills until the real data do.
+  - The colours are named in `src/app.css` by what they are for, each with its light and its dark value: Tailwind's own are taken away there, so a component has no other by name. Nothing refuses one that is written by its value.
+  - The type is Inter, from two files of the app, for the Latin letters of European languages; those of Vietnamese, and of other alphabets, are in a font of the system.
+  - The theme follows the system until the person chooses. The choice is a cookie with one of two words (`src/lib/theme.ts`), since the portal has another port at each start and a browser
+    keeps anything else by port; the server writes it on the page, so that the page never shows in the other theme first. That the menu at the side is folded to its icons is kept in the same way (`src/lib/fold.ts`).
+  - From 768 pixels on, Tailwind's `md`, the menu stands at the side. On a narrower window it is the browser's own `<dialog>`, which stretches out of a pill at the bottom (`src/lib/components/frame/Dock.svelte`).
+  - A page that is chosen, and the theme, are uncovered by a circle that grows from where somebody pressed (`src/lib/uncover.ts`, and `src/transitions.css` for how they move), by the view transitions of the browser: where it has none, or less movement is asked for, what is new is there at once.
+  - What answers to the pointer or to a finger asks for frames only while it moves, and at rest the page does nothing. What a browser takes long to get ready the first time comes a moment after the page is on the screen (`src/lib/settled.svelte.ts`).
+  - Safari colours its bars by what is fixed at the edges of the window: `src/lib/components/frame/BarTints.svelte` is there for that alone.
 
 Two rules, which `dev/shape.test.ts` holds: the base imports no module and has no file that one module alone uses; a
 module imports the base and its own files alone. What two modules need of each other goes through the base: `backlog` asks

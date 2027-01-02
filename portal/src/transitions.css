@@ -1,0 +1,126 @@
+/*
+ * How a page opens and how the theme turns. What is new lies over what was there, and a circle uncovers it, from where
+ * `uncover.ts` says. The browser draws both on parts of its own, which no class can be given to; and in `@keyframes` Tailwind takes
+ * no `@apply`.
+ */
+
+@theme {
+  --animate-wave: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both, fade 0.62s both;
+}
+
+/* Both can be clicked through. */
+::view-transition {
+  @apply pointer-events-none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  @apply animate-none mix-blend-normal;
+}
+
+/* The theme, with no slow end, for which the bars of Safari would wait. */
+::view-transition-new(root) {
+  animation: uncover var(--theme-takes) cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+/* Safari looks at its bars again only once the circle has passed: begun before, their fade would be seen as a jump. */
+:root:active-view-transition-type(theme) .tint {
+  @apply delay-(--theme-takes);
+}
+
+/* Of a page the browser draws the panel alone twice, as it was and as it is, and the edge of the wave over it: all else stays alive. */
+:root:active-view-transition-type(page) {
+  view-transition-name: none;
+  & main {
+    view-transition-name: panel;
+  }
+  & .edge {
+    view-transition-name: edge;
+  }
+  & .veil {
+    view-transition-name: veil;
+  }
+  & .dock {
+    view-transition-name: dock;
+  }
+}
+::view-transition-new(panel) {
+  clip-path: circle(calc(var(--spread) * var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
+  animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+::view-transition-group(edge) {
+  @apply z-1;
+}
+::view-transition-group(veil) {
+  @apply z-2;
+}
+::view-transition-group(dock) {
+  @apply z-3;
+}
+::view-transition-old(edge),
+::view-transition-new(veil) {
+  @apply hidden;
+}
+
+/*
+ * Of the menu of a phone the browser has a picture as it was, and lets it go into the pill by the graphics card alone. The menu
+ * itself is closed at once: drawn again at each frame, it would hold the wave up on a phone.
+ */
+:root[data-uncovers="page"] :is(.veil, .dock, .dock *),
+:root[data-uncovers="page"] .dock *::after {
+  @apply transition-none;
+}
+::view-transition-old(veil) {
+  animation: goes 0.2s both;
+}
+::view-transition-old(dock) {
+  /* In `em`, which is the page's here: WebKit takes a `rem` of this picture for 16 pixels, whatever the letters. */
+  transform-origin: 50% calc(100% - 2.375em);
+  animation: shrinks 0.18s var(--ease-out) both;
+}
+@keyframes goes {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes shrinks {
+  to {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+/*
+ * How far a wave has come, from 0 to 1. The cut of the page and the coloured edge both go by it: by a clip and a transform of
+ * their own, a browser would move the one on the processor and the other on the graphics card, and a slow phone show two waves.
+ */
+@property --spread {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes spread {
+  to {
+    --spread: 1;
+  }
+}
+/* It is half way across after a third of its time. From there on it goes as it slows down, and is gone before it stops. */
+@keyframes fade {
+  from {
+    opacity: 1;
+  }
+  32% {
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.17, 0.52, 0.42, 1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: circle(0 at var(--wave-x) var(--wave-y));
+  }
+  to {
+    clip-path: circle(calc(var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
+  }
+}

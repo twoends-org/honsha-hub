@@ -2,9 +2,9 @@
 
 This is for a folder that holds this file in its `.claude/rules/`: an app of SvelteKit 3. It follows two baselines, and holds
 the files of both side by side: `typescript-7`, with what each project in TypeScript has, and `sveltekit-3`, with what Svelte
-adds. Each file of them is the same in every such app and in the copy that they are compared with, and is changed in all of
-these together. What is below is chosen already: where another library seems better for the same need, propose the person a
-change of the baseline.
+adds. Each file of them is the same in every project that follows its baseline and in the copy that they are compared with,
+and is changed in all of these together: those of `typescript-7` are also in projects that are no app of SvelteKit. What is
+below is chosen already: where another library seems better for the same need, propose the person a change of the baseline.
 
 A setting that is not Svelte's own stands in the file of `typescript-7` alone, which the one of `sveltekit-3` takes in:
 
@@ -14,11 +14,26 @@ A setting that is not Svelte's own stands in the file of `typescript-7` alone, w
 | Oxlint     | `oxlint.config.ts`   | `-c`, without which it stops         | `.oxlintrc.json`     |
 | Prettier   | `prettier.config.js` | the key `prettier` of `package.json` | `.prettierrc.json`   |
 
+Without that key Prettier passes over each `.svelte` file and says nothing: its check passes on one that is not in order.
+
 Two settings are not taken in, and are written in both files: `types` of TypeScript, since a list takes the place of the one
 before it, and `env` of Oxlint.
 
 `pnpm-workspace.yaml` can take in no other file: pnpm reads Svelte's part from `.pnpmfile.mjs` beside it. Both are needed:
 without the first one pnpm does not wait for the seven days, and says nothing.
+
+## Before you use a part of Svelte
+
+SvelteKit 3 and the newest parts of Svelte 5 are younger than most examples. Where you are not sure how one works, or a check
+refused what you wrote, read its page of the official documentation first. With `.md` after its address each is Markdown:
+`https://svelte.dev/docs/kit/form-actions.md`, or `https://svelte.dev/docs/svelte/$state.md`, whose `$` a shell takes for its
+own unless the address is in single quotes. `https://svelte.dev/docs/kit/migrating-to-sveltekit-3.md` says what changed from
+SvelteKit 2. The paths of the pages are in `https://svelte.dev/content.json`, under `href`, and are those that begin with
+`/docs/`: take out these alone, since the file holds the whole documentation, and leave out what follows a `#` before you add
+`.md`. The pages are of the newest version, and may tell of what the app's own does not have yet.
+
+Svelte's MCP server stays out. It gives these same pages, and its check of a component runs on a compiler of its own, which
+may be of another version than the app's.
 
 ## In every app
 
@@ -33,8 +48,9 @@ without the first one pnpm does not wait for the seven days, and says nothing.
   Tailwind's classes.
 - **Components.** shadcn-svelte, on Bits UI, copied in `src/lib/components/ui/`, which holds beside them only the `utils.ts`
   that they import: knip and one rule of ESLint leave that folder out, so the app's own components stand elsewhere. That
-  rule asks for `resolve()` of `$app/paths` around an address of the app, and sees `<a>` alone: write it on a copied
-  component too.
+  rule asks for `resolve()` of `$app/paths` around an address of the app, in `<a>` and in `goto()`, `pushState()` and
+  `replaceState()`, in the files `.svelte` and `.svelte.ts`. It looks neither at the `href` of a component nor at a plain `.ts`
+  file: write it there too.
 - **Icons.** `unplugin-icons`, imported as `~icons/<set>/<name>`, with Lucide from `@iconify-json/lucide`. Install only the
   sets that are used, never `@iconify/json`, which holds them all, and read a set's licence before it comes in. The build
   stops at a name that is not there; the type-check does not see it.
@@ -228,3 +244,15 @@ Then, for each:
    from the registry as it is that day, and neither the lockfile nor the seven days hold for them.
 4. In the new files, turn `@lucide/svelte/icons/<name>` into `~icons/lucide/<name>`: Oxlint refuses what is left.
 5. `pnpm install`, `pnpm exec prettier --write src`, and the checks.
+
+## A copied component is brought up to date
+
+Nothing says that a component was corrected after it was copied: neither `pnpm outdated` nor a scan for vulnerabilities looks
+at it. Bits UI, on which it stands, is a package like the others. So at each review of the app's upkeep, and when Bits UI
+comes in with a new major version, copy again those that the app uses, in a change of its own:
+
+1. With nothing left to commit, run the command of the step 1 above with `--overwrite` and their names. It writes again those
+   that they need, too.
+2. Do the steps 2 to 5 above.
+3. Read what differs in git: it is what the registry changed since, and what the app had changed in its copy, which the
+   command took away. Put back of the second what the app still needs, and run the format and the checks again.
