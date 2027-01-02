@@ -7,6 +7,9 @@ import { defineConfig } from "@playwright/test";
 /** What finds the same in each browser, as axe does, or can be asked of Edge alone, runs there alone: it is most of the time. */
 const grepInvert = /@edge/;
 
+/** Firefox asks the system whether there is a mouse, and a machine of the pipeline may have none: 6 is one that hovers. */
+const firefoxUserPrefs = { "ui.primaryPointerCapabilities": 6, "ui.allPointerCapabilities": 6 };
+
 export default defineConfig({
   testDir: "tests",
   testMatch: "**/*.e2e.ts",
@@ -22,7 +25,7 @@ export default defineConfig({
   },
   projects: [
     { name: "edge", use: { channel: "msedge" } },
-    { name: "firefox", use: { browserName: "firefox" }, grepInvert },
+    { name: "firefox", use: { browserName: "firefox", launchOptions: { firefoxUserPrefs } }, grepInvert },
     { name: "webkit", use: { browserName: "webkit" }, grepInvert },
   ],
   webServer: { command: "pnpm exec vite preview --host 127.0.0.1 --strictPort", port: 4173 },

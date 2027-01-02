@@ -19,8 +19,28 @@ const LOOKS = (["light", "dark"] as const).flatMap((colorScheme) =>
 );
 const groundOf = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-/** How many things the page is moving. */
 const moving = (page: Page): Promise<number> => page.evaluate(() => document.getAnimations().length);
+
+/**
+ * What axe finds. Of a text that stands over a picture it says that it cannot tell the contrast, and not that it fails: so the
+ * grain, the light and the grid are taken away first, which leaves the plain colour of the ground, and the menu of a phone has
+ * its own on itself. Of a single letter, as the
+ * initial on a mark, it cannot tell either: `marks.svelte.test.ts` measures those.
+ */
+async function faultsOf(page: Page): Promise<unknown[]> {
+  await page.evaluate(() => {
+    const plain = new CSSStyleSheet();
+    plain.replaceSync(`
+      body, main { background-image: none !important }
+      div:has(> .light), canvas, .sheet::before { display: none !important }
+      dialog .sheet { background: var(--color-control) }`);
+    document.adoptedStyleSheets.push(plain);
+  });
+  const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
+  const untold = incomplete.filter(({ id }) => id === "color-contrast").flatMap(({ nodes }) => nodes);
+  const ofWords = untold.filter(({ failureSummary }) => !failureSummary?.includes("too short"));
+  return [...violations, ...ofWords.map(({ target, failureSummary }) => ({ target, failureSummary }))];
+}
 
 /** Until two pictures of the grid in a row are the same. */
 const standsStill = async (page: Page): Promise<void> => {
@@ -78,7 +98,7 @@ for (const { colorScheme, viewport } of LOOKS) {
       test(`${path} has no fault that axe finds, and does not scroll sideways`, { tag: "@edge" }, async ({ page }) => {
         await page.goto(path);
         await started(page);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        expect(await faultsOf(page)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       });
   });
@@ -95,7 +115,8 @@ for (const colorScheme of ["light", "dark"] as const)
     await page.getByRole("button", { name: /^Menu/ }).click();
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expect.poll(() => moving(page)).toBe(0);
+    expect(await faultsOf(page)).toEqual([]);
     await drawer.getByRole("link", { name: "Fjord" }).click();
     await expect(drawer).toBeHidden();
     await expect(page).toHaveURL("/projects/Fjord");
@@ -668,10 +689,16 @@ test("a page that nobody touches does no work, also after a wave", async ({ page
   await page.getByRole("link", { name: "Fjord" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fjord");
   await expect.poll(() => moving(page)).toBe(0);
-  const asked = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.asked);
-  const before = await asked();
-  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
-  expect([await asked(), await moving(page)]).toEqual([before, 0]);
+  /** In three tenths of a second. What followed the pointer to the link takes a moment to come to rest. */
+  const asked = (): Promise<number> =>
+    page.evaluate(async () => {
+      const { dataset } = document.documentElement;
+      const before = Number(dataset.asked);
+      await new Promise((done) => setTimeout(done, 300));
+      return Number(dataset.asked) - before;
+    });
+  await expect.poll(asked).toBe(0);
+  expect([await asked(), await moving(page)]).toEqual([0, 0]);
 });
 
 /** Writes down in the page, at each frame, how what the browser draws by this name is cut: it is over before a test asks. */
@@ -741,7 +768,22 @@ test("a light follows the pointer on the page, in the colour of the project", as
     return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
   };
   await expect(light).toBeAttached();
+  // It comes there little by little, and not in one jump: the places that it had, one a frame.
+  const places = light.evaluate(
+    (disc) =>
+      new Promise<number>((done) => {
+        const seen = new Set<string>();
+        const began = performance.now();
+        const look = (): void => {
+          seen.add(getComputedStyle(disc).translate);
+          if (performance.now() - began > 1000) done(seen.size);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
   await page.mouse.move(600, 300);
+  expect(await places).toBeGreaterThan(5);
   await expect.poll(middle).toEqual({ x: 600, y: 300 });
   await page.mouse.move(900, 500);
   await expect.poll(middle).toEqual({ x: 900, y: 500 });
@@ -750,6 +792,24 @@ test("a light follows the pointer on the page, in the colour of the project", as
   await page.getByRole("link", { name: "Cinder" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cinder");
   expect(await colour()).not.toBe(ofFjord);
+});
+
+const coloursOf = (part: Locator): Promise<string[]> =>
+  part.evaluate((one) => getComputedStyle(one).backgroundImage.match(/oklch\([^)]+\)/g) ?? []);
+
+test("the edge of a wave has the colours of the project's mark, all of them in each part that is seen", async ({
+  page,
+}) => {
+  await page.goto("/projects/Atlas");
+  await started(page);
+  const ofMark = await coloursOf(page.getByRole("main").locator(".face"));
+  const ofEdge = await coloursOf(page.locator(".edge span"));
+  expect(new Set(ofEdge)).toEqual(new Set(ofMark));
+  // From a menu at the side less than half of the ring is on the window, and from a corner a quarter.
+  const turns = await page
+    .locator(".edge span")
+    .evaluate((edge) => getComputedStyle(edge).backgroundImage.match(/[\d.]+(?=deg)/g) ?? []);
+  expect(Math.max(...turns.map(Number))).toBeLessThanOrEqual(120);
 });
 
 test("a button goes in as it is pressed", async ({ page }) => {
@@ -772,7 +832,7 @@ test("the light stays where it is under a finger, and where less movement is ask
   const placeAfter = (pointerType: string): Promise<string> =>
     light.evaluate(async (disc, type) => {
       dispatchEvent(new PointerEvent("pointermove", { pointerType: type, clientX: 600, clientY: 300 }));
-      await new Promise(requestAnimationFrame);
+      await new Promise((done) => setTimeout(done, 150));
       return getComputedStyle(disc).translate;
     }, pointerType);
 
@@ -854,8 +914,8 @@ test.describe("under a finger", () => {
     await page.goto("/another");
     await started(page);
     await expect.poll(() => linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
-    // Or the browser would take the finger for itself as it moves, to scroll.
-    await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "none");
+    // Or the browser would take the finger for itself as it moves, to scroll. Two of them still enlarge the page.
+    await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "pinch-zoom");
     const straight = await drawn(page);
     const putOn = (): Promise<boolean> =>
       page
@@ -880,6 +940,60 @@ test.describe("under a finger", () => {
     expect(await drawn(page)).toBe(straight);
   });
 });
+
+test("a page of no address that is longer than the window is scrolled by a finger", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/projects/${"a".repeat(1500)}`);
+  await started(page);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
+  await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "auto");
+});
+
+test("the grid ends where the panel does, at its round corners too", async ({ page }) => {
+  await page.goto("/another");
+  await expect(page.locator("canvas")).toHaveCSS("border-bottom-left-radius", "14px");
+});
+
+test("the menu opens and folds at once where less movement is asked for", async ({ page }) => {
+  /** What the page moves as soon as the button is clicked. */
+  const movesBy = async (name: string | RegExp): Promise<number> => {
+    await expect.poll(() => moving(page)).toBe(0);
+    return page.getByRole("button", { name }).evaluate((button) => {
+      if (button instanceof HTMLElement) button.click();
+      return document.getAnimations().length;
+    });
+  };
+  await page.goto("/");
+  // It comes a moment after the page, and fades in.
+  await expect(page.locator(".light")).toBeAttached();
+  await expect.poll(() => movesBy("Fold or open the menu")).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await movesBy("Fold or open the menu")).toBe(0);
+  await page.setViewportSize(PHONE);
+  expect(await movesBy(/^Menu/)).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await movesBy(/^Menu/)).toBeGreaterThan(0);
+});
+
+for (const viewport of [{ width: 1280, height: 800 }, PHONE])
+  test(`nothing shifts as a page loads: ${viewport.width} pixels wide`, { tag: "@edge" }, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/projects/Cinder", { waitUntil: "networkidle" });
+    await started(page);
+    const shifts = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let count = 0;
+          new PerformanceObserver((list) => (count += list.getEntries().length)).observe({
+            type: "layout-shift",
+            buffered: true,
+          });
+          setTimeout(() => done(count), 600);
+        }),
+    );
+    expect(shifts).toBe(0);
+  });
 
 /** Whether what stands over the title is not turned at all. */
 const isFlat = (page: Page): Promise<boolean> =>
@@ -951,10 +1065,12 @@ test("a solid follows the finger that is put on it, and lies flat again as this 
   await touch("pointermove", 0, 300);
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: -24\.00/);
   await touch("pointerup", 0, 300);
-  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
+  // It takes its time, and more where the machine gives the browser few frames.
+  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/, { timeout: 15_000 });
   await touch("pointerdown", -46, 0);
   await touch("pointercancel", -46, 0);
-  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/);
+  // It takes its time, and more where the machine gives the browser few frames.
+  await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/, { timeout: 15_000 });
 });
 
 test("a solid leans under a finger that trembles, never from the beginning again, and swings back slowly", async ({
@@ -1016,17 +1132,82 @@ test("the folder of the home opens as the pointer comes to it, and closes as it 
   await expect.poll(topOf).toBeCloseTo(closed, 0);
 });
 
-test("the icon of an entry stands still as the entry is pointed at", async ({ page }) => {
+/** The entry of the menu that has the box of the pointer, by where this is. */
+const boxed = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const box = document.querySelector(".over")?.getBoundingClientRect();
+    const entry = [...document.querySelectorAll("nav a.entry")].find((link) => {
+      const { top, left, width, height } = link.getBoundingClientRect();
+      return (
+        Math.abs(top - (box?.top ?? -1)) < 0.5 && left === box?.left && width === box.width && height === box.height
+      );
+    });
+    return entry?.querySelector(".word")?.textContent ?? null;
+  });
+/** How many places it has, one a frame, until the entry that is pointed at has it. */
+const placesAs = async (page: Page, name: string): Promise<number> => {
+  const places = page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const seen = new Set<number>();
+        const began = performance.now();
+        const look = (): void => {
+          const box = document.querySelector(".over");
+          if (box !== null) seen.add(box.getBoundingClientRect().top);
+          if (performance.now() - began > 700) done(seen.size);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  await page.getByRole("link", { name }).hover();
+  return places;
+};
+
+test("the entry that is pointed at has a box, which comes there at once and slides to the next one", async ({
+  page,
+}) => {
   await page.goto("/");
   await started(page);
-  await expect.poll(() => moving(page)).toBe(0);
-  const entry = page.getByRole("link", { name: "Dune" });
-  const before = await entry.evaluate((link) => getComputedStyle(link).backgroundColor);
-  await entry.hover();
-  await expect(entry).not.toHaveCSS("background-color", before);
-  const moves = await entry.evaluate((link) => link.getAnimations({ subtree: true }).length);
-  expect(moves).toBe(0);
+  expect(await boxed(page)).toBeNull();
+  expect(await placesAs(page, "Dune")).toBe(1);
+  expect(await boxed(page)).toBe("Dune");
+  expect(await placesAs(page, "Fjord")).toBeGreaterThan(2);
+  expect(await boxed(page)).toBe("Fjord");
+  // Over the heading, and as the menu is folded.
+  await page.getByRole("link", { name: "my-home" }).hover();
+  await expect.poll(() => boxed(page)).toBe("my-home");
+  await page.keyboard.press("Control+b");
+  await expect.poll(() => boxed(page)).toBe("my-home");
+  await page.mouse.move(900, 600);
+  await expect(page.locator(".over")).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("link", { name: "Dune" }).hover();
+  expect(await placesAs(page, "Grove")).toBeLessThanOrEqual(2);
+  expect(await boxed(page)).toBe("Grove");
 });
+
+for (const { name, where } of [
+  { name: "Dune", where: "nav a [data-colour=umber]" },
+  // The entry of the open page is seen in its box, which holds the entries once more.
+  { name: "Birch", where: ".ink [data-colour=moss]" },
+])
+  test(`the mark of a project has a glow in its colour as its entry is pointed at, and stands still: ${name}`, async ({
+    page,
+  }) => {
+    await page.goto("/projects/Birch");
+    await started(page);
+    const mark = page.locator(where).first();
+    const glow = (): Promise<string> => mark.evaluate((one) => getComputedStyle(one, "::after").opacity);
+    expect(await glow()).toBe("0");
+    const before = await mark.boundingBox();
+    await page.getByRole("link", { name }).hover();
+    await expect.poll(glow).toBe("1");
+    expect(await mark.boundingBox()).toEqual(before);
+    await page.mouse.move(900, 600);
+    await expect.poll(glow).toBe("0");
+  });
 
 test("the menu that was folded is so as the server writes the page, and says its entries beside them", async ({
   page,
@@ -1136,5 +1317,5 @@ for (const colorScheme of ["light", "dark"] as const)
     await page.getByRole("link", { name: "Atlas" }).hover();
     await expect(page.locator(".tip")).toBeVisible();
     await expect.poll(() => moving(page)).toBe(0);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await faultsOf(page)).toEqual([]);
   });
