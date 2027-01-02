@@ -5,11 +5,10 @@ import type { Attachment } from "svelte/attachments";
 import { on } from "svelte/events";
 import { prefersReducedMotion, Spring } from "svelte/motion";
 
-/** In pixels from its middle: from there on it leans, it opens, and it leans no more the further the pointer goes. */
-const NEAR = 170;
-const OPENS = 84;
-const EDGE = 46;
-/** In degrees, at its edge. */
+/** From its middle, where its edge is at 1: from there on it leans, and it opens. */
+const NEAR = 3.7;
+const OPENS = 1.8;
+/** In degrees, at its edge, and no more the further the pointer goes. */
 const MOST = 24;
 const FOLLOWS = { stiffness: 0.15, damping: 0.8 };
 /** A pointer goes away little by little, and a finger all at once from where it leans most: so it takes its time. */
@@ -18,8 +17,8 @@ const SWINGS_BACK = { stiffness: 0.012, damping: 0.18 };
 /** In degrees, to the right and up, for a pointer that is this far from the middle. */
 function leanAt(right: number, down: number, isHeld: boolean): { x: number; y: number } {
   const far = Math.hypot(right, down);
-  const near = isHeld ? 1 : Math.min(1, Math.max(0, (NEAR - far) / (NEAR - EDGE)));
-  const most = (MOST * near * near * (3 - 2 * near)) / Math.max(EDGE, far);
+  const near = isHeld ? 1 : Math.min(1, Math.max(0, (NEAR - far) / (NEAR - 1)));
+  const most = (MOST * near * near * (3 - 2 * near)) / Math.max(1, far);
   return { x: right * most, y: -down * most };
 }
 
@@ -49,8 +48,8 @@ export const leans: Attachment<HTMLElement> = (solid) => {
     const isHeld = pointerType === "touch";
     if (prefersReducedMotion.current || (isHeld && !(target instanceof Node && solid.contains(target)))) return;
     const { left, top, width, height } = solid.getBoundingClientRect();
-    const right = clientX - left - width / 2;
-    const down = clientY - top - height / 2;
+    const right = (clientX - left) / (width / 2) - 1;
+    const down = (clientY - top) / (height / 2) - 1;
     const { x, y } = leanAt(right, down, isHeld);
     lean(x, y, isHeld || Math.hypot(right, down) < OPENS ? 1 : 0);
   }

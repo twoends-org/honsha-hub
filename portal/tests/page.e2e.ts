@@ -170,6 +170,7 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
       if (clipPath.startsWith("circle")) {
         root.dataset.cut = clipPath;
         root.dataset.over = getComputedStyle(root, "::view-transition-group(dock)").zIndex;
+        root.dataset.goes = getComputedStyle(root, "::view-transition-old(dock)").transformOrigin;
       }
       requestAnimationFrame(look);
     };
@@ -180,6 +181,8 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
   // The panel begins 8 pixels from the left and from the top; the middle of the pill is 38 from the bottom.
   await expect.poll(() => cut(page)).toMatch(/at 172px 654px\)$/);
   expect(await page.evaluate(() => document.documentElement.dataset.over)).toBe("3");
+  // The picture of the menu goes there too.
+  expect(await page.evaluate(() => document.documentElement.dataset.goes)).toBe("180px 662px");
   await expect.poll(isInPill).toBe(true);
   await expect(veil).toHaveCSS("visibility", "hidden");
 });
@@ -839,6 +842,36 @@ test("the edge of a wave has the colours of the project's mark, all of them in e
   await expect(page.locator(".edge span")).toHaveCSS("width", "640px");
 });
 
+test("the edge of a wave goes around the circle that uncovers the page, also where the letters are larger", async ({
+  page,
+}) => {
+  await page.goto("/projects/Atlas");
+  await started(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "24px"));
+  /** How far the middle of the edge is from that of the circle, once the one has begun to grow. */
+  const apart = page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const look = (): void => {
+          const edge = document.querySelector(".edge span");
+          if (!edge || edge.getAnimations().length === 0 || edge.getBoundingClientRect().width === 0) {
+            requestAnimationFrame(look);
+            return;
+          }
+          const { left, top, width, height } = edge.getBoundingClientRect();
+          const panel = document.querySelector("main")?.getBoundingClientRect() ?? new DOMRect();
+          const { style } = document.documentElement;
+          const across = left + width / 2 - panel.left - parseFloat(style.getPropertyValue("--wave-x"));
+          const down = top + height / 2 - panel.top - parseFloat(style.getPropertyValue("--wave-y"));
+          done(Math.hypot(across, down));
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await page.getByRole("link", { name: "Fjord" }).click();
+  expect(await apart).toBeLessThan(1);
+});
+
 test("a button goes in as it is pressed", async ({ page }) => {
   await page.goto("/");
   await started(page);
@@ -943,6 +976,13 @@ test.describe("under a finger", () => {
     await expect.poll(() => linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
     // Or the browser would take the finger for itself as it moves, to scroll. Two of them still enlarge the page.
     await expect(page.getByRole("main")).toHaveCSS("touch-action", "pinch-zoom");
+    // So it is with letters of another size, of which the room around the panel is made.
+    await page.evaluate(() => (document.documentElement.style.fontSize = "12px"));
+    await expect.poll(async () => (await page.getByRole("main").boundingBox())?.height).toBe(688);
+    await expect(page.getByRole("main")).toHaveCSS("touch-action", "pinch-zoom");
+    await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+    await expect.poll(async () => (await page.getByRole("main").boundingBox())?.height).toBe(684);
+    await standsStill(page);
     const straight = await drawn(page);
     const putOn = (): Promise<boolean> =>
       page
@@ -1093,6 +1133,21 @@ test("a solid follows the finger that is put on it, and lies flat again as this 
   await touch("pointerdown", -46, 0);
   await touch("pointercancel", -46, 0);
   await expect(solid).toHaveAttribute("style", /--lean-x: 0\.00; --lean-y: 0\.00; --open: 0/, { timeout: 15_000 });
+});
+
+test("a solid leans by how far along it the finger is, also where the letters are larger", async ({ page }) => {
+  await page.goto("/projects/Fjord");
+  await started(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "24px"));
+  const solid = page.locator(SOLID);
+  await solid.evaluate((on) => {
+    const { left, top, width, height } = on.getBoundingClientRect();
+    const at = { clientX: left + width * 0.75, clientY: top + height / 2 };
+    on.firstElementChild?.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true, ...at }),
+    );
+  });
+  await expect(solid).toHaveAttribute("style", /--lean-x: 12\.00; --lean-y: 0\.00/);
 });
 
 test("a solid leans under a finger that trembles, never from the beginning again, and swings back slowly", async ({

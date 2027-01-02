@@ -14,8 +14,6 @@
   /** In pixels: from there on it is less than any eye sees. */
   const REACH = 340;
   const MOVES = { stiffness: 0.13, damping: 0.8 };
-  /** In pixels, at both ends of the panel. */
-  const AROUND = 16;
 
   let canvas: HTMLCanvasElement;
   let width = $state(0);
@@ -42,7 +40,8 @@
   // Where there is nothing to scroll to, a finger that moves on the page is the grid's. Two of them still enlarge the page.
   $effect(() => {
     const page = canvas.closest("main")?.style;
-    const fits = canvas.offsetTop + height + AROUND <= (innerHeight.current ?? 0);
+    // The page is as tall as the grid makes it: looked at again as this changes.
+    const fits = height > 0 && document.body.offsetHeight <= (innerHeight.current ?? 0);
     page?.setProperty("touch-action", fits ? "pinch-zoom" : "");
     return () => page?.removeProperty("touch-action");
   });
