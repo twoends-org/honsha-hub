@@ -31,7 +31,7 @@
 - `dev/`: the tests of the whole, and `tests.ts`, which runs all the tests, in a container where the machine is not Linux.
 - `portal/`: an app of SvelteKit that is to take the place of the page that the module `portal` makes. For now it has its frame alone, with projects that nobody has. It is a package of its own, with its own
   lockfile, and follows the person's baselines for SvelteKit, whose rules are in its `.claude/rules/`. No script of the plugin imports it. The checks and
-  the tests of the root pass it over, but for `dev/packages.test.ts`, which holds pnpm's settings and version there. Its pages run the app's own scripts and no other, and
+  the tests of the root pass it over, but for `dev/packages.test.ts`, which holds pnpm's settings and version there, and `dev/pipeline.test.ts`, which holds that the pipeline runs its tests in each of their browsers. Its pages run the app's own scripts and no other, and
   load nothing from outside, by the policy in `sveltekit.base.ts`; every other answer of its routes has a closed one, by `src/hooks.server.ts`.
   - Every page stands in one frame (`src/lib/components/frame/Frame.svelte`), whose menu names the overview, each project and the home, and nothing that is to come. Each of
     these has an address of its own. What the menu names has one form (`src/lib/project.ts`), which `src/lib/server/invented.ts` fills until the real data do.

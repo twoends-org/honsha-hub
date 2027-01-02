@@ -77,8 +77,34 @@ test("each machine of the portal's app does all that is its own, or nothing wher
   assert.deepEqual([...besides.keys()], []);
 });
 
+/** The names of the projects of Playwright, in the form that Prettier gives the file: its packages are not here to run it. */
+const browsersOf = (config: string): string[] => {
+  const [, projects = ""] = /^ {2}projects: \[\n(.*?)^ {2}\],$/ms.exec(config) ?? [];
+  const names = [...projects.matchAll(/\bname: "([^"]+)"/g)].map(([, name = ""]) => name);
+  // Each entry begins a line, as one that is kept under a name or taken in from elsewhere does.
+  const entries = projects.match(/^ {4}(?!\}|\/\/)\S/gm) ?? [];
+  assert.equal(names.length, entries.length, "a browser whose name is not written in its entry");
+  return names;
+};
+
+const configOf = (...entries: string[]): string => ["  projects: [", ...entries, "  ],", ""].join("\n");
+
+test("a browser of the portal's tests is known by its name however its entry is written, and one with no name stops the test", () => {
+  const edge = '    { name: "edge", use: { channel: "msedge" } },';
+  const long = ["    {", '      name: "Mobile Safari",', "      use: {},", "    },"].join("\n");
+  const phone = '    { name: "mobile-safari" },';
+  assert.deepEqual(browsersOf(configOf(edge, "    // A phone.", long, phone)), [
+    "edge",
+    "Mobile Safari",
+    "mobile-safari",
+  ]);
+  for (const other of ["    phone,", "    ...phones,", "    { name: phone },"]) {
+    assert.throws(() => browsersOf(configOf(edge, other)), /whose name is not written/, other);
+  }
+});
+
 test("the portal's app is tested in each browser that its tests name, each on a machine of its own, whatever becomes of the others", () => {
-  const named = [...read("portal/playwright.config.ts").matchAll(/^ {4}\{ name: "(\w+)"/gm)].map(([, name]) => name);
+  const named = browsersOf(read("portal/playwright.config.ts"));
   assert.ok(named.includes("edge"));
   const lines = [
     "  portal:",
