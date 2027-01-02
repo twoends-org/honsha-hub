@@ -26,6 +26,8 @@
   let wide = $state(0);
   /** From the first touch on, before it is a click: until then the page is not to wait for the menu. */
   let isNeeded = $state(false);
+  /** What was used last. Safari shows each focus that a script gives, as the pill's once the menu is closed by a touch. */
+  let isByPointer = $state(false);
   const page = settled();
 
   function show(): void {
@@ -48,7 +50,11 @@
   }
 </script>
 
-<svelte:window onresize={closeWhereWide} />
+<svelte:window
+  onresize={closeWhereWide}
+  onpointerdown={() => (isByPointer = true)}
+  onkeydown={() => (isByPointer = false)}
+/>
 
 {#snippet name()}
   <EntryIcon icon={here.icon} />
@@ -66,7 +72,7 @@
     bind:this={pill}
     bind:offsetWidth={wide}
     type="button"
-    class={["pill", { lifted: page.current }]}
+    class={["pill", { lifted: page.current, touched: isByPointer }]}
     aria-haspopup="dialog"
     onpointerdown={() => (isNeeded = true)}
     onclick={show}
@@ -183,6 +189,9 @@
     pointer-events: auto;
     touch-action: manipulation;
     transition: scale 0.2s var(--ease-out);
+  }
+  .touched:focus-visible {
+    outline: none;
   }
   .pill:active {
     scale: 0.95;

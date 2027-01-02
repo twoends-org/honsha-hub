@@ -1176,6 +1176,26 @@ test("the buttons under the menu slide to their new places as it folds and as it
   expect(await slidOf(page)).toBe("Change between light and dark, Fold or open the menu");
 });
 
+test("the pill has the focus once the menu is closed, and shows it to who uses the keyboard alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await started(page);
+  const pill = page.getByRole("button", { name: "Menu" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await pill.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.click(195, 40);
+  await expect(pill).toBeFocused();
+  await expect(pill).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pill).toBeFocused();
+  await expect(pill).toHaveCSS("outline-style", "solid");
+});
+
 test("the mark of a project has the same room above, below and at its left", async ({ page }) => {
   await page.goto("/");
   await started(page);
