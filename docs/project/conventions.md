@@ -28,7 +28,7 @@ becomes of a weakness of the security; `CLAUDE.md`, what is of this plugin alone
   they lack of a new command, or of a path that `init` does not make.
 - A text that a session has to follow is a last resort. What can be a command, a check or a test is one.
 - In the app in `portal/`, a look that comes back with the same meaning has a name, and is written once in `src/app.css`: a colour in the theme, more than that in
-  an `@utility`, as `link` and `quiet` for the links. The title of a page has its look on `h1`, in the base layer. What decides is whether
+  an `@utility`, as `link` for a link in a text. The title of a page has its look on `h1`, in the base layer. What decides is whether
   a change of the one has to change the other too. All else is classes where it is used.
 - In the app in `portal/`, the components are its own, in `src/lib/components/`, and made when their first use is there (decided on 2027-01-01). One that behaves in some way has its tests, the keyboard and what a screen reader is told among them. Ideas
   come from any library or site, and code only where its licence allows it, with its source named beside it. A package comes in for a behaviour that is hard to get right, as a list to search in, and Bits UI is the first to look at.
