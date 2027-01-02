@@ -81,25 +81,26 @@ test("a solid leans towards the pointer, the most at its edge, and no more the f
   const { left, top, width, height } = solid.getBoundingClientRect();
   const values = (): number[] =>
     ["--lean-x", "--lean-y", "--open"].map((name) => Number(getComputedStyle(solid).getPropertyValue(name)));
+  /** From its middle, where its edge is at 1. */
   const pointAt = (right: number, down: number): void => {
-    dispatchEvent(
-      new PointerEvent("pointermove", { clientX: left + width / 2 + right, clientY: top + height / 2 + down }),
-    );
+    const at = { clientX: left + (width / 2) * (1 + right), clientY: top + (height / 2) * (1 + down) };
+    dispatchEvent(new PointerEvent("pointermove", at));
   };
   // It takes a moment to come there.
   pointAt(0, 0);
   await expect.poll(values).toEqual([0, 0, 1]);
-  pointAt(46, 0);
+  pointAt(1, 0);
   await expect.poll(values).toEqual([24, 0, 1]);
-  pointAt(0, 46);
+  pointAt(0, 1);
   await expect.poll(values).toEqual([0, -24, 1]);
-  pointAt(-46, 0);
+  pointAt(-1, 0);
   await expect.poll(values).toEqual([-24, 0, 1]);
-  pointAt(108, 0);
+  // Half the way to where it lies flat.
+  pointAt(2.35, 0);
   await expect.poll(values).toEqual([12, 0, 0]);
-  pointAt(170, 0);
+  pointAt(3.7, 0);
   await expect.poll(values).toEqual([0, 0, 0]);
-  pointAt(46, 0);
+  pointAt(1, 0);
   await expect.poll(values).toEqual([24, 0, 1]);
   document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
   await expect.poll(values).toEqual([0, 0, 0]);
