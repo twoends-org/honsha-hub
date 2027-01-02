@@ -89,9 +89,15 @@
   {@render list(own)}
   <h2><span class="word">Projects</span></h2>
   {@render list(projects)}
-  <div class="absolute top-2 right-2 gap-2 wide:static wide:mt-auto wide:flex wide:px-px wide:pt-4 folded:flex-col">
-    <ThemeButton {tips} />
-    <span class="hidden wide:block"><FoldButton {tips} /></span>
+  <!-- Side by side, and one over the other where it is folded: both stand in one place, from which they are only moved. -->
+  <div
+    class={[
+      "absolute top-2 right-2 wide:static wide:mt-auto wide:grid wide:justify-start wide:px-px wide:pt-4 folded:pt-13.5",
+      "*:col-start-1 *:row-start-1 *:transition-[translate] *:duration-320 *:ease-out motion-reduce:*:transition-none",
+    ]}
+  >
+    <span class="folded:-translate-y-9.5"><ThemeButton {tips} /></span>
+    <span class="hidden wide:block wide:translate-x-9.5 folded:translate-x-0"><FoldButton {tips} /></span>
   </div>
   {#if placeOfOpen !== -1}
     <div

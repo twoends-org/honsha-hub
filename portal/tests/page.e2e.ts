@@ -1132,6 +1132,74 @@ test("the folder of the home opens as the pointer comes to it, and closes as it 
   await expect.poll(topOf).toBeCloseTo(closed, 0);
 });
 
+/**
+ * Writes down in the page what of the menu begins to slide: the box of the pointer, or a button by its name. An event says so,
+ * however few frames the machine gives the browser.
+ */
+const watchSlides = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    document.addEventListener("transitionrun", ({ propertyName, target }) => {
+      if (propertyName !== "translate" || !(target instanceof Element)) return;
+      const what = target.matches(".over") ? "the box" : target.querySelector("button")?.ariaLabel;
+      const { dataset } = document.documentElement;
+      if (what) dataset.slid = [...(dataset.slid?.split(", ") ?? []), what].toSorted().join(", ");
+    });
+  });
+/** What slid since this was asked the last time. */
+const slidOf = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => {
+    const { dataset } = document.documentElement;
+    const { slid: what } = dataset;
+    delete dataset.slid;
+    return what;
+  });
+
+test("the buttons under the menu slide to their new places as it folds and as it opens, and do not jump", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await started(page);
+  await watchSlides(page);
+  const fold = page.getByRole("button", { name: "Fold or open the menu" });
+  const theme = page.getByRole("button", { name: "Change between light and dark" });
+  const places = async (): Promise<(number | undefined)[]> => {
+    const [one, other] = [await theme.boundingBox(), await fold.boundingBox()];
+    return [one?.x, one?.y, other?.x, other?.y];
+  };
+  const open = [11, 678, 49, 678];
+  expect(await places()).toEqual(open);
+  await fold.click();
+  await expect.poll(places).toEqual([11, 640, 11, 678]);
+  expect(await slidOf(page)).toBe("Change between light and dark, Fold or open the menu");
+  await fold.click();
+  await expect.poll(places).toEqual(open);
+  expect(await slidOf(page)).toBe("Change between light and dark, Fold or open the menu");
+});
+
+test("the mark of a project has the same room above, below and at its left", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  /** The rooms of all of them, each once. */
+  const rooms = (): Promise<number[]> =>
+    page.locator("nav a.entry:has(.mark):visible").evaluateAll((entries) => [
+      ...new Set(
+        entries.flatMap((entry) => {
+          const box = entry.getBoundingClientRect();
+          const mark = entry.querySelector(".mark")?.getBoundingClientRect() ?? new DOMRect();
+          return [mark.top - box.top, box.bottom - mark.bottom, mark.left - box.left];
+        }),
+      ),
+    ]);
+  expect(await rooms()).toEqual([6]);
+  await page.keyboard.press("Control+b");
+  await expect(page.locator("html")).toHaveAttribute("data-menu", "folded");
+  expect(await rooms()).toEqual([6]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect.poll(() => moving(page)).toBe(0);
+  expect(await rooms()).toEqual([12]);
+});
+
 /** The entry of the menu that has the box of the pointer, by where this is. */
 const boxed = (page: Page): Promise<string | null> =>
   page.evaluate(() => {
@@ -1144,36 +1212,19 @@ const boxed = (page: Page): Promise<string | null> =>
     });
     return entry?.querySelector(".word")?.textContent ?? null;
   });
-/** How many places it has, one a frame, until the entry that is pointed at has it. */
-const placesAs = async (page: Page, name: string): Promise<number> => {
-  const places = page.evaluate(
-    () =>
-      new Promise<number>((done) => {
-        const seen = new Set<number>();
-        const began = performance.now();
-        const look = (): void => {
-          const box = document.querySelector(".over");
-          if (box !== null) seen.add(box.getBoundingClientRect().top);
-          if (performance.now() - began > 700) done(seen.size);
-          else requestAnimationFrame(look);
-        };
-        look();
-      }),
-  );
-  await page.getByRole("link", { name }).hover();
-  return places;
-};
-
 test("the entry that is pointed at has a box, which comes there at once and slides to the next one", async ({
   page,
 }) => {
   await page.goto("/");
   await started(page);
+  await watchSlides(page);
   expect(await boxed(page)).toBeNull();
-  expect(await placesAs(page, "Dune")).toBe(1);
-  expect(await boxed(page)).toBe("Dune");
-  expect(await placesAs(page, "Fjord")).toBeGreaterThan(2);
-  expect(await boxed(page)).toBe("Fjord");
+  await page.getByRole("link", { name: "Dune" }).hover();
+  await expect.poll(() => boxed(page)).toBe("Dune");
+  expect(await slidOf(page)).toBeUndefined();
+  await page.getByRole("link", { name: "Fjord" }).hover();
+  await expect.poll(() => boxed(page)).toBe("Fjord");
+  expect(await slidOf(page)).toBe("the box");
   // Over the heading, and as the menu is folded.
   await page.getByRole("link", { name: "my-home" }).hover();
   await expect.poll(() => boxed(page)).toBe("my-home");
@@ -1184,8 +1235,10 @@ test("the entry that is pointed at has a box, which comes there at once and slid
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("link", { name: "Dune" }).hover();
-  expect(await placesAs(page, "Grove")).toBeLessThanOrEqual(2);
-  expect(await boxed(page)).toBe("Grove");
+  await slidOf(page);
+  await page.getByRole("link", { name: "Grove" }).hover();
+  await expect.poll(() => boxed(page)).toBe("Grove");
+  expect(await slidOf(page)).toBeUndefined();
 });
 
 for (const { name, where } of [
