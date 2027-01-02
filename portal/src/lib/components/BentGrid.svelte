@@ -1,7 +1,7 @@
 <!-- A grid behind what a page says, which bends towards the pointer, or the finger, and is drawn again only as it moves. -->
 <script lang="ts">
   import { prefersReducedMotion, Spring } from "svelte/motion";
-  import { devicePixelRatio } from "svelte/reactivity/window";
+  import { devicePixelRatio, innerHeight } from "svelte/reactivity/window";
 
   /** In pixels: from one line to the next, and from one point of a line to the next. */
   const CELL = 32;
@@ -14,6 +14,8 @@
   /** In pixels: from there on it is less than any eye sees. */
   const REACH = 340;
   const MOVES = { stiffness: 0.13, damping: 0.8 };
+  /** In pixels, at both ends of the panel. */
+  const AROUND = 16;
 
   let canvas: HTMLCanvasElement;
   let width = $state(0);
@@ -36,6 +38,14 @@
   function rest(): void {
     pull.target = 0;
   }
+
+  // Where there is nothing to scroll to, a finger that moves on the page is the grid's. Two of them still enlarge the page.
+  $effect(() => {
+    const page = canvas.closest("main")?.style;
+    const fits = canvas.offsetTop + height + AROUND <= (innerHeight.current ?? 0);
+    page?.setProperty("touch-action", fits ? "pinch-zoom" : "");
+    return () => page?.removeProperty("touch-action");
+  });
 
   /** Point by point only near the pointer: the rest of a line is straight. */
   function draw(lines: CanvasRenderingContext2D, x: number, y: number, part: number): void {
@@ -90,6 +100,6 @@
   bind:this={canvas}
   bind:clientWidth={width}
   bind:clientHeight={height}
-  class="absolute inset-0 -z-1 size-full rounded-[inherit] wide:top-12 wide:h-[calc(100%-3rem)] wide:rounded-t-none"
+  class="absolute inset-0 -z-1 size-full rounded-panel wide:top-12 wide:h-[calc(100%-3rem)] wide:rounded-t-none"
   aria-hidden="true"
 ></canvas>

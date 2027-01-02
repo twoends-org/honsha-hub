@@ -6,8 +6,7 @@
   import type { ComponentProps } from "svelte";
   import ChevronsUpDown from "~icons/lucide/chevrons-up-down";
   import MenuIcon from "~icons/lucide/menu";
-  import { type Entry, entriesOf, pathOf, SIGNS } from "#lib/entries.ts";
-  import type { Standing } from "#lib/project.ts";
+  import { type Entry, entryOf, SIGNS } from "#lib/entries.ts";
   import { settled } from "#lib/settled.svelte.ts";
   import BarTints from "./BarTints.svelte";
   import EntryIcon from "./EntryIcon.svelte";
@@ -15,11 +14,9 @@
 
   const { followed, open }: ComponentProps<typeof Menu> = $props();
 
-  const here = $derived.by<Pick<Entry, "label" | "icon" | "standing">>(() => {
-    const { own, projects } = entriesOf(followed);
-    const path = pathOf(open);
-    return [...own, ...projects].find(({ to }) => to === path) ?? { label: "Menu", icon: MenuIcon, standing: "good" };
-  });
+  const here = $derived<Pick<Entry, "label" | "icon" | "standing">>(
+    entryOf(followed, open) ?? { label: "Menu", icon: MenuIcon, standing: "good" },
+  );
 
   let pill: HTMLButtonElement;
   let menu: HTMLDialogElement;
@@ -29,6 +26,8 @@
   /** What was used last. Safari shows each focus that a script gives, as the pill's once the menu is closed by a touch. */
   let isByPointer = $state(false);
   const page = settled();
+
+  const NAME = "flex h-12 items-center gap-2.25 border px-3.25 text-sm font-medium whitespace-nowrap text-strong";
 
   function show(): void {
     isNeeded = true;
@@ -62,24 +61,49 @@
   <ChevronsUpDown class="-ml-0.5 size-4 flex-none text-muted" />
 {/snippet}
 
-{#snippet badge(standing: Standing, { Icon, words }: (typeof SIGNS)[keyof typeof SIGNS])}
-  <span class={["badge", standing]}><Icon /><span class="sr-only">{words}</span></span>
+{#snippet badge({ Icon, words, colour }: (typeof SIGNS)[keyof typeof SIGNS])}
+  <span
+    class={[
+      "absolute -top-1.5 right-px grid size-4.5 place-items-center rounded-full bg-current ring-2 ring-panel",
+      colour,
+    ]}
+  >
+    <Icon class="size-3 stroke-3 text-panel" /><span class="sr-only">{words}</span>
+  </span>
 {/snippet}
 
-<div class="veil wide:hidden"></div>
-<div class="dock wide:hidden" style:--pill="{wide}px">
+<!-- Hidden, and not only clear, while the menu is closed: a clear one would be drawn all the same, and hold the page up. -->
+<div
+  class={[
+    "veil pointer-events-none invisible fixed inset-0 z-2 bg-veil opacity-0 wide:hidden",
+    "transition-[opacity,visibility] duration-200 motion-reduce:transition-none",
+  ]}
+></div>
+<!-- It stands over the page, and is as large as the window, so that while a wave passes the browser draws all of it. -->
+<div class="dock pointer-events-none fixed inset-0 z-2 wide:hidden" style:--pill="{wide}px">
   <button
     bind:this={pill}
     bind:offsetWidth={wide}
     type="button"
-    class={["pill", { lifted: page.current, touched: isByPointer }]}
+    class={[
+      NAME,
+      "pill pointer-events-auto absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 touch-manipulation",
+      "rounded-3xl border-line bg-control bg-clip-padding",
+      "transition-transform duration-200 ease-out active:scale-95 motion-reduce:transition-none",
+      // Its shadow comes a moment after the page, whose first painting it would hold up.
+      page.current && [
+        "before:absolute before:-inset-px before:-z-1 before:rounded-3xl before:shadow-float",
+        "before:transition-opacity before:duration-300 motion-reduce:before:transition-none starting:before:opacity-0",
+      ],
+      { "focus-visible:outline-none": isByPointer },
+    ]}
     aria-haspopup="dialog"
     onpointerdown={() => (isNeeded = true)}
     onclick={show}
   >
     {#if here.icon !== MenuIcon}<span class="sr-only">Menu, </span>{/if}
     {@render name()}
-    {#if here.standing !== "good"}{@render badge(here.standing, SIGNS[here.standing])}{/if}
+    {#if here.standing !== "good"}{@render badge(SIGNS[here.standing])}{/if}
   </button>
   <dialog bind:this={menu} aria-label="Menu" tabindex="-1" onclick={closeWhereChosen}>
     {#if isNeeded}<BarTints />{/if}
@@ -88,33 +112,20 @@
       <div class="menu">
         {#if isNeeded}<Menu {followed} {open} />{/if}
       </div>
-      <div class="name" aria-hidden="true">{@render name()}</div>
+      <div
+        class={[
+          NAME,
+          "name pointer-events-none absolute bottom-0 left-1/2 max-w-full -translate-x-1/2 border-transparent",
+        ]}
+        aria-hidden="true"
+      >
+        {@render name()}
+      </div>
     </div>
   </dialog>
 </div>
 
 <style>
-  /* It stands over the page, and is as large as the window, so that while a wave passes the browser draws all of it. */
-  .dock {
-    --float: 0 8px 20px -8px light-dark(rgb(12 14 20 / 0.35), rgb(0 0 0 / 0.9));
-    position: fixed;
-    z-index: 2;
-    inset: 0;
-    pointer-events: none;
-  }
-  /* Hidden, and not only clear, while the menu is closed: a clear one would be drawn all the same, and hold the page up. */
-  .veil {
-    position: fixed;
-    z-index: 2;
-    inset: 0;
-    background: var(--color-veil);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 0.2s,
-      visibility 0.2s;
-  }
   .veil:has(+ .dock dialog[open]) {
     opacity: 1;
     visibility: visible;
@@ -164,81 +175,6 @@
     }
   }
 
-  .pill,
-  .name {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    height: 48px;
-    padding: 0 13px;
-    border: 1px solid transparent;
-    color: var(--color-strong);
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .pill {
-    position: absolute;
-    left: 50%;
-    bottom: 14px;
-    max-width: calc(100% - 20px);
-    border: 1px solid var(--color-line);
-    border-radius: 24px;
-    background: var(--color-control) padding-box;
-    translate: -50% 0;
-    pointer-events: auto;
-    touch-action: manipulation;
-    transition: scale 0.2s var(--ease-out);
-  }
-  .touched:focus-visible {
-    outline: none;
-  }
-  .pill:active {
-    scale: 0.95;
-  }
-  /* Its shadow comes a moment after the page, whose first painting it would hold up. */
-  .lifted::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -1px;
-    border-radius: inherit;
-    box-shadow: var(--float);
-    transition: opacity 0.3s;
-  }
-  @starting-style {
-    .lifted::before {
-      opacity: 0;
-    }
-  }
-
-  .badge {
-    position: absolute;
-    right: 1px;
-    top: -6px;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    color: var(--color-panel);
-    box-shadow: 0 0 0 2px var(--color-panel);
-  }
-  .badge :global(svg) {
-    width: 12px;
-    height: 12px;
-    stroke-width: 2.6;
-  }
-  .grave {
-    background: var(--color-grave);
-  }
-  .due {
-    background: var(--color-due);
-  }
-  .unknown {
-    background: var(--color-unknown);
-  }
-
   /* It is there also as it is closed, and not seen: so it goes back into the pill in every browser. */
   dialog {
     position: fixed;
@@ -270,7 +206,7 @@
     border-radius: 28px;
     box-shadow:
       0 0 0 1px var(--color-line),
-      var(--float);
+      var(--shadow-float);
     opacity: 0;
     transition: opacity 0.05s;
   }
@@ -318,12 +254,6 @@
     transition: opacity 0.22s 0.06s;
   }
   .name {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    max-width: 100%;
-    translate: -50% 0;
-    pointer-events: none;
     transition: opacity 0.12s 0.06s;
   }
   [open] .name {
@@ -332,10 +262,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .veil,
-    .dock,
-    .dock :global(*),
-    .lifted::before {
+    .dock :global(*) {
       transition: none !important;
     }
   }

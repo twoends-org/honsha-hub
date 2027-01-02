@@ -47,9 +47,15 @@ export interface OpenPage {
 export const pathOf = ({ route, project }: OpenPage): string | undefined =>
   route === "/projects/[name]" && project !== undefined ? pathOfProject(project) : route?.slice(1);
 
+export function entryOf(followed: Followed, open: OpenPage): Entry | undefined {
+  const { own, projects } = entriesOf(followed);
+  const path = pathOf(open);
+  return [...own, ...projects].find(({ to }) => to === path);
+}
+
 /** In order a project has none. */
 export const SIGNS = {
-  grave: { Icon: Triangle, words: "Needs attention" },
-  due: { Icon: Clock, words: "Something is due" },
-  unknown: { Icon: CircleQuestionMark, words: "Not known" },
+  grave: { Icon: Triangle, words: "Needs attention", colour: "text-grave" },
+  due: { Icon: Clock, words: "Something is due", colour: "text-due" },
+  unknown: { Icon: CircleQuestionMark, words: "Not known", colour: "text-unknown" },
 };

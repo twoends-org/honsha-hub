@@ -9,9 +9,9 @@ const PAGES = [
   { path: "/", heading: "Overview", status: 200 },
   { path: "/projects/Cinder", heading: "Cinder", status: 200 },
   { path: "/home", heading: "my-home", status: 200 },
-  { path: "/projects/Another", heading: "There is no such page", status: 404 },
-  { path: `/projects/${"a".repeat(60)}`, heading: "There is no such page", status: 404 },
-  { path: "/another", heading: "There is no such page", status: 404 },
+  { path: "/projects/Another", heading: "There is no such page", named: "Error 404", status: 404 },
+  { path: `/projects/${"a".repeat(60)}`, heading: "There is no such page", named: "Error 404", status: 404 },
+  { path: "/another", heading: "There is no such page", named: "Error 404", status: 404 },
 ];
 const PHONE = { width: 360, height: 700 };
 const LOOKS = (["light", "dark"] as const).flatMap((colorScheme) =>
@@ -58,7 +58,7 @@ const standsStill = async (page: Page): Promise<void> => {
 /** SvelteKit adds it once the script of the page has started. */
 const started = (page: Page): Promise<void> => expect(page.locator("#svelte-announcer")).toBeAttached();
 
-for (const { path, heading, status } of PAGES) {
+for (const { path, heading, named = heading, status } of PAGES) {
   test(`${path} opens in the frame, with nothing refused or asked of another address`, async ({ baseURL, page }) => {
     const troubles: string[] = [];
     const asked = new Set<string>();
@@ -74,7 +74,7 @@ for (const { path, heading, status } of PAGES) {
     await started(page);
     expect(answer?.status()).toBe(status);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-    await expect(page).toHaveTitle(`${heading} · Honsha`);
+    await expect(page).toHaveTitle(`${named} · Honsha`);
     const menu = page.getByRole("navigation", { name: "Portal" });
     await expect(menu.getByRole("link")).toHaveCount(10);
     await expect(menu.locator("[aria-current=page]")).toHaveText(
@@ -241,12 +241,12 @@ test("at both edges of the window there is the colour of the ground, for Safari 
   const colours = async (): Promise<string[]> =>
     await page.evaluate(() => {
       const within = document.querySelector("dialog:modal") ?? document.body;
-      return [...within.querySelectorAll("[data-tints]")]
+      return [...within.querySelectorAll(".tint")]
         .filter((one) => one.checkVisibility({ visibilityProperty: true }))
-        .map((one) => `${one.getAttribute("data-tints")} ${getComputedStyle(one).backgroundColor}`);
+        .map((one) => getComputedStyle(one).backgroundColor);
     });
-  const LIGHT = ["top rgb(243, 243, 244)", "bottom rgb(243, 243, 244)"];
-  const DARK = ["top rgb(8, 9, 10)", "bottom rgb(8, 9, 10)"];
+  const LIGHT = ["rgb(243, 243, 244)", "rgb(243, 243, 244)"];
+  const DARK = ["rgb(8, 9, 10)", "rgb(8, 9, 10)"];
   await expect.poll(colours).toEqual(LIGHT);
   await page.getByRole("button", { name: /^Menu/ }).click();
   await expect.poll(colours).toEqual(LIGHT);
@@ -263,7 +263,7 @@ test("what Safari colours its bars by fades once the circle of the theme has pas
   await page.goto("/");
   await started(page);
   await page.getByRole("button", { name: /^Menu/ }).click();
-  await expect(page.locator("dialog [data-tints]")).toHaveCount(2);
+  await expect(page.locator("dialog .tint")).toHaveCount(2);
   await expect.poll(() => moving(page)).toBe(0);
   const times = page.evaluate(
     () =>
@@ -271,6 +271,7 @@ test("what Safari colours its bars by fades once the circle of the theme has pas
         const look = (): void => {
           const all = document
             .getAnimations()
+            .filter((one) => !(one instanceof CSSTransition) || one.transitionProperty === "background-color")
             .flatMap(({ effect }) => (effect instanceof KeyframeEffect ? [effect] : []));
           const circle = all.find(({ pseudoElement }) => pseudoElement === "::view-transition-new(root)");
           if (!circle) {
@@ -280,7 +281,7 @@ test("what Safari colours its bars by fades once the circle of the theme has pas
           done({
             circle: Number(circle.getComputedTiming().endTime),
             fades: all
-              .filter(({ target }) => target?.matches("dialog [data-tints]"))
+              .filter(({ target }) => target?.matches("dialog .tint"))
               .map((effect) => effect.getComputedTiming())
               .map(({ delay, duration }) => ({ from: Number(delay), lasts: Number(duration) })),
           });
@@ -298,6 +299,8 @@ test("what Safari colours its bars by fades once the circle of the theme has pas
   }
 });
 
+/** Each sign of how something stands: an icon, and its words for a screen reader. */
+const SIGN = "span:has(> svg + .sr-only)";
 /** What each sign says, and how far the middle of what is drawn in it is from the middle of its disc, across and down. */
 const offCentre = async (signs: Locator): Promise<[words: string, across: number, down: number][]> => {
   const all = await signs.evaluateAll((discs) =>
@@ -325,7 +328,7 @@ for (const [name, words] of [
   test(`the sign on the pill of a phone is in the middle of its disc: ${words}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto(`/projects/${name}`);
-    expect(await offCentre(page.locator(".pill .badge"))).toEqual([[words, 0, 0]]);
+    expect(await offCentre(page.locator(`.pill ${SIGN}`))).toEqual([[words, 0, 0]]);
   });
 }
 
@@ -333,7 +336,7 @@ test("each sign of the menu is in the middle of its disc, also where the menu is
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await started(page);
-  const signs = page.locator("a .sign").filter({ visible: true });
+  const signs = page.locator(`a ${SIGN}`).filter({ visible: true });
   const all = [
     ["Something is due", 0, 0],
     ["Needs attention", 0, 0],
@@ -374,8 +377,7 @@ test("the menu is at the side from 900 pixels on, and in its pill below them", a
 test("the head of a page says where it is, on a phone only by its title and the pill", async ({ page }) => {
   await page.goto("/projects/Atlas");
   // The words of the heading again, which a screen reader is not to say twice.
-  const where = page.getByRole("main").locator(".where");
-  await expect(where).toHaveText(/Atlas$/);
+  const where = page.getByRole("main").locator("div[aria-hidden=true]", { hasText: /^\s*A\s*Atlas\s*$/ });
   await expect(where).toHaveAttribute("aria-hidden", "true");
   await page.setViewportSize(PHONE);
   await expect(where).toBeHidden();
@@ -915,7 +917,7 @@ test.describe("under a finger", () => {
     await started(page);
     await expect.poll(() => linesAtTheEdge(page, 300)).toBeGreaterThanOrEqual(6);
     // Or the browser would take the finger for itself as it moves, to scroll. Two of them still enlarge the page.
-    await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "pinch-zoom");
+    await expect(page.getByRole("main")).toHaveCSS("touch-action", "pinch-zoom");
     const straight = await drawn(page);
     const putOn = (): Promise<boolean> =>
       page
@@ -946,7 +948,7 @@ test("a page of no address that is longer than the window is scrolled by a finge
   await page.goto(`/projects/${"a".repeat(1500)}`);
   await started(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
-  await expect(page.locator("div:has(> canvas)")).toHaveCSS("touch-action", "auto");
+  await expect(page.getByRole("main")).toHaveCSS("touch-action", "auto");
 });
 
 test("the grid ends where the panel does, at its round corners too", async ({ page }) => {
@@ -1131,14 +1133,16 @@ test("the folder of the home opens as the pointer comes to it, and closes as it 
 });
 
 /**
- * Writes down in the page what of the menu begins to slide: the box of the pointer, or a button by its name. An event says so,
+ * Writes down in the page what of the menu begins to slide: the box of the pointer, the shine over
+ * the sign of the portal, or a button by its name. An event says so,
  * however few frames the machine gives the browser.
  */
 const watchSlides = (page: Page): Promise<void> =>
   page.evaluate(() => {
-    document.addEventListener("transitionrun", ({ propertyName, target }) => {
+    document.addEventListener("transitionrun", ({ propertyName, pseudoElement, target }) => {
       if (propertyName !== "translate" || !(target instanceof Element)) return;
-      const what = target.matches(".over") ? "the box" : target.querySelector("button")?.ariaLabel;
+      const ofPart = target.matches(".over") ? "the box" : target.querySelector("button")?.ariaLabel;
+      const what = pseudoElement === "::after" ? "the shine" : ofPart;
       const { dataset } = document.documentElement;
       if (what) dataset.slid = [...(dataset.slid?.split(", ") ?? []), what].toSorted().join(", ");
     });
@@ -1198,7 +1202,7 @@ test("the mark of a project has the same room above, below and at its left", asy
   await page.goto("/");
   await started(page);
   const rooms = (): Promise<number[]> =>
-    page.locator("nav a.entry:has(.mark):visible").evaluateAll((entries) => [
+    page.locator("nav li a:has(.mark):visible").evaluateAll((entries) => [
       ...new Set(
         entries.flatMap((entry) => {
           const box = entry.getBoundingClientRect();
@@ -1221,13 +1225,13 @@ test("the mark of a project has the same room above, below and at its left", asy
 const boxed = (page: Page): Promise<string | null> =>
   page.evaluate(() => {
     const box = document.querySelector(".over")?.getBoundingClientRect();
-    const entry = [...document.querySelectorAll("nav a.entry")].find((link) => {
+    const entry = [...document.querySelectorAll("nav li a")].find((link) => {
       const { top, left, width, height } = link.getBoundingClientRect();
       return (
         Math.abs(top - (box?.top ?? -1)) < 0.5 && left === box?.left && width === box.width && height === box.height
       );
     });
-    return entry?.querySelector(".word")?.textContent ?? null;
+    return entry?.querySelector(".truncate")?.textContent ?? null;
   });
 test("the entry that is pointed at has a box, which comes there at once and slides to the next one", async ({
   page,
@@ -1278,7 +1282,7 @@ for (const address of ["/", "/home", "/projects/Birch", "/another"])
     await started(page);
     await expect(page.locator(".light")).toBeAttached();
     await page.getByRole("button", { name: "Fold or open the menu" }).hover();
-    await expect(page.locator(".tip")).toBeVisible();
+    await expect(page.locator("[role=tooltip]")).toBeVisible();
     expect(await readyToMove(page)).toEqual([]);
     await page.getByRole("link", { name: "Dune" }).hover();
     await expect(page.locator(".over")).toBeAttached();
@@ -1300,11 +1304,11 @@ test("the box of the pointer and the tooltip go at once where less movement is a
   await started(page);
   const areThereStill = async (): Promise<boolean[]> => {
     await page.getByRole("button", { name: "Fold or open the menu" }).hover();
-    await expect(page.locator(".tip")).toBeVisible();
+    await expect(page.locator("[role=tooltip]")).toBeVisible();
     const tip = await page.evaluate(async () => {
       dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       await new Promise((done) => setTimeout(done));
-      return document.querySelector(".tip") !== null;
+      return document.querySelector("[role=tooltip]") !== null;
     });
     const entry = page.getByRole("link", { name: "Dune" });
     await entry.hover();
@@ -1314,7 +1318,7 @@ test("the box of the pointer and the tooltip go at once where less movement is a
       await new Promise((done) => setTimeout(done));
       return document.querySelector(".over") !== null;
     });
-    await expect(page.locator(".over, .tip")).toHaveCount(0);
+    await expect(page.locator(".over, [role=tooltip]")).toHaveCount(0);
     return [tip, box];
   };
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1336,9 +1340,9 @@ test("an entry has neither a box nor a tooltip under a finger", async ({ page })
     }, pointerType);
   await comeWith("touch");
   await wouldHaveCome(page);
-  await expect(page.locator(".over, .tip")).toHaveCount(0);
+  await expect(page.locator(".over, [role=tooltip]")).toHaveCount(0);
   await comeWith("mouse");
-  await expect(page.locator(".over, .tip")).toHaveCount(2);
+  await expect(page.locator(".over, [role=tooltip]")).toHaveCount(2);
 });
 
 test("the menu of a phone, where every word stands, has no tooltip", async ({ page }) => {
@@ -1348,7 +1352,7 @@ test("the menu of a phone, where every word stands, has no tooltip", async ({ pa
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Change between light and dark" }).hover();
   await wouldHaveCome(page);
-  await expect(page.locator(".tip")).toHaveCount(0);
+  await expect(page.locator("[role=tooltip]")).toHaveCount(0);
 });
 
 test("a shine passes over the sign of the portal as it is pointed at", async ({ page }) => {
@@ -1356,10 +1360,16 @@ test("a shine passes over the sign of the portal as it is pointed at", async ({ 
   await started(page);
   const sign = page.getByRole("link", { name: "Honsha" });
   const shineAt = (): Promise<number> =>
-    sign.locator(".seal").evaluate((seal) => new DOMMatrix(getComputedStyle(seal, "::after").transform).e);
+    sign.evaluate((link) => parseFloat(getComputedStyle(link.firstElementChild ?? link, "::after").translate) || 0);
   expect(await shineAt()).toBe(0);
+  await watchSlides(page);
   await sign.hover();
   await expect.poll(shineAt).toBe(44);
+  expect(await slidOf(page)).toBe("the shine");
+  // It goes back unseen, and does not pass a second time.
+  await page.mouse.move(900, 600);
+  await expect.poll(shineAt).toBe(0);
+  expect(await slidOf(page)).toBeUndefined();
 });
 
 for (const { name, where } of [
@@ -1395,7 +1405,7 @@ test("the menu that was folded is so as the server writes the page, and says its
   await started(page);
   const side = page.getByRole("navigation", { name: "Portal" });
   const widthOf = async (): Promise<number> => Math.round((await side.boundingBox())?.width ?? 0);
-  const tip = page.locator(".tip");
+  const tip = page.locator("[role=tooltip]");
   expect(await widthOf()).toBe(236);
   await side.getByRole("link", { name: "Cinder" }).hover();
   await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
@@ -1408,8 +1418,8 @@ test("the menu that was folded is so as the server writes the page, and says its
   await started(page);
   expect(await widthOf()).toBe(52);
   // Each entry is as wide as it is tall, with the badge of how it stands at the corner of it.
-  const places = await side.evaluate((menu) =>
-    [...menu.querySelectorAll("a .sign")].map((sign) => {
+  const places = await side.locator(`a ${SIGN}`).evaluateAll((signs) =>
+    signs.map((sign) => {
       const entry = sign.closest("a")?.getBoundingClientRect();
       const { right, top, width } = sign.getBoundingClientRect();
       return [entry?.width, entry?.height, right - (entry?.right ?? 0), top - (entry?.top ?? 0), width];
@@ -1434,7 +1444,7 @@ test("a tooltip is there for the focus of the keyboard too, and stays as the poi
   await page.goto("/");
   await started(page);
   const button = page.getByRole("button", { name: "Fold or open the menu" });
-  const tip = page.locator(".tip");
+  const tip = page.locator("[role=tooltip]");
   await button.hover();
   await expect(tip).toHaveText(/^Fold the menu ?(?:Ctrl\+B|⌘B)$/);
   await tip.hover();
@@ -1494,7 +1504,7 @@ for (const colorScheme of ["light", "dark"] as const)
     await started(page);
     await page.getByRole("button", { name: "Fold or open the menu" }).click();
     await page.getByRole("link", { name: "Atlas" }).hover();
-    await expect(page.locator(".tip")).toBeVisible();
+    await expect(page.locator("[role=tooltip]")).toBeVisible();
     await expect.poll(() => moving(page)).toBe(0);
     expect(await faultsOf(page)).toEqual([]);
   });

@@ -7,15 +7,19 @@
   const { tips }: { tips: Tips } = $props();
 </script>
 
+<!-- A shine passes over the sign as it is pointed at. It has one colour: a gradient would hold the first painting up. -->
 <a
   href={resolve("/")}
-  class="group flex h-10 items-center gap-2.25 rounded-[20px] px-2.75 text-[15px] font-semibold text-strong wide:h-8 wide:rounded-[11px] wide:px-1.25 wide:text-sm"
+  class="group flex h-10 items-center gap-2.25 rounded-full px-2.75 text-sm font-semibold text-strong wide:h-8 wide:rounded-xl wide:px-1.25"
   {@attach tips.of(() => (isFolded() ? { words: "Honsha", side: "right" } : null))}
 >
   <span
     class={[
-      "seal relative grid size-5.5 flex-none place-items-center overflow-clip rounded-[7px] bg-ink text-on-ink",
-      "transition-[scale] duration-200 ease-out group-active:scale-90 motion-reduce:transition-none",
+      "relative grid size-5.5 flex-none place-items-center overflow-clip rounded-md bg-ink text-on-ink",
+      "transition-transform duration-200 ease-out group-active:scale-90 motion-reduce:transition-none",
+      "after:absolute after:-inset-y-1.5 after:-left-3 after:w-1.5 after:rotate-15 after:bg-on-ink/30",
+      "motion-safe:group-hover:after:translate-x-11 motion-safe:group-hover:after:transition-transform",
+      "motion-safe:group-hover:after:duration-700 motion-safe:group-hover:after:ease-out",
     ]}
   >
     <svg class="size-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -31,21 +35,3 @@
     Honsha
   </span>
 </a>
-
-<style>
-  /* A shine passes over the sign as it is pointed at. It has one colour: a gradient would hold the first painting up. */
-  .seal::after {
-    content: "";
-    position: absolute;
-    inset: -6px auto -6px -12px;
-    width: 6px;
-    background: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.2));
-    transform: rotate(15deg);
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    a:hover .seal::after {
-      transform: translateX(44px) rotate(15deg);
-      transition: transform 0.7s var(--ease-out);
-    }
-  }
-</style>

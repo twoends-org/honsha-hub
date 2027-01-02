@@ -18,71 +18,26 @@
 
 {#if tips.shown !== null}
   <div
-    class={["tip", tips.shown.side]}
-    style:--x="{tips.shown.x}px"
-    style:--y="{tips.shown.y}px"
+    class="fixed top-0 left-0 z-10 transition-transform duration-300 ease-spring motion-reduce:transition-none"
+    style:translate="{tips.shown.x}px calc({tips.shown.y}px - {tips.shown.side === 'above' ? 100 : 50}%)"
+    role="tooltip"
     aria-hidden="true"
     onpointerenter={() => tips.stay()}
     onpointerleave={() => tips.leave()}
     out:fade={{ duration: prefersReducedMotion.current ? 0 : 100 }}
   >
-    <p>
-      {tips.shown.words}{#if tips.shown.keys}<kbd>{tips.shown.keys}</kbd>{/if}
+    <p
+      class={[
+        "flex items-center gap-2 rounded-lg bg-ink px-2.25 py-1.5 font-medium whitespace-nowrap text-on-ink shadow-float",
+        "transition duration-300 ease-spring motion-reduce:transition-none starting:scale-90 starting:opacity-0",
+        tips.shown.side === "above"
+          ? "origin-bottom-left starting:translate-y-2"
+          : "origin-left starting:-translate-x-2.5",
+      ]}
+    >
+      {tips.shown.words}{#if tips.shown.keys}<kbd class="rounded-sm bg-on-ink/15 px-1.25 font-sans text-xs">
+          {tips.shown.keys}
+        </kbd>{/if}
     </p>
   </div>
 {/if}
-
-<style>
-  .tip {
-    position: fixed;
-    z-index: 10;
-    left: 0;
-    top: 0;
-    translate: var(--x) calc(var(--y) - 50%);
-    transition: translate 0.3s var(--ease-spring);
-  }
-  .above {
-    translate: var(--x) calc(var(--y) - 100%);
-  }
-  p {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 9px;
-    border-radius: 9px;
-    background: var(--color-ink);
-    color: var(--color-on-ink);
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5);
-    transform-origin: left center;
-    transition:
-      opacity 0.12s,
-      transform 0.38s var(--ease-spring);
-  }
-  .above p {
-    transform-origin: left bottom;
-  }
-  @starting-style {
-    p {
-      opacity: 0;
-      transform: translateX(-10px) scale(0.9);
-    }
-    .above p {
-      transform: translateY(8px) scale(0.9);
-    }
-  }
-  kbd {
-    padding: 0 5px;
-    border-radius: 5px;
-    background: light-dark(rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.12));
-    font: inherit;
-    font-size: 11px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tip,
-    p {
-      transition: none;
-    }
-  }
-</style>

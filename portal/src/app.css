@@ -52,6 +52,7 @@
   --shadow-panel:
     0 0 0 1px var(--color-line), 0 1px 2px light-dark(rgb(12 14 20 / 0.06), rgb(0 0 0 / 0.5)),
     0 18px 40px -24px light-dark(rgb(12 14 20 / 0.28), rgb(0 0 0 / 0.9));
+  --shadow-float: 0 8px 20px -8px light-dark(rgb(12 14 20 / 0.35), rgb(0 0 0 / 0.9));
   --background-image-grain: url("./grain.svg");
   --radius-panel: 0.875rem;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -94,6 +95,7 @@
 /* Of a project, in the colour that stands on the mark itself: hence `inline`. */
 @theme inline {
   --color-on-mark: #fff;
+  --shadow-mark: 0 4px 9px -1px color-mix(in oklab, var(--mark) 75%, transparent);
 }
 
 /* Each from two tones and a deep one, as light as white can still be read on them, and the hue of the light. */

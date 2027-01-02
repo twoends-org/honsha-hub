@@ -18,31 +18,20 @@
 
 <svelte:window onpointermove={follow} />
 
-<div bind:this={ground} class="absolute inset-0 -z-1 overflow-clip rounded-[inherit]" aria-hidden="true">
-  <div class="light" style:translate="{moved.current.x}px {moved.current.y}px"></div>
+<div bind:this={ground} class="absolute inset-0 -z-1 overflow-clip rounded-panel" aria-hidden="true">
+  <div
+    class={[
+      "light absolute -top-105 size-210 opacity-7 will-change-transform",
+      "transition-opacity duration-500 motion-reduce:transition-none starting:opacity-0",
+    ]}
+    style:translate="{moved.current.x}px {moved.current.y}px"
+  ></div>
 </div>
 
 <style>
   /* Painted once, and then only moved. In full, and made faint as a whole: a faint colour has too few shades, and shows rings. */
   .light {
-    position: absolute;
     left: calc(70% - 420px);
-    top: -420px;
-    width: 840px;
-    height: 840px;
     background: radial-gradient(closest-side in srgb, oklch(0.7 0.16 var(--hue)), transparent);
-    opacity: 0.07;
-    will-change: translate;
-    transition: opacity 0.5s;
-  }
-  @starting-style {
-    .light {
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .light {
-      transition: none;
-    }
   }
 </style>

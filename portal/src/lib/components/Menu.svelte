@@ -5,7 +5,7 @@
   import { resolve } from "$app/paths";
   import { entriesOf, type Entry, type OpenPage, pathOf, SIGNS } from "#lib/entries.ts";
   import { isFolded, isWide } from "#lib/fold.ts";
-  import type { Followed, Standing } from "#lib/project.ts";
+  import type { Followed } from "#lib/project.ts";
   import { Tips } from "#lib/tips.svelte.ts";
   import Brand from "./Brand.svelte";
   import EntryIcon from "./EntryIcon.svelte";
@@ -34,18 +34,31 @@
   const leaves = (): { duration: number } => ({ duration: prefersReducedMotion.current || !isWide() ? 0 : 150 });
 
   const tips = new Tips();
+
+  const WORD = "transition-opacity duration-150 motion-reduce:transition-none folded:opacity-0";
+  const ENTRY = "relative flex h-(--tall) touch-manipulation items-center gap-2.5 rounded-(--round) px-3 wide:px-1.5";
   const wordsOf = ({ label, standing }: Entry): string =>
     standing === "good" ? label : `${label} · ${SIGNS[standing].words}`;
 </script>
 
-{#snippet sign(standing: Standing, { Icon, words }: (typeof SIGNS)[keyof typeof SIGNS])}
-  <span class={["sign", standing]}><Icon class="size-3" /><span class="sr-only">{words}</span></span>
+<!-- Where the menu is folded, a badge at the corner of the icon, over the box of the open page. -->
+{#snippet sign({ Icon, words, colour }: (typeof SIGNS)[keyof typeof SIGNS])}
+  <span
+    class={[
+      "grid size-5 flex-none place-items-center rounded-full bg-current/13 in-[.ink]:bg-on-ink",
+      "folded:absolute folded:-top-1.25 folded:-right-1.25 folded:z-1 folded:size-4 folded:bg-current folded:ring-2 folded:ring-ground",
+      "folded:in-[.ink]:invisible",
+      colour,
+    ]}
+  >
+    <Icon class="size-3 folded:scale-84 folded:stroke-3 folded:text-ground" /><span class="sr-only">{words}</span>
+  </span>
 {/snippet}
 
 {#snippet inside({ label, standing, icon }: Entry)}
   <EntryIcon {icon} />
-  <span class="word min-w-0 flex-1 truncate">{label}</span>
-  {#if standing !== "good"}{@render sign(standing, SIGNS[standing])}{/if}
+  <span class={["min-w-0 flex-1 truncate", WORD]}>{label}</span>
+  {#if standing !== "good"}{@render sign(SIGNS[standing])}{/if}
 {/snippet}
 
 {#snippet list(ofThese: Entry[])}
@@ -54,7 +67,11 @@
       <li>
         <a
           href={resolve(entry.to)}
-          class="entry"
+          class={[
+            ENTRY,
+            "hover:text-strong active:bg-pressed aria-[current=page]:font-medium aria-[current=page]:text-strong",
+          ]}
+          data-pointed={entry.to === pointed && entry.to !== path ? "" : undefined}
           aria-current={entry.to === path ? "page" : undefined}
           onpointerenter={(event) => pointAt(entry, event)}
           {@attach tips.of(() => (isFolded() ? { words: wordsOf(entry), side: "right" } : null))}
@@ -69,7 +86,10 @@
 {#snippet copy(ofThese: Entry[])}
   <div class="grid grid-cols-1 gap-1">
     {#each ofThese as entry (entry.to)}
-      <div class={["entry", { chosen: entry.to === path }]}>{@render inside(entry)}</div>
+      <!-- One mark alone glows: each that does is drawn by itself, also where the box covers it or cuts it away. -->
+      <div class={ENTRY} data-pointed={entry.to === pointed && entry.to === path ? "" : undefined}>
+        {@render inside(entry)}
+      </div>
     {/each}
   </div>
 {/snippet}
@@ -89,13 +109,21 @@
   {/if}
   <div class="mb-2 wide:mb-2.5"><Brand {tips} /></div>
   {@render list(own)}
-  <h2><span class="word">Projects</span></h2>
+  <h2
+    class={[
+      "relative h-(--heading) px-3 pt-4.5 text-xs/3.5 font-medium whitespace-nowrap text-muted wide:px-1.5",
+      "after:absolute after:inset-x-1.5 after:top-5 after:h-px after:bg-line after:opacity-0 folded:after:opacity-100",
+      "after:transition-opacity after:duration-200 motion-reduce:after:transition-none",
+    ]}
+  >
+    <span class={WORD}>Projects</span>
+  </h2>
   {@render list(projects)}
   <!-- Side by side, and one over the other where it is folded: both stand in one place, from which they are only moved. -->
   <div
     class={[
       "absolute top-2 right-2 wide:static wide:mt-auto wide:grid wide:justify-start wide:px-px wide:pt-4 folded:pt-13.5",
-      "*:col-start-1 *:row-start-1 *:transition-[translate] *:duration-320 *:ease-out motion-reduce:*:transition-none",
+      "*:col-start-1 *:row-start-1 *:transition-transform *:duration-300 *:ease-out motion-reduce:*:transition-none",
     ]}
   >
     <span class="folded:-translate-y-9.5"><ThemeButton {tips} /></span>
@@ -110,7 +138,7 @@
       inert
     >
       {@render copy(own)}
-      <div class="heading"></div>
+      <div class="h-(--heading)"></div>
       {@render copy(projects)}
     </div>
   {/if}
@@ -131,36 +159,6 @@
       --room: 10px;
       --round: 12px;
     }
-  }
-
-  /* An icon has the same room above, below and at its left. */
-  .entry {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: var(--tall);
-    padding: 0 calc((var(--tall) - 20px) / 2);
-    border-radius: var(--round);
-    touch-action: manipulation;
-  }
-  @media (hover: hover) {
-    a:hover {
-      color: var(--color-strong);
-    }
-    /* One alone, and not what the box covers or cuts away: each that glows is drawn by itself. */
-    a:not([aria-current]):hover :global(.mark)::after,
-    nav:has(a[aria-current]:hover) .chosen :global(.mark)::after {
-      opacity: 1;
-      visibility: visible;
-    }
-  }
-  a:active {
-    background: var(--color-pressed);
-  }
-  a[aria-current] {
-    color: var(--color-strong);
-    font-weight: 500;
   }
 
   /* Each entry is as tall as another: the place of a box is told from the number of the entry alone, and nothing is measured. */
@@ -197,98 +195,9 @@
     transition: clip-path 0.28s cubic-bezier(0.3, 0.1, 0.1, 1);
   }
 
-  h2,
-  .heading {
-    position: relative;
-    height: var(--heading);
-  }
-  h2 {
-    padding: 18px calc((var(--tall) - 20px) / 2) 0;
-    color: var(--color-muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 14px;
-    white-space: nowrap;
-  }
-  h2::after {
-    content: "";
-    position: absolute;
-    inset: 20px 6px auto;
-    height: 1px;
-    background: var(--color-line);
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-
-  .word {
-    transition: opacity 0.15s;
-  }
-
-  .sign {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: color-mix(in srgb, currentColor 13%, transparent);
-  }
-  .grave {
-    color: var(--color-grave);
-  }
-  .due {
-    color: var(--color-due);
-  }
-  .unknown {
-    color: var(--color-unknown);
-  }
-  .ink .sign {
-    background: var(--color-on-ink);
-  }
-
-  /* Folded, the words go, a line stands for the heading, and a sign is a badge at the corner of the icon, over the box. */
-  @media (width >= 56.25rem) {
-    :global(:root[data-menu="folded"]) {
-      & .word {
-        opacity: 0;
-      }
-      & h2::after {
-        opacity: 1;
-      }
-      & .ink .sign {
-        visibility: hidden;
-      }
-      & a .sign {
-        position: absolute;
-        z-index: 1;
-        right: -5px;
-        top: -5px;
-        width: 16px;
-        height: 16px;
-        color: var(--color-ground);
-        box-shadow: 0 0 0 2px var(--color-ground);
-      }
-      & a .grave {
-        background: var(--color-grave);
-      }
-      & a .due {
-        background: var(--color-due);
-      }
-      & a .unknown {
-        background: var(--color-unknown);
-      }
-      & a .sign :global(svg) {
-        scale: 0.84;
-        stroke-width: 2.8;
-      }
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .over,
-    .ink,
-    .word,
-    h2::after {
+    .ink {
       transition: none;
     }
   }

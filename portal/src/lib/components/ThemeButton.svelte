@@ -42,7 +42,7 @@
 
 <RoundButton label="Change between light and dark" onclick={turnFrom} {@attach tips.of(says)}>
   <span
-    class="grid *:col-start-1 *:row-start-1 *:size-4 *:transition *:duration-420 *:ease-out motion-reduce:*:transition-none"
+    class="grid *:col-start-1 *:row-start-1 *:size-4 *:transition *:duration-400 *:ease-out motion-reduce:*:transition-none"
   >
     <Sun class="dark:scale-30 dark:-rotate-60 dark:opacity-0" />
     <Moon class="scale-30 rotate-60 opacity-0 dark:scale-100 dark:rotate-0 dark:opacity-100" />

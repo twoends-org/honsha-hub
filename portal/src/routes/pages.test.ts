@@ -27,10 +27,16 @@ const data = { followed: INVENTED };
 const [first] = INVENTED.projects;
 if (first === undefined) throw new Error("no project is invented");
 
-const named = ({ head, body }: { head: string; body: string }): (string | undefined)[] => [
-  /<title>(.*?)<\/title>/.exec(head)?.[1],
-  /<h1[^>]*>\s*(.*?)\s*<\/h1>/s.exec(body)?.[1],
-];
+const headingOf = ({ body }: { body: string }): string | undefined => /<h1[^>]*>(.*?)<\/h1>/s.exec(body)?.[1];
+/** The frame as the page of this address stands in it: what it is named, and what stands in its panel. */
+function framed(id: string, name?: string): { head: string; body: string; title: string | undefined; panel: string } {
+  open.page.route.id = id;
+  open.page.params = name === undefined ? {} : { name };
+  const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
+  const { head, body } = render(Layout, { props: { data, params: {}, children } });
+  const title = /<title>(.*?)<\/title>/.exec(head)?.[1];
+  return { head, body, title, panel: /<main[^>]*>.*<\/main>/s.exec(body)?.[0] ?? "" };
+}
 const askedFor = async (name: string): Promise<unknown> =>
   load({ params: { name }, parent: () => Promise.resolve(data) });
 
@@ -38,34 +44,29 @@ beforeEach(() => {
   open.page = { route: { id: "/" }, params: {}, status: 200, error: null };
 });
 
-test("each page has a title and a heading of its own", () => {
-  expect(named(render(Overview))).toEqual(["Overview · Honsha", "Overview"]);
-  expect(named(render(Home, { props: { data, params: {} } }))).toEqual(["my-home · Honsha", "my-home"]);
-  const page = render(Project, {
-    props: { data: { ...data, project: first }, params: { name: first.name } },
-  });
-  expect(named(page)).toEqual([`${first.name} · Honsha`, first.name]);
+test("each page has a heading of its own", () => {
+  expect(headingOf(render(Overview))).toBe("Overview");
+  expect(headingOf(render(Home, { props: { data, params: {} } }))).toBe("my-home");
+  const page = render(Project, { props: { data: { ...data, project: first }, params: { name: first.name } } });
+  expect(headingOf(page)).toBe(first.name);
 });
 
-test("what says where a page is names that page alone, and the overview has its title and nothing over it", () => {
-  const bodies = [
-    render(Overview).body,
-    render(Home, { props: { data, params: {} } }).body,
-    render(Project, { props: { data: { ...data, project: first }, params: { name: first.name } } }).body,
-  ];
-  const [overview = ""] = bodies;
-  for (const body of bodies) expect(body).not.toMatch(/<a /);
-  expect(overview.match(/<svg/g)).toHaveLength(1);
+test.for([
+  { id: "/", named: "Overview" },
+  { id: "/home", named: "my-home" },
+  { id: "/projects/[name]", name: first.name, named: first.name },
+  { id: "/projects/[name]", name: "another", named: "Error 404" },
+])("the frame says by itself where a page is, in the tab and over the page, and links nowhere: $named", (one) => {
+  const { title, panel } = framed(one.id, one.name);
+  expect(title).toBe(`${one.named} · Honsha`);
+  expect(panel).toMatch(new RegExp(`aria-hidden="true".*${one.named}</span>.*the page`, "s"));
+  expect(panel).not.toMatch(/<a /);
 });
 
-test("a page stands in the frame, whose menu marks it, and has the icon of the app", async () => {
+test("the menu of the frame marks the page, and the app has its icon", () => {
   expect(loadLayout()).toEqual(data);
-  open.page.route.id = "/projects/[name]";
-  open.page.params = { name: first.name };
-  const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
-  const { head, body } = render(Layout, { props: { data, params: {}, children } });
+  const { head, body } = framed("/projects/[name]", first.name);
   expect(head).toMatch(/<link rel="icon" type="image\/svg\+xml" href="[^"]*favicon\.svg"/);
-  expect(body).toMatch(/<main[^>]*>.*the page.*<\/main>/s);
   expect(body.match(new RegExp(`href="[^"]*projects/${first.name}"[^>]*aria-current="page"`, "g"))).toHaveLength(1);
 });
 
@@ -81,13 +82,13 @@ test("a page that is not there is told from one that failed, each with why", () 
   open.page.status = 404;
   open.page.error = { message: "Not Found" };
   const missing = render(Failed);
-  expect(named(missing)).toEqual(["There is no such page · Honsha", "There is no such page"]);
+  expect(headingOf(missing)).toBe("There is no such page");
   expect(missing.body).toContain("Not Found");
   // The number is for the eye: the heading says it in words.
   expect(missing.body).toMatch(/<p [^>]*aria-hidden="true"[^>]*>404<\/p>/);
   expect(missing.body).toContain("<canvas");
   open.page.status = 500;
   const failed = render(Failed);
-  expect(named(failed)).toEqual(["This page cannot be shown · Honsha", "This page cannot be shown"]);
+  expect(headingOf(failed)).toBe("This page cannot be shown");
   expect(failed.body).not.toContain("<canvas");
 });
