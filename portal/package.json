@@ -15,14 +15,17 @@
     "prepare": "svelte-kit sync",
     "dev": "vite dev --host 127.0.0.1",
     "build": "vite build",
-    "browsers": "playwright install firefox webkit",
+    "browser": "playwright install",
+    "browsers": "pnpm browser firefox webkit",
     "check": "pnpm check:types && pnpm check:lint && pnpm check:svelte && pnpm check:unused && pnpm check:format",
     "check:types": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
     "check:lint": "oxlint -c oxlint.config.ts --type-aware --deny-warnings --report-unused-disable-directives .",
     "check:svelte": "eslint --max-warnings 0 .",
     "check:unused": "knip",
     "check:format": "prettier --check .",
-    "test": "vitest run --coverage && pnpm build && playwright test"
+    "test": "pnpm test:parts && pnpm test:app",
+    "test:parts": "vitest run --coverage",
+    "test:app": "pnpm build && playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
