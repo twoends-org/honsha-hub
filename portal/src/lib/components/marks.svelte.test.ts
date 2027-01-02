@@ -1,7 +1,7 @@
 // Tests of the marks in a browser: that an initial can be read on every part of one, that no colour looks as another, and how a
 // large one leans.
 
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../app.css";
@@ -9,6 +9,8 @@ import { COLOURS, type Colour } from "#lib/project.ts";
 import HomeFolder from "./HomeFolder.svelte";
 import Mark from "./Mark.svelte";
 import Slab from "./Slab.svelte";
+
+afterEach(() => document.documentElement.removeAttribute("style"));
 
 type Dot = [red: number, green: number, blue: number];
 
@@ -117,4 +119,18 @@ test("the folder of the home is whole: its back, three sheets and its front, wit
     [94, 58],
   ]);
   expect(parts.at(-1)?.querySelector("svg")).not.toBeNull();
+});
+
+/** How far to the front each part of a solid stands, in pixels. */
+const depthsOf = (container: HTMLElement): number[] =>
+  [...container.querySelectorAll(":scope > * > * > *")].map((part) =>
+    parseFloat(getComputedStyle(part).translate.split(" ")[2] ?? "0"),
+  );
+
+test.for([9, 16, 24])("the parts of a solid stand one before the other with letters of %i pixels", async (letters) => {
+  document.documentElement.style.fontSize = `${letters}px`;
+  const folder = depthsOf((await render(HomeFolder)).container);
+  expect(folder).toEqual([0, 3, 6, 9, 14].map((depth) => (depth * letters) / 16));
+  const slab = depthsOf((await render(Slab, { name: "Atlas", colour: "azure" })).container);
+  expect(slab).toEqual([-16, -14, -12, -10, -8, -6, -4, -2, 0].map((depth) => (depth * letters) / 16));
 });

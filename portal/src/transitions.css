@@ -73,7 +73,8 @@
   animation: goes 0.2s both;
 }
 ::view-transition-old(dock) {
-  transform-origin: 50% calc(100% - 2.375rem);
+  /* In `em`, which is the page's here: WebKit takes a `rem` of this picture for 16 pixels, whatever the letters. */
+  transform-origin: 50% calc(100% - 2.375em);
   animation: shrinks 0.18s var(--ease-out) both;
 }
 @keyframes goes {

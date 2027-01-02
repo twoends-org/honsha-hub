@@ -40,7 +40,7 @@
   // Where there is nothing to scroll to, a finger that moves on the page is the grid's. Two of them still enlarge the page.
   $effect(() => {
     const page = canvas.closest("main")?.style;
-    // The page is as tall as the grid makes it: looked at again as this changes.
+    // How tall the page is, is no state: the grid, which is as tall as the panel, says when to look at it again.
     const fits = height > 0 && document.body.offsetHeight <= (innerHeight.current ?? 0);
     page?.setProperty("touch-action", fits ? "pinch-zoom" : "");
     return () => page?.removeProperty("touch-action");

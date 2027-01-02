@@ -7,12 +7,12 @@
 </script>
 
 <Solid {colour}>
-  <!-- One behind the other, 2 pixels apart, darker the further back: together they are its side. -->
+  <!-- One behind the other, half a step of Tailwind's apart, darker the further back: together they are its side. -->
   {#each { length: 8 }, at}
     <span
       class="absolute inset-0 rounded-3xl first:shadow-[0_26px_36px_-10px] first:shadow-(color:--mark)/60"
       style:background="color-mix(in oklab, var(--mark-deep), black {14 - at * 2}%)"
-      style:translate="0 0 {at * 2 - 16}px"
+      style:translate="0 0 calc(var(--spacing) * {at / 2 - 4})"
     ></span>
   {/each}
   <!-- A line around it, and a light at its upper edge, that leaves the initial readable. -->

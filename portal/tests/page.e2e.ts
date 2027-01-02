@@ -242,7 +242,47 @@ test("the menu of a phone is cut to its pill also where the letters are larger",
   const pill = page.getByRole("button", { name: /^Menu/ });
   await expect.poll(async () => (await pill.boundingBox())?.height).toBe(72);
   await expect(page.locator(SHEET)).toHaveCSS("clip-path", /^inset\(calc\(100% - 72px\) .* round 36px\)$/);
+
+  await pill.click();
+  await expect.poll(() => moving(page)).toBe(0);
+  // Its picture goes into the middle of the pill, which is 57 pixels from the bottom.
+  const goes = page.evaluate(
+    () =>
+      new Promise<string>((done) => {
+        const look = (): void => {
+          const { animationName, transformOrigin } = getComputedStyle(
+            document.documentElement,
+            "::view-transition-old(dock)",
+          );
+          // In pixels once the picture has a size.
+          if (animationName === "shrinks" && transformOrigin.endsWith("px")) done(transformOrigin);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await page.getByRole("dialog").getByRole("link", { name: "Fjord" }).click();
+  expect(await goes).toBe("180px 643px");
 });
+
+// The smallest and the largest that Edge and Chrome offer by name.
+for (const letters of ["9px", "24px"])
+  test(`the frame holds where the letters of the browser are of ${letters}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await page.goto(`/projects/${"a".repeat(60)}`);
+    await started(page);
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), letters);
+    const sideways = (): Promise<number> =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await expect.poll(sideways).toBe(0);
+    await page.getByRole("button", { name: /^Menu/ }).click();
+    await expect.poll(() => moving(page)).toBe(0);
+    const { x, y, width, height } = (await page.getByRole("dialog").boundingBox()) ?? new DOMRect();
+    expect([x >= 0, y >= 0, x + width <= 360, y + height <= 700]).toEqual([true, true, true, true]);
+    await page.getByRole("dialog").getByRole("link", { name: "Grove" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grove");
+    await expect.poll(sideways).toBe(0);
+  });
 
 test("nothing of the menu of a phone that reaches past its edges is a full rectangle, which Safari draws black there", async ({
   page,

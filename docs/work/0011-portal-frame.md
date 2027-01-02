@@ -44,6 +44,7 @@ On the same day, after a look at the code, before the merge:
 - The line over a page, its name in the tab and its margins are the frame's, which takes them from the open entry of the menu. A page holds its content alone. Where there is no such page the line and the tab say "Error 404".
 - Looks are written with Tailwind and its own values, the nearest one where none is the same. A name in the theme and styles by hand are for where they are strictly needed. No component has a `<style>`, and the styles that stay use `@apply` where Tailwind has a class.
 - A `style:` in a component holds what is worked out from data alone.
+- The frame keeps its form whatever size of the letters somebody set in the browser. Decided after three rounds of the review that failed, of which each found another place that counted in pixels beside a size that grows: the work goes on, and looks at all of them at once.
 - A component that one part of the app alone uses stands in a folder of that part; one that may be used anywhere stands beside it. The scripts of `src/lib/` stay where they are.
 - The code is made simpler wherever it can be. The icon of the page stays in the layout, where it may change one day.
 - The colour of a project is an attribute of its own, which stays as other projects come and go, and is not worked out by the app. Where it is kept, and who gives a new project its first one, is of the work on the real data.
@@ -99,6 +100,8 @@ Out:
 15. With nobody touching it the page does no work: nothing is animated and no frame is asked for. What moves changes only where a thing is, how large, how clear or how it is cut, and never the size or the place of what is around it, but for the
     menu as it folds. Nothing shifts as a page loads.
 16. A page's code and data are asked for as its link is pointed at or touched, before the click. The file of the Latin letters is asked for with the page, and not after its styles.
+17. With letters of 9 and of 24 pixels set in the browser, the smallest and the largest that Edge and Chrome offer by name, the menu of a phone fits the window and its pill, no page scrolls sideways at 360 pixels, and the parts
+    of the marks over a title stand one before the other as with those of 16 (the person's decision of 2027-01-02).
 
 ## Plan
 
@@ -202,7 +205,7 @@ Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected. On 2027-01-02, after the work was closed and before the merge: step 19, for which it was opened again, with the criteria 4, 10 and 13 as they now are.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected. On 2027-01-02, after the work was closed and before the merge: step 19, for which it was opened again, with the criteria 4, 10 and 13 as they now are. On the same day, after the rounds 8, 9 and 10 of the review: the work goes on as it is, with every size in pixels looked at, and the criterion 17.
 
 ## Outcome
 
