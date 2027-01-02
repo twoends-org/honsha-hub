@@ -4,7 +4,7 @@ import { createRawSnippet } from "svelte";
 import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import "../../app.css";
+import "../../../app.css";
 import type { Colour, Standing } from "#lib/project.ts";
 import Frame from "./Frame.svelte";
 

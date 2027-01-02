@@ -3,7 +3,7 @@
   import latin from "@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url";
   import { asset } from "$app/paths";
   import { page } from "$app/state";
-  import Frame from "#lib/components/Frame.svelte";
+  import Frame from "#lib/components/frame/Frame.svelte";
   import type { LayoutProps } from "./$types";
 
   const { children, data }: LayoutProps = $props();

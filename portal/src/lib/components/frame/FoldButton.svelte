@@ -3,7 +3,7 @@
   import PanelLeft from "~icons/lucide/panel-left";
   import { fold, isFolded, keyOfFold } from "#lib/fold.ts";
   import type { Said, Tips } from "#lib/tips.svelte.ts";
-  import RoundButton from "./RoundButton.svelte";
+  import RoundButton from "../RoundButton.svelte";
 
   const { tips }: { tips: Tips } = $props();
 

@@ -8,7 +8,7 @@
   import type { Said, Tips } from "#lib/tips.svelte.ts";
   import { canUncover, uncover } from "#lib/uncover.ts";
   import { middleOf } from "#lib/wave.ts";
-  import RoundButton from "./RoundButton.svelte";
+  import RoundButton from "../RoundButton.svelte";
 
   const { tips }: { tips: Tips } = $props();
 
