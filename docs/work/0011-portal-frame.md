@@ -1,11 +1,11 @@
 # 0011 Build the frame of the portal, with its menu
 
 - Lane: planned
-- Status: closed
+- Status: open
 - Branch: work/0011-portal-frame
 - Reference: entry 0024
 - Opened: 2026-12-31T20:45+01:00
-- Closed: 2027-01-02T15:59+01:00
+- Reopened: 2027-01-02T16:23+01:00
 - Development: 42h 44m
 
 ## Intent
@@ -45,6 +45,7 @@ On the same day, after a look at the code, before the merge:
 - Looks are written with Tailwind and its own values, the nearest one where none is the same. A name in the theme and styles by hand are for where they are strictly needed. No component has a `<style>`, and the styles that stay use `@apply` where Tailwind has a class.
 - A `style:` in a component holds what is worked out from data alone.
 - The frame keeps its form whatever size of the letters somebody set in the browser. Decided after three rounds of the review that failed, of which each found another place that counted in pixels beside a size that grows: the work goes on, and looks at all of them at once.
+- On the page of an address that there is none of, no line of the grid lies on the edge at the top or at the left, which has a line of its own.
 - A component that one part of the app alone uses stands in a folder of that part; one that may be used anywhere stands beside it. The scripts of `src/lib/` stay where they are.
 - The code is made simpler wherever it can be. The icon of the page stays in the layout, where it may change one day.
 - The colour of a project is an attribute of its own, which stays as other projects come and go, and is not worked out by the app. Where it is kept, and who gives a new project its first one, is of the work on the real data.

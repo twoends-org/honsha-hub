@@ -6,8 +6,8 @@
   /** In pixels: from one line to the next, and from one point of a line to the next. */
   const CELL = 32;
   const STEP = 8;
-  /** How far past the edges it is drawn, where a line that bends would leave them empty. */
-  const PAST = 160;
+  /** How far past the edges it is drawn, where a line that bends would leave them empty; by half a cell, so that none lies on an edge. */
+  const PAST = 4.5 * CELL;
   /** What a point goes of its way to the pointer, at the most; and how fast this grows less away from it. */
   const MOST = 0.62;
   const WIDE = 16_000;
