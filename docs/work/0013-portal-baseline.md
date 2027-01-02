@@ -1,9 +1,11 @@
 # 0013 Bring the portal's app to the baseline sveltekit-3 as it is now
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0013-portal-baseline
 - Opened: 2027-01-02T18:39+01:00
+- Closed: 2027-01-02T18:52+01:00
+- Development: 0h 13m
 
 ## Intent
 
@@ -107,8 +109,28 @@ none
 
 ### Review
 
-<written by `honsha work close`>
+- Round 1, on febd820: reviewer pass (4 low), 1 criterion not verified; security-reviewer pass
+
+What the last round left open, in the reviewers' words:
+
+**reviewer**, findings:
+
+> 1. [low] docs/project/conventions.md:36 — the new file of the rules says that one rule in `src/app.css` takes away each transition and each animation that is written in styles (`portal/.claude/rules/sveltekit.md:101-103`). In this app it takes away the transitions alone (`portal/src/app.css:196-201`). The conventions state the app's case, but not that it departs from the file that line 30 sends the reader to, and the approved plan does not list this sentence among what stays. Somebody who reads the file of the rules alone, which `portal/CLAUDE.md` loads, could add an `animate-…` class that goes on where less movement is asked for. The person should be told of this difference, since the styles are out of this change's scope.
+> 2. [low] docs/project/conventions.md:36 — "every animation goes with a view transition" is too wide. The two `out:fade` of Svelte, at `portal/src/lib/components/frame/Menu.svelte:117` and `portal/src/lib/components/frame/Tip.svelte:27`, go with none, and ask `prefersReducedMotion` themselves. It is true of the animations that are written in styles, which is what the sentence should say.
+> 3. [low] docs/project/conventions.md:32 — "What no class can be given to stands in `src/app.css`" repeats `portal/.claude/rules/sveltekit.md:72`. The project's rule is each fact once (`docs/project/conventions.md:20`), and the plan set aside keeping a rule in both places because the two would drift apart. The part on `src/transitions.css` is the app's own, and is enough.
+> 4. [low] portal/eslint.config.js:5 — the comment says that ESLint is there "for the rules on Svelte's templates alone". The rules added below it also read the classes in a component's script, as `portal/.claude/rules/sveltekit.md:48-50` says. Criterion 1 fixes this file as the baseline's, so the correction belongs where the baseline is kept.
 
 ### Verification
 
-<written by `honsha work close`>
+- gitleaks: no secret in the change's commits
+- osv-scanner: no dependency with a known vulnerability
+- `pnpm check`: passed
+- `node dev/tests.ts`: passed
+- `pnpm --dir portal check`: passed
+- `pnpm --dir portal test`: passed
+- `node dev/coverage.ts`: passed
+- `verify` took 4m 20s, on the machine that ran it
+- coverage: the change adds no line that the coverage report counts
+- criterion 1, not verified by the review: not verifiable from the code — the baseline `sveltekit-3` is not in the repository, so I could not compare the three files with it byte by byte. What I could see fits the plan: `portal/eslint.config.js:12-29` has the three rules of the plugin and the refusal of a `<style>`. No exception for `src/lib/components/ui/` is left there or in `portal/knip.json`, and `portal/.claude/rules/sveltekit.md:53-56` has the components as the app's own. The proof would be the session's comparison, told in the Outcome.
+
+Verified on commit febd820 by `honsha work check`, and closed on 2027-01-02 by `honsha work close`.
