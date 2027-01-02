@@ -147,11 +147,16 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
     return clip.startsWith(`inset(calc(100% - 48px) calc(50% - ${half}px)`);
   };
   await expect.poll(isInPill).toBe(true);
+  // What darkens the page under the open menu, and is not drawn at all without it.
+  const veil = page.locator(".veil");
+  await expect(veil).toHaveCSS("visibility", "hidden");
 
   await pill.click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect.poll(() => moving(page)).toBe(0);
   await expect(sheet).toHaveCSS("clip-path", /^inset\(0px round 28px\)$/);
+  await expect(veil).toHaveCSS("visibility", "visible");
+  await expect(veil).toHaveCSS("opacity", "1");
   const box = await menu.boundingBox();
   expect([box?.x, box?.width, (box?.y ?? 0) + (box?.height ?? 0)]).toEqual([10, 340, 686]);
   // It has the focus, so that a screen reader says it, and shows none: nothing in it was chosen yet.
@@ -176,6 +181,7 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
   await expect.poll(() => cut(page)).toMatch(/at 172px 654px\)$/);
   expect(await page.evaluate(() => document.documentElement.dataset.over)).toBe("3");
   await expect.poll(isInPill).toBe(true);
+  await expect(veil).toHaveCSS("visibility", "hidden");
 });
 
 test("the edge of a wave and the page that it uncovers go by one number, and of the menu nothing is drawn again", async ({
