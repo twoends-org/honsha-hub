@@ -1,12 +1,12 @@
 # 0011 Build the frame of the portal, with its menu
 
 - Lane: planned
-- Status: open
+- Status: closed
 - Branch: work/0011-portal-frame
 - Reference: entry 0024
 - Opened: 2026-12-31T20:45+01:00
-- Reopened: 2027-01-02T12:42+01:00
-- Development: 39h 27m
+- Closed: 2027-01-02T15:59+01:00
+- Development: 42h 44m
 
 ## Intent
 
@@ -270,13 +270,20 @@ The person tried it on an iPhone, and what they saw there was put right: the wav
 - Round 4, on aed80f1: reviewer fail (8 medium, 7 low); security-reviewer pass; the checks failed
 - Round 5, on 248521b: reviewer fail (2 medium, 1 low); security-reviewer pass
 - Round 6, on 8ea5395: reviewer fail (1 medium, 1 low); security-reviewer pass
-- Round 7, on ca25b95: reviewer pass (1 low), 1 criterion not verified; security-reviewer pass
+- Round 7, on ca25b95: reviewer pass (1 low); security-reviewer pass
+- Round 8, on e4c2d41: reviewer fail (2 medium, 6 low); security-reviewer pass
+- Round 9, on 3d98713: reviewer fail (1 medium, 1 low); security-reviewer pass
+- Round 10, on 26e373f: reviewer fail (1 medium, 2 low); security-reviewer pass
+- Round 11, on 9110f6c: reviewer pass (4 low), 1 criterion not verified; security-reviewer pass
 
 What the last round left open, in the reviewers' words:
 
 **reviewer**, findings:
 
-> 1. [low] portal/tests/page.e2e.ts:1354 — The test says that a shine passes over the sign, and looks only at where it is before and where it ends. Both places are outside the sign, which cuts away what is past its edge. So without the transition at `portal/src/lib/components/Brand.svelte:48` the shine would jump from one to the other and never be seen, and this test would still pass. No other test looks at that line in the default look: line 1295 asks only that something is ready to move.
+> 1. [low] portal/src/lib/components/HomeFolder.svelte:33 — How far the sheets go aside and up as the folder opens now grows with the letters, and no test would fail with pixels back there. `portal/src/lib/components/marks.svelte.test.ts:127` reads the depth alone, and `portal/tests/page.e2e.ts:1238` opens the folder at the ordinary size, where both ways of writing it give the same. It is low since what went wrong in the last round was the depth, which has its test, and I find no wrong result in the rest.
+> 2. [low] portal/tests/page.e2e.ts:280 — `new DOMRect()` stands outside `evaluate`, so Node.js would run it, and as far as I know it has no such class. A dialog with no box would fail with a `ReferenceError` that says nothing of the menu. Where the class is there, its zeros pass all four conditions of the next line, and a menu that is not drawn would be said to fit.
+> 3. [low] portal/src/lib/tips.svelte.ts:38 — The tooltip stands 11 pixels beside its entry whatever the letters, while the badge at the corner of a folded entry reaches 0.3125rem and a ring of 2 pixels past it (`portal/src/lib/components/frame/Menu.svelte:50`). With letters of 24 there are 1.5 pixels left between them, and from about 29 on the tooltip covers the edge of the badge: that is past the sizes of criterion 17. The new sentence of `docs/project/conventions.md:34` lists what is counted in pixels, and this distance, with the 9 of the other side, is not in it.
+> 4. [low] portal/src/lib/components/frame/BarTints.svelte:8 — A doubt the other way round. The strips have the place and the size "that it is known to take", and by what I know of Safari these are limits in pixels: about 4 from the top and 3 from the bottom, which `top-1` and `bottom-0.75` meet exactly with letters of 16. In rem they pass them as soon as the letters are larger, and the bars would keep their old colour. I know of no setting of Safari that makes them larger, so I have no case in which it goes wrong.
 
 **security-reviewer**: what it left open is not written here, since anyone can read this repository (`public` in `honsha.json`, or in the one merged before it). Its report is kept on the machine that ended the change, in the plugin's folder inside git's own: `review/0011-portal-frame/security-reviewer-report.md`.
 
@@ -290,9 +297,9 @@ What the last round left open, in the reviewers' words:
 - `pnpm --dir portal test`: passed
 - `node dev/coverage.ts`: passed
 - `verify` is `pnpm check`, `node dev/tests.ts`, `pnpm --dir portal check`, `pnpm --dir portal test`, `node dev/coverage.ts` in this commit's profile, and `pnpm check`, `node dev/tests.ts`, `pnpm --dir portal check`, `pnpm --dir portal test` in the merged one
-- `verify` took 4m 13s, on the machine that ran it
-- coverage: the tests run 94% of the 454 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/coverage.test.ts`, `dev/packages.test.ts`, `dev/pipeline.test.ts`, `portal/playwright.config.ts`, `portal/src/hooks.server.test.ts`, `portal/src/lib/components/frame.svelte.test.ts`, `portal/src/lib/components/grid.svelte.test.ts`, `portal/src/lib/components/marks.svelte.test.ts`, `portal/src/lib/kept.test.ts`, `portal/src/lib/project.test.ts`, `portal/src/lib/theme.test.ts`, `portal/src/lib/wave.svelte.test.ts`, `portal/src/lib/wave.test.ts`, `portal/src/routes/pages.test.ts`, `portal/tests/page.e2e.ts`, `portal/vite.config.ts`
+- `verify` took 3m 28s, on the machine that ran it
+- coverage: the tests run 95% of the 484 lines that the change adds and the coverage report counts, and the profile asks for 90%; not in the coverage report, which names other files of their kind: `dev/coverage.test.ts`, `dev/packages.test.ts`, `dev/pipeline.test.ts`, `portal/playwright.config.ts`, `portal/src/hooks.server.test.ts`, `portal/src/lib/components/frame/frame.svelte.test.ts`, `portal/src/lib/components/grid.svelte.test.ts`, `portal/src/lib/components/marks.svelte.test.ts`, `portal/src/lib/kept.test.ts`, `portal/src/lib/theme.test.ts`, `portal/src/lib/wave.svelte.test.ts`, `portal/src/lib/wave.test.ts`, `portal/src/routes/pages.test.ts`, `portal/tests/page.e2e.ts`, `portal/vite.config.ts`
 - changed since the plan was approved, in commit b9e08be: Intent, Scope, Acceptance criteria, Plan
 - criterion 8, not verified by the review: not verifiable from the code — whether each file of the two baselines is as the home holds it, since the home is outside the repository. The proof would be the comparison, with its commit, in the Outcome. The two exceptions stand at the end of `portal/pnpm-workspace.yaml`, as the criterion allows.
 
-Verified on commit ca25b95 by `honsha work check`, and closed on 2027-01-02 by `honsha work close`.
+Verified on commit 9110f6c by `honsha work check`, and closed on 2027-01-02 by `honsha work close`.
