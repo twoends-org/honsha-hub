@@ -30,6 +30,8 @@
 
   function show(): void {
     isNeeded = true;
+    // Safari gives a button that is clicked no focus, and the dialog gives it back to what had it.
+    pill.focus();
     menu.showModal();
     // A screen reader says it, and no entry is shown as if it was chosen.
     menu.focus();
@@ -124,7 +126,8 @@
       view-transition-name: veil;
     }
   }
-  :global(:root[data-uncovers="page"]) :is(.veil, .dock, .dock :global(*)) {
+  :global(:root[data-uncovers="page"]) :is(.veil, .dock, .dock :global(*)),
+  :global(:root[data-uncovers="page"]) .dock :global(*)::after {
     transition: none;
   }
   :global(::view-transition-group(veil)) {

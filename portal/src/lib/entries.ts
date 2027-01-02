@@ -19,6 +19,9 @@ export interface Entry {
   icon: Icon | Project;
 }
 
+/** A folder may have signs in its name that an address has for itself. */
+const pathOfProject = (name: string): `projects/${string}` => `projects/${encodeURIComponent(name)}`;
+
 /** What is no project's stands above them. */
 export function entriesOf({ home, projects }: Followed): { own: Entry[]; projects: Entry[] } {
   return {
@@ -27,7 +30,7 @@ export function entriesOf({ home, projects }: Followed): { own: Entry[]; project
       { to: "home", label: home.name, standing: home.standing, icon: FolderGit },
     ],
     projects: projects.map((project) => ({
-      to: `projects/${project.name}`,
+      to: pathOfProject(project.name),
       label: project.name,
       standing: project.standing,
       icon: project,
@@ -35,15 +38,14 @@ export function entriesOf({ home, projects }: Followed): { own: Entry[]; project
   };
 }
 
-/** The route of the page that is open, and the project that it is of. */
-export interface Open {
+export interface OpenPage {
   route: string | null;
   project?: string | undefined;
 }
 
 /** As an entry leads to it, where one does. */
-export const pathOf = ({ route, project }: Open): string | undefined =>
-  route === "/projects/[name]" ? `projects/${project}` : route?.slice(1);
+export const pathOf = ({ route, project }: OpenPage): string | undefined =>
+  route === "/projects/[name]" && project !== undefined ? pathOfProject(project) : route?.slice(1);
 
 /** In order a project has none. */
 export const SIGNS = {

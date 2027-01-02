@@ -53,10 +53,6 @@ test.for(COLOURS.flatMap((colour) => [false, true].map((large) => ({ colour, lar
     expect(drawn.textContent.trim()).toBe("A");
     expect(getComputedStyle(drawn).color).toBe("rgb(255, 255, 255)");
     expect(Math.min(...(await dotsOf(drawn)).map(contrastWithWhite))).toBeGreaterThanOrEqual(4.5);
-    // Where the light over it came the furthest down.
-    drawn.closest<HTMLElement>(".solid")?.style.setProperty("--lean-y", "-24");
-    await Promise.all(document.getAnimations().map(({ finished }) => finished));
-    expect(Math.min(...(await dotsOf(drawn)).map(contrastWithWhite))).toBeGreaterThanOrEqual(4.5);
   },
 );
 

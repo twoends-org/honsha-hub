@@ -2,12 +2,14 @@
 <script lang="ts">
   import { prefersReducedMotion } from "svelte/motion";
   import { fade } from "svelte/transition";
+  import { isKeyOfFold } from "#lib/fold.ts";
   import type { Tips } from "#lib/tips.svelte.ts";
 
   const { tips }: { tips: Tips } = $props();
 
-  function closeBy({ key }: KeyboardEvent): void {
-    if (key === "Escape") tips.close();
+  /** What it says may be true no more once the menu is folded or opened. */
+  function closeBy(event: KeyboardEvent): void {
+    if (event.key === "Escape" || isKeyOfFold(event)) tips.close();
   }
 </script>
 

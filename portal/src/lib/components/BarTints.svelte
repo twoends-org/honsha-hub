@@ -7,9 +7,8 @@
 
 <style>
   /*
-   * Safari gives its bars the colour of what is fixed at the edge of the window, and reads no `theme-color`. With nothing there
-   * it takes the ground's as the page loads, and keeps it though light turns into dark. So there are these two, which are seen
-   * by it alone: the mask hides them. Their place and size are those that it is known to take.
+   * Safari reads no `theme-color`, and with nothing fixed there it keeps the colour that the ground had as the page loaded.
+   * The mask hides them from everybody else, and their place and size are those that it is known to take.
    */
   .tint {
     position: fixed;

@@ -34,14 +34,10 @@ export interface Followed {
   home: Folder;
 }
 
-/** The place among the colours that the name alone points to. */
 const placeOf = (name: string): number =>
   Array.from(name).reduce((sum, sign) => (sum * 31 + (sign.codePointAt(0) ?? 0)) % 360, 7) % COLOURS.length;
 
-/**
- * Each has the colour that its name points to or, where one before it in the list has that, the next one that is free. Once
- * all are taken they begin again. So one that is added at the end changes no other's.
- */
+/** The order decides who has a colour that two names point to: so a project that is added at the end changes no other's. */
 export function withColours(folders: Folder[]): Project[] {
   const free = new Set<Colour>();
   return folders.map((folder) => {

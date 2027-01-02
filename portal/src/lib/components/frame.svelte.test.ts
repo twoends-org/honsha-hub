@@ -1,7 +1,7 @@
 // Tests of the frame in a browser: what its menu names and marks, the menu of a narrow window, and the change of the theme.
 
 import { createRawSnippet } from "svelte";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../app.css";
@@ -57,6 +57,9 @@ test.for<[Standing[], string[]]>([
     const links = await linksOf(standings);
     await expect.element(links).toHaveLength(names.length);
     await Promise.all(names.map((name, at) => expect.element(links.nth(at)).toHaveAccessibleName(name)));
+    // The name of the portal leads to the overview, as this one does.
+    await expect.element(links.nth(0)).toHaveAttribute("href", "/");
+    await expect.element(links.nth(1)).toHaveAttribute("href", "/");
   },
 );
 
@@ -87,6 +90,28 @@ test.for<[{ route: string | null; project?: string }, string[]]>([
   await expect.element(links).toHaveLength(5);
   const current = links.elements().filter((link) => link.getAttribute("aria-current") === "page");
   expect(current.map((link) => link.getAttribute("href"))).toEqual(marked);
+});
+
+test("a name with signs that an address has for itself leads to its own page, where its entry is marked", async () => {
+  await page.viewport(1200, 700);
+  const projects = withColours([{ name: "a#b?c d", standing: "good" }]);
+  const open = { route: "/projects/[name]", project: "a#b?c d" };
+  await render(Frame, { ...props, followed: { ...props.followed, projects }, open });
+  const link = page.getByRole("link", { name: "a#b?c d" });
+  await expect.element(link).toHaveAttribute("href", "/projects/a%23b%3Fc%20d");
+  await expect.element(link).toHaveAttribute("aria-current", "page");
+});
+
+test("the pill has the focus once the menu is closed also where a click gives a button none, as in Safari", async () => {
+  await render(Frame, props);
+  const pill = button.element();
+  if (!(pill instanceof HTMLElement)) throw new Error("the pill is not there");
+  // It tells the button of the click alone.
+  pill.click();
+  await expect.element(drawer).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(drawer).not.toBeInTheDocument();
+  await expect.element(button).toHaveFocus();
 });
 
 test("a narrow window has the menu in a pill, which has the focus again once it is closed", async () => {
@@ -209,4 +234,33 @@ test("the menu folds by its button and by the keyboard, and the choice is kept",
   await page.viewport(360, 700);
   await userEvent.keyboard("{Control>}b{/Control}");
   expect(keptOfMenu()).toEqual(["", ""]);
+});
+
+const press = (keys: KeyboardEventInit): boolean => dispatchEvent(new KeyboardEvent("keydown", { key: "b", ...keys }));
+
+test.for([
+  { platform: "MacIntel", folds: { metaKey: true }, other: { ctrlKey: true } },
+  { platform: "Win32", folds: { ctrlKey: true }, other: { metaKey: true } },
+])("the menu folds by the key that the system has for it: $platform", async ({ platform, folds: held, other }) => {
+  vi.spyOn(Navigator.prototype, "platform", "get").mockReturnValue(platform);
+  await page.viewport(1200, 700);
+  await render(Frame, props);
+  press(other);
+  expect(keptOfMenu()).toEqual(["", ""]);
+  press(held);
+  expect(keptOfMenu()).toEqual(["folded", "honsha-menu=folded"]);
+  vi.restoreAllMocks();
+});
+
+test("a tooltip goes as the menu folds by the keyboard, since it speaks of the menu as it was", async () => {
+  await page.viewport(1200, 700);
+  await render(Frame, props);
+  const tooltip = page.getByText(/^Fold the menu/);
+  const before = theme.element();
+  if (before instanceof HTMLElement) before.focus();
+  await userEvent.keyboard("{Tab}");
+  await expect.element(folds).toHaveFocus();
+  await expect.element(tooltip).toBeVisible();
+  await userEvent.keyboard("{Control>}b{/Control}");
+  await expect.element(tooltip).not.toBeInTheDocument();
 });
