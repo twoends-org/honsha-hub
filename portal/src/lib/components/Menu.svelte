@@ -1,8 +1,10 @@
 <!-- The menu of the portal. It names what is there, and nothing that is to come. -->
 <script lang="ts">
+  import { prefersReducedMotion } from "svelte/motion";
+  import { fade } from "svelte/transition";
   import { resolve } from "$app/paths";
-  import { entriesOf, type Entry, type Open, pathOf, SIGNS } from "#lib/entries.ts";
-  import { isFolded } from "#lib/fold.ts";
+  import { entriesOf, type Entry, type OpenPage, pathOf, SIGNS } from "#lib/entries.ts";
+  import { isFolded, isWide } from "#lib/fold.ts";
   import type { Followed, Standing } from "#lib/project.ts";
   import { Tips } from "#lib/tips.svelte.ts";
   import Brand from "./Brand.svelte";
@@ -13,14 +15,23 @@
 
   interface Props {
     followed: Followed;
-    open: Open;
+    open: OpenPage;
   }
   const { followed, open }: Props = $props();
 
   const { own, projects } = $derived(entriesOf(followed));
   const path = $derived(pathOf(open));
-  /** Its place among all of them, and -1 where the page is none of these. */
-  const chosen = $derived([...own, ...projects].findIndex(({ to }) => to === path));
+  const entries = $derived([...own, ...projects]);
+  const placeOfOpen = $derived(entries.findIndex(({ to }) => to === path));
+
+  let pointed = $state<Entry["to"] | null>(null);
+  const placeOfPointed = $derived(entries.findIndex(({ to }) => to === pointed));
+  function pointAt({ to }: Entry, { pointerType }: PointerEvent): void {
+    if (pointerType !== "touch") pointed = to;
+  }
+
+  /** In the menu of a phone it goes at once: fading, it would be drawn again at each frame of the wave. */
+  const leaves = (): { duration: number } => ({ duration: prefersReducedMotion.current || !isWide() ? 0 : 150 });
 
   const tips = new Tips();
   const wordsOf = ({ label, standing }: Entry): string =>
@@ -37,14 +48,15 @@
   {#if standing !== "good"}{@render sign(standing, SIGNS[standing])}{/if}
 {/snippet}
 
-{#snippet list(entries: Entry[])}
-  <ul class="grid grid-cols-1 gap-1">
-    {#each entries as entry (entry.to)}
+{#snippet list(ofThese: Entry[])}
+  <ul class="grid grid-cols-1 gap-1" onpointerleave={() => (pointed = null)}>
+    {#each ofThese as entry (entry.to)}
       <li>
         <a
           href={resolve(entry.to)}
           class="entry"
           aria-current={entry.to === path ? "page" : undefined}
+          onpointerenter={(event) => pointAt(entry, event)}
           {@attach tips.of(() => (isFolded() ? { words: wordsOf(entry), side: "right" } : null))}
         >
           {@render inside(entry)}
@@ -54,9 +66,9 @@
   </ul>
 {/snippet}
 
-{#snippet copy(entries: Entry[])}
+{#snippet copy(ofThese: Entry[])}
   <div class="grid grid-cols-1 gap-1">
-    {#each entries as entry (entry.to)}<div class="entry">{@render inside(entry)}</div>{/each}
+    {#each ofThese as entry (entry.to)}<div class="entry">{@render inside(entry)}</div>{/each}
   </div>
 {/snippet}
 
@@ -64,6 +76,15 @@
   aria-label="Portal"
   class="relative flex flex-col overflow-x-clip p-2 wide:min-h-full wide:px-2.5 wide:pt-3.5 wide:pb-3"
 >
+  {#if placeOfPointed !== -1}
+    <div
+      class="over"
+      style:--row={placeOfPointed}
+      style:--below={placeOfPointed < own.length ? 0 : 1}
+      aria-hidden="true"
+      out:fade={leaves()}
+    ></div>
+  {/if}
   <div class="mb-2 wide:mb-2.5"><Brand {tips} /></div>
   {@render list(own)}
   <h2><span class="word">Projects</span></h2>
@@ -72,12 +93,11 @@
     <ThemeButton {tips} />
     <span class="hidden wide:block"><FoldButton {tips} /></span>
   </div>
-  {#if chosen !== -1}
+  {#if placeOfOpen !== -1}
     <div
       class="ink"
-      style:--row={chosen}
-      style:--below={chosen < own.length ? 0 : 1}
-      style:--own={own.length}
+      style:--row={placeOfOpen}
+      style:--below={placeOfOpen < own.length ? 0 : 1}
       aria-hidden="true"
       inert
     >
@@ -118,8 +138,12 @@
   }
   @media (hover: hover) {
     a:hover {
-      background: var(--color-hover);
       color: var(--color-strong);
+    }
+    a:hover :global(.mark)::after,
+    nav:has(a[aria-current]:hover) .ink :global(.mark)::after {
+      opacity: 1;
+      visibility: visible;
     }
   }
   a:active {
@@ -130,13 +154,29 @@
     font-weight: 500;
   }
 
-  /*
-   * The box of the chosen entry: the entries once more, in the colours of the ink, cut to the one that is chosen. So as the
-   * box slides to another, each word turns to them where it passes. Each entry is as tall as another: the place of the box
-   * is told from the number of the entry alone, by the server too, and nothing is measured.
-   */
+  /* Each entry is as tall as another: the place of a box is told from the number of the entry alone, and nothing is measured. */
+  .over,
   .ink {
     --top: calc(var(--first) + var(--row) * (var(--tall) + 4px) + var(--below) * (var(--heading) - 4px));
+  }
+  /* The box of the entry that is pointed at. It slides from one to the next, and not from where it was a while ago. */
+  .over {
+    position: absolute;
+    left: var(--room);
+    right: var(--room);
+    top: 0;
+    height: var(--tall);
+    border-radius: var(--round);
+    background: var(--color-hover);
+    translate: 0 var(--top);
+    transition: translate 0.28s cubic-bezier(0.3, 0.1, 0.1, 1);
+  }
+
+  /*
+   * The box of the chosen entry: the entries once more, in the colours of the ink, cut to the one that is chosen. So as the
+   * box slides to another, each word turns to them where it passes. The server writes it too.
+   */
+  .ink {
     position: absolute;
     inset: 0;
     padding: var(--first) var(--room) 0;
@@ -236,6 +276,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .over,
     .ink,
     .word,
     h2::after {
