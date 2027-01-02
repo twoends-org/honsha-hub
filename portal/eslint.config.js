@@ -1,4 +1,5 @@
 import parser from "@typescript-eslint/parser";
+import tailwind from "eslint-plugin-better-tailwindcss";
 import svelte from "eslint-plugin-svelte";
 
 // Oxlint reads the scripts and svelte-check the types: ESLint is here for the rules on Svelte's templates alone.
@@ -8,7 +9,22 @@ export default [
   ...svelte.configs.prettier,
   { files: ["**/*.svelte", "**/*.svelte.ts"], languageOptions: { parserOptions: { parser } } },
   { rules: { "svelte/button-has-type": "error", "svelte/no-target-blank": "error" } },
-  // A copied component hands on the address that it was given, which this rule refuses. Where the component is used nothing
-  // looks at that address, since of the tags the rule sees <a> alone.
-  { files: ["src/lib/components/ui/**"], rules: { "svelte/no-navigation-without-resolve": "off" } },
+  {
+    files: ["**/*.svelte"],
+    plugins: { "better-tailwindcss": tailwind },
+    // By the size of the letters it knows that 16 pixels are `4`, which grows with them.
+    settings: { "better-tailwindcss": { entryPoint: "src/app.css", rootFontSize: 16 } },
+    rules: {
+      "better-tailwindcss/enforce-canonical-classes": "error",
+      "better-tailwindcss/no-conflicting-classes": "error",
+      "better-tailwindcss/no-deprecated-classes": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "SvelteStyleElement",
+          message: "Write a look with Tailwind's classes, or in src/app.css where none can be given.",
+        },
+      ],
+    },
+  },
 ];

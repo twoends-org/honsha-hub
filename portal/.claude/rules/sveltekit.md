@@ -43,19 +43,42 @@ may be of another version than the app's.
 - **Two TypeScripts.** `svelte-check --tsgo` checks the types, in strict mode, with 7, by the name `@typescript/native`; the
   parser of ESLint still needs 6, by the name `typescript`. Once nothing in the app needs 6, the alias and the flag go.
   Modules are looked for as Vite does, by SvelteKit's own settings, and not as Node.js does, by those of `typescript-7`.
-- **Linters.** Oxlint reads the scripts, with its rules on types, and ESLint the templates alone: a rule on scripts goes in
-  Oxlint's file. knip finds what nothing uses. Prettier writes the format, with its plugins for Svelte and for the order of
-  Tailwind's classes.
-- **Components.** shadcn-svelte, on Bits UI, copied in `src/lib/components/ui/`, which holds beside them only the `utils.ts`
-  that they import: knip and one rule of ESLint leave that folder out, so the app's own components stand elsewhere. That
-  rule asks for `resolve()` of `$app/paths` around an address of the app, in `<a>` and in `goto()`, `pushState()` and
-  `replaceState()`, in the files `.svelte` and `.svelte.ts`. It looks neither at the `href` of a component nor at a plain `.ts`
-  file: write it there too.
+- **Linters.** Oxlint reads the scripts, with its rules on types, and ESLint the templates: a rule on scripts goes in Oxlint's
+  file. ESLint refuses a `<style>` in a component and, by `eslint-plugin-better-tailwindcss`, a class of Tailwind that can be
+  written in a simpler way, has another name now or is undone by one beside it. It reads the classes in the template of a
+  component, and in its script those that are given to a function as `cn` or `clsx`, or that a variable called `classes`,
+  `className` or `styles` holds as plain text, and not in an object. It reads none of an `@apply`, and none of a file that is
+  no component, and says nothing of a class that it does not know. knip finds what nothing uses. Prettier writes the format,
+  with its plugins for Svelte and for the order of Tailwind's classes.
+- **Components.** The app's own, in `src/lib/components/`. What behaves in some way is one from its first use, with its tests,
+  the keyboard and what a screen reader is told among them. What is a structure alone is a snippet in the file that uses it,
+  until a second place needs it, and what is a look alone is a style. A package comes in for a behaviour that is hard to get
+  right, as a list to search in, and Bits UI, which brings no look, is the first to weigh.
+- **Code from elsewhere.** Ideas come from any library or site. Code that is copied, from a collection of components, a page
+  or an example, comes in only where its licence allows it, with its source named beside it. A command that copies it runs by
+  `pnpm dlx <name>@<version>`, in the app's folder, and never by `npx`: there pnpm refuses what is younger than seven days,
+  the packages that the command itself needs among it. Read what came, and the name of each package that it asks for, before
+  anything else is installed or run: neither the lockfile nor the seven days hold for the code that was copied, and nothing
+  says later that it was corrected where it came from.
+- **Addresses.** One rule of ESLint asks for `resolve()` of `$app/paths` around an address of the app, in `<a>` and in
+  `goto()`, `pushState()` and `replaceState()`, in the files `.svelte` and `.svelte.ts`. It looks neither at the `href` of a
+  component nor at a plain `.ts` file: write it there too.
 - **Icons.** `unplugin-icons`, imported as `~icons/<set>/<name>`, with Lucide from `@iconify-json/lucide`. Install only the
   sets that are used, never `@iconify/json`, which holds them all, and read a set's licence before it comes in. The build
   stops at a name that is not there; the type-check does not see it.
-- **Style.** Tailwind 4, with `@import "tailwindcss" source("./")` in `src/app.css` and `tw-animate-css`, which the components
-  use.
+- **Style.** Tailwind 4, with `@import "tailwindcss" source("./")` in `src/app.css`. A look is written with its classes, where
+  it is used, and with its values: where none is the one that is wanted, the nearest is taken, and a value of the app's own
+  has a name in the theme only where it is strictly needed. A `style:` holds only what is worked out from data, since Tailwind
+  reads the classes before there is any. What no class can be given to, as the page itself, stands in `src/app.css`, with
+  `@apply` wherever Tailwind has a class for it.
+- **A look with a name.** One that comes back with the same meaning is written once, in `src/app.css`: a colour in the theme,
+  more than that in an `@utility`, as `link` for a link in a text. What decides is whether a change of the one has to change
+  the other too.
+- **Sizes.** Those of Tailwind grow with the letters that somebody set in the browser. What has to fit one of them is counted
+  in `rem` or in `--spacing`, or measured, and never in pixels. What fits none, as a line or a shadow, may be in pixels: by a
+  class of Tailwind that is, as `border-2` or `h-px`, or in `src/app.css`, since ESLint refuses `h-[2px]` for `h-0.5`, which
+  grows. A test of Playwright opens the app with letters of 9 and of 24 pixels, by the `font-size` of `<html>`. It shows
+  nothing of the breakpoints: these go by the browser's own setting, and with larger letters begin at a wider window.
 - **Fonts.** The system's own, or one from Fontsource, as `@fontsource-variable/inter`: never from another host.
 - **Security.** A page loads nothing from outside and runs the app's own scripts alone, by `csp` in `sveltekit.base.ts`,
   whose one exception is the style attributes. An app that needs another adds it to `csp` in its own `vite.config.ts`, and
@@ -74,7 +97,12 @@ may be of another version than the app's.
 - Small helpers for runes, as a debounce or a value kept in the browser: `runed`.
 - The logo of a brand, which Lucide does not have: the set `@iconify-json/simple-icons`.
 - Charts: LayerChart.
-- A table that is sorted or filtered: TanStack Table, drawn with shadcn-svelte's. A long list: TanStack Virtual.
+- Something that moves. It changes only where a thing is, how large, how clear or how it is cut, and with nobody touching it
+  the page asks for no frame. Where less movement is asked for, one rule in `src/app.css` takes away each transition and each
+  animation that is written in styles, on `*`, `::before` and `::after`. It reaches nothing that a script begins, as a
+  `transition:` of Svelte, a `Spring` or a view transition: that asks `prefersReducedMotion` of `svelte/motion` itself.
+- An app that is used from an iPhone or in Firefox: the tests of Playwright in these browsers too, by the `projects` below.
+- A table that is sorted or filtered: TanStack Table, drawn by the app's own component. A long list: TanStack Virtual.
 - Text that comes from Markdown: the plugin `@tailwindcss/typography`, with its class `prose`. `.pnpmfile.mjs` puts right
   a vulnerable package that it asks for.
 - Environment variables: `src/env.ts`, with a schema of Zod for each. Its message says the rule and never the value, and a
@@ -83,7 +111,8 @@ may be of another version than the app's.
   that has many steps or lists.
 - More languages: Paraglide. A catalogue of the components: Storybook.
 
-Superforms, Paraglide and Storybook were not tried with these files yet: do so before the plan that brings one in.
+Bits UI by itself, TanStack Table, Superforms, Paraglide and Storybook were not tried with these files yet: do so before the
+plan that brings one in.
 
 SvelteKit's remote functions stay out while they are experimental.
 
@@ -196,63 +225,20 @@ export default defineConfig({
 });
 ```
 
-`components.json`, by hand, since `init` of shadcn-svelte waits for answers:
-
-```json
-{
-  "$schema": "https://shadcn-svelte.com/schema.json",
-  "tailwind": { "css": "src/app.css", "baseColor": "neutral" },
-  "aliases": {
-    "lib": "#lib",
-    "components": "#lib/components",
-    "ui": "#lib/components/ui",
-    "utils": "#lib/components/ui/utils",
-    "hooks": "#lib/hooks"
-  },
-  "typescript": true,
-  "registry": "https://shadcn-svelte.com/registry"
-}
-```
-
-## A component comes in
-
-Before the first one, two things that the command does not write. In `src/app.css`, the colours of the page "Manual
-Installation" of shadcn-svelte, under its "Configure styles". And `src/lib/components/ui/utils.ts`, with `clsx` and
-`tailwind-merge` installed:
+With Firefox and WebKit, which is close to Safari and is not the same, `channel` goes from `use` to the first of these. A test
+that finds the same in each browser, as one of axe, has `@edge` in its name and runs there alone. Firefox asks the system
+whether there is a mouse, and a machine of a pipeline may have none: 6 is one that hovers. `playwright install firefox webkit`
+brings the two, with `--with-deps` in a pipeline. There that job has no secret and no right to write, keeps no credentials of
+the checkout, shares no cache with a job that has any of these, and hands no file on to the one that publishes the app. Each
+browser takes about as long as Edge does:
 
 ```ts
-import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+const grepInvert = /@edge/;
+const firefoxUserPrefs = { "ui.primaryPointerCapabilities": 6, "ui.allPointerCapabilities": 6 };
 
-export function cn(...inputs: ClassValue[]): string {
-  return twMerge(clsx(inputs));
-}
-
-type Without<T, Key extends string> = T extends Partial<Record<Key, unknown>> ? Omit<T, Key> : T;
-export type WithoutChild<T> = Without<T, "child">;
-export type WithoutChildren<T> = Without<T, "children">;
-export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
-export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };
+projects: [
+  { name: "edge", use: { channel: "msedge" } },
+  { name: "firefox", use: { browserName: "firefox", launchOptions: { firefoxUserPrefs } }, grepInvert },
+  { name: "webkit", use: { browserName: "webkit" }, grepInvert },
+],
 ```
-
-Then, for each:
-
-1. `pnpm dlx shadcn-svelte@<version> add <component> --yes --no-deps-install`, with a version that is at least seven days old.
-2. In `package.json`, take `@lucide/svelte` out, and put right the ranges that the command wrote: it asks for the newest
-   version of some packages, which pnpm refuses for seven days, and for an older one of others.
-3. Read the new files, and each name that the command added to `package.json`, before anything is installed or run: they come
-   from the registry as it is that day, and neither the lockfile nor the seven days hold for them.
-4. In the new files, turn `@lucide/svelte/icons/<name>` into `~icons/lucide/<name>`: Oxlint refuses what is left.
-5. `pnpm install`, `pnpm exec prettier --write src`, and the checks.
-
-## A copied component is brought up to date
-
-Nothing says that a component was corrected after it was copied: neither `pnpm outdated` nor a scan for vulnerabilities looks
-at it. Bits UI, on which it stands, is a package like the others. So at each review of the app's upkeep, and when Bits UI
-comes in with a new major version, copy again those that the app uses, in a change of its own:
-
-1. With nothing left to commit, run the command of the step 1 above with `--overwrite` and their names. It writes again those
-   that they need, too.
-2. Do the steps 2 to 5 above.
-3. Read what differs in git: it is what the registry changed since, and what the app had changed in its copy, which the
-   command took away. Put back of the second what the app still needs, and run the format and the checks again.
