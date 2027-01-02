@@ -97,11 +97,11 @@ Approved: the whole plan, with `@fontsource-variable/inter` kept at 5.3.2, 2027-
 - `eslint-plugin-better-tailwindcss` 4.12.0 is there for development, with the seven packages of the plan's table, at the versions written there. In the lockfile no line of another package changed.
 - No version younger than seven days has an exception in `portal/`.
 - `docs/project/conventions.md` names the file of the baseline's rules for how the app is written, and says itself what is of this app alone. To that it adds where the app differs from the file of the rules: the rule of `src/app.css` for less movement takes away the transitions alone, since each animation that is written in styles goes with a view transition, which a script begins.
-- `docs/project/architecture.md` says which colour written by its value ESLint refuses in a component.
+- `docs/project/architecture.md` says that no check refuses every colour that is written by its value: ESLint now refuses some.
 
 **Proof of criterion 1.** The session compared the three files of the commit with those of the baseline, byte by byte, and each is equal.
 
-**The trial of ESLint.** In a component of trial, then taken away, `pnpm --dir portal exec eslint` refused `h-[16px]` and `flex-grow` by `enforce-canonical-classes`, `flex-grow` by `no-deprecated-classes` too, `p-2 p-4` by `no-conflicting-classes`, and the `<style>` by `no-restricted-syntax`. In another it refused `bg-[light-dark(#fdfdfd,#0f1011)]` for `bg-panel` and `bg-[rgb(0_0_0/0.45)]` for `bg-veil`, and let `bg-[#0f1011]` and `text-[#ff00aa]` pass.
+**The trial of ESLint.** In a component of trial, then taken away, `pnpm --dir portal exec eslint` refused `h-[16px]` and `flex-grow` by `enforce-canonical-classes`, `flex-grow` by `no-deprecated-classes` too, `p-2 p-4` by `no-conflicting-classes`, and the `<style>` by `no-restricted-syntax`. In another it refused `bg-[light-dark(#fdfdfd,#0f1011)]` for `bg-panel` and `bg-[rgb(0_0_0/0.45)]` for `bg-veil`, and let `bg-[#0f1011]` and `text-[#ff00aa]` pass, and `text-[light-dark(#62666f,#8a8f98)]` too, whose value has two names.
 
 ### Deviations
 
