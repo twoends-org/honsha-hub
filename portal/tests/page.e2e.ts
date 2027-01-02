@@ -967,12 +967,12 @@ for (const { name, width } of [
     await expect(page.getByRole("main")).toHaveCSS("background-image", isGrain);
   });
 
-/** Where the lines from above pass, 20 pixels over the pointer of the tests: no picture, whose edges a browser may soften anew. */
+/** Where the lines from above pass, in a row near the pointer and in the middle of two lines: no picture, whose edges a browser may soften anew. */
 const drawn = (page: Page): Promise<string> =>
   page.locator("canvas").evaluate((canvas) => {
     const context = canvas instanceof HTMLCanvasElement ? canvas.getContext("2d") : null;
     if (!context) throw new Error("There is no grid");
-    const { data } = context.getImageData(0, 275, context.canvas.width, 1);
+    const { data } = context.getImageData(0, 288, context.canvas.width, 1);
     return Array.from({ length: context.canvas.width }, (_, at) => at)
       .filter((at) => (data[at * 4 + 3] ?? 0) > 20)
       .join();
