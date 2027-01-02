@@ -63,11 +63,15 @@ test.for([
   expect(panel).not.toMatch(/<a /);
 });
 
-test("the menu of the frame marks the page, and the app has its icon", () => {
+test("the menu of the frame marks the page, and the app has its icon and asks at once for the Latin letters alone", () => {
   expect(loadLayout()).toEqual(data);
   const { head, body } = framed("/projects/[name]", first.name);
   expect(head).toMatch(/<link rel="icon" type="image\/svg\+xml" href="[^"]*favicon\.svg"/);
-  expect(body.match(new RegExp(`href="[^"]*projects/${first.name}"[^>]*aria-current="page"`, "g"))).toHaveLength(1);
+  expect(head.match(/<link rel="preload"[^>]*>/g)).toEqual([expect.stringContaining("inter-latin-opsz-normal")]);
+  // In the menu, and once more in the box of the chosen entry, which is for the eye alone.
+  const marks = new RegExp(`href="[^"]*projects/${first.name}"[^>]*aria-current="page"`, "g");
+  expect(body.match(marks)).toHaveLength(2);
+  expect(body.slice(0, body.indexOf(" inert")).match(marks)).toHaveLength(1);
 });
 
 test("a project that is followed has a page, and another name has none", async () => {

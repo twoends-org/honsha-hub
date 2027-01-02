@@ -1,4 +1,4 @@
-// What is new, as a page or a theme, is uncovered by a circle that grows over what was there. `app.css` says how it grows.
+// What is new, as a page or a theme, is uncovered by a circle that grows over what was there. `transitions.css` says how it grows.
 
 import { prefersReducedMotion } from "svelte/motion";
 import { type Box, type Point, waveIn } from "./wave.ts";

@@ -18,7 +18,7 @@
 
 {#if tips.shown !== null}
   <div
-    class="fixed top-0 left-0 z-10 transition-transform duration-300 ease-spring motion-reduce:transition-none"
+    class="fixed top-0 left-0 z-10 transition-transform duration-300 ease-spring"
     style:translate="{tips.shown.x}px calc({tips.shown.y}px - {tips.shown.side === 'above' ? 100 : 50}%)"
     role="tooltip"
     aria-hidden="true"
@@ -29,7 +29,7 @@
     <p
       class={[
         "flex items-center gap-2 rounded-lg bg-ink px-2.25 py-1.5 font-medium whitespace-nowrap text-on-ink shadow-float",
-        "transition duration-300 ease-spring motion-reduce:transition-none starting:scale-90 starting:opacity-0",
+        "transition duration-300 ease-spring starting:scale-90 starting:opacity-0",
         tips.shown.side === "above"
           ? "origin-bottom-left starting:translate-y-2"
           : "origin-left starting:-translate-x-2.5",

@@ -1,5 +1,5 @@
 // What stands over the title of a page leans towards a pointer that is near, and follows the finger that is put on it.
-// `solid`, of `app.css`, draws it.
+// `Solid.svelte` draws it.
 
 import type { Attachment } from "svelte/attachments";
 import { on } from "svelte/events";

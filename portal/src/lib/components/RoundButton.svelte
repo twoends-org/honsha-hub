@@ -12,8 +12,8 @@
 <button
   type="button"
   class={[
-    "grid size-10 touch-manipulation place-items-center rounded-full bg-control shadow-control wide:size-7.5",
-    "transition duration-200 ease-out motion-reduce:transition-none",
+    "grid size-10 touch-manipulation place-items-center rounded-full bg-control shadow-control md:size-7.5",
+    "transition duration-200 ease-out",
     "hover:bg-control-over hover:text-strong hover:shadow-control-over",
     "active:scale-90 active:bg-control-pressed active:shadow-control-pressed active:duration-50",
   ]}

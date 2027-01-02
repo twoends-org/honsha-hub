@@ -1,16 +1,16 @@
 // Projects that nobody has, for the pages to be seen until the real ones come from the portal's server.
 
-import { type Followed, withColours } from "#lib/project.ts";
+import type { Followed } from "#lib/project.ts";
 
 export const INVENTED: Followed = {
-  projects: withColours([
-    { name: "Atlas", standing: "due" },
-    { name: "Birch", standing: "good" },
-    { name: "Cinder", standing: "grave" },
-    { name: "Dune", standing: "good" },
-    { name: "Ember", standing: "good" },
-    { name: "Fjord", standing: "good" },
-    { name: "Grove", standing: "unknown" },
-  ]),
+  projects: [
+    { name: "Atlas", colour: "ochre", standing: "due" },
+    { name: "Birch", colour: "moss", standing: "good" },
+    { name: "Cinder", colour: "crimson", standing: "grave" },
+    { name: "Dune", colour: "umber", standing: "good" },
+    { name: "Ember", colour: "azure", standing: "good" },
+    { name: "Fjord", colour: "magenta", standing: "good" },
+    { name: "Grove", colour: "rust", standing: "unknown" },
+  ],
   home: { name: "my-home", standing: "good" },
 };

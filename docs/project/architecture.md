@@ -39,8 +39,8 @@
   - The type is Inter, from two files of the app, for the Latin letters of European languages; those of Vietnamese, and of other alphabets, are in a font of the system.
   - The theme follows the system until the person chooses. The choice is a cookie with one of two words (`src/lib/theme.ts`), since the portal has another port at each start and a browser
     keeps anything else by port; the server writes it on the page, so that the page never shows in the other theme first. That the menu at the side is folded to its icons is kept in the same way (`src/lib/fold.ts`).
-  - From 900 pixels on the menu stands at the side. On a narrower window it is the browser's own `<dialog>`, which stretches out of a pill at the bottom (`src/lib/components/Dock.svelte`).
-  - A page that is chosen, and the theme, are uncovered by a circle that grows from where somebody pressed (`src/lib/uncover.ts`), by the view transitions of the browser: where it has none, or less movement is asked for, what is new is there at once.
+  - From 768 pixels on, Tailwind's `md`, the menu stands at the side. On a narrower window it is the browser's own `<dialog>`, which stretches out of a pill at the bottom (`src/lib/components/Dock.svelte`).
+  - A page that is chosen, and the theme, are uncovered by a circle that grows from where somebody pressed (`src/lib/uncover.ts`, and `src/transitions.css` for how they move), by the view transitions of the browser: where it has none, or less movement is asked for, what is new is there at once.
   - What answers to the pointer or to a finger asks for frames only while it moves, and at rest the page does nothing. What a browser takes long to get ready the first time comes a moment after the page is on the screen (`src/lib/settled.svelte.ts`).
   - Safari colours its bars by what is fixed at the edges of the window: `src/lib/components/BarTints.svelte` is there for that alone.
 

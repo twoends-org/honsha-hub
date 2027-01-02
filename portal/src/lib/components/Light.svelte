@@ -6,7 +6,7 @@
   /** It stops half a pixel from where it goes: nobody sees the rest of a light with no edge, which takes as long again. */
   const moved = new Spring({ x: 0, y: 0 }, { stiffness: 0.06, damping: 0.35, precision: 0.5 });
 
-  /** Where it rests, as the styles below say: a part of the width, at the top. */
+  /** Where it rests, as its classes say: a part of the width, at the top. */
   const REST = 0.7;
 
   function follow({ pointerType, clientX, clientY }: PointerEvent): void {
@@ -19,19 +19,13 @@
 <svelte:window onpointermove={follow} />
 
 <div bind:this={ground} class="absolute inset-0 -z-1 overflow-clip rounded-panel" aria-hidden="true">
+  <!-- Painted once, and then only moved. In full, and made faint as a whole: a faint colour has too few shades, and shows rings. -->
   <div
     class={[
-      "light absolute -top-105 size-210 opacity-7 will-change-transform",
-      "transition-opacity duration-500 motion-reduce:transition-none starting:opacity-0",
+      "absolute -top-105 left-7/10 -ml-105 size-210 opacity-7 will-change-transform",
+      "bg-[radial-gradient(closest-side_in_srgb,oklch(from_var(--mark)_0.7_0.16_h),transparent)]",
+      "transition-opacity duration-500 starting:opacity-0",
     ]}
     style:translate="{moved.current.x}px {moved.current.y}px"
   ></div>
 </div>
-
-<style>
-  /* Painted once, and then only moved. In full, and made faint as a whole: a faint colour has too few shades, and shows rings. */
-  .light {
-    left: calc(70% - 420px);
-    background: radial-gradient(closest-side in srgb, oklch(0.7 0.16 var(--hue)), transparent);
-  }
-</style>

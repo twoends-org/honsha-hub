@@ -19,6 +19,14 @@ const LOOKS = (["light", "dark"] as const).flatMap((colorScheme) =>
 );
 const groundOf = (page: Page): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
+/** What has neither a role nor words, by where it stands. */
+const SHEET = "dialog > :last-child";
+const LIGHT_BEHIND = "main > [aria-hidden] > div";
+const SOLID = "main [style*='--lean-x']";
+/** Of the entry that is pointed at, and of the one that is open. */
+const POINTED = "nav > [aria-hidden]:first-child";
+const CHOSEN = "nav > [aria-hidden]:last-child";
+
 const moving = (page: Page): Promise<number> => page.evaluate(() => document.getAnimations().length);
 
 /**
@@ -28,14 +36,15 @@ const moving = (page: Page): Promise<number> => page.evaluate(() => document.get
  * initial on a mark, it cannot tell either: `marks.svelte.test.ts` measures those.
  */
 async function faultsOf(page: Page): Promise<unknown[]> {
-  await page.evaluate(() => {
-    const plain = new CSSStyleSheet();
-    plain.replaceSync(`
-      body, main { background-image: none !important }
-      div:has(> .light), canvas, .sheet::before { display: none !important }
-      dialog .sheet { background: var(--color-control) }`);
-    document.adoptedStyleSheets.push(plain);
-  });
+  const plain = `
+    body, main { background-image: none !important }
+    main > [aria-hidden]:has(> div), canvas, ${SHEET}::before { display: none !important }
+    ${SHEET} { background: var(--color-control) }`;
+  await page.evaluate((styles) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(styles);
+    document.adoptedStyleSheets.push(sheet);
+  }, plain);
   const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
   const untold = incomplete.filter(({ id }) => id === "color-contrast").flatMap(({ nodes }) => nodes);
   const ofWords = untold.filter(({ failureSummary }) => !failureSummary?.includes("too short"));
@@ -77,7 +86,7 @@ for (const { path, heading, named = heading, status } of PAGES) {
     await expect(page).toHaveTitle(`${named} · Honsha`);
     const menu = page.getByRole("navigation", { name: "Portal" });
     await expect(menu.getByRole("link")).toHaveCount(10);
-    await expect(menu.locator("[aria-current=page]")).toHaveText(
+    await expect(page.locator("nav > ul [aria-current=page]")).toHaveText(
       status === 200 ? [new RegExp(`^\\W*\\w?\\W*${heading}`)] : [],
     );
 
@@ -130,7 +139,7 @@ test("on a phone the menu comes from the pill and goes back there, as the page o
   await page.goto("/");
   await started(page);
   const pill = page.getByRole("button", { name: /^Menu/ });
-  const sheet = page.locator("dialog .sheet");
+  const sheet = page.locator(SHEET);
   /** It is cut to the pill: to its height, and to half its width at each side of the middle. */
   const isInPill = async (): Promise<boolean> => {
     const half = ((await pill.evaluate((part) => (part instanceof HTMLElement ? part.offsetWidth : 0))) / 2).toString();
@@ -223,10 +232,7 @@ test("nothing of the menu of a phone that reaches past its edges is a full recta
   await page.goto("/");
   await started(page);
   await page.getByRole("button", { name: /^Menu/ }).click();
-  const radius = await page
-    .getByRole("dialog")
-    .locator(".sheet")
-    .evaluate((sheet) => getComputedStyle(sheet, "::before").borderTopLeftRadius);
+  const radius = await page.locator(SHEET).evaluate((sheet) => getComputedStyle(sheet, "::before").borderTopLeftRadius);
   expect(radius).toBe("52px");
 });
 
@@ -328,7 +334,7 @@ for (const [name, words] of [
   test(`the sign on the pill of a phone is in the middle of its disc: ${words}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto(`/projects/${name}`);
-    expect(await offCentre(page.locator(`.pill ${SIGN}`))).toEqual([[words, 0, 0]]);
+    expect(await offCentre(page.getByRole("button", { name: /^Menu/ }).locator(SIGN))).toEqual([[words, 0, 0]]);
   });
 }
 
@@ -336,7 +342,7 @@ test("each sign of the menu is in the middle of its disc, also where the menu is
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await started(page);
-  const signs = page.locator(`a ${SIGN}`).filter({ visible: true });
+  const signs = page.locator(`nav > ul ${SIGN}`);
   const all = [
     ["Something is due", 0, 0],
     ["Needs attention", 0, 0],
@@ -362,14 +368,14 @@ test("the menu of a phone scrolls where the window is too low for it", async ({ 
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
-test("the menu is at the side from 900 pixels on, and in its pill below them", async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 700 });
+test("the menu is at the side from 768 pixels on, and in its pill below them", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 700 });
   await page.goto("/");
   const button = page.getByRole("button", { name: /^Menu/ });
   const menu = page.getByRole("navigation", { name: "Portal" });
   await expect(menu).toBeVisible();
   await expect(button).toBeHidden();
-  await page.setViewportSize({ width: 899, height: 700 });
+  await page.setViewportSize({ width: 767, height: 700 });
   await expect(menu).toBeHidden();
   await expect(button).toBeVisible();
 });
@@ -507,8 +513,8 @@ test("the font is asked for with the page, and the code of another page as its l
 }) => {
   const answer = await page.goto("/");
   await started(page);
-  const asked = [...((await answer?.text()) ?? "").matchAll(/<link [^>]*href="([^"]*)"[^>]*as="font"/g)];
-  expect(asked.map(([, address]) => address)).toEqual([expect.stringMatching(/inter-latin-opsz-normal/)]);
+  const asked = (await answer?.text())?.match(/<link [^>]*as="font"[^>]*>/g);
+  expect(asked).toEqual([expect.stringContaining("inter-latin-opsz-normal")]);
 
   const code = page.waitForRequest(/\/_app\/immutable\/nodes\//);
   await page.getByRole("link", { name: "Fjord" }).hover();
@@ -764,7 +770,7 @@ test("what is new is there at once where the browser gives the circle up, as for
 test("a light follows the pointer on the page, in the colour of the project", async ({ page }) => {
   await page.goto("/projects/Fjord");
   await started(page);
-  const light = page.getByRole("main").locator(".light");
+  const light = page.locator(LIGHT_BEHIND);
   const middle = async (): Promise<{ x: number; y: number }> => {
     const { x, y, width, height } = (await light.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
     return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
@@ -804,7 +810,7 @@ test("the edge of a wave has the colours of the project's mark, all of them in e
 }) => {
   await page.goto("/projects/Atlas");
   await started(page);
-  const ofMark = await coloursOf(page.getByRole("main").locator(".face"));
+  const ofMark = await coloursOf(page.locator(`${SOLID} .bg-mark`));
   const ofEdge = await coloursOf(page.locator(".edge span"));
   expect(new Set(ofEdge)).toEqual(new Set(ofMark));
   // From a menu at the side less than half of the ring is on the window, and from a corner a quarter.
@@ -830,7 +836,7 @@ test("a button goes in as it is pressed", async ({ page }) => {
 });
 
 test("the light stays where it is under a finger, and where less movement is asked for", async ({ page }) => {
-  const light = page.getByRole("main").locator(".light");
+  const light = page.locator(LIGHT_BEHIND);
   const placeAfter = (pointerType: string): Promise<string> =>
     light.evaluate(async (disc, type) => {
       dispatchEvent(new PointerEvent("pointermove", { pointerType: type, clientX: 600, clientY: 300 }));
@@ -966,7 +972,7 @@ test("the menu opens and folds at once where less movement is asked for", async 
   };
   await page.goto("/");
   // It comes a moment after the page, and fades in.
-  await expect(page.locator(".light")).toBeAttached();
+  await expect(page.locator(LIGHT_BEHIND)).toBeAttached();
   await expect.poll(() => movesBy("Fold or open the menu")).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await movesBy("Fold or open the menu")).toBe(0);
@@ -998,16 +1004,13 @@ for (const viewport of [{ width: 1280, height: 800 }, PHONE])
 
 /** Whether what stands over the title is not turned at all. */
 const isFlat = (page: Page): Promise<boolean> =>
-  page
-    .getByRole("main")
-    .locator(".solid > *")
-    .evaluate((solid) => new DOMMatrix(getComputedStyle(solid).transform).isIdentity);
+  page.locator(`${SOLID} > *`).evaluate((solid) => new DOMMatrix(getComputedStyle(solid).transform).isIdentity);
 
 for (const path of ["/projects/Fjord", "/home"])
   test(`${path} has a solid that leans where the pointer is near, and lies flat where it is not`, async ({ page }) => {
     await page.goto(path);
     await started(page);
-    const { x, y, width, height } = (await page.locator(".solid").boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const { x, y, width, height } = (await page.locator(SOLID).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
     expect([width, height]).toEqual([92, 92]);
     const beside = (by: number): Promise<void> => page.mouse.move(x + width / 2 + by, y + height / 2);
     await beside(175);
@@ -1023,13 +1026,13 @@ test("a solid lies flat where a finger touches the page elsewhere, and where les
   page,
 }) => {
   const pointWith = (pointerType: string): Promise<void> =>
-    page.locator(".solid").evaluate((solid, type) => {
+    page.locator(SOLID).evaluate((solid, type) => {
       const { x, y } = solid.getBoundingClientRect();
       dispatchEvent(new PointerEvent("pointermove", { pointerType: type, clientX: x + 80, clientY: y + 20 }));
     }, pointerType);
   /** What it is to do it does at once: a style says how far it is to lean. */
   const isAskedToLean = async (): Promise<boolean> =>
-    (await page.locator(".solid").getAttribute("style"))?.includes("--open: 1") ?? false;
+    (await page.locator(SOLID).getAttribute("style"))?.includes("--open: 1") ?? false;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/projects/Fjord");
   await started(page);
@@ -1048,7 +1051,7 @@ test("a solid lies flat where a finger touches the page elsewhere, and where les
 test("a solid follows the finger that is put on it, and lies flat again as this goes", async ({ page }) => {
   await page.goto("/projects/Fjord");
   await started(page);
-  const solid = page.locator(".solid");
+  const solid = page.locator(SOLID);
   const touch = (type: string, right: number, down: number): Promise<void> =>
     solid.evaluate(
       (on, [kind, x, y]) => {
@@ -1078,7 +1081,7 @@ test("a solid leans under a finger that trembles, never from the beginning again
 }) => {
   await page.goto("/projects/Fjord");
   await started(page);
-  const seen = await page.locator(".solid > *").evaluate(
+  const seen = await page.locator(`${SOLID} > *`).evaluate(
     (on) =>
       new Promise<{ transitions: number; held: number; soon: number }>((done) => {
         const { left, top } = on.getBoundingClientRect();
@@ -1121,9 +1124,9 @@ test("a solid leans under a finger that trembles, never from the beginning again
 test("the folder of the home opens as the pointer comes to it, and closes as it goes", async ({ page }) => {
   await page.goto("/home");
   await started(page);
-  const folder = page.locator(".solid");
+  const folder = page.locator(SOLID);
   await expect(folder).toBeAttached();
-  const sheet = folder.locator(".sheet").first();
+  const sheet = folder.locator(".bg-on-mark").first();
   const topOf = (): Promise<number> => sheet.evaluate((paper) => paper.getBoundingClientRect().top);
   const closed = await topOf();
   await folder.hover();
@@ -1141,7 +1144,7 @@ const watchSlides = (page: Page): Promise<void> =>
   page.evaluate(() => {
     document.addEventListener("transitionrun", ({ propertyName, pseudoElement, target }) => {
       if (propertyName !== "translate" || !(target instanceof Element)) return;
-      const ofPart = target.matches(".over") ? "the box" : target.querySelector("button")?.ariaLabel;
+      const ofPart = target.matches("nav > :first-child") ? "the box" : target.querySelector("button")?.ariaLabel;
       const what = pseudoElement === "::after" ? "the shine" : ofPart;
       const { dataset } = document.documentElement;
       if (what) dataset.slid = [...(dataset.slid?.split(", ") ?? []), what].toSorted().join(", ");
@@ -1223,8 +1226,8 @@ test("the mark of a project has the same room above, below and at its left", asy
 
 /** The entry of the menu that has the box of the pointer, by where this is. */
 const boxed = (page: Page): Promise<string | null> =>
-  page.evaluate(() => {
-    const box = document.querySelector(".over")?.getBoundingClientRect();
+  page.evaluate((pointed) => {
+    const box = document.querySelector(pointed)?.getBoundingClientRect();
     const entry = [...document.querySelectorAll("nav li a")].find((link) => {
       const { top, left, width, height } = link.getBoundingClientRect();
       return (
@@ -1232,7 +1235,7 @@ const boxed = (page: Page): Promise<string | null> =>
       );
     });
     return entry?.querySelector(".truncate")?.textContent ?? null;
-  });
+  }, POINTED);
 test("the entry that is pointed at has a box, which comes there at once and slides to the next one", async ({
   page,
 }) => {
@@ -1252,7 +1255,7 @@ test("the entry that is pointed at has a box, which comes there at once and slid
   await page.keyboard.press("Control+b");
   await expect.poll(() => boxed(page)).toBe("my-home");
   await page.mouse.move(900, 600);
-  await expect(page.locator(".over")).toHaveCount(0);
+  await expect(page.locator(POINTED)).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("link", { name: "Dune" }).hover();
@@ -1280,12 +1283,12 @@ for (const address of ["/", "/home", "/projects/Birch", "/another"])
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(address);
     await started(page);
-    await expect(page.locator(".light")).toBeAttached();
+    await expect(page.locator(LIGHT_BEHIND)).toBeAttached();
     await page.getByRole("button", { name: "Fold or open the menu" }).hover();
     await expect(page.locator("[role=tooltip]")).toBeVisible();
     expect(await readyToMove(page)).toEqual([]);
     await page.getByRole("link", { name: "Dune" }).hover();
-    await expect(page.locator(".over")).toBeAttached();
+    await expect(page.locator(POINTED)).toBeAttached();
     expect(await readyToMove(page)).toEqual([]);
     // The shine over the sign of the portal is there for who points at it alone.
     await page.getByRole("link", { name: "Honsha" }).hover();
@@ -1312,13 +1315,13 @@ test("the box of the pointer and the tooltip go at once where less movement is a
     });
     const entry = page.getByRole("link", { name: "Dune" });
     await entry.hover();
-    await expect(page.locator(".over")).toBeAttached();
-    const box = await entry.evaluate(async (link) => {
+    await expect(page.locator(POINTED)).toBeAttached();
+    const box = await entry.evaluate(async (link, pointed) => {
       link.closest("ul")?.dispatchEvent(new PointerEvent("pointerleave"));
       await new Promise((done) => setTimeout(done));
-      return document.querySelector(".over") !== null;
-    });
-    await expect(page.locator(".over, [role=tooltip]")).toHaveCount(0);
+      return document.querySelector(pointed) !== null;
+    }, POINTED);
+    await expect(page.locator(`${POINTED}, [role=tooltip]`)).toHaveCount(0);
     return [tip, box];
   };
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1340,9 +1343,9 @@ test("an entry has neither a box nor a tooltip under a finger", async ({ page })
     }, pointerType);
   await comeWith("touch");
   await wouldHaveCome(page);
-  await expect(page.locator(".over, [role=tooltip]")).toHaveCount(0);
+  await expect(page.locator(`${POINTED}, [role=tooltip]`)).toHaveCount(0);
   await comeWith("mouse");
-  await expect(page.locator(".over, [role=tooltip]")).toHaveCount(2);
+  await expect(page.locator(`${POINTED}, [role=tooltip]`)).toHaveCount(2);
 });
 
 test("the menu of a phone, where every word stands, has no tooltip", async ({ page }) => {
@@ -1375,7 +1378,7 @@ test("a shine passes over the sign of the portal as it is pointed at", async ({ 
 for (const { name, where } of [
   { name: "Dune", where: "nav a [data-colour=umber]" },
   // The entry of the open page is seen in its box, which holds the entries once more.
-  { name: "Birch", where: ".ink [data-colour=moss]" },
+  { name: "Birch", where: `${CHOSEN} [data-colour=moss]` },
 ])
   test(`the mark of a project has a glow in its colour as its entry is pointed at, and stands still: ${name}`, async ({
     page,
@@ -1418,7 +1421,7 @@ test("the menu that was folded is so as the server writes the page, and says its
   await started(page);
   expect(await widthOf()).toBe(52);
   // Each entry is as wide as it is tall, with the badge of how it stands at the corner of it.
-  const places = await side.locator(`a ${SIGN}`).evaluateAll((signs) =>
+  const places = await page.locator(`nav > ul ${SIGN}`).evaluateAll((signs) =>
     signs.map((sign) => {
       const entry = sign.closest("a")?.getBoundingClientRect();
       const { right, top, width } = sign.getBoundingClientRect();
@@ -1466,7 +1469,7 @@ test("the box of the chosen entry slides to the next one, and is there at once w
 }) => {
   await page.goto("/projects/Atlas");
   await started(page);
-  const ink = page.locator(".ink");
+  const ink = page.locator(CHOSEN);
   /** The tops that it had, one a frame, until it stands still. */
   const topsAs = async (name: string): Promise<number[]> => {
     const tops = ink.evaluate(

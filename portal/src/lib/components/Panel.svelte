@@ -66,70 +66,23 @@
   </main>
   <div class="edge absolute inset-0 -z-1 overflow-clip rounded-panel" aria-hidden="true">
     {#if page.current || wave !== null}
-      {#key wave}<span class={{ spreads: wave !== null }}></span>{/key}
+      <!--
+        Painted once, 320 pixels from its middle to its end, and then only made larger. It stands behind the panel, which hides it at
+        rest, away from its round corners: the browser draws it over the panel while the wave passes. It has the three colours of the
+        mark alone, and three times around: less than half of it is on the window at once.
+      -->
+      {#key wave}
+        <span
+          class={[
+            "absolute size-160 rounded-full will-change-[scale,opacity]",
+            "bg-[repeating-conic-gradient(in_srgb,var(--mark)_0deg_15deg,var(--mark-beside)_45deg_60deg,var(--mark-deep)_90deg,var(--mark)_120deg)]",
+            "mask-[radial-gradient(closest-side,transparent_86%,#000_96%,transparent)]",
+            wave === null
+              ? "top-0 left-0"
+              : "top-(--wave-y) left-(--wave-x) -mt-80 -ml-80 scale-[calc(var(--spread)*var(--wave-reach)/320)] animate-wave",
+          ]}
+        ></span>
+      {/key}
     {/if}
   </div>
 </div>
-
-<style>
-  /* The browser draws the panel alone twice, as it was and as it is, and the edge of the wave over it: all else stays alive. */
-  :global(:root:active-view-transition-type(page)) {
-    view-transition-name: none;
-    & main {
-      view-transition-name: panel;
-    }
-    & .edge {
-      view-transition-name: edge;
-    }
-  }
-  :global(::view-transition-group(edge)) {
-    z-index: 1;
-  }
-  :global(::view-transition-old(edge)) {
-    display: none;
-  }
-
-  /*
-   * Painted once, 320 pixels from its middle to its end, and then only made larger. It stands behind the panel, which hides it
-   * at rest, away from its round corners: the browser draws it over the panel while the wave passes.
-   */
-  .edge span {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 640px;
-    height: 640px;
-    border-radius: 50%;
-    /* The three of the mark alone, and three times around: less than half of it is on the window at once. */
-    background: repeating-conic-gradient(
-      in srgb,
-      var(--mark) 0deg 15deg,
-      var(--mark-beside) 45deg 60deg,
-      var(--mark-deep) 90deg,
-      var(--mark) 120deg
-    );
-    mask: radial-gradient(closest-side, transparent 86%, #000 96%, transparent);
-    will-change: transform, opacity;
-  }
-  .edge .spreads {
-    left: calc(var(--wave-x) - 320px);
-    top: calc(var(--wave-y) - 320px);
-    transform: scale(calc(var(--spread) * var(--wave-reach) / 320));
-    animation:
-      spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both,
-      fade 0.62s both;
-  }
-  /* It is half way across after a third of its time. From there on it goes as it slows down, and is gone before it stops. */
-  @keyframes fade {
-    from {
-      opacity: 1;
-    }
-    32% {
-      opacity: 0.85;
-      animation-timing-function: cubic-bezier(0.17, 0.52, 0.42, 1);
-    }
-    to {
-      opacity: 0;
-    }
-  }
-</style>

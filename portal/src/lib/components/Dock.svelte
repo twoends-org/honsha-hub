@@ -75,25 +75,26 @@
 <!-- Hidden, and not only clear, while the menu is closed: a clear one would be drawn all the same, and hold the page up. -->
 <div
   class={[
-    "veil pointer-events-none invisible fixed inset-0 z-2 bg-veil opacity-0 wide:hidden",
-    "transition-[opacity,visibility] duration-200 motion-reduce:transition-none",
+    "veil pointer-events-none invisible fixed inset-0 z-2 bg-veil opacity-0 md:hidden",
+    "has-[+*_dialog[open]]:visible has-[+*_dialog[open]]:opacity-100",
+    "transition-[opacity,visibility] duration-200",
   ]}
 ></div>
 <!-- It stands over the page, and is as large as the window, so that while a wave passes the browser draws all of it. -->
-<div class="dock pointer-events-none fixed inset-0 z-2 wide:hidden" style:--pill="{wide}px">
+<div class="dock pointer-events-none fixed inset-0 z-2 md:hidden" style:--pill="{wide}px">
   <button
     bind:this={pill}
     bind:offsetWidth={wide}
     type="button"
     class={[
       NAME,
-      "pill pointer-events-auto absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 touch-manipulation",
+      "pointer-events-auto absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 touch-manipulation",
       "rounded-3xl border-line bg-control bg-clip-padding",
-      "transition-transform duration-200 ease-out active:scale-95 motion-reduce:transition-none",
+      "transition-transform duration-200 ease-out active:scale-95",
       // Its shadow comes a moment after the page, whose first painting it would hold up.
       page.current && [
         "before:absolute before:-inset-px before:-z-1 before:rounded-3xl before:shadow-float",
-        "before:transition-opacity before:duration-300 motion-reduce:before:transition-none starting:before:opacity-0",
+        "before:transition-opacity before:duration-300 starting:before:opacity-0",
       ],
       { "focus-visible:outline-none": isByPointer },
     ]}
@@ -105,17 +106,52 @@
     {@render name()}
     {#if here.standing !== "good"}{@render badge(SIGNS[here.standing])}{/if}
   </button>
-  <dialog bind:this={menu} aria-label="Menu" tabindex="-1" onclick={closeWhereChosen}>
+  <!-- It is there also as it is closed, and not seen: so it goes back into the pill in every browser. -->
+  <dialog
+    bind:this={menu}
+    class={[
+      "invisible fixed inset-x-0 top-auto bottom-3.5 mx-auto flex max-h-[calc(100dvh-1.75rem)] w-85 max-w-[calc(100%-20px)]",
+      "overflow-visible bg-transparent text-inherit outline-none backdrop:bg-transparent",
+      "transition-[visibility] delay-200 duration-0 open:pointer-events-auto open:visible open:delay-0",
+    ]}
+    aria-label="Menu"
+    tabindex="-1"
+    onclick={closeWhereChosen}
+  >
     {#if isNeeded}<BarTints />{/if}
-    <div class="shade"></div>
-    <div class="sheet">
-      <div class="menu">
+    <div
+      class={[
+        "absolute inset-0 rounded-[28px] opacity-0 shadow-float ring ring-line transition-opacity duration-50",
+        "in-open:opacity-100 in-open:delay-250 in-open:duration-300",
+      ]}
+    ></div>
+    <!--
+      What is before it reaches past its edges, where the spring goes for a moment. Round, though the cut hides its corners: of a
+      full rectangle Safari takes it that nothing shows through, and draws black what is cut away, as soon as something in the menu
+      moves.
+    -->
+    <div
+      class={[
+        "relative flex min-h-12 w-full transition-[clip-path] duration-200 ease-out",
+        "[clip-path:inset(calc(100%-48px)_calc(50%-var(--pill)/2)_0_round_24px)]",
+        "in-open:duration-600 in-open:ease-spring in-open:[clip-path:inset(0_round_28px)]",
+        "before:absolute before:-inset-6 before:rounded-[52px] before:bg-control",
+      ]}
+    >
+      <div
+        class={[
+          "relative min-w-0 flex-1 scrollbar-none overflow-x-hidden overflow-y-auto overscroll-contain",
+          "opacity-0 transition-opacity duration-100",
+          "in-open:opacity-100 in-open:delay-75 in-open:duration-200",
+        ]}
+      >
         {#if isNeeded}<Menu {followed} {open} />{/if}
       </div>
       <div
         class={[
           NAME,
-          "name pointer-events-none absolute bottom-0 left-1/2 max-w-full -translate-x-1/2 border-transparent",
+          "pointer-events-none absolute bottom-0 left-1/2 max-w-full -translate-x-1/2 border-transparent",
+          "transition-opacity delay-75 duration-100 in-open:opacity-0 in-open:delay-0",
         ]}
         aria-hidden="true"
       >
@@ -124,146 +160,3 @@
     </div>
   </dialog>
 </div>
-
-<style>
-  .veil:has(+ .dock dialog[open]) {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  /*
-   * As a page opens by a wave, the browser has a picture of the menu as it was, and lets it go into the pill by the graphics
-   * card alone. The menu itself is closed at once: drawn again at each frame, it would hold the wave up on a phone.
-   */
-  :global(:root:active-view-transition-type(page)) {
-    & .dock {
-      view-transition-name: dock;
-    }
-    & .veil {
-      view-transition-name: veil;
-    }
-  }
-  :global(:root[data-uncovers="page"]) :is(.veil, .dock, .dock :global(*)),
-  :global(:root[data-uncovers="page"]) .dock :global(*)::after {
-    transition: none;
-  }
-  :global(::view-transition-group(veil)) {
-    z-index: 2;
-  }
-  :global(::view-transition-group(dock)) {
-    z-index: 3;
-  }
-  :global(::view-transition-new(veil)) {
-    display: none;
-  }
-  :global(::view-transition-old(veil)) {
-    animation: goes 0.2s both;
-  }
-  :global(::view-transition-old(dock)) {
-    animation: shrinks 0.18s var(--ease-out) both;
-    transform-origin: 50% calc(100% - 38px);
-  }
-  @keyframes goes {
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes shrinks {
-    to {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-  }
-
-  /* It is there also as it is closed, and not seen: so it goes back into the pill in every browser. */
-  dialog {
-    position: fixed;
-    inset: auto 0 14px;
-    display: flex;
-    width: min(340px, 100% - 20px);
-    max-height: calc(100dvh - 28px);
-    max-width: none;
-    margin: 0 auto;
-    overflow: visible;
-    background: none;
-    color: inherit;
-    outline: none;
-    visibility: hidden;
-    transition: visibility 0s 0.2s;
-  }
-  dialog[open] {
-    visibility: visible;
-    pointer-events: auto;
-    transition: none;
-  }
-  dialog::backdrop {
-    background: none;
-  }
-
-  .shade {
-    position: absolute;
-    inset: 0;
-    border-radius: 28px;
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      var(--shadow-float);
-    opacity: 0;
-    transition: opacity 0.05s;
-  }
-  [open] .shade {
-    opacity: 1;
-    transition: opacity 0.3s 0.25s;
-  }
-
-  .sheet {
-    position: relative;
-    display: flex;
-    width: 100%;
-    min-height: 48px;
-    clip-path: inset(calc(100% - 48px) calc(50% - var(--pill) / 2) 0 round 24px);
-    transition: clip-path 0.2s var(--ease-out);
-  }
-  [open] .sheet {
-    clip-path: inset(0 0 0 round 28px);
-    transition: clip-path 0.62s var(--ease-spring);
-  }
-  /*
-   * Past its edges, where the spring goes for a moment. Round, though the cut hides its corners: of a full rectangle Safari
-   * takes it that nothing shows through, and draws black what is cut away, as soon as something in the menu moves.
-   */
-  .sheet::before {
-    content: "";
-    position: absolute;
-    inset: -24px;
-    border-radius: 52px;
-    background: var(--color-control);
-  }
-
-  .menu {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    opacity: 0;
-    transition: opacity 0.09s;
-  }
-  [open] .menu {
-    opacity: 1;
-    transition: opacity 0.22s 0.06s;
-  }
-  .name {
-    transition: opacity 0.12s 0.06s;
-  }
-  [open] .name {
-    opacity: 0;
-    transition: opacity 0.1s;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dock :global(*) {
-      transition: none !important;
-    }
-  }
-</style>

@@ -1,4 +1,5 @@
 @import "tailwindcss" source("./");
+@import "./transitions.css";
 
 /* Two of the seven sets of letters that the package has, as its `opsz.css` writes them: the other letters are the system's. */
 @font-face {
@@ -56,40 +57,12 @@
   --background-image-grain: url("./grain.svg");
   --radius-panel: 0.875rem;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --breakpoint-wide: 56.25rem;
-}
-
-/* What the styles of a component alone name: hence `static`, without which Tailwind would leave it out. */
-@theme static {
   /* It goes a little past its end, and comes back. */
-  --ease-spring: linear(
-    0,
-    0.225,
-    0.427,
-    0.597,
-    0.736,
-    0.843,
-    0.922,
-    0.978,
-    1.015,
-    1.037,
-    1.048,
-    1.051,
-    1.049,
-    1.044,
-    1.037,
-    1.03,
-    1.023,
-    1.017,
-    1.012,
-    1.008,
-    1.005,
-    1.002,
-    1.001,
-    1,
-    1
-  );
+  --ease-spring: cubic-bezier(0.25, 1.4, 0.35, 1);
+  --text-base: 0.8125rem;
+  --text-base--line-height: 1.45;
+  --text-base--letter-spacing: -0.01em;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
 /* Of a project, in the colour that stands on the mark itself: hence `inline`. */
@@ -98,86 +71,64 @@
   --shadow-mark: 0 4px 9px -1px color-mix(in oklab, var(--mark) 75%, transparent);
 }
 
-/* Each from two tones and a deep one, as light as white can still be read on them, and the hue of the light. */
+/* The colour of each project, and the one beside it in its mark, as light as white can still be read on them. */
 @layer base {
-  /* Of a page of no project. Near the tones of `HomeFolder.svelte`, and no text stands on these. */
+  /* Of a page of no project. Near the tones of `HomeFolder.svelte`, and no text stands on it. */
   :root {
-    --hue: 265;
     --mark: oklch(0.58 0.16 272);
     --mark-beside: oklch(0.6 0.16 300);
-    --mark-deep: oklch(0.5 0.16 280);
   }
   [data-colour="azure"] {
-    --hue: 250;
     --mark: oklch(0.545 0.124 240);
     --mark-beside: oklch(0.56 0.19 262);
-    --mark-deep: oklch(0.445 0.146 255);
   }
   [data-colour="rust"] {
-    --hue: 38;
     --mark: oklch(0.57 0.178 40);
     --mark-beside: oklch(0.575 0.21 26);
-    --mark-deep: oklch(0.47 0.15 30);
   }
   [data-colour="emerald"] {
-    --hue: 162;
     --mark: oklch(0.535 0.124 158);
     --mark-beside: oklch(0.54 0.098 178);
-    --mark-deep: oklch(0.435 0.092 165);
   }
   [data-colour="violet"] {
-    --hue: 304;
     --mark: oklch(0.58 0.24 300);
     --mark-beside: oklch(0.58 0.22 322);
-    --mark-deep: oklch(0.48 0.2 295);
   }
   [data-colour="ochre"] {
-    --hue: 75;
     --mark: oklch(0.555 0.116 78);
     --mark-beside: oklch(0.56 0.13 60);
-    --mark-deep: oklch(0.455 0.1 62);
   }
   [data-colour="crimson"] {
-    --hue: 12;
     --mark: oklch(0.58 0.22 10);
     --mark-beside: oklch(0.575 0.21 28);
-    --mark-deep: oklch(0.475 0.17 2);
   }
   [data-colour="teal"] {
-    --hue: 203;
     --mark: oklch(0.54 0.092 196);
     --mark-beside: oklch(0.545 0.1 222);
-    --mark-deep: oklch(0.44 0.074 205);
   }
   [data-colour="umber"] {
-    --hue: 48;
     --mark: oklch(0.555 0.06 48);
     --mark-beside: oklch(0.56 0.07 25);
-    --mark-deep: oklch(0.455 0.05 45);
   }
   [data-colour="indigo"] {
-    --hue: 278;
     --mark: oklch(0.565 0.22 272);
     --mark-beside: oklch(0.575 0.22 292);
-    --mark-deep: oklch(0.465 0.2 278);
   }
   [data-colour="moss"] {
-    --hue: 126;
     --mark: oklch(0.54 0.14 128);
     --mark-beside: oklch(0.545 0.12 112);
-    --mark-deep: oklch(0.44 0.1 135);
   }
   [data-colour="magenta"] {
-    --hue: 335;
     --mark: oklch(0.58 0.23 338);
     --mark-beside: oklch(0.58 0.22 318);
-    --mark-deep: oklch(0.48 0.18 325);
   }
   [data-colour="slate"] {
-    --hue: 260;
     --mark: oklch(0.55 0.045 250);
     --mark-beside: oklch(0.555 0.05 285);
-    --mark-deep: oklch(0.45 0.035 260);
+  }
+  :root,
+  [data-colour] {
+    --mark-deep: oklch(from var(--mark) calc(l - 0.1) calc(c * 0.8) h);
   }
 }
 
@@ -187,28 +138,6 @@
     radial-gradient(90% 90% at 12% 6% in srgb, var(--mark), transparent 62%),
     radial-gradient(90% 100% at 96% 30% in srgb, var(--mark-beside), transparent 64%),
     radial-gradient(120% 90% at 40% 110% in srgb, var(--mark-deep), transparent 72%), var(--mark);
-}
-
-/* What stands over a title, with a depth. `lean.svelte.ts` says how far it leans, and whether the pointer came to it. */
-@utility solid {
-  --lean-x: 0;
-  --lean-y: 0;
-  --open: 0;
-  position: relative;
-  width: 5.75rem;
-  height: 5.75rem;
-  margin-block: 0.25rem 1.875rem;
-  perspective: 620px;
-  /* A finger on it turns it, and neither scrolls the page nor picks its letter. */
-  touch-action: none;
-  user-select: none;
-  & > * {
-    position: absolute;
-    inset: 0;
-    transform-style: preserve-3d;
-    transform: rotateX(calc(var(--lean-y) * 1deg)) rotateY(calc(var(--lean-x) * 1deg));
-    will-change: transform;
-  }
 }
 
 /* The person's choice, or the system's where there is none. */
@@ -225,7 +154,7 @@
 
 /* The menu at the side is folded to its icons. */
 @custom-variant folded {
-  @media (width >= 56.25rem) {
+  @variant md {
     :root[data-menu="folded"] & {
       @slot;
     }
@@ -234,93 +163,44 @@
 
 /* A link in a text. */
 @utility link {
-  color: var(--color-strong);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-@utility scrollbar-none {
-  scrollbar-width: none;
+  @apply text-strong underline underline-offset-4;
 }
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    @apply scheme-light-dark;
     /* How long the circle of the theme takes. Less on a phone: it has less to go over, and the bars of Safari wait for its end. */
     --theme-takes: 0.42s;
     /* On the small dots of a phone each one of the grain is drawn on several, and is seen more. */
-    @media (width < 56.25rem) {
+    @variant max-md {
       --background-image-grain: url("./grain-faint.svg");
       --theme-takes: 0.3s;
     }
   }
   :root[data-theme="light"] {
-    color-scheme: light;
+    @apply scheme-light;
   }
   :root[data-theme="dark"] {
-    color-scheme: dark;
+    @apply scheme-dark;
   }
   body {
-    background: var(--color-ground) var(--background-image-grain);
-    color: var(--color-text);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    letter-spacing: -0.01em;
+    @apply bg-ground bg-grain text-base text-text;
   }
   h1 {
-    color: var(--color-strong);
-    font-size: 1.5625rem;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-    overflow-wrap: anywhere;
+    @apply text-2xl leading-tight font-semibold tracking-tight wrap-anywhere text-strong;
   }
   :focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+    @apply outline-2 outline-offset-2 outline-focus;
   }
   button {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
-}
-
-/* What is new lies over what was there, and a circle uncovers it, from where `uncover.ts` says. Both can be clicked through. */
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-::view-transition-new(panel) {
-  clip-path: circle(calc(var(--spread) * var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
-  animation: spread 0.62s cubic-bezier(0.3, 0.1, 0.2, 1) both;
-}
-::view-transition-new(root) {
-  /* With no slow end, for which the bars of Safari would wait, as `BarTints.svelte` says. */
-  animation: uncover var(--theme-takes) cubic-bezier(0.4, 0, 0.5, 1) both;
-}
-/*
- * How far a wave has come, from 0 to 1. The cut of the page and the coloured edge both go by it: by a clip and a transform of
- * their own, a browser would move the one on the processor and the other on the graphics card, and a slow phone show two waves.
- */
-@property --spread {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@keyframes spread {
-  to {
-    --spread: 1;
-  }
-}
-@keyframes uncover {
-  from {
-    clip-path: circle(0 at var(--wave-x) var(--wave-y));
-  }
-  to {
-    clip-path: circle(calc(var(--wave-reach) * 1px) at var(--wave-x) var(--wave-y));
+  /* Where less movement is asked for, all that changes does so at once. */
+  @variant motion-reduce {
+    *,
+    ::before,
+    ::after {
+      @apply transition-none!;
+    }
   }
 }

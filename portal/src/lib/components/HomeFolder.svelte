@@ -1,91 +1,47 @@
 <!-- The folder of the home over its title. It leans towards a pointer that is near, and opens as it comes to it. -->
 <script lang="ts">
   import GitBranch from "~icons/lucide/git-branch";
-  import { leans } from "#lib/lean.svelte.ts";
+  import Solid from "./Solid.svelte";
+
+  /** From the back: in pixels how far to the front each is, and where it goes as the folder opens; and in degrees how it lies. */
+  const SHEETS = [
+    { depth: 3, turned: 0, aside: 0, up: -12 },
+    { depth: 6, turned: 2.5, aside: 11, up: -13 },
+    { depth: 9, turned: -2.5, aside: -11, up: -11 },
+  ];
+  const MOVES = "transition-transform duration-300 ease-in-out";
 </script>
 
-<div class="solid" aria-hidden="true" {@attach leans}>
-  <div>
-    <span class="back"></span>
-    <span class="sheet" style:--up="-12px"></span>
-    <span class="sheet" style:--depth="6px" style:--turned="2.5deg" style:--aside="11px" style:--up="-13px"></span>
-    <span class="sheet" style:--depth="9px" style:--turned="-2.5deg" style:--aside="-11px" style:--up="-11px"></span>
-    <span class="front"><GitBranch class="size-8" /></span>
-  </div>
-</div>
-
-<style>
-  .back,
-  .sheet,
-  .front {
-    position: absolute;
-    transition: transform 0.34s cubic-bezier(0.3, 0, 0.1, 1);
-  }
-
-  .back {
-    inset: 14px 0 4px;
-    border-radius: 13px;
-    background:
-      radial-gradient(90% 110% at 10% 0 in srgb, oklch(0.7 0.13 265), transparent 65%),
-      radial-gradient(90% 110% at 95% 20% in srgb, oklch(0.62 0.16 300), transparent 65%), oklch(0.5 0.14 275);
-    box-shadow: 0 24px 30px -12px oklch(0.5 0.17 275 / 0.5);
-  }
-  .back::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: -8px;
-    width: 42px;
-    height: 22px;
-    border-radius: 9px 11px 0 0;
-    background: oklch(0.66 0.13 267);
-  }
-
-  .sheet {
-    inset: 10px 10px 18px;
-    border-radius: 8px;
-    background: white;
-    box-shadow:
-      0 0 0 0.5px rgb(12 14 20 / 0.2),
-      0 3px 8px -2px rgb(12 14 20 / 0.3);
-    transform: translateZ(var(--depth, 3px))
-      translate(calc(var(--open) * var(--aside, 0px)), calc(var(--open) * var(--up)))
-      rotate(calc(var(--turned, 0deg) * (1 + var(--open) * 2.6)));
-  }
-
-  /* Two lines of what is written on it. */
-  .sheet::before,
-  .sheet::after {
-    content: "";
-    position: absolute;
-    left: 9px;
-    top: 9px;
-    width: 26px;
-    height: 4px;
-    background: rgb(12 14 20 / 0.18);
-  }
-  .sheet::after {
-    top: 17px;
-    width: 42px;
-    background: rgb(12 14 20 / 0.1);
-  }
-
-  .front {
-    inset: 32px -1px 2px;
-    display: grid;
-    place-items: center;
-    border-radius: 13px;
-    color: white;
-    background: radial-gradient(160% 130% at 50% 0 in srgb, oklch(0.66 0.14 272 / 0.86), oklch(0.53 0.17 280 / 0.94));
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32);
-    transform: translateZ(14px) rotateX(calc(var(--open) * -24deg));
-    transform-origin: 50% 100%;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .back,
-    .sheet,
-    .front {
-      transition: none;
-    }
-  }
-</style>
+<Solid>
+  <span
+    class={[
+      "absolute inset-x-0 top-3.5 bottom-1 rounded-xl bg-[oklch(0.5_0.14_275)] shadow-[0_24px_30px_-12px_oklch(0.5_0.17_275/0.5)]",
+      "bg-[radial-gradient(90%_110%_at_10%_0_in_srgb,oklch(0.7_0.13_265),transparent_65%),radial-gradient(90%_110%_at_95%_20%_in_srgb,oklch(0.62_0.16_300),transparent_65%)]",
+      "before:absolute before:-top-2 before:left-0 before:h-5.5 before:w-10.5 before:rounded-t-lg before:bg-[oklch(0.66_0.13_267)]",
+    ]}
+  ></span>
+  {#each SHEETS as { depth, turned, aside, up } (depth)}
+    <!-- With two lines of what is written on it. -->
+    <span
+      class={[
+        "absolute inset-x-2.5 top-2.5 bottom-4.5 rounded-lg bg-on-mark",
+        "shadow-[0_0_0_0.5px_rgb(12_14_20/0.2),0_3px_8px_-2px_rgb(12_14_20/0.3)]",
+        "before:absolute before:top-2 before:left-2 before:h-1 before:w-6.5 before:bg-[rgb(12_14_20/0.18)]",
+        "after:absolute after:top-4 after:left-2 after:h-1 after:w-10.5 after:bg-[rgb(12_14_20/0.1)]",
+        MOVES,
+      ]}
+      style:translate="calc(var(--open) * {aside}px) calc(var(--open) * {up}px) {depth}px"
+      style:rotate="calc({turned}deg * (1 + var(--open) * 2.6))"
+    ></span>
+  {/each}
+  <span
+    class={[
+      "absolute -inset-x-px top-8 bottom-0.5 grid origin-bottom translate-z-3.5 rotate-x-[calc(var(--open)*-24deg)] place-items-center",
+      "rounded-xl text-on-mark inset-ring inset-ring-on-mark/30",
+      "bg-radial-[160%_130%_at_50%_0_in_srgb] from-[oklch(0.66_0.14_272/0.86)] to-[oklch(0.53_0.17_280/0.94)]",
+      MOVES,
+    ]}
+  >
+    <GitBranch class="size-8" />
+  </span>
+</Solid>

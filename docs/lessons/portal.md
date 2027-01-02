@@ -58,4 +58,4 @@
 
 - Symptom: a part that only had `duration-700` of Tailwind 4.3.5 moved, also as the pointer left it and where less movement was asked for.
 - Cause: the browser's own `transition-property` is `all`, so a duration alone is a transition of everything; `motion-reduce:transition-none` on the element does not reach its `::after`.
-- Do: put `transition-*`, `duration-*` and `ease-*` under the same variants, as `motion-safe:group-hover:after:`. The test that reads every computed transition with less movement finds the rest.
+- Do: put `transition-*`, `duration-*` and `ease-*` under the same variants, as `group-hover:after:`. Less movement is one rule of `src/app.css`, which reaches `::before` and `::after` too. The test that reads every computed transition with less movement finds the rest.

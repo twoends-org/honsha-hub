@@ -7,8 +7,8 @@ export const MENU_COOKIE = "honsha-menu";
 
 export const foldIn = (held: string | undefined): "folded" | "" => (held === "folded" ? held : "");
 
-/** Where the menu is at the side. The width is `wide`'s, of `app.css`. */
-export const isWide = (): boolean => matchMedia("(width >= 56.25rem)").matches;
+/** Where the menu is at the side. The width is Tailwind's `md`, which a script cannot name. */
+export const isWide = (): boolean => matchMedia("(width >= 48rem)").matches;
 
 export const isFolded = (): boolean => document.documentElement.dataset.menu === "folded" && isWide();
 

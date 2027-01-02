@@ -5,10 +5,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../app.css";
-import { type Standing, withColours } from "#lib/project.ts";
+import type { Colour, Standing } from "#lib/project.ts";
 import Frame from "./Frame.svelte";
 
 const children = createRawSnippet(() => ({ render: () => "<p>the page</p>" }));
+const colour: Colour = "azure";
 const props = {
   followed: { projects: [], home: { name: "my-home", standing: "good" as const } },
   open: { route: "/" },
@@ -28,7 +29,7 @@ beforeEach(async () => {
 /** The links of the menu, on a window that has it at its side. */
 async function linksOf(standings: Standing[], open: { route: string | null; project?: string } = { route: "/" }) {
   await page.viewport(1200, 700);
-  const projects = withColours(standings.map((standing, at) => ({ name: `shop-${at}`, standing })));
+  const projects = standings.map((standing, at) => ({ name: `shop-${at}`, colour, standing }));
   await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing: "due" } }, open });
   return page.getByRole("navigation", { name: "Portal" }).getByRole("link");
 }
@@ -94,7 +95,7 @@ test.for<[{ route: string | null; project?: string }, string[]]>([
 
 test("a name with signs that an address has for itself leads to its own page, where its entry is marked", async () => {
   await page.viewport(1200, 700);
-  const projects = withColours([{ name: "a#b?c d", standing: "good" }]);
+  const projects = [{ name: "a#b?c d", colour, standing: "good" as const }];
   const open = { route: "/projects/[name]", project: "a#b?c d" };
   await render(Frame, { ...props, followed: { ...props.followed, projects }, open });
   const link = page.getByRole("link", { name: "a#b?c d" });
@@ -142,7 +143,7 @@ test.for<[{ route: string | null; project?: string }, Standing[], Standing, stri
 ])(
   "the pill says which page is open and how this one stands, and nothing of the others: %j",
   async ([open, all, standing, name]) => {
-    const projects = withColours(all.map((one, at) => ({ name: `shop-${at}`, standing: one })));
+    const projects = all.map((one, at) => ({ name: `shop-${at}`, colour, standing: one }));
     await render(Frame, { ...props, followed: { projects, home: { name: "my-home", standing } }, open });
     await expect.element(button).toHaveAccessibleName(name);
   },
@@ -151,7 +152,7 @@ test.for<[{ route: string | null; project?: string }, Standing[], Standing, stri
 test("the menu closes as a page is chosen, and stays as it is clicked where nothing is", async () => {
   await render(Frame, props);
   await button.click();
-  await drawer.getByText("Projects").click();
+  await drawer.getByRole("heading", { name: "Projects" }).click();
   await expect.element(drawer).toBeVisible();
   // What the choice leads to is SvelteKit's, which is not here.
   document.addEventListener("click", (event) => event.preventDefault(), { once: true });
@@ -187,7 +188,7 @@ test("the icon turns the theme and keeps the choice, and turns it back to the sy
 
 /** The part of the menu that the box of the chosen entry shows, from its top, or null where there is no box. */
 function boxOf(menu: Element): { top: number; bottom: number } | null {
-  const ink = menu.querySelector(".ink");
+  const ink = menu.querySelector(":scope > [aria-hidden]:last-child");
   if (ink === null) return null;
   const [, top, rest] = /^inset\((\d+)px \d+px calc\(100% - (\d+)px\) /.exec(getComputedStyle(ink).clipPath) ?? [];
   return { top: Number(top), bottom: Number(rest) };
@@ -196,7 +197,7 @@ function boxOf(menu: Element): { top: number; bottom: number } | null {
 test.for(["", "folded"])("the box stands on the entry of the open page, whichever this is: menu %j", async (menu) => {
   document.documentElement.dataset.menu = menu;
   await page.viewport(1200, 700);
-  const projects = withColours(["shop-0", "shop-1", "shop-2"].map((name) => ({ name, standing: "good" })));
+  const projects = ["shop-0", "shop-1", "shop-2"].map((name) => ({ name, colour, standing: "good" as const }));
   const followed = { projects, home: { name: "my-home", standing: "due" as const } };
   const { rerender } = await render(Frame, { ...props, followed });
   const nav = page.getByRole("navigation", { name: "Portal" }).element();

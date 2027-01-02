@@ -44,24 +44,21 @@
 {#if page.current}<BarTints />{/if}
 <div
   class={[
-    "wide:grid wide:grid-cols-[14.75rem_minmax(0,1fr)] folded:grid-cols-[3.25rem_minmax(0,1fr)]",
-    "transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none",
+    "md:grid md:grid-cols-[14.75rem_minmax(0,1fr)] folded:grid-cols-[3.25rem_minmax(0,1fr)]",
+    "transition-[grid-template-columns] duration-300 ease-out",
   ]}
 >
-  <div
-    bind:this={side}
-    class="sticky top-0 z-1 hidden h-dvh scrollbar-none overflow-x-hidden overflow-y-auto wide:block"
-  >
+  <div bind:this={side} class="sticky top-0 z-1 hidden h-dvh scrollbar-none overflow-x-hidden overflow-y-auto md:block">
     <Menu {followed} {open} />
   </div>
-  <div class="p-2 wide:pl-0">
+  <div class="p-2 md:pl-0">
     <Panel {colour}>
       <!-- Where the page is: a screen reader has it from the heading, and a phone in its pill. -->
-      <div class="hidden h-12 items-center gap-2 border-b border-line-soft px-5 wide:flex" aria-hidden="true">
+      <div class="hidden h-12 items-center gap-2 border-b border-line-soft px-5 md:flex" aria-hidden="true">
         <EntryIcon icon={here.icon} />
         <span class="truncate font-medium text-strong">{here.label}</span>
       </div>
-      <div class="mx-auto max-w-270 px-4 pt-6 pb-24 wide:px-10 wide:pt-11 wide:pb-14">{@render children()}</div>
+      <div class="mx-auto max-w-270 px-4 pt-6 pb-24 md:px-10 md:pt-11 md:pb-14">{@render children()}</div>
     </Panel>
   </div>
 </div>

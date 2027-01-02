@@ -41,7 +41,7 @@ function contrastWithWhite(dot: Dot): number {
 
 const draw = async (colour: Colour, large: boolean): Promise<HTMLElement> => {
   const { container } = await render(large ? Slab : Mark, { name: "Atlas", colour });
-  const drawn = container.querySelector<HTMLElement>(large ? ".face" : "span");
+  const drawn = container.querySelector<HTMLElement>(".bg-mark");
   if (drawn === null) throw new Error("the mark is not there");
   return drawn;
 };
@@ -76,7 +76,7 @@ test("no colour looks as another", async () => {
 
 test("a solid leans towards the pointer, the most at its edge, and no more the further this goes", async () => {
   const { container } = await render(Slab, { name: "Atlas", colour: "azure" });
-  const solid = container.querySelector<HTMLElement>(".solid");
+  const solid = container.firstElementChild;
   if (solid === null) throw new Error("the solid is not there");
   const { left, top, width, height } = solid.getBoundingClientRect();
   const values = (): number[] =>
@@ -107,7 +107,7 @@ test("a solid leans towards the pointer, the most at its edge, and no more the f
 
 test("the folder of the home is whole: its back, three sheets and its front, with the sign of git", async () => {
   const { container } = await render(HomeFolder);
-  const parts = [...container.querySelectorAll<HTMLElement>(".solid > * > *")];
+  const parts = [...container.querySelectorAll<HTMLElement>(":scope > * > * > *")];
   expect(parts.map(({ offsetWidth, offsetHeight }) => [offsetWidth, offsetHeight])).toEqual([
     [92, 74],
     [72, 64],

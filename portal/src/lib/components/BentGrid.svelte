@@ -100,6 +100,6 @@
   bind:this={canvas}
   bind:clientWidth={width}
   bind:clientHeight={height}
-  class="absolute inset-0 -z-1 size-full rounded-panel wide:top-12 wide:h-[calc(100%-3rem)] wide:rounded-t-none"
+  class="absolute inset-0 -z-1 size-full rounded-panel md:top-12 md:h-[calc(100%-3rem)] md:rounded-t-none"
   aria-hidden="true"
 ></canvas>

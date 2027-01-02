@@ -42,8 +42,13 @@ mark alone, all three of them in each part that is seen. In the menu the box of 
 On the same day, after a look at the code, before the merge:
 
 - The line over a page, its name in the tab and its margins are the frame's, which takes them from the open entry of the menu. A page holds its content alone. Where there is no such page the line and the tab say "Error 404".
-- Looks are written with Tailwind and its own values, the nearest one where none is the same. A name in the theme and styles by hand are for where they are strictly needed.
+- Looks are written with Tailwind and its own values, the nearest one where none is the same. A name in the theme and styles by hand are for where they are strictly needed. No component has a `<style>`, and the styles that stay use `@apply` where Tailwind has a class.
+- A `style:` in a component holds what is worked out from data alone.
+- What one part of the app alone uses stands in a folder of that part; what may be used anywhere stands beside it.
 - The code is made simpler wherever it can be. The icon of the page stays in the layout, where it may change one day.
+- The colour of a project is an attribute of its own, which stays as other projects come and go, and is not worked out by the app. Where it is kept, and who gives a new project its first one, is of the work on the real data.
+- The widths at which the frame changes are Tailwind's, and `src/app.css` holds no more than is needed.
+- The tooltip stays the app's own. Bits UI comes in with the first component whose behaviour is hard to get right, and the tooltip is weighed again then.
 
 It also brings the files of the baseline `sveltekit-3` in `portal/` level with the home's, which changed on the same day.
 
@@ -76,7 +81,7 @@ Out:
    no such page, with the status 404.
 3. The portal follows the light or dark of the system until the person changes it by the icon in the menu. The choice then holds on the next pages and after a restart
    at another port, and the page comes from the server in the chosen theme already.
-4. On a window narrower than 900 pixels a pill at the bottom says which page is open, and stretches into the menu. This closes by Esc, by a click beside it and by a choice, and the focus goes back to
+4. On a window narrower than 768 pixels a pill at the bottom says which page is open, and stretches into the menu. This closes by Esc, by a click beside it and by a choice, and the focus goes back to
    the pill where no page was chosen. It stays inside the window, and scrolls where this is too low. No page scrolls sideways at 360 pixels. The pill has the sign, with its words, that the entry of the open page has in the menu (the person's decision of 2027-01-01).
 5. All of it can be done by keyboard, with a focus that is seen, and the first stop of the Tab leads past the menu to the content.
 6. The text is in Inter, from a file of the app, for Latin letters; the letters that this file lacks are of the system. Nothing is asked of another address.
@@ -84,12 +89,12 @@ Out:
 8. Each file of the baselines `typescript-7` and `sveltekit-3` in `portal/` is as the home holds it, but for the two exceptions at the end of `portal/pnpm-workspace.yaml`, which
    stay until the next change of the packages. The home is outside the repository: the Outcome says when they were compared, and with which commit of it.
 9. The coverage report that `honsha.json` names holds the lines of `portal/src/` too.
-10. From 900 pixels on, the menu folds to its icons and opens again, by its button and by Ctrl+B, or Cmd+B on a Mac. The choice holds as the one of the theme does, and the page comes from the server folded already. Folded, each
+10. From 768 pixels on, the menu folds to its icons and opens again, by its button and by Ctrl+B, or Cmd+B on a Mac. The choice holds as the one of the theme does, and the page comes from the server folded already. Folded, each
     entry says its name, and how it stands, in a tooltip, for the pointer and for the focus of the keyboard; the buttons of the theme and of the fold have one in both states. Esc takes a tooltip away.
 11. A page that is chosen opens by a wave from the point of the click, or from the entry where it was chosen by keyboard; back and forward show it at once, with no wave. A choice made while a wave runs is not lost: the page
     chosen last is the one that stays. On a phone the menu starts to close at the touch, and the wave is not covered by it.
 12. Where the system asks for less movement, the page, the menu and the theme change at once, and nothing leans.
-13. Among the first twelve projects no two have the same colour, and one that is added at the end of the list changes no other's. The initial has a contrast of at least 4.5 to 1 on every part of its mark.
+13. A project has the colour that its data say, one of twelve, and no two of these look alike (the person's decision of 2027-01-02). The initial has a contrast of at least 4.5 to 1 on every part of its mark.
 14. The name of the portal leads to the overview. What says where a page is names that page alone, and is the same in the line over it and in the tab: of an address that there is no page of, "Error 404".
 15. With nobody touching it the page does no work: nothing is animated and no frame is asked for. What moves changes only where a thing is, how large, how clear or how it is cut, and never the size or the place of what is around it, but for the
     menu as it folds. Nothing shifts as a page loads.
@@ -133,7 +138,7 @@ What was decided on 2027-01-01 is done by the steps from here on. Each ends with
 How each is written: what follows from something is a `$derived`; an `$effect` only where no event, `{@attach}` or `<svelte:window>` does; what lets an element lean, or gives it a tooltip, is an attachment; what the server can know, as a folded menu, it writes, so that nothing
 jumps when the scripts start; and a style that CSS can hold has no script.
 
-12. **What the guides ask and the app lacks**: `data-sveltekit-preload-data="hover"` on `<body>`, and in `hooks.server.ts` the `preload` of the file of the Latin letters. Then what the app weighs and takes is measured, on the build, for the steps that follow to be held against: on
+12. **What the guides ask and the app lacks**: `data-sveltekit-preload-data="hover"` on `<body>`, and a `preload` of the file of the Latin letters, in `hooks.server.ts` first and by step 19 in the layout. Then what the app weighs and takes is measured, on the build, for the steps that follow to be held against: on
     2027-01-01 a page brings 48 KB of scripts and 4 KB of styles, compressed.
     **How a page opens.** SvelteKit's `onNavigate` and the browser's own view transitions: the new page is uncovered by a circle that grows from the click, with a ring in its colour before it. First of all it is proved on the built
     app that the menu goes on moving and can be clicked meanwhile, that the pill stays above, and that the policy refuses nothing. Where one of these fails, the two pages are held one over the other as on the trial, and the person hears it before
@@ -145,14 +150,14 @@ jumps when the scripts start; and a style that CSS can hold has no script.
 13. **The ground and the buttons.** A light that comes after the pointer on the panel, by a `Spring`, painted once and then only moved; and a grain that is hardly seen, fainter on a phone (the person's decision of 2027-01-02), in the ground itself and not laid over the page, from a small file of the app, since the policy refuses an image written in the style. Nothing blurs what is behind it. The round button goes in as it is pressed.
     The theme turns by a circle from its button, which ends sooner on a phone, and the bars of Safari begin to change as it ends. Its icon is Lucide's sun or moon.
 14. **The marks.** Twelve colours chosen by hand, by name in `src/app.css`. A function of `src/lib/project.ts` gives one to each project: the one that its name points to or, where a project before it in the list has that, the next one free; after twelve they begin
-    again. Small, in the menu, the mark stands still also as its entry is pointed at (the person's decision of 2027-01-01, once they had it in the app); large, over the title, it is a solid with a depth. The home has its folder, with Lucide's `git-branch`, whose sheets come out as the pointer comes to it. One attachment lets either lean while the pointer is within 170 pixels, and listens to it only there and where the page has such a mark.
+    again. Step 19 takes that function away. Small, in the menu, the mark stands still also as its entry is pointed at (the person's decision of 2027-01-01, once they had it in the app); large, over the title, it is a solid with a depth. The home has its folder, with Lucide's `git-branch`, whose sheets come out as the pointer comes to it. One attachment lets either lean while the pointer is within 170 pixels, and listens to it only there and where the page has such a mark.
 15. **The menu at the side.** The name leads to the overview, and a shine passes over its sign as it is pointed at. Each icon has the same room above, below and at its left, and the entries stand 4 pixels apart. The chosen entry has its colours from the server already; as another is chosen, its box slides there, and the words that it
     passes turn to its colours. The entry that is pointed at has a fainter box, which slides too, and its mark a glow; the two buttons under the entries slide to their new places as the menu folds (the person's decisions of 2027-01-02). It folds, by its button and by the keyboard, with a badge on a mark for how a project stands; a cookie that holds one word keeps it folded, for the reason that the theme has one. The tooltip is one for the whole menu:
     it holds a line of words and nothing to press, so it needs no package.
 16. **The menu of a phone.** The bar goes. The pill opens the `<dialog>`, which grows from its place and size and goes back there; the radius of what is inside is the one outside less the room between. It has the badge of the page that is open, the same sign that its entry has in the menu.
 17. **The heads and the page of no address.** `underOverview` goes, and the overview has its title alone. The line that says where a page is names that page, and a phone has it in its pill alone. Over the title of a page that is not there stands its number, and behind its words a grid that bends under the pointer or a finger, drawn past the edges, and again only as it moves.
 18. **The documents again**, with the rule on the components: of its own, made when the first use is there, each one that behaves in some way with its tests, the keyboard and a screen reader among them; ideas from anywhere, and code only where its licence allows it and with its source named.
-19. **The code made simpler** (the person's decision of 2027-01-02). `PageHead.svelte` goes: `Frame.svelte` writes the line over a page, its title and its margins from the open entry, which `entryOf` of `src/lib/entries.ts` finds for it and for the pill. The styles by hand that Tailwind has classes for go, and so do the values by hand that one of its own is near to. What is seen stays, but for the few sizes that take the nearest value.
+19. **The code made simpler** (the person's decision of 2027-01-02). `PageHead.svelte` goes: `Frame.svelte` writes the line over a page, its title and its margins from the open entry, which `entryOf` of `src/lib/entries.ts` finds for it and for the pill. The styles by hand that Tailwind has classes for go, and so do the values by hand that one of its own is near to. The colour of a project comes with its data. The width of the menu at the side is Tailwind's `md`. The layout asks for the Latin letters by a line of its own; the solids share `Solid.svelte`; and of a colour two tones are written, from which the third and the light are made. No component keeps a `<style>`: what is of the browser's own transitions stands in `src/transitions.css`, one rule in `src/app.css` holds less movement, and both use `@apply` where Tailwind has a class. `Menu.svelte` writes its entries once and draws them twice, the second time in the box of the chosen one. What the frame alone uses goes in `src/lib/components/frame/`. What is seen stays, but for the few sizes that take the nearest value.
 
 **Packages**, all for development in `portal/package.json`, each at least seven days old on the day that it comes in, with no install script of its own:
 
@@ -189,7 +194,7 @@ They take the place of the list of the work 0009. Each is designed with the pers
 
 1. The page of a project: how it stands, what it asks, what is not known or failed and why, its last changes, when each was read, and its real icon, from which the wave may take its colour.
 2. The overview, which sums up everything, the projects among it, and is no list to choose one from: what it shows is decided then, with the search, and the page with nothing to show or that cannot be read.
-3. The real data behind the portal's server, and the form by which a module offers a section. What the app then reads of the rest of the plugin is named in its job of the pipeline too, which looks at `portal/` alone today.
+3. The real data behind the portal's server, and the form by which a module offers a section. The colour of each project comes with them: `projects.json` of the home may keep it, and `projects add` give a new one the first that is free. What the app then reads of the rest of the plugin is named in its job of the pipeline too, which looks at `portal/` alone today.
 4. The change of place, with which the entry 0024 is done.
 
 Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
@@ -197,7 +202,7 @@ Writes: portal/, dev/, honsha.json, docs/, .github/workflows/check.yml
 Approved: the whole plan, with the files of the baseline brought level, 2026-12-31. Later on the same day: the work ends now, with a version of Inter that is not the last one and is
 brought up to date once it can be; so the two exceptions stay for the change that does it. After the
 first close, on the same day: the person looks at the parts of the frame one by one before the merge, and steps 9 and 10 are what was decided there. Steps 12 to 18, with the
-Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected. On 2027-01-02, after the work was closed and before the merge: step 19, for which it was opened again.
+Intent, the Scope and the criteria as they now are: 2027-01-01. On the same day, once the wave was seen in the app: its edge fades before the end, and the tests run in Firefox and in WebKit too, in the pipeline only where the app or the pipeline changed. On 2027-01-02, after three rounds of the review in a row that failed: the work goes on as it is, with what the last one found corrected. On 2027-01-02, after the work was closed and before the merge: step 19, for which it was opened again, with the criteria 4, 10 and 13 as they now are.
 
 ## Outcome
 
@@ -209,7 +214,7 @@ head alone; a page for an address that there is none of, with a grid that bends 
 
 The components are all the app's own. No package came in for what was decided on 2027-01-01, and `portal/package.json` gains one script, `browsers`, which brings Firefox and WebKit.
 
-Of the values by hand that gave way to the nearest of Tailwind's, these are seen: the initial on a small mark is 12 pixels and not 10.5, the number over a page that is not there 96 and not 88, and the name of the portal on a phone 14 and not 15. Pictures of every page, in light and dark and on both widths, were held against those of before: what else differs is the round of a corner, by a pixel or two, and how long a change takes, by a few hundredths of a second.
+Of the values by hand that gave way to the nearest of Tailwind's, these are seen: the initial on a small mark is 12 pixels and not 10.5, the number over a page that is not there 96 and not 88, the name of the portal on a phone 14 and not 15, a title 24 and not 25, and the initial over it 36 and not 40. The menu stands at the side from 768 pixels on and not from 900. Pictures of every page, in light and dark and on both widths, were held against those of before: what else differs is the round of a corner, by a pixel or two, and how long a change takes, by a few hundredths of a second.
 
 The coverage counts the app's own code too: `dev/coverage.ts`, the last command of `verify`, adds the app's report to the root's.
 
@@ -217,8 +222,8 @@ The coverage counts the app's own code too: `dev/coverage.ts`, the last command 
 
 | What                                                         | Before  | Now     |
 | ------------------------------------------------------------ | ------- | ------- |
-| Scripts that a page brings, compressed                       | 46.7 KB | 53.8 KB |
-| Styles, compressed                                           | 4.0 KB  | 9.0 KB  |
+| Scripts that a page brings, compressed                       | 46.7 KB | 54.4 KB |
+| Styles, compressed                                           | 4.0 KB  | 10.1 KB |
 | First paint                                                  | 364 ms  | 304 ms  |
 | Slowest frame as the first page is chosen                    | 6 ms    | 33 ms   |
 | Slowest frame as the next one is                             | 7 ms    | 17 ms   |
