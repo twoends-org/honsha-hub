@@ -1258,50 +1258,108 @@ test("the entry that is pointed at has a box, which comes there at once and slid
   expect(await slidOf(page)).toBeUndefined();
 });
 
-test("the box goes and the glow comes at once where less movement is asked for", async ({ page }) => {
+/** What would move by a style as soon as something changes, each part named by its tag and its classes. */
+const readyToMove = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("body *")].flatMap((part) =>
+      ["", "::before", "::after"]
+        .filter((pseudo) => {
+          const { transitionProperty, transitionDuration, animationName } = getComputedStyle(part, pseudo);
+          return animationName !== "none" || (transitionProperty !== "none" && /[1-9]/.test(transitionDuration));
+        })
+        .map((pseudo) => `${part.localName}.${part.getAttribute("class") ?? ""}${pseudo}`),
+    ),
+  );
+
+for (const address of ["/", "/home", "/projects/Birch", "/another"])
+  test(`nothing is ready to move where less movement is asked for: ${address}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(address);
+    await started(page);
+    await expect(page.locator(".light")).toBeAttached();
+    await page.getByRole("button", { name: "Fold or open the menu" }).hover();
+    await expect(page.locator(".tip")).toBeVisible();
+    expect(await readyToMove(page)).toEqual([]);
+    await page.getByRole("link", { name: "Dune" }).hover();
+    await expect(page.locator(".over")).toBeAttached();
+    expect(await readyToMove(page)).toEqual([]);
+    // The shine over the sign of the portal is there for who points at it alone.
+    await page.getByRole("link", { name: "Honsha" }).hover();
+    expect(await readyToMove(page)).toEqual([]);
+    await page.setViewportSize(PHONE);
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    expect(await readyToMove(page)).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    expect(await readyToMove(page)).not.toEqual([]);
+  });
+
+test("the box of the pointer and the tooltip go at once where less movement is asked for", async ({ page }) => {
   await page.goto("/");
   await started(page);
-  const entry = page.getByRole("link", { name: "Dune" });
-  const fading = async (): Promise<{ glow: boolean; box: boolean }> => {
-    const glow = entry.evaluate(
-      (link) =>
-        new Promise<boolean>((done) => {
-          link.addEventListener("transitionrun", () => done(true), { once: true });
-          link.addEventListener("pointerenter", () => setTimeout(() => done(false), 200), { once: true });
-        }),
-    );
+  const areThereStill = async (): Promise<boolean[]> => {
+    await page.getByRole("button", { name: "Fold or open the menu" }).hover();
+    await expect(page.locator(".tip")).toBeVisible();
+    const tip = await page.evaluate(async () => {
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await new Promise((done) => setTimeout(done));
+      return document.querySelector(".tip") !== null;
+    });
+    const entry = page.getByRole("link", { name: "Dune" });
     await entry.hover();
     await expect(page.locator(".over")).toBeAttached();
-    const box = entry.evaluate(async (link) => {
+    const box = await entry.evaluate(async (link) => {
       link.closest("ul")?.dispatchEvent(new PointerEvent("pointerleave"));
       await new Promise((done) => setTimeout(done));
       return document.querySelector(".over") !== null;
     });
-    const both = { glow: await glow, box: await box };
-    await page.mouse.move(900, 600);
-    await expect.poll(() => moving(page)).toBe(0);
-    return both;
+    await expect(page.locator(".over, .tip")).toHaveCount(0);
+    return [tip, box];
   };
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await fading()).toEqual({ glow: false, box: false });
+  expect(await areThereStill()).toEqual([false, false]);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  expect(await fading()).toEqual({ glow: true, box: true });
+  expect(await areThereStill()).toEqual([true, true]);
 });
 
-test("an entry has no box under a finger", async ({ page }) => {
+/** Longer than a tooltip waits before it comes. */
+const wouldHaveCome = (page: Page): Promise<void> => page.evaluate(() => new Promise((done) => setTimeout(done, 450)));
+
+test("an entry has neither a box nor a tooltip under a finger", async ({ page }) => {
   await page.goto("/");
   await started(page);
+  await page.keyboard.press("Control+b");
   const comeWith = (pointerType: string): Promise<void> =>
-    page
-      .getByRole("link", { name: "Dune" })
-      .evaluate(
-        (link, type) => void link.dispatchEvent(new PointerEvent("pointerenter", { pointerType: type })),
-        pointerType,
-      );
+    page.getByRole("link", { name: "Dune" }).evaluate((link, type) => {
+      link.dispatchEvent(new PointerEvent("pointerenter", { pointerType: type }));
+    }, pointerType);
   await comeWith("touch");
-  expect(await boxed(page)).toBeNull();
+  await wouldHaveCome(page);
+  await expect(page.locator(".over, .tip")).toHaveCount(0);
   await comeWith("mouse");
-  expect(await boxed(page)).toBe("Dune");
+  await expect(page.locator(".over, .tip")).toHaveCount(2);
+});
+
+test("the menu of a phone, where every word stands, has no tooltip", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Change between light and dark" }).hover();
+  await wouldHaveCome(page);
+  await expect(page.locator(".tip")).toHaveCount(0);
+});
+
+test("a shine passes over the sign of the portal as it is pointed at", async ({ page }) => {
+  await page.goto("/");
+  await started(page);
+  const sign = page.getByRole("link", { name: "Honsha" });
+  const shineAt = (): Promise<number> =>
+    sign.locator(".seal").evaluate((seal) => new DOMMatrix(getComputedStyle(seal, "::after").transform).e);
+  expect(await shineAt()).toBe(0);
+  await sign.hover();
+  await expect.poll(shineAt).toBe(44);
 });
 
 for (const { name, where } of [

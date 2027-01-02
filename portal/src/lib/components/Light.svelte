@@ -40,4 +40,9 @@
       opacity: 0;
     }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .light {
+      transition: none;
+    }
+  }
 </style>

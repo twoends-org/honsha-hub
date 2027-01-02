@@ -81,4 +81,11 @@
     transform: translateZ(14px) rotateX(calc(var(--open) * -24deg));
     transform-origin: 50% 100%;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .back,
+    .sheet,
+    .front {
+      transition: none;
+    }
+  }
 </style>
