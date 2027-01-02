@@ -27,7 +27,7 @@
   function topOf(there: string | undefined): string | null {
     const place = [...own, ...projects].findIndex(({ to }) => to === there);
     if (place === -1) return null;
-    return `calc(var(--first) + ${place} * (var(--tall) + 4px) + ${place < own.length ? 0 : 1} * (var(--heading) - 4px))`;
+    return `calc(var(--first) + ${place} * (var(--tall) + var(--gap)) + ${place < own.length ? 0 : 1} * (var(--heading) - var(--gap)))`;
   }
   const topOfOpen = $derived(topOf(path));
   const topOfPointed = $derived(topOf(pointed));
@@ -58,7 +58,8 @@
 
 <!-- Drawn twice: as what the menu leads to, and once more in the box of the chosen entry. -->
 {#snippet entries(isInBox: boolean)}
-  {#each [own, projects] as group (group)}
+  <!-- By which of the two it is: the lists themselves are new ones each time that the data come. -->
+  {#each [own, projects] as group (group === projects)}
     {#if group === projects}
       <h2
         class={[
@@ -70,7 +71,7 @@
         <span class={WORD}>Projects</span>
       </h2>
     {/if}
-    <ul class="grid grid-cols-1 gap-1" onpointerleave={() => (pointed = undefined)}>
+    <ul class="grid grid-cols-1 gap-(--gap)" onpointerleave={() => (pointed = undefined)}>
       {#each group as { to, label, standing, icon } (to)}
         <li>
           <!-- One mark alone glows: each that does is drawn by itself, also where the box covers it or cuts it away. -->
@@ -104,7 +105,7 @@
     // On a phone an entry is as tall as a finger needs, and its corners are those of the menu less the room around it.
     "[--room:0.5rem] [--round:1.25rem] [--tall:2.75rem] md:[--room:0.625rem] md:[--round:0.75rem] md:[--tall:2rem]",
     // The first entry begins under the name of the portal.
-    "[--first:3.5rem] [--heading:2.625rem]",
+    "[--first:3.5rem] [--gap:0.25rem] [--heading:2.625rem]",
   ]}
 >
   {#if topOfPointed !== null}

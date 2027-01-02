@@ -12,8 +12,8 @@ export const middleOf = ({ left, top, right, bottom }: Box): Point => ({
   y: (top + bottom) / 2,
 });
 
-/** How tall the pill is, in pixels: `Dock.svelte` draws it. */
-const PILL = 48;
+/** From the bottom of the pill to its middle, by the size of the letters of the page: `Dock.svelte` draws it. */
+const HALF_OF_PILL = 1.5;
 /** Past the last corner, where the coloured edge of the wave goes out of sight. */
 const EDGE = 60;
 
@@ -26,7 +26,8 @@ export function chosenAt(event: MouseEvent): Point {
   const over = target instanceof Element ? target.closest("dialog") : null;
   if (over !== null) {
     const { left, right, bottom } = over.getBoundingClientRect();
-    return { x: (left + right) / 2, y: bottom - PILL / 2 };
+    const letters = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return { x: (left + right) / 2, y: bottom - HALF_OF_PILL * letters };
   }
   const pointed = event instanceof PointerEvent && event.pointerType !== "";
   const link = !pointed && target instanceof Element ? target.closest("a") : null;

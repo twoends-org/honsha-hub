@@ -74,12 +74,12 @@
       {#key wave}
         <span
           class={[
-            "absolute size-160 rounded-full will-change-[scale,opacity]",
+            "absolute size-[calc(2*var(--half))] rounded-full will-change-[scale,opacity] [--half:320px]",
             "bg-[repeating-conic-gradient(in_srgb,var(--mark)_0deg_15deg,var(--mark-beside)_45deg_60deg,var(--mark-deep)_90deg,var(--mark)_120deg)]",
             "mask-[radial-gradient(closest-side,transparent_86%,#000_96%,transparent)]",
             wave === null
               ? "top-0 left-0"
-              : "top-(--wave-y) left-(--wave-x) -mt-80 -ml-80 scale-[calc(var(--spread)*var(--wave-reach)/320)] animate-wave",
+              : "top-(--wave-y) left-(--wave-x) -mt-(--half) -ml-(--half) scale-[calc(var(--spread)*var(--wave-reach)/320)] animate-wave",
           ]}
         ></span>
       {/key}

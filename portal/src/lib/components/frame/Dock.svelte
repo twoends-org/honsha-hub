@@ -88,7 +88,7 @@
     type="button"
     class={[
       NAME,
-      "pointer-events-auto absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 touch-manipulation",
+      "pointer-events-auto absolute bottom-3.5 left-1/2 max-w-[calc(100%-1.25rem)] -translate-x-1/2 touch-manipulation",
       "rounded-3xl border-line bg-control bg-clip-padding",
       "transition-transform duration-200 ease-out active:scale-95",
       // Its shadow comes a moment after the page, whose first painting it would hold up.
@@ -110,7 +110,7 @@
   <dialog
     bind:this={menu}
     class={[
-      "invisible fixed inset-x-0 top-auto bottom-3.5 mx-auto flex max-h-[calc(100dvh-1.75rem)] w-85 max-w-[calc(100%-20px)]",
+      "invisible fixed inset-x-0 top-auto bottom-3.5 mx-auto flex max-h-[calc(100dvh-1.75rem)] w-85 max-w-[calc(100%-1.25rem)]",
       "overflow-visible bg-transparent text-inherit outline-none backdrop:bg-transparent",
       "transition-[visibility] delay-200 duration-0 open:pointer-events-auto open:visible open:delay-0",
     ]}
@@ -121,7 +121,7 @@
     {#if isNeeded}<BarTints />{/if}
     <div
       class={[
-        "absolute inset-0 rounded-[28px] opacity-0 shadow-float ring ring-line transition-opacity duration-50",
+        "absolute inset-0 rounded-[1.75rem] opacity-0 shadow-float ring ring-line transition-opacity duration-50",
         "in-open:opacity-100 in-open:delay-250 in-open:duration-300",
       ]}
     ></div>
@@ -133,9 +133,9 @@
     <div
       class={[
         "relative flex min-h-12 w-full transition-[clip-path] duration-200 ease-out",
-        "[clip-path:inset(calc(100%-48px)_calc(50%-var(--pill)/2)_0_round_24px)]",
-        "in-open:duration-600 in-open:ease-spring in-open:[clip-path:inset(0_round_28px)]",
-        "before:absolute before:-inset-6 before:rounded-[52px] before:bg-control",
+        "[clip-path:inset(calc(100%-3rem)_calc(50%-var(--pill)/2)_0_round_1.5rem)]",
+        "in-open:duration-600 in-open:ease-spring in-open:[clip-path:inset(0_round_1.75rem)]",
+        "before:absolute before:-inset-6 before:rounded-[3.25rem] before:bg-control",
       ]}
     >
       <div

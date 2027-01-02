@@ -23,6 +23,7 @@ const theme = page.getByRole("button", { name: "Change between light and dark" }
 beforeEach(async () => {
   for (const name of ["honsha-theme", "honsha-menu"]) document.cookie = `${name}=; Max-Age=0; Path=/`;
   Object.assign(document.documentElement.dataset, { theme: "", menu: "" });
+  document.documentElement.style.fontSize = "";
   await page.viewport(360, 700);
 });
 
@@ -186,6 +187,15 @@ test("the icon turns the theme and keeps the choice, and turns it back to the sy
   expect(getComputedStyle(document.body).backgroundColor).toBe(before);
 });
 
+test("a link of the menu keeps the focus as the data come anew", async () => {
+  await page.viewport(1200, 700);
+  const { rerender } = await render(Frame, props);
+  const link = page.getByRole("link", { name: "my-home" });
+  link.element().focus();
+  await rerender({ ...props, followed: { ...props.followed, projects: [...props.followed.projects] } });
+  await expect.element(link).toHaveFocus();
+});
+
 /** The part of the menu that the box of the chosen entry shows, from its top, or null where there is no box. */
 function boxOf(menu: Element): { top: number; bottom: number } | null {
   const ink = menu.querySelector(":scope > [aria-hidden]:last-child");
@@ -194,30 +204,39 @@ function boxOf(menu: Element): { top: number; bottom: number } | null {
   return { top: Number(top), bottom: Number(rest) };
 }
 
-test.for(["", "folded"])("the box stands on the entry of the open page, whichever this is: menu %j", async (menu) => {
-  document.documentElement.dataset.menu = menu;
-  await page.viewport(1200, 700);
-  const projects = ["shop-0", "shop-1", "shop-2"].map((name) => ({ name, colour, standing: "good" as const }));
-  const followed = { projects, home: { name: "my-home", standing: "due" as const } };
-  const { rerender } = await render(Frame, { ...props, followed });
-  const nav = page.getByRole("navigation", { name: "Portal" }).element();
-  const open = [
-    { route: "/" },
-    { route: "/home" },
-    ...projects.map(({ name }) => ({ route: "/projects/[name]", project: name })),
-  ];
-  for (const at of open) {
-    // oxlint-disable-next-line no-await-in-loop -- one page is open at a time
-    await rerender({ ...props, followed, open: at });
-    for (const move of document.getAnimations()) move.finish();
-    const entry = nav.querySelector("[aria-current]")?.getBoundingClientRect();
-    const { top } = nav.getBoundingClientRect();
-    expect(entry).toBeDefined();
-    expect(boxOf(nav)).toEqual({ top: (entry?.top ?? 0) - top, bottom: (entry?.bottom ?? 0) - top });
-  }
-  await rerender({ ...props, followed, open: { route: null } });
-  expect(boxOf(nav)).toBeNull();
-});
+test.for([
+  ["", "16px"],
+  ["folded", "16px"],
+  // As of who has larger letters in the browser.
+  ["", "24px"],
+] as const)(
+  "the box stands on the entry of the open page, whichever this is: menu %j, letters of %s",
+  async ([menu, letters]) => {
+    document.documentElement.dataset.menu = menu;
+    document.documentElement.style.fontSize = letters;
+    await page.viewport(1200, 700);
+    const projects = ["shop-0", "shop-1", "shop-2"].map((name) => ({ name, colour, standing: "good" as const }));
+    const followed = { projects, home: { name: "my-home", standing: "due" as const } };
+    const { rerender } = await render(Frame, { ...props, followed });
+    const nav = page.getByRole("navigation", { name: "Portal" }).element();
+    const open = [
+      { route: "/" },
+      { route: "/home" },
+      ...projects.map(({ name }) => ({ route: "/projects/[name]", project: name })),
+    ];
+    for (const at of open) {
+      // oxlint-disable-next-line no-await-in-loop -- one page is open at a time
+      await rerender({ ...props, followed, open: at });
+      for (const move of document.getAnimations()) move.finish();
+      const entry = nav.querySelector("[aria-current]")?.getBoundingClientRect();
+      const { top } = nav.getBoundingClientRect();
+      expect(entry).toBeDefined();
+      expect(boxOf(nav)).toEqual({ top: (entry?.top ?? 0) - top, bottom: (entry?.bottom ?? 0) - top });
+    }
+    await rerender({ ...props, followed, open: { route: null } });
+    expect(boxOf(nav)).toBeNull();
+  },
+);
 
 const keptOfMenu = (): unknown => [document.documentElement.dataset.menu, document.cookie];
 

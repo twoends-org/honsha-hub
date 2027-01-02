@@ -10,7 +10,7 @@
 
 <span
   class={[
-    "mark relative grid size-5 flex-none place-items-center rounded-md text-xs leading-none font-semibold text-on-mark bg-mark",
+    "relative grid size-5 flex-none place-items-center rounded-md text-xs leading-none font-semibold text-on-mark bg-mark",
     "after:invisible after:absolute after:inset-0 after:rounded-md after:opacity-0 after:shadow-mark",
     "after:transition-[opacity,visibility] after:duration-200",
     "in-data-pointed:after:visible in-data-pointed:after:opacity-100",

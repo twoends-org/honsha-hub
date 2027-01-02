@@ -213,7 +213,7 @@ test("the edge of a wave and the page that it uncovers go by one number, and of 
             if (!(effect instanceof KeyframeEffect)) continue;
             const isOfMenu = effect.target?.closest(".dock, .veil") ?? null;
             const where = effect.pseudoElement ?? (isOfMenu === null ? effect.target?.localName : "the menu");
-            const what = move instanceof CSSAnimation ? move.animationName.replace(/^svelte-\w+-/, "") : "transition";
+            const what = move instanceof CSSAnimation ? move.animationName : "transition";
             moves.add(`${where}: ${what}`);
           }
           requestAnimationFrame(look);
@@ -229,6 +229,16 @@ test("the edge of a wave and the page that it uncovers go by one number, and of 
     "span: fade",
     "span: spread",
   ]);
+});
+
+test("the menu of a phone is cut to its pill also where the letters are larger", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await started(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "24px"));
+  const pill = page.getByRole("button", { name: /^Menu/ });
+  await expect.poll(async () => (await pill.boundingBox())?.height).toBe(72);
+  await expect(page.locator(SHEET)).toHaveCSS("clip-path", /^inset\(calc\(100% - 72px\) .* round 36px\)$/);
 });
 
 test("nothing of the menu of a phone that reaches past its edges is a full rectangle, which Safari draws black there", async ({
@@ -824,6 +834,9 @@ test("the edge of a wave has the colours of the project's mark, all of them in e
     .locator(".edge span")
     .evaluate((edge) => getComputedStyle(edge).backgroundImage.match(/[\d.]+(?=deg)/g) ?? []);
   expect(Math.max(...turns.map(Number))).toBeLessThanOrEqual(120);
+  // The wave counts in pixels, whatever the size of the letters.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "24px"));
+  await expect(page.locator(".edge span")).toHaveCSS("width", "640px");
 });
 
 test("a button goes in as it is pressed", async ({ page }) => {
@@ -1211,11 +1224,11 @@ test("the mark of a project has the same room above, below and at its left", asy
   await page.goto("/");
   await started(page);
   const rooms = (): Promise<number[]> =>
-    page.locator("nav li a:has(.mark):visible").evaluateAll((entries) => [
+    page.locator("nav li a:has([data-colour]):visible").evaluateAll((entries) => [
       ...new Set(
         entries.flatMap((entry) => {
           const box = entry.getBoundingClientRect();
-          const mark = entry.querySelector(".mark")?.getBoundingClientRect() ?? new DOMRect();
+          const mark = entry.querySelector("[data-colour]")?.getBoundingClientRect() ?? new DOMRect();
           return [mark.top - box.top, box.bottom - mark.bottom, mark.left - box.left];
         }),
       ),
@@ -1398,11 +1411,16 @@ for (const { name, where } of [
     await page.getByRole("link", { name }).hover();
     await expect.poll(glow).toBe("1");
     expect(await mark.boundingBox()).toEqual(before);
+    const glows = await page.locator("nav:visible [data-colour]").evaluateAll((marks) =>
+      marks.map((one) => {
+        const { opacity, boxShadow } = getComputedStyle(one, "::after");
+        return { opacity, boxShadow };
+      }),
+    );
     // No other: each that glows is drawn by itself, also where the box cuts it away.
-    const glowing = await page
-      .locator("nav:visible .mark")
-      .evaluateAll((marks) => marks.filter((one) => getComputedStyle(one, "::after").opacity !== "0").length);
-    expect(glowing).toBe(1);
+    expect(glows.filter(({ opacity }) => opacity !== "0")).toHaveLength(1);
+    // Each in its own colour: the entries stand there twice, and the projects are seven.
+    expect(new Set(glows.map(({ boxShadow }) => boxShadow)).size).toBe(7);
     await page.mouse.move(900, 600);
     await expect.poll(glow).toBe("0");
   });
